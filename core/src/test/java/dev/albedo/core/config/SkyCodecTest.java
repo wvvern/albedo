@@ -99,6 +99,19 @@ class SkyCodecTest {
     }
 
     @Test
+    void theSpikesAreWrittenOnlyWhenTheyAreFixedToTheSky() {
+        SkyDesign screen = SkyDesign.NONE.withAdded(SkyLayer.Kind.STARS);
+        assertEquals(SkyDesign.Spikes.SCREEN, screen.spikes());
+        assertFalse(ConfigCodec.encode(withSky(layers(screen))).contains("spikes"));
+        SkyDesign sky = screen.withSpikes(SkyDesign.Spikes.SKY);
+        assertTrue(ConfigCodec.encode(withSky(layers(sky))).contains("\"spikes\": \"sky\""));
+        assertEquals(sky, roundTrip(sky));
+        assertNotEquals(screen, sky);
+        assertEquals(screen.baked(), sky.baked(), "the bake has no screen, so the spikes keep the baked pixels");
+        assertEquals("night.sky.spikes: use one of [screen, sky]", error("{\"mode\": \"layers\", \"spikes\": \"up\", \"layers\": []}"));
+    }
+
+    @Test
     void theDefaultTurningIsOneSlowTurnInRealTimeAndTheBakeReadsItAsStill() {
         assertEquals(new SkyTurning(100, 1, SkyTurning.Clock.REAL, 45, SkyTurning.Direction.NORMAL, 0), SkyTurning.DEFAULT);
         assertTrue(SkyTurning.DEFAULT.turns());

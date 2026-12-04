@@ -145,7 +145,7 @@ final class FixedSharpSky {
     // Compiles the program, sends the term images of a new image to the GPU and takes the block of this frame, in a sky with
     // this turn, and returns the sky for draw, or null when the baked texture must draw this image.
     static Prepared prepare(SkyImage img, dev.albedo.core.sky.SkyTurn turn) {
-        Program sharp = ModernSky.wantsSharp(img) ? SHARP.get(img.program().shaderSteps()) : null;
+        Program sharp = ModernSky.wantsSharp(img) ? SHARP.get(img.sharpSteps()) : null;
         if (sharp == null || !sharp.ready()) return null;
         int terms = TERMS.ensure(img);
         return new Prepared(sharp, terms, img.program().at(SkyClock.longSeconds(), turn).clone());

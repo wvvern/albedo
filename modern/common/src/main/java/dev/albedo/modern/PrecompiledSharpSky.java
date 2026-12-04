@@ -135,7 +135,7 @@ final class PrecompiledSharpSky {
 
     // Compiles the pipeline and sends the numbers and the term images of a new image to the GPU, before the sky pass opens, and returns true when the sky shader draws this image.
     static boolean prepare(SkyImage img) {
-        Precompiled sharp = ModernSky.wantsSharp(img) ? SHARP.computeIfAbsent(img.program().shaderSteps(),
+        Precompiled sharp = ModernSky.wantsSharp(img) ? SHARP.computeIfAbsent(img.sharpSteps(),
                 steps -> pipeline(pipelines++, SkyLayerSteps.SHARP, SkyLayerSteps.SHARP, steps)) : null;
         ready = sharp != null && sharp.ready() && BLACK.ready() ? sharp : null;
         if (ready == null) return false;

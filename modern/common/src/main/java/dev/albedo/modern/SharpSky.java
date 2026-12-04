@@ -155,7 +155,7 @@ final class SharpSky {
      * and returns true when the sky shader draws this image.
      */
     static boolean prepare(SkyImage img) {
-        ready = ModernSky.wantsSharp(img) ? SHARP.get(img.program().shaderSteps()).get() : null;
+        ready = ModernSky.wantsSharp(img) ? SHARP.get(img.sharpSteps()).get() : null;
         if (ready != null && BLACK.get() == null) ready = null;
         if (ready == null) return false;
         if (blockSerial != img.serial()) {

@@ -23,6 +23,12 @@ public final class SkyDesign {
     /** Whether the GPU draws the sky sharp for each screen pixel when it can, or always from the baked image, which costs less. */
     public enum Render implements FileKey { SHARP, FAST }
 
+    /**
+     * Whether the sharp render keeps the spikes of the stars fixed to the screen, as a telescope does, or fixed to the sky.
+     * The baked image has no screen, so it always keeps them fixed to the sky.
+     */
+    public enum Spikes implements FileKey { SCREEN, SKY }
+
     public static final SkyDesign NONE = new SkyDesign(Collections.<SkyLayer>emptyList(), Celestial.SHOW, Light.FIXED, Extent.HORIZON);
 
     private final List<SkyLayer> layers;
@@ -30,19 +36,22 @@ public final class SkyDesign {
     private final Light light;
     private final Extent extent;
     private final Render render;
+    private final Spikes spikes;
     private final SkyTurning turning;
 
-    /** A design with the sharp render and the default turning. */
+    /** A design with the sharp render, the spikes fixed to the screen and the default turning. */
     public SkyDesign(List<SkyLayer> layers, Celestial celestial, Light light, Extent extent) {
-        this(layers, celestial, light, extent, Render.SHARP, SkyTurning.DEFAULT);
+        this(layers, celestial, light, extent, Render.SHARP, Spikes.SCREEN, SkyTurning.DEFAULT);
     }
 
-    public SkyDesign(List<SkyLayer> layers, Celestial celestial, Light light, Extent extent, Render render, SkyTurning turning) {
+    public SkyDesign(List<SkyLayer> layers, Celestial celestial, Light light, Extent extent, Render render, Spikes spikes,
+            SkyTurning turning) {
         this.layers = Collections.unmodifiableList(new ArrayList<SkyLayer>(layers));
         this.celestial = celestial;
         this.light = light;
         this.extent = extent;
         this.render = render;
+        this.spikes = spikes;
         this.turning = turning;
     }
 
@@ -64,29 +73,38 @@ public final class SkyDesign {
 
     public Render render() { return render; }
 
+    public Spikes spikes() { return spikes; }
+
     public SkyTurning turning() { return turning; }
 
     public boolean isEmpty() { return layers.isEmpty(); }
 
     public boolean isFull() { return layers.size() >= MAX_LAYERS; }
 
-    public SkyDesign withLayers(List<SkyLayer> next) { return new SkyDesign(next, celestial, light, extent, render, turning); }
+    public SkyDesign withLayers(List<SkyLayer> next) { return new SkyDesign(next, celestial, light, extent, render, spikes, turning); }
 
-    public SkyDesign withCelestial(Celestial c) { return new SkyDesign(layers, c, light, extent, render, turning); }
+    public SkyDesign withCelestial(Celestial c) { return new SkyDesign(layers, c, light, extent, render, spikes, turning); }
 
-    public SkyDesign withLight(Light l) { return new SkyDesign(layers, celestial, l, extent, render, turning); }
+    public SkyDesign withLight(Light l) { return new SkyDesign(layers, celestial, l, extent, render, spikes, turning); }
 
-    public SkyDesign withExtent(Extent e) { return new SkyDesign(layers, celestial, light, e, render, turning); }
+    public SkyDesign withExtent(Extent e) { return new SkyDesign(layers, celestial, light, e, render, spikes, turning); }
 
-    public SkyDesign withRender(Render r) { return new SkyDesign(layers, celestial, light, extent, r, turning); }
+    public SkyDesign withRender(Render r) { return new SkyDesign(layers, celestial, light, extent, r, spikes, turning); }
 
-    public SkyDesign withTurning(SkyTurning t) { return new SkyDesign(layers, celestial, light, extent, render, t); }
+    public SkyDesign withSpikes(Spikes k) { return new SkyDesign(layers, celestial, light, extent, render, k, turning); }
+
+    public SkyDesign withTurning(SkyTurning t) { return new SkyDesign(layers, celestial, light, extent, render, spikes, t); }
 
     /** The design with only what changes textures (the sun and moon), for a texture comparison. */
     public SkyDesign texturesOnly() { return NONE.withCelestial(celestial); }
 
-    /** The design with only what the bake reads, so that a change of the render or the speed of the turning keeps the baked pixels. */
-    public SkyDesign baked() { return new SkyDesign(layers, celestial, light, drawnExtent(), Render.SHARP, turning.baked()); }
+    /**
+     * The design with only what the bake reads, so that a change of the render, the spikes or the speed of the turning keeps
+     * the baked pixels.
+     */
+    public SkyDesign baked() {
+        return new SkyDesign(layers, celestial, light, drawnExtent(), Render.SHARP, Spikes.SCREEN, turning.baked());
+    }
 
     /** An id that no layer has: one more than the largest. */
     public int nextId() {
@@ -153,13 +171,14 @@ public final class SkyDesign {
     public boolean equals(Object o) {
         if (!(o instanceof SkyDesign)) return false;
         SkyDesign d = (SkyDesign) o;
-        return d.celestial == celestial && d.light == light && d.extent == extent && d.render == render && d.turning.equals(turning)
+        return d.celestial == celestial && d.light == light && d.extent == extent && d.render == render && d.spikes == spikes
+                && d.turning.equals(turning)
                 && d.layers.equals(layers);
     }
 
     @Override
     public int hashCode() {
         int h = (((layers.hashCode() * 31 + celestial.ordinal()) * 31 + light.ordinal()) * 31 + extent.ordinal()) * 31 + render.ordinal();
-        return h * 31 + turning.hashCode();
+        return (h * 31 + spikes.ordinal()) * 31 + turning.hashCode();
     }
 }

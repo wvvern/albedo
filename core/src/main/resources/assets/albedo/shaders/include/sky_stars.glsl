@@ -86,20 +86,20 @@ vec3 albedoSpikeLine(vec2 uv, vec2 dir, float span, float gain, float blur2, flo
     return out3;
 }
 
+// The axis of the spikes fixed to the sky: the layer north, as in SkyStars.spikes.
+const vec3 ALBEDO_STAR_SPIKE_NORTH = vec3(0.0, 0.0, -1.0);
+
 // The light of the spikes of a bright star s at the offset d from it: three lines at 60 degrees and a faint horizontal line.
-vec3 albedoSpikes(vec3 s, vec3 d, float flux, float maxFlux, float spikes, float blur2, float scale) {
+// The vertical line goes along the unit axis, which is ALBEDO_STAR_SPIKE_NORTH or the screen up.
+vec3 albedoSpikes(vec3 s, vec3 d, vec3 axis, float flux, float maxFlux, float spikes, float blur2, float scale) {
     float span = ALBEDO_STAR_SPIKE_LENGTH * scale * sqrt((flux - ALBEDO_STAR_SPIKE_FLUX) / (maxFlux - ALBEDO_STAR_SPIKE_FLUX));
-    // The tangent frame of the star: east along the layer horizon and north toward the layer zenith, so the spikes do not turn.
-    float ex = s.z, ez = -s.x, el = sqrt(ex * ex + ez * ez);
-    if (el < 1e-4) {
-        ex = 1.0;
-        ez = 0.0;
-    } else {
-        ex /= el;
-        ez /= el;
-    }
-    vec3 north = vec3(s.y * ez, s.z * ex - s.x * ez, -s.y * ex);
-    vec2 uv = vec2(d.x * ex + d.z * ez, d.x * north.x + d.y * north.y + d.z * north.z);
+    // The tangent frame of the star, the same for all stars as in a telescope: north is the axis moved into the tangent plane,
+    // and east is north times the star. The layer north turns only near the north and south points of the horizon, not at
+    // the zenith, so that the spikes of all stars in the upper sky point the same way.
+    vec3 n = axis - dot(axis, s) * s;
+    float nl = length(n);
+    vec3 north = nl < 1e-4 ? vec3(0.0, 1.0, 0.0) : n / nl;
+    vec2 uv = vec2(dot(d, cross(north, s)), dot(d, north));
     float gain = spikes * ALBEDO_STAR_SPIKE_LIGHT * sqrt(flux);
     vec3 light = albedoSpikeLine(uv, vec2(0.0, 1.0), span, gain, blur2, scale);
     light += albedoSpikeLine(uv, vec2(0.8660254, 0.5), span, gain, blur2, scale);
@@ -149,7 +149,7 @@ const AlbedoTier ALBEDO_TIER_BRIGHT = AlbedoTier(16.0, 0.9, 60.0, 1.2, 13, true)
 
 // The light of the stars of one tier at p, where each star stays in its cell and reaches at most half a cell.
 vec3 albedoStarTier(vec3 p, float footprint, AlbedoTier tier, float density, float spikes, float scale, int seed, float twinkle,
-        float time, vec3 up, vec4 trail) {
+        float time, vec3 up, vec4 trail, vec3 axis) {
     float cells = tier.cells, minFlux = tier.minFlux, maxFlux = tier.maxFlux, slope = tier.slope;
     int salt = tier.salt;
     bool bright = tier.detail;
@@ -191,7 +191,7 @@ vec3 albedoStarTier(vec3 p, float footprint, AlbedoTier tier, float density, flo
                     detail = albedoStarRim(flux, dist, blur2, scale);
                     // The spikes keep the length of the still star and change with the root of the twinkle, so that they never flicker on and off.
                     if (spikes > 0.0 && still > ALBEDO_STAR_SPIKE_FLUX) {
-                        detail += albedoSpikes(s, d, still, maxFlux, spikes * sqrt(flux / still), blur2, scale);
+                        detail += albedoSpikes(s, d, axis, still, maxFlux, spikes * sqrt(flux / still), blur2, scale);
                     }
                 }
                 vec3 color = albedoStarColor((float(hb & 4095u) + 0.5) / 4096.0) * vec3(1.0 + tint, 1.0, 1.0 - tint);
@@ -281,9 +281,15 @@ vec4 albedoStars(int layer, vec3 p, float footprint, int flags) {
     // The trail axis in the free last floats of the matrix rows, and the trail arc in radians, 0 for no trails.
     vec4 trail = (flags & ALBEDO_FLAG_TRAILS) != 0
             ? vec4(albedoLayer(layer, 7).w, albedoLayer(layer, 8).w, albedoLayer(layer, 9).w, albedoLayer(layer, 5).w) : vec4(0.0);
+    vec3 axis = ALBEDO_STAR_SPIKE_NORTH;
+#ifdef ALBEDO_SCREEN_SPIKES
+    // The screen up of the pixel in the layer frame, so that the spikes stay fixed to the screen.
+    axis = normalize(vec3(dot(albedoLayer(layer, 7).xyz, albedoScreenUp), dot(albedoLayer(layer, 8).xyz, albedoScreenUp),
+            dot(albedoLayer(layer, 9).xyz, albedoScreenUp)));
+#endif
     // Only the bright stars twinkle, because the twinkle of a faint star is too small to see.
-    vec3 light = albedoStarTier(p, footprint, ALBEDO_TIER_FIELD, density, spikes, shape.x, seed, 0.0, time, up, trail);
-    light += albedoStarTier(p, footprint, ALBEDO_TIER_BRIGHT, density, spikes, shape.x, seed, twinkle, time, up, trail);
+    vec3 light = albedoStarTier(p, footprint, ALBEDO_TIER_FIELD, density, spikes, shape.x, seed, 0.0, time, up, trail, axis);
+    light += albedoStarTier(p, footprint, ALBEDO_TIER_BRIGHT, density, spikes, shape.x, seed, twinkle, time, up, trail, axis);
     // Only the bright stars draw trails, because the trail of a faint star is too faint to see.
     if (trail.w > 0.0) {
         light += albedoStarTrails(p, footprint, ALBEDO_TIER_BRIGHT, density, shape.x, seed, trail, albedoLayer(layer, 6).w);

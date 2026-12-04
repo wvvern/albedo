@@ -154,7 +154,7 @@ final class LegacySharpSky {
      * @return the sky for {@link #draw}, or null when the baked texture must draw this image
      */
     static Prepared prepare(SkyImage img, SkyTurn turn) {
-        Program sharp = img.drawsSharp() ? SHARP.get(img.program().shaderSteps()) : null;
+        Program sharp = img.drawsSharp() ? SHARP.get(img.sharpSteps()) : null;
         if (sharp == null || !sharp.ready()) return null;
         int terms = TERMS.ensure(img);
         return new Prepared(sharp, terms, img.program().at(SkyClock.longSeconds(), turn).clone());

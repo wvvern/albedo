@@ -152,6 +152,7 @@ final class SkyLayersEditor {
         cy += Ui.H + Ui.GAP;
         boolean celestial = design.celestial() == SkyDesign.Celestial.SHOW, night = design.light() == SkyDesign.Light.DAY_NIGHT;
         boolean sphere = design.extent() == SkyDesign.Extent.SPHERE, sharp = design.render() == SkyDesign.Render.SHARP;
+        boolean screen = design.spikes() == SkyDesign.Spikes.SCREEN;
         Switch[] switches = {
             new Switch("sky.celestial", "Show sun, moon and stars", "The game draws the sun, moon and stars over the layers", celestial,
                     design.withCelestial(celestial ? SkyDesign.Celestial.HIDE : SkyDesign.Celestial.SHOW)),
@@ -163,7 +164,12 @@ final class SkyLayersEditor {
                     : new Switch("sky.extent", "Full sphere", "The layers go around the full sky, also below the horizon", sphere,
                             design.withExtent(sphere ? SkyDesign.Extent.HORIZON : SkyDesign.Extent.SPHERE)),
             new Switch("sky.render", "Sharp render", "The GPU draws the sky sharp at all screen sizes. Set it off if the game is slow.", sharp,
-                    design.withRender(sharp ? SkyDesign.Render.FAST : SkyDesign.Render.SHARP))};
+                    design.withRender(sharp ? SkyDesign.Render.FAST : SkyDesign.Render.SHARP)),
+            sharp
+                    ? new Switch("sky.spikes", "Screen spikes", "The star spikes point the same way on the screen, as in a telescope. "
+                            + "Set it off to keep the spikes fixed to the sky.", screen,
+                            design.withSpikes(screen ? SkyDesign.Spikes.SKY : SkyDesign.Spikes.SCREEN))
+                    : new Switch("sky.spikes", "Screen spikes", "Only the sharp render can keep the star spikes fixed to the screen.", false, null)};
         cy = switches(x, cy, w, switches, set) + 2;
         cy = motion.draw(x, cy, w, bottom, design, set);
         List<SkyLayer> layers = design.layers();

@@ -32,7 +32,7 @@ final class SkyFixtures {
     /** A sharp sky to the horizon with the layers, the sun and the moon, a fixed light and no turn. */
     static SkyDesign horizon(SkyLayer... layers) {
         return new SkyDesign(Arrays.asList(layers), SkyDesign.Celestial.SHOW, SkyDesign.Light.FIXED, SkyDesign.Extent.HORIZON,
-                SkyDesign.Render.SHARP, SkyTurning.STILL);
+                SkyDesign.Render.SHARP, SkyDesign.Spikes.SCREEN, SkyTurning.STILL);
     }
 
     /** One layer with no sun or moon and a fixed light. */
