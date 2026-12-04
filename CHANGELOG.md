@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+- feat: Point the spikes of all bright stars the same way, as in a telescope
+- feat: Add Screen spikes to the sky settings, which keeps the star spikes fixed to the screen in the sharp render
+- fix: Remove the color cut at one point of the Chroma Edge line on each block
+
 ## 0.7.4
 
 - fix: Keep Chroma working after a resource pack reload on 1.8.9 and 1.12.2
