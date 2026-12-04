@@ -103,7 +103,7 @@ final class GlSharpSky {
 
     // Compiles the program, sends the term images of a new image to the GPU and takes the block of this frame, and returns true when the sky shader draws this image.
     static boolean prepare(SkyImage img) {
-        Program sharp = ModernSky.wantsSharp(img) ? SHARP.get(img.program().shaderSteps()) : null;
+        Program sharp = ModernSky.wantsSharp(img) ? SHARP.get(img.sharpSteps()) : null;
         ready = sharp != null && sharp.ready() && BLACK.ready() ? sharp : null;
         if (ready == null) return false;
         if (blockSerial != img.serial()) {

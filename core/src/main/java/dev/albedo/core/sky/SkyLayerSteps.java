@@ -1,6 +1,7 @@
 package dev.albedo.core.sky;
 
 import dev.albedo.core.Albedo;
+import dev.albedo.core.config.SkyDesign;
 import dev.albedo.core.shader.ShaderSource;
 
 /** The sky shader files, and the layer steps of each sky that go on top of the sky include. */
@@ -19,6 +20,8 @@ public final class SkyLayerSteps {
     /** The ALBEDO_FLAG bits of sky_layers.glsl. */
     static final int FLAG_TWINKLE = 1, FLAG_TRAILS = 2, FLAG_SPIKES = 4, FLAG_PULSE = 8, FLAG_DUST = 16, FLAG_JETS = 32;
     static final int FLAG_DETAIL = 64, FLAG_MOTION = 128, FLAG_CLOUD = 256;
+    /** The define of sky_layers.glsl that keeps the spikes of the stars fixed to the screen in the sharp render. */
+    static final String SCREEN_SPIKES = "#define ALBEDO_SCREEN_SPIKES\n";
 
     private SkyLayerSteps() {}
 
@@ -60,6 +63,14 @@ public final class SkyLayerSteps {
                     .append(");");
         }
         return out.append('\n').toString();
+    }
+
+    /**
+     * The steps of the sharp render: the define that keeps the spikes of the stars fixed to the screen on top of the
+     * {@link #layerSteps}, or the layer steps alone for spikes fixed to the sky.
+     */
+    public static String sharpSteps(String steps, SkyDesign.Spikes spikes) {
+        return spikes == SkyDesign.Spikes.SCREEN ? SCREEN_SPIKES + steps : steps;
     }
 
     /** True when a shader with these {@link #layerSteps} reads the term texture, which the compiler removes from a shader that does not. */

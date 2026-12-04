@@ -43,12 +43,32 @@ class SkyLayersEditorTest {
     }
 
     @Test
+    void theScreenSpikesSwitchWorksOnlyWithTheSharpRender() {
+        albedo.apply(withSky(SkyPresets.DUSK));
+        EditorDriver d = EditorDriver.open(640, 360, 0);
+        d.click("Sky");
+        d.click("Layers");
+        assertNotNull(d.find("Screen spikes"), "the switch shows: " + d.labels());
+        d.click("Screen spikes");
+        d.click("Apply");
+        assertEquals(SkyDesign.Spikes.SKY, savedSky().spikes(), "the switch keeps the spikes fixed to the sky");
+        d.click("Screen spikes");
+        d.click("Sharp render");
+        d.click("Apply");
+        assertEquals(SkyDesign.Render.FAST, savedSky().render());
+        assertEquals(SkyDesign.Spikes.SCREEN, savedSky().spikes());
+        d.click("Screen spikes");
+        d.click("Apply");
+        assertEquals(SkyDesign.Spikes.SCREEN, savedSky().spikes(), "the switch is locked without the sharp render");
+    }
+
+    @Test
     void theSkyLayersEditorAddsMovesMasksAndDeletesLayers() {
         albedo.apply(withOwnProfile());
         EditorDriver d = EditorDriver.open(640, 360, 0);
         d.click("Sky");
         d.click("Layers");
-        assertNotNull(d.find("Gradient 1"), "a new custom sky starts from Dusk: " + d.labels());
+        assertNotNull(d.find("Stars 4"), "a new custom sky starts from Dusk: " + d.labels());
         d.click("Apply");
         assertEquals(SkyPresets.DUSK, savedSky());
         assertEquals(Appearance.Mode.LAYERS, albedo.config().activeProfile().get(Category.SKY).appearance().mode());
@@ -70,8 +90,9 @@ class SkyLayersEditorTest {
         assertEquals(SkyMask.of(1, SkyMask.Mode.DARK), design.layers().get(4).mask());
 
         // At the end of the list, the last "^" drawn is on the bottom row: the gradient moves over the glow, still below the blur it masks.
-        int[] row = d.find("Glow 2");
+        int[] row = d.find("Stars 4");
         for (int i = 0; i < 5; i++) d.scrollAt(row[0], row[1]);
+        assertNotNull(d.find("Gradient 1"), "the end of the list: " + d.labels());
         d.click("^");
         d.click("Apply");
         assertEquals(SkyLayer.Kind.GLOW, savedSky().layers().get(0).kind());

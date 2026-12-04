@@ -33,6 +33,8 @@ public final class SkyImage {
     private final long serial = SERIALS.incrementAndGet();
     /** The mean linear {r, g, b} of cells of about 6 degrees on the whole sphere, made at the first fog of a turning sky. */
     private volatile float[] cells;
+    /** The {@link #sharpSteps}, made at the first frame that asks for them. */
+    private String sharpSteps;
 
     SkyImage(int[] argb, int width, int height, SkyDesign design, float[] ring, SkyProgram program, int termWidth, int termHeight,
             short[] terms) {
@@ -49,6 +51,16 @@ public final class SkyImage {
 
     /** The numbers of the design and its horizon colors, for the sky shader. */
     public SkyProgram program() { return program; }
+
+    /**
+     * The shader steps of the sharp render: the {@link SkyProgram#shaderSteps} of the program, with the define of the spikes
+     * that stay fixed to the screen when the design asks for them. The equirectangular image has no screen, so it uses the
+     * steps of the program.
+     */
+    public String sharpSteps() {
+        if (sharpSteps == null) sharpSteps = SkyLayerSteps.sharpSteps(program.shaderSteps(), design.spikes());
+        return sharpSteps;
+    }
 
     /**
      * The term images of {@link SkyProgram#terms} for the sky shader, which have the mapping of this image at half its size, as
