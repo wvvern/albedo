@@ -93,6 +93,36 @@ class SkyStarsTest {
     }
 
     @Test
+    void theSpikesOfAllStarsInTheUpperSkyPointTheSameWay() {
+        SkyStars stars = stars(1f, 2f, 1f, 1);
+        // The zenith, stars 25 degrees from it to the east, the north and the south west, and a star 60 degrees from it.
+        float[][] dirs = {{0, 1, 0}, {0.4226f, 0.9063f, 0}, {0, 0.9063f, -0.4226f}, {-0.2988f, 0.9063f, 0.2988f}, {0.5f, 0.5f, 0.7071f}};
+        for (float[] d : dirs) {
+            float[] s = Arrays.copyOf(unit(d[0], d[1], d[2]), SkyStars.STAR_FLOATS);
+            s[3] = SkyStars.Tier.BRIGHT.maxFlux;
+            s[4] = 0.5f;
+            // The three long spike lines are at 0, 60 and 120 degrees from the layer north, and no line is at 30 degrees.
+            float on0 = spikeAt(stars, s, 0), on60 = spikeAt(stars, s, 60), on120 = spikeAt(stars, s, 120), off = spikeAt(stars, s, 30);
+            String at = Arrays.toString(d);
+            assertTrue(on0 > 3 * off && on60 > 3 * off && on120 > 3 * off, at + ": " + on0 + " " + on60 + " " + on120 + " " + off);
+        }
+    }
+
+    /**
+     * The green light of the star {@code s} at half the spike length from it, {@code degrees} from north toward east in one
+     * frame for all stars: north is the layer north (-z) moved into the tangent plane of the star.
+     */
+    private static float spikeAt(SkyStars stars, float[] s, float degrees) {
+        float[] n = unit(s[2] * s[0], s[2] * s[1], s[2] * s[2] - 1);
+        float[] e = {n[1] * s[2] - n[2] * s[1], n[2] * s[0] - n[0] * s[2], n[0] * s[1] - n[1] * s[0]};
+        float r = 0.5f * SkyStars.SPIKE_LENGTH, a = degrees * DEGREE, cos = (float) Math.cos(a), sin = (float) Math.sin(a);
+        float[] p = unit(s[0] + r * (cos * n[0] + sin * e[0]), s[1] + r * (cos * n[1] + sin * e[1]), s[2] + r * (cos * n[2] + sin * e[2]));
+        float[] light = new float[3];
+        stars.add(SkyStars.Tier.BRIGHT, s, p, 0.003f * DEGREE, new float[SkyStars.WORK_FLOATS], light);
+        return light[1];
+    }
+
+    @Test
     void manyStarsAreFaintAndFewAreBright() {
         SkyStars stars = stars(0.5f, 1f, 1f, 1);
         float[] star = new float[SkyStars.STAR_FLOATS];
@@ -229,6 +259,7 @@ class SkyStarsTest {
         }
         assertTrue(glsl.contains("const vec3 ALBEDO_STAR_RIM_WAVE = " + SkyFixtures.vec3(SkyStars.RIM_WAVE) + ";\n"));
         assertTrue(glsl.contains("const vec3 ALBEDO_STAR_SPIKE_WAVE = " + SkyFixtures.vec3(SkyStars.SPIKE_WAVE) + ";\n"));
+        assertTrue(glsl.contains("const vec3 ALBEDO_STAR_SPIKE_NORTH = " + SkyFixtures.vec3(SkyStars.SPIKE_NORTH) + ";\n"));
     }
 
     /** A unit trail axis that is not on a grid axis, so that the arcs cross the cells at all angles. */

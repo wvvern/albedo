@@ -115,6 +115,11 @@ vec4 albedoGlow(int layer, vec3 p) {
     return vec4(albedoLayer(layer, 3).rgb, exp(-v * v) * along * albedoLayer(layer, 2).z);
 }
 
+#ifdef ALBEDO_SCREEN_SPIKES
+// The screen up at this pixel in sky directions, which albedoSharpPixel sets for the spikes that stay fixed to the screen.
+vec3 albedoScreenUp = vec3(0.0, 1.0, 0.0);
+#endif
+
 #include <albedo:sky_stars.glsl>
 
 // The slow noise of SkyGenerator.pulse that sets the regions of a cloud layer and their phases.
@@ -348,6 +353,9 @@ vec3 albedoSharpPixel(vec3 position, ivec2 pixel) {
     vec3 dir = normalize(position);
     // The angle across one pixel, outside all branches so that the derivatives are defined.
     float footprint = max(length(dFdx(dir)), length(dFdy(dir)));
+#ifdef ALBEDO_SCREEN_SPIKES
+    albedoScreenUp = dFdy(dir);
+#endif
     return albedoEncode(albedoSky(dir, footprint), pixel);
 }
 

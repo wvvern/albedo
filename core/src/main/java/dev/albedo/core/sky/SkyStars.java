@@ -64,6 +64,11 @@ final class SkyStars {
     static final float SPIKE_LIGHT = 0.45f;
     /** The size of the red, green and blue parts of the rim and the spikes, because diffraction spreads long waves more. */
     static final float[] RIM_WAVE = {1.08f, 1f, 0.9f}, SPIKE_WAVE = {1.04f, 1f, 0.95f};
+    /**
+     * The axis of the vertical spike line in the layer frame: the layer north. The sharp render can take the screen up in its
+     * place ({@link dev.albedo.core.config.SkyDesign.Spikes#SCREEN}).
+     */
+    static final float[] SPIKE_NORTH = {0f, 0f, -1f};
     /** The directions of the spike lines in the tangent plane: three at 60 degrees with one vertical, and one horizontal. */
     static final float[] SPIKE_X = {0f, 0.8660254f, -0.8660254f, 1f}, SPIKE_Y = {1f, 0.5f, 0.5f, 0f};
     /** The light and the length of each spike line, where the horizontal line is fainter and shorter. */
@@ -362,17 +367,23 @@ final class SkyStars {
     private void spikes(Tier t, float[] s, float dx, float dy, float dz, float blur2, float boost, float[] out) {
         float flux = s[3];
         float length = SPIKE_LENGTH * scale * (float) Math.sqrt((flux - SPIKE_FLUX) / (t.maxFlux - SPIKE_FLUX));
-        // The tangent frame of the star: east along the layer horizon and north toward the layer zenith, so the spikes do not turn.
-        float ex = s[2], ez = -s[0], el = (float) Math.sqrt(ex * ex + ez * ez);
-        if (el < 1e-4f) {
-            ex = 1;
-            ez = 0;
+        // The tangent frame of the star, the same for all stars as in a telescope: north is SPIKE_NORTH moved into the tangent
+        // plane, and east is north times the star. This frame turns only near the north and south points of the horizon, not
+        // at the zenith, so that the spikes of all stars in the upper sky point the same way.
+        float k = SPIKE_NORTH[0] * s[0] + SPIKE_NORTH[1] * s[1] + SPIKE_NORTH[2] * s[2];
+        float nx = SPIKE_NORTH[0] - k * s[0], ny = SPIKE_NORTH[1] - k * s[1], nz = SPIKE_NORTH[2] - k * s[2];
+        float nl = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (nl < 1e-4f) {
+            nx = 0;
+            ny = 1;
+            nz = 0;
         } else {
-            ex /= el;
-            ez /= el;
+            nx /= nl;
+            ny /= nl;
+            nz /= nl;
         }
-        float nx = s[1] * ez, ny = s[2] * ex - s[0] * ez, nz = -s[1] * ex;
-        float u = dx * ex + dz * ez, v = dx * nx + dy * ny + dz * nz;
+        float ex = ny * s[2] - nz * s[1], ey = nz * s[0] - nx * s[2], ez = nx * s[1] - ny * s[0];
+        float u = dx * ex + dy * ey + dz * ez, v = dx * nx + dy * ny + dz * nz;
         float gain = spikes * boost * SPIKE_LIGHT * (float) Math.sqrt(flux);
         for (int line = 0; line < SPIKE_X.length; line++) {
             float along = Math.abs(u * SPIKE_X[line] + v * SPIKE_Y[line]);

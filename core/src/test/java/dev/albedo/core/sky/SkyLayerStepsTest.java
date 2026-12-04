@@ -92,6 +92,18 @@ class SkyLayerStepsTest {
     }
 
     @Test
+    void onlyTheSharpRenderWithScreenSpikesGetsTheScreenDefine() throws IOException {
+        SkyImage sky = SkyGenerator.bake(SkyPresets.DUSK, 64, 32);
+        String steps = sky.program().shaderSteps();
+        assertEquals(SkyDesign.Spikes.SCREEN, sky.design().spikes(), "the screen spikes are the default");
+        assertEquals("#define ALBEDO_SCREEN_SPIKES\n" + steps, sky.sharpSteps());
+        assertSame(sky.sharpSteps(), sky.sharpSteps(), "the image keeps its sharp steps");
+        assertEquals(steps, SkyLayerSteps.sharpSteps(steps, SkyDesign.Spikes.SKY), "the spikes fixed to the sky need no define");
+        String glsl = SkyFixtures.skyLayersSource();
+        assertTrue(glsl.contains("#ifdef ALBEDO_SCREEN_SPIKES\n    albedoScreenUp = dFdy(dir);\n#endif"), "the sharp pixel sets the screen up");
+    }
+
+    @Test
     void theShaderHasTheSameFlags() throws IOException {
         String glsl = SkyFixtures.skyLayersSource();
         String[] names = {"TWINKLE", "TRAILS", "SPIKES", "PULSE", "DUST", "JETS", "DETAIL", "MOTION", "CLOUD"};

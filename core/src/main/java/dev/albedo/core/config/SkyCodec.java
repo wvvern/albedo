@@ -22,7 +22,7 @@ import static dev.albedo.core.config.JsonFields.object;
  */
 final class SkyCodec {
     /** The keys of the sky category that exist only with the style "layers". */
-    static final List<String> KEYS = Arrays.asList("celestial", "light", "extent", "render", "turning", "layers");
+    static final List<String> KEYS = Arrays.asList("celestial", "light", "extent", "render", "spikes", "turning", "layers");
     private static final List<String> TURNING_KEYS = Arrays.asList("amount", "speed", "clock", "height", "direction", "pole", "trails",
             "trailLight");
     private static final List<String> LAYER_KEYS = Arrays.asList("id", "kind", "blend", "opacity", "output", "mask", "color1", "color2",
@@ -52,6 +52,7 @@ final class SkyCodec {
         SkyDesign.Light light = choice(category, "light", SkyDesign.Light.FIXED, where);
         SkyDesign.Extent extent = choice(category, "extent", SkyDesign.Extent.HORIZON, where);
         SkyDesign.Render render = choice(category, "render", SkyDesign.Render.SHARP, where);
+        SkyDesign.Spikes spikes = choice(category, "spikes", SkyDesign.Spikes.SCREEN, where);
         SkyTurning turning = category.containsKey("turning")
                 ? turning(where + ".turning", object(category.get("turning"), where + ".turning", TURNING_KEYS)) : SkyTurning.DEFAULT;
         Object raw = category.get("layers");
@@ -70,7 +71,7 @@ final class SkyCodec {
                 layers.add(layer);
             }
         }
-        return new SkyDesign(layers, celestial, light, extent, render, turning);
+        return new SkyDesign(layers, celestial, light, extent, render, spikes, turning);
     }
 
     /** The turning of a design, where each missing key keeps the value of {@link SkyTurning#STILL}, as in older files. */
@@ -147,6 +148,7 @@ final class SkyCodec {
         if (design.light() != SkyDesign.Light.FIXED) out.put("light", design.light().key());
         if (design.extent() != SkyDesign.Extent.HORIZON) out.put("extent", design.extent().key());
         if (design.render() != SkyDesign.Render.SHARP) out.put("render", design.render().key());
+        if (design.spikes() != SkyDesign.Spikes.SCREEN) out.put("spikes", design.spikes().key());
         if (!design.turning().equals(SkyTurning.DEFAULT)) out.put("turning", encode(design.turning()));
         List<Object> layers = new ArrayList<Object>();
         for (SkyLayer l : design.layers()) layers.add(encode(l));
