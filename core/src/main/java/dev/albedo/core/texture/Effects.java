@@ -21,6 +21,13 @@ final class Effects {
     private static final double OUTLINE_CHROMA_LOSS = 0.5;
     /** The OKLab hue band in degrees that Chroma skips, because yellow-olive looks muddy at mid lightness. */
     static final double MUDDY_FROM = 70, MUDDY_TO = 125;
+    /**
+     * The Edge hue goes all around, so it cannot skip the muddy band: it goes {@link #EDGE_RUSH} times faster at the center
+     * of the band, and speeds up and slows down smoothly over {@link #EDGE_RAMP} of the line on each side of that center.
+     */
+    private static final double EDGE_RUSH = 4, EDGE_RAMP = 0.08;
+    /** The Edge hue speed in degrees for each turn around the frame, away from the muddy band, so that one turn is 360 degrees. */
+    private static final double EDGE_SPEED = 360 / (1 + (EDGE_RUSH - 1) * EDGE_RAMP);
     /** The smallest frame width and height that get Bevel and Outline. */
     static final int MIN_LINE_FRAME = 4;
     /** The width of the Bevel band and of the Outline line, as a part of the frame width. */
@@ -134,9 +141,21 @@ final class Effects {
         return Math.toRadians(MUDDY_TO + (turns - Math.floor(turns)) * (360 - (MUDDY_TO - MUDDY_FROM)));
     }
 
-    /** The Edge hue of a pixel: the hue of the id, turned by the angle of the pixel around the center of its frame. */
+    /** The Edge hue of a pixel: the {@link #edgeHueAt} of the id, turned by the angle of the pixel around the center of its frame. */
     private static double edgeHue(double turns, int x, int y, int w, int h) {
-        return hueAt(turns + Math.atan2(y + 0.5 - h / 2.0, x + 0.5 - w / 2.0) / TAU);
+        return edgeHueAt(turns + Math.atan2(y + 0.5 - h / 2.0, x + 0.5 - w / 2.0) / TAU);
+    }
+
+    /**
+     * The hue in radians at a place on the Edge line, which goes all around with no jump and no sudden change of speed, and
+     * goes through the muddy band on a short part of the line.
+     */
+    private static double edgeHueAt(double turns) {
+        // u is the place from the center of the muddy band, from -0.5 to 0.5.
+        double u = turns - Math.floor(turns) - 0.5;
+        // The integral of a raised cosine from 0 to u: the extra speed near the band, which adds up to EDGE_RAMP over the band.
+        double rush = Math.abs(u) < EDGE_RAMP ? u / 2 + EDGE_RAMP / TAU * Math.sin(Math.PI * u / EDGE_RAMP) : Math.signum(u) * EDGE_RAMP / 2;
+        return Math.toRadians((MUDDY_FROM + MUDDY_TO) / 2 + EDGE_SPEED * (u + (EDGE_RUSH - 1) * rush));
     }
 
     /**
