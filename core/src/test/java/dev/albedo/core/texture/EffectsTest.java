@@ -188,6 +188,28 @@ class EffectsTest {
     }
 
     @Test
+    void edgeChromaHasNoJumpInItsHue() {
+        int[] texels = new int[64 * 64];
+        assertTrue(Effects.texels(edgeChroma(50), "minecraft:block/stone", null, 64, 64, texels));
+        // The pixels of the line in order around the frame: the top row, the right column, the bottom row and the left column.
+        int[] ring = new int[4 * 63];
+        for (int i = 0; i < 63; i++) {
+            ring[i] = i;
+            ring[63 + i] = i * 64 + 63;
+            ring[126 + i] = 63 * 64 + 63 - i;
+            ring[189 + i] = (63 - i) * 64;
+        }
+        int muddy = 0;
+        for (int i = 0; i < ring.length; i++) {
+            double hue = ChromaTexels.hue(texels[ring[i]]), step = ChromaTexels.hue(texels[ring[(i + 1) % ring.length]]) - hue;
+            step -= Math.rint(step);
+            assertTrue(Math.abs(step) < 0.03, "the hue jumps by " + step + " turns at pixel " + ring[i]);
+            if (hue * 360 > Effects.MUDDY_FROM && hue * 360 < Effects.MUDDY_TO) muddy++;
+        }
+        assertTrue(muddy < 0.08 * ring.length, "the muddy band is short: " + muddy + " of " + ring.length + " pixels");
+    }
+
+    @Test
     void edgeChromaFollowsTheShapeOfEveryFrameAndAlphaStays() {
         // Two frames of an item strip: the square of cutout(), then the same square one pixel lower.
         PixelBuffer.Heap img = filled(16, 32, 0x00000000);
