@@ -7,7 +7,11 @@ architectury {
 }
 
 repositories {
-    maven { name = 'TerraformersMC'; url = 'https://maven.terraformersmc.com/releases' }
+    // Only this repository has Mod Menu. Gradle must not ask Maven Central first: Central can answer 429 to CI and stop the build.
+    exclusiveContent {
+        forRepository { maven { name = 'TerraformersMC'; url = 'https://maven.terraformersmc.com/releases' } }
+        filter { includeGroup 'com.terraformersmc' }
+    }
 }
 
 // -Pquilt runs the dev game on Quilt Loader in place of Fabric Loader, which is the way to test a jar on Quilt (python -m tools harness --loader quilt).
