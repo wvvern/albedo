@@ -10,8 +10,11 @@ repositories {
     // Only this repository is asked for NeoForge. Gradle must not ask Maven Central first: Central can answer 429 to CI and stop the build.
     exclusiveContent {
         forRepository { maven { name = 'NeoForged'; url = 'https://maven.neoforged.net/releases' } }
-        filter { includeGroupByRegex 'net\\.neoforged(\\..*)?' }
+        // The group alone: Loom serves its remapped libraries from its own repositories as groups such as net.neoforged.fancymodloader.<hash>.
+        filter { includeGroup 'net.neoforged' }
     }
+    // The exclusive repository serves only that group, and NeoForge before 26.1 needs other groups from it too, such as cpw.mods.
+    maven { name = 'NeoForged libraries'; url = 'https://maven.neoforged.net/releases' }
 }
 
 dependencies {
