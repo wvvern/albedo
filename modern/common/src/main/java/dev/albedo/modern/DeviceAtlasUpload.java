@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import org.lwjgl.system.MemoryUtil;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -110,13 +111,49 @@ final class DeviceAtlasUpload {
                 SpriteContents.AnimationState old = states.get(index);
                 var ubo = old.getDrawUbo(0);
                 var block = ubo.buffer().slice(ubo.offset(), ubo.length() * atlas.albedo$mipLevelCount());
-                states.set(index, sprite.contents().createAnimationState(block, (int) ubo.length()));
+                SpriteContents.AnimationState fresh = sprite.contents().createAnimationState(block, (int) ubo.length());
+                SodiumExtraSprite.copy(old, fresh);
+                states.set(index, fresh);
                 old.close();
             }
             index++;
         }
         atlas.albedo$setAnimationStates(List.copyOf(states));
         atlas.albedo$uploadAnimationFrames();
+    }
+
+    /**
+     * Sodium Extra gives each animation state its sprite when the atlas loads, and its tick of the atlas fails on a state
+     * without one, so a new state gets the sprite of the state it replaces. Looked up on the first call; without Sodium
+     * Extra the methods are null.
+     */
+    private static final class SodiumExtraSprite {
+        static final Method GET;
+        static final Method SET;
+
+        static {
+            Method get = null, set = null;
+            try {
+                Class<?> extended = Class.forName("me.flashyreese.mods.sodiumextra.common.util.AnimationStateExtended");
+                get = extended.getMethod("sodium_extra$getSprite");
+                set = extended.getMethod("sodium_extra$setSprite", TextureAtlasSprite.class);
+            } catch (ReflectiveOperationException | LinkageError e) {
+                get = set = null;
+            }
+            GET = get;
+            SET = set;
+        }
+
+        private SodiumExtraSprite() {}
+
+        static void copy(SpriteContents.AnimationState from, SpriteContents.AnimationState to) {
+            if (GET == null || !GET.getDeclaringClass().isInstance(from) || !GET.getDeclaringClass().isInstance(to)) return;
+            try {
+                SET.invoke(to, GET.invoke(from));
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Could not give the new animation state its Sodium Extra sprite", e);
+            }
+        }
     }
 }
 //?}
