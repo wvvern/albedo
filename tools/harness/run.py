@@ -157,14 +157,13 @@ def parse(arguments: list[str]) -> tuple[list[Target], list[RunOptions]]:
 
 
 def main(arguments: list[str]) -> int:
-    # Only a real run needs psutil and Windows, so the tests of parse run without them.
+    # Only a real run needs psutil and the calls of the system, so the tests of parse run without them.
     import psutil
 
-    from tools.harness import processes
-    from tools.harness.windows import Windows
+    from tools.harness import host, processes
 
     targets, runs = parse(arguments)
-    system = Windows()
+    system = host.system()
     processes.wait_for_tool(project.ROOT, "build")
     slots = game_slots(len(targets) * len(runs), psutil.virtual_memory().available, psutil.cpu_count())
     failed = []

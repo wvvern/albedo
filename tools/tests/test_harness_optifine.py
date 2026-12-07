@@ -1,4 +1,5 @@
 import json
+import os
 import unittest
 import zipfile
 from pathlib import Path
@@ -81,7 +82,13 @@ class InstallationTest(unittest.TestCase):
         self.vanilla([library("net.minecraft:launchwrapper:1.11"), library("org.lwjgl.lwjgl:lwjgl:2.9.4")])
         game = self.installation.minecraft / "versions" / MINECRAFT / f"{MINECRAFT}.jar"
         expected = [launchwrapper, asm, lwjgl, forge, game]
-        self.assertEqual(";".join(map(str, expected)), self.installation.class_path(forge))
+        self.assertEqual(os.pathsep.join(map(str, expected)), self.installation.class_path(forge))
+
+    def test_the_launcher_folder_is_in_appdata_on_windows_and_in_the_home_folder_on_linux(self):
+        home = Path("/home/player")
+        roaming = "C:/Users/player/AppData/Roaming"
+        self.assertEqual(Path(roaming) / ".minecraft", prodrun.minecraft_folder("nt", {"APPDATA": roaming}, home))
+        self.assertEqual(home / ".minecraft", prodrun.minecraft_folder("posix", {}, home))
 
 
 class VariantTest(unittest.TestCase):

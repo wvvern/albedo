@@ -14,6 +14,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.BufferUtils;
+import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
@@ -127,6 +128,7 @@ final class LegacyHarnessHost implements HarnessHost {
      */
     @Override
     public boolean key(Keys.Key key, boolean down, boolean ctrl) {
+        if (onLinux()) return linuxKeyEvent(key.lwjgl2, down, 0);
         int virtualKey = virtualKey(key.lwjgl2);
         if (virtualKey < 0) return false;
         long lParam = REPEAT_ONE | (long) (key.lwjgl2 & 0x7F) << SCANCODE_SHIFT | (key.lwjgl2 >= 0x80 ? EXTENDED_KEY : 0L)
@@ -140,6 +142,8 @@ final class LegacyHarnessHost implements HarnessHost {
      */
     @Override
     public boolean character(char c, boolean afterKey) {
+        // LWJGL 2 on Linux gives a character as the press of no key, as for a character of the input method.
+        if (onLinux()) return linuxKeyEvent(Keyboard.KEY_NONE, true, c);
         if (!afterKey && !windowMessage("handleKeyButton", VK_PACKET, REPEAT_ONE)) return false;
         boolean sent = windowMessage("handleChar", c, REPEAT_ONE);
         if (!afterKey) windowMessage("handleKeyButton", VK_PACKET, REPEAT_ONE | KEY_UP_BITS);
@@ -153,9 +157,7 @@ final class LegacyHarnessHost implements HarnessHost {
 
     private static boolean windowMessage(String handler, long wParam, long lParam) {
         try {
-            Field field = Display.class.getDeclaredField("display_impl");
-            field.setAccessible(true);
-            Object display = field.get(null);
+            Object display = field(Display.class, null, "display_impl");
             Method method = display.getClass().getDeclaredMethod(handler, long.class, long.class, long.class);
             method.setAccessible(true);
             method.invoke(display, wParam, lParam, Minecraft.getSystemTime());
@@ -164,6 +166,41 @@ final class LegacyHarnessHost implements HarnessHost {
             HarnessLog.fail("the LWJGL 2 window has no Windows key messages: " + e);
             return false;
         }
+    }
+
+    /** Whether LWJGL 2 runs its X11 display, which reads the keys of X events and has no message handler to call. */
+    private static boolean onLinux() {
+        try {
+            return field(Display.class, null, "display_impl").getClass().getName().endsWith("LinuxDisplay");
+        } catch (ReflectiveOperationException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Puts a key event in the queue of the LWJGL 2 keyboard of X11, as its X event handler does, and the state of the key in
+     * the buffer that Keyboard.isKeyDown reads; the time is in nanoseconds, as that of an X event.
+     */
+    private static boolean linuxKeyEvent(int code, boolean down, int character) {
+        try {
+            Object display = field(Display.class, null, "display_impl");
+            Object keyboard = field(display.getClass(), display, "keyboard");
+            byte state = (byte) (down ? 1 : 0);
+            if (code != Keyboard.KEY_NONE) ((byte[]) field(keyboard.getClass(), keyboard, "key_down_buffer"))[code] = state;
+            Method put = keyboard.getClass().getDeclaredMethod("putKeyboardEvent", int.class, byte.class, int.class, long.class, boolean.class);
+            put.setAccessible(true);
+            put.invoke(keyboard, code, state, character, Minecraft.getSystemTime() * 1_000_000L, false);
+            return true;
+        } catch (ReflectiveOperationException e) {
+            HarnessLog.fail("the LWJGL 2 window has no X11 key queue: " + e);
+            return false;
+        }
+    }
+
+    private static Object field(Class<?> owner, Object instance, String name) throws ReflectiveOperationException {
+        Field field = owner.getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(instance);
     }
 
     /** The Windows virtual key that LWJGL 2 maps to the key code, or -1. */

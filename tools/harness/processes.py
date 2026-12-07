@@ -7,7 +7,8 @@ from pathlib import Path
 
 import psutil
 
-JAVA_NAMES = ("java.exe", "javaw.exe")
+# The name of the process on Windows and on Linux.
+JAVA_NAMES = ("java.exe", "javaw.exe", "java")
 WAIT_SECONDS = 5
 
 
