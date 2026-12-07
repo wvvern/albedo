@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
+from tools.harness import files
 from tools.harness.launch import Launch
 from tools.harness.session import HARNESS_ROOT
 from tools.report import ToolError
@@ -59,17 +60,19 @@ def config_text() -> str:
     )
 
 
+def without_session(base: Mapping[str, str]) -> dict[str, str]:
+    return {name: value for name, value in base.items() if name not in SESSION_VARIABLES}
+
+
 def compositor_environment(base: Mapping[str, str], display_file: Path) -> dict[str, str]:
     """Without the displays of the player, so that wlroots takes no nested backend, and with no input devices."""
-    environment = {name: value for name, value in base.items() if name not in SESSION_VARIABLES}
-    return environment | {"WLR_BACKENDS": "headless", "WLR_LIBINPUT_NO_DEVICES": "1", FILE_VARIABLE: str(display_file)}
+    return without_session(base) | {"WLR_BACKENDS": "headless", "WLR_LIBINPUT_NO_DEVICES": "1", FILE_VARIABLE: str(display_file)}
 
 
 def game_environment(base: Mapping[str, str], display: Display, additions: tuple[tuple[str, str], ...]) -> dict[str, str]:
     """Only the X display of the headless sway, and GLFW and SDL asked for X11, which LWJGL 2 of the legacy games also needs."""
-    environment = {name: value for name, value in base.items() if name not in SESSION_VARIABLES}
     x11 = {"DISPLAY": display.x11, "XDG_SESSION_TYPE": "x11"} | dict.fromkeys(SDL_DRIVER_VARIABLES, "x11")
-    return environment | x11 | dict(additions)
+    return without_session(base) | x11 | dict(additions)
 
 
 def parse_display_file(text: str) -> Display | None:
@@ -107,7 +110,7 @@ def headless_display() -> Display:
     atexit.register(stop, sway)
     deadline = time.monotonic() + START_SECONDS
     while time.monotonic() < deadline and sway.poll() is None:
-        display = parse_display_file(display_file.read_text(encoding="utf-8")) if display_file.is_file() else None
+        display = parse_display_file(files.read_text(display_file))
         if display:
             # sway has read its config before it runs the exec line.
             for file in (config, display_file):

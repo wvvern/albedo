@@ -14,6 +14,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.BufferUtils;
+import org.lwjgl.LWJGLUtil;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
@@ -172,11 +173,7 @@ final class LegacyHarnessHost implements HarnessHost {
 
     /** Whether LWJGL 2 runs its X11 display, which reads the keys of X events and has no message handler to call. */
     private static boolean onLinux() {
-        try {
-            return field(Display.class, null, "display_impl").getClass().getName().endsWith("LinuxDisplay");
-        } catch (ReflectiveOperationException e) {
-            return false;
-        }
+        return LWJGLUtil.getPlatform() == LWJGLUtil.PLATFORM_LINUX;
     }
 
     /**
