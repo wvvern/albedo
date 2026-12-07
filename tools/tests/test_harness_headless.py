@@ -19,12 +19,13 @@ DISPLAY = Display(":3", "wayland-4")
 
 class EnvironmentTest(unittest.TestCase):
     def test_the_compositor_has_no_display_of_the_player_and_only_the_headless_backend(self):
-        environment = headless.compositor_environment(PLAYER, Path("/tmp/sway.display"))
+        display_file = Path("/tmp/sway.display")
+        environment = headless.compositor_environment(PLAYER, display_file)
         self.assertNotIn("WAYLAND_DISPLAY", environment)
         self.assertNotIn("DISPLAY", environment)
         self.assertNotIn("HYPRLAND_INSTANCE_SIGNATURE", environment)
         self.assertEqual("headless", environment["WLR_BACKENDS"])
-        self.assertEqual("/tmp/sway.display", environment[headless.FILE_VARIABLE])
+        self.assertEqual(str(display_file), environment[headless.FILE_VARIABLE])
         self.assertEqual("/home/player", environment["HOME"])
 
     def test_the_game_gets_only_the_headless_x_display(self):
@@ -34,6 +35,11 @@ class EnvironmentTest(unittest.TestCase):
         self.assertNotIn("WAYLAND_DISPLAY", environment)
         self.assertNotIn("HYPRLAND_INSTANCE_SIGNATURE", environment)
         self.assertEqual("/usr/bin", environment["PATH"])
+
+    def test_sdl_gets_x11_also_when_the_player_asks_for_wayland(self):
+        environment = headless.game_environment(PLAYER | {"SDL_VIDEODRIVER": "wayland", "SDL_VIDEO_DRIVER": "wayland"}, DISPLAY, ())
+        self.assertEqual("x11", environment["SDL_VIDEODRIVER"])
+        self.assertEqual("x11", environment["SDL_VIDEO_DRIVER"])
 
     def test_the_variables_of_a_launch_come_last(self):
         environment = headless.game_environment(PLAYER, DISPLAY, (("CLASSPATH", "a.jar:b.jar"),))

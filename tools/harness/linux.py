@@ -43,7 +43,9 @@ class Linux:
         with suppress(ProcessLookupError, PermissionError):
             os.killpg(pid, signal.SIGKILL)
         if pid in self.started:
-            self.started.pop(pid).wait()
+            # A process in an uninterruptible wait, for example in the GPU driver, does not end at once, and the run must not hang on it.
+            with suppress(subprocess.TimeoutExpired):
+                self.started.pop(pid).wait(processes.WAIT_SECONDS)
 
     def sleep(self, seconds: float) -> None:
         time.sleep(seconds)

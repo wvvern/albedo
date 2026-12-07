@@ -128,7 +128,7 @@ final class LegacyHarnessHost implements HarnessHost {
      */
     @Override
     public boolean key(Keys.Key key, boolean down, boolean ctrl) {
-        if (onLinux()) return linuxKeyEvent(key.lwjgl2, down, 0);
+        if (onLinux()) return linuxKeyEvent(key.lwjgl2, down, 0, false);
         int virtualKey = virtualKey(key.lwjgl2);
         if (virtualKey < 0) return false;
         long lParam = REPEAT_ONE | (long) (key.lwjgl2 & 0x7F) << SCANCODE_SHIFT | (key.lwjgl2 >= 0x80 ? EXTENDED_KEY : 0L)
@@ -142,8 +142,10 @@ final class LegacyHarnessHost implements HarnessHost {
      */
     @Override
     public boolean character(char c, boolean afterKey) {
-        // LWJGL 2 on Linux gives a character as the press of no key, as for a character of the input method.
-        if (onLinux()) return linuxKeyEvent(Keyboard.KEY_NONE, true, c);
+        // LWJGL 2 on Linux gives a character as the press of no key, as for a character of the input method. While a text
+        // screen takes repeats, it goes in as a repeat: Minecraft.dispatchKeypresses of 1.8.9 reads the character of a press
+        // of no key as a key code, so W would be F11 and @ would be F6, and it skips a repeat.
+        if (onLinux()) return linuxKeyEvent(Keyboard.KEY_NONE, true, c, Keyboard.areRepeatEventsEnabled());
         if (!afterKey && !windowMessage("handleKeyButton", VK_PACKET, REPEAT_ONE)) return false;
         boolean sent = windowMessage("handleChar", c, REPEAT_ONE);
         if (!afterKey) windowMessage("handleKeyButton", VK_PACKET, REPEAT_ONE | KEY_UP_BITS);
@@ -181,7 +183,7 @@ final class LegacyHarnessHost implements HarnessHost {
      * Puts a key event in the queue of the LWJGL 2 keyboard of X11, as its X event handler does, and the state of the key in
      * the buffer that Keyboard.isKeyDown reads; the time is in nanoseconds, as that of an X event.
      */
-    private static boolean linuxKeyEvent(int code, boolean down, int character) {
+    private static boolean linuxKeyEvent(int code, boolean down, int character, boolean repeat) {
         try {
             Object display = field(Display.class, null, "display_impl");
             Object keyboard = field(display.getClass(), display, "keyboard");
@@ -189,7 +191,7 @@ final class LegacyHarnessHost implements HarnessHost {
             if (code != Keyboard.KEY_NONE) ((byte[]) field(keyboard.getClass(), keyboard, "key_down_buffer"))[code] = state;
             Method put = keyboard.getClass().getDeclaredMethod("putKeyboardEvent", int.class, byte.class, int.class, long.class, boolean.class);
             put.setAccessible(true);
-            put.invoke(keyboard, code, state, character, Minecraft.getSystemTime() * 1_000_000L, false);
+            put.invoke(keyboard, code, state, character, Minecraft.getSystemTime() * 1_000_000L, repeat);
             return true;
         } catch (ReflectiveOperationException e) {
             HarnessLog.fail("the LWJGL 2 window has no X11 key queue: " + e);

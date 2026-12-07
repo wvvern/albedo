@@ -68,7 +68,7 @@ Rules for the code in `tools/`:
 
 ## Game tests (harness)
 
-`python -m tools harness <target>...` starts each target's dev client on a hidden desktop and drives it with a command file made from the suites in `tools/harness/suites/` through `core/dev/Harness`. It runs on Windows, on a hidden desktop, and on Linux, on a headless sway with its own Xwayland (`harness/headless.py`; needs the Arch packages `sway` and `xorg-xwayland`, and `python-psutil`). Never run test games on the visible desktop.
+`python -m tools harness <target>...` starts each target's dev client on a hidden desktop and drives it with a command file made from the suites in `tools/harness/suites/` through `core/dev/Harness`. It runs on Windows, on a hidden desktop, and on Linux, on a headless sway with its own Xwayland (`harness/headless.py`; needs the Arch packages `sway`, `xorg-xwayland` and `xorg-xrandr`, and `python-psutil`). Never run test games on the visible desktop.
 
 ```bash
 python -m tools harness fabric-26.3 forge-1.8.9 --suite sky-sharp --out build/run
@@ -82,6 +82,6 @@ python -m tools harness all --suite shots chroma edges --out build/release
 - Options: `--extra <suite>`, `--compat <mod>`, `--shader-pack <zip>`, `--config <config.json>`, `--option key:value` (for example `useVbo:true`), `--gui-scale <n>`, `--backend opengl|vulkan` (26.2+, add `--vulkan-validation` for the validation layers), `--loader quilt` (the node's release jar on Quilt Loader) or `quilt-dev`.
 - Each target gets a `result.txt`: `PASS` or `FAIL` on the first line, then the reasons. Reasons are log lines starting with `!` (including `! unknown command` and `! no such control`), a screenshot that is not 1600 x 900, a `skycompare` without `same`, or a missing hook; `tools/harness/verdict.py` has all of them. The exit code is 1 if any target fails.
 - `hooks` logs each optional hook's counter, for example `hooks: afterSolid=1807 tint=100562`. The command adds it before `quit` and fails a target where a required counter is 0.
-- The harness folder of a run, with the game log and the harness log, is `%TEMP%\albedo-harness\<checkout folder>\<target>` (`/tmp/albedo-harness/...` on Linux, with the log of the headless sway in `sway.log`). A run stops at the start when a game already uses that folder.
+- The harness folder of a run, with the game log and the harness log, is `%TEMP%\albedo-harness\<checkout folder>\<target>` (`/tmp/albedo-harness/...` on Linux, with the log of the headless sway of each run in `sway-<process id>.log`). A run stops at the start when a game already uses that folder.
 - The harness never grabs the mouse: a grab clips the cursor for the whole window station, including the visible desktop. `MouseGrabMixin` skips the grab while `-Dalbedo.harness` is set, and `cursorfree` checks the clip. A watch process (`tools/harness/watchdog.py`) frees a clip left by a killed game. On Linux a grab stays in the headless Xwayland, so there is no watch and `cursorfree` logs `skipped`.
 - Commands: `sky <preset>`, `waitsky` (waits for the bake of the custom sky, because a fixed `wait` is too short when many games run), `skycompare`, `skytime [w h]`, `skyclock <s>|run`, `effects`, `chromatime`, `ui click <label>`, `type <text>`, `key <name>`, `hooks`, `quit`. `Harness.java` has the full list. A `ui` command needs a short `wait` after it before a screenshot.

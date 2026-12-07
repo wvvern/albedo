@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shutil
 import zipfile
 from collections.abc import Mapping
@@ -36,6 +37,8 @@ JAVA_FOLDERS = (
 JAVA_PROGRAM = "java.exe" if os.name == "nt" else "java"
 # The Java 8 folders of the installers, of Arch Linux (java-8-openjdk) and of mise (temurin-8.0.452+9).
 JAVA_8_FOLDER = ("jdk8", "jdk-8", "jre8", "jre-8", "jdk1.8", "jdk-1.8", "jre1.8", "jre-1.8", "java-8-", "temurin-8.", "zulu-8.", "corretto-8.")
+# 1.8 as a version of its own, as in jdk1.8.0_412 or java-1.8.0-openjdk, and not inside 11.80 of zulu-11.80.21.
+JAVA_8_VERSION = re.compile(r"(?<![\d.])1\.8(?!\d)")
 
 
 def minecraft_folder(os_name: str, environment: Mapping[str, str], home: Path) -> Path:
@@ -97,11 +100,15 @@ class Installation:
         return self.gradle_caches / "essential-loom" / MINECRAFT / "natives"
 
 
+def java_8_folder(name: str) -> bool:
+    return JAVA_8_VERSION.search(name) is not None or name.lower().startswith(JAVA_8_FOLDER)
+
+
 def find_java_8() -> Path:
     for root in JAVA_FOLDERS:
         for folder in sorted(root.glob("*")):
             java = folder / "bin" / JAVA_PROGRAM
-            if java.is_file() and ("1.8" in folder.name or folder.name.lower().startswith(JAVA_8_FOLDER)):
+            if java.is_file() and java_8_folder(folder.name):
                 return java
     raise ToolError(f"no Java 8 found; use --java <path to {JAVA_PROGRAM}>")
 

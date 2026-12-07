@@ -25,8 +25,12 @@ OUTPUT_SIZE = (2560, 1440)
 START_SECONDS = 20
 # What points a process at the session of the player.
 SESSION_VARIABLES = ("WAYLAND_DISPLAY", "DISPLAY", "SWAYSOCK", "I3SOCK", "HYPRLAND_INSTANCE_SIGNATURE", "WAYLAND_SOCKET")
+# SDL3 takes the video driver of these variables before it looks at the session, and a player can have them set to wayland.
+SDL_DRIVER_VARIABLES = ("SDL_VIDEO_DRIVER", "SDL_VIDEODRIVER")
 FILE_VARIABLE = "ALBEDO_HEADLESS_FILE"
-PACKAGES = "sway and xorg-xwayland"
+# LWJGL 2 of the legacy games reads the display modes from the xrandr program and does not start without it.
+PROGRAMS = ("sway", "Xwayland", "xrandr")
+PACKAGES = "sway, xorg-xwayland and xorg-xrandr"
 
 
 @dataclass(frozen=True)
@@ -62,9 +66,10 @@ def compositor_environment(base: Mapping[str, str], display_file: Path) -> dict[
 
 
 def game_environment(base: Mapping[str, str], display: Display, additions: tuple[tuple[str, str], ...]) -> dict[str, str]:
-    """Only the X display of the headless sway, and GLFW asked for X11, which LWJGL 2 of the legacy games also needs."""
+    """Only the X display of the headless sway, and GLFW and SDL asked for X11, which LWJGL 2 of the legacy games also needs."""
     environment = {name: value for name, value in base.items() if name not in SESSION_VARIABLES}
-    return environment | {"DISPLAY": display.x11, "XDG_SESSION_TYPE": "x11"} | dict(additions)
+    x11 = {"DISPLAY": display.x11, "XDG_SESSION_TYPE": "x11"} | dict.fromkeys(SDL_DRIVER_VARIABLES, "x11")
+    return environment | x11 | dict(additions)
 
 
 def parse_display_file(text: str) -> Display | None:
@@ -82,11 +87,12 @@ def arguments_of(command_line: str) -> list[str]:
 @cache
 def headless_display() -> Display:
     """The sway of the harness games, started at the first call and stopped when this process ends, as the hidden desktop goes away."""
-    for program in ("sway", "Xwayland"):
+    for program in PROGRAMS:
         if shutil.which(program) is None:
             raise ToolError(f"the game harness on Linux needs {program}; install the packages {PACKAGES}")
     HARNESS_ROOT.mkdir(parents=True, exist_ok=True)
-    config, display_file, log = (HARNESS_ROOT / name for name in ("sway.config", "sway.display", "sway.log"))
+    # Files of this process, because a run in another shell of the same checkout starts its own sway.
+    config, display_file, log = (HARNESS_ROOT / f"sway-{os.getpid()}.{kind}" for kind in ("config", "display", "log"))
     config.write_text(config_text(), encoding="utf-8")
     display_file.unlink(missing_ok=True)
     with log.open("w", encoding="utf-8") as output:
@@ -103,6 +109,9 @@ def headless_display() -> Display:
     while time.monotonic() < deadline and sway.poll() is None:
         display = parse_display_file(display_file.read_text(encoding="utf-8")) if display_file.is_file() else None
         if display:
+            # sway has read its config before it runs the exec line.
+            for file in (config, display_file):
+                file.unlink(missing_ok=True)
             return display
         time.sleep(0.2)
     stop(sway)

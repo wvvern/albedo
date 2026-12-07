@@ -90,6 +90,12 @@ class InstallationTest(unittest.TestCase):
         self.assertEqual(Path(roaming) / ".minecraft", prodrun.minecraft_folder("nt", {"APPDATA": roaming}, home))
         self.assertEqual(home / ".minecraft", prodrun.minecraft_folder("posix", {}, home))
 
+    def test_a_java_8_folder_is_one_of_java_8_and_not_one_of_a_version_with_1_8_inside(self):
+        for name in ("jdk1.8.0_412", "corretto-1.8.0_452", "java-1.8.0-openjdk", "java-8-openjdk", "temurin-8.0.452+9", "zulu-8.86.0.25"):
+            self.assertTrue(prodrun.java_8_folder(name), name)
+        for name in ("zulu-11.80.21", "java-21-openjdk", "temurin-21.0.8+9", "jdk-11.0.18"):
+            self.assertFalse(prodrun.java_8_folder(name), name)
+
 
 class VariantTest(unittest.TestCase):
     def test_a_variant_without_quake_has_the_game_options_only(self):
