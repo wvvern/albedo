@@ -1,10 +1,13 @@
 import os
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tools import gradle
 from tools.harness import headless, protocol
 from tools.harness.headless import Display
+from tools.report import ToolError
 
 PLAYER = {
     "HOME": "/home/player",
@@ -88,3 +91,32 @@ class ArgumentsTest(unittest.TestCase):
 
     def test_the_production_command_line_keeps_its_empty_braces(self):
         self.assertEqual(["/jdk/bin/java", "--userProperties", "{}"], headless.arguments_of('"/jdk/bin/java" --userProperties {}'))
+
+
+@unittest.skipIf(os.name == "nt", "the harness folder of Windows is in the temp folder of the user")
+class PrivateRootTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.top = Path(temp.name) / "albedo-harness-1000"
+        patch = mock.patch.object(headless, "HARNESS_ROOT", self.top / "albedo")
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_makes_the_folder_of_the_user_private(self):
+        headless.private_root()
+        self.assertTrue((self.top / "albedo").is_dir())
+        self.assertEqual(self.top.stat().st_mode & 0o777, 0o700)
+
+    def test_refuses_a_folder_that_others_can_open(self):
+        self.top.mkdir(mode=0o755)
+        self.top.chmod(0o755)
+        with self.assertRaises(ToolError):
+            headless.private_root()
+
+    def test_refuses_a_link(self):
+        target = self.top.with_name("elsewhere")
+        target.mkdir(mode=0o700)
+        self.top.symlink_to(target)
+        with self.assertRaises(ToolError):
+            headless.private_root()

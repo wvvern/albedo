@@ -9,6 +9,7 @@ import atexit
 import os
 import shlex
 import shutil
+import stat
 import subprocess
 import time
 from collections.abc import Mapping
@@ -87,13 +88,23 @@ def arguments_of(command_line: str) -> list[str]:
     return shlex.split(command_line)
 
 
+def private_root() -> None:
+    """Makes the harness folder, in a folder of this user only: sway runs the commands of its config, so no other user may write there."""
+    top = HARNESS_ROOT.parent
+    top.mkdir(mode=0o700, exist_ok=True)
+    info = top.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+        raise ToolError(f"{top} must be a folder of this user that no other user can open; delete it and run again")
+    HARNESS_ROOT.mkdir(exist_ok=True)
+
+
 @cache
 def headless_display() -> Display:
     """The sway of the harness games, started at the first call and stopped when this process ends, as the hidden desktop goes away."""
     for program in PROGRAMS:
         if shutil.which(program) is None:
             raise ToolError(f"the game harness on Linux needs {program}; install the packages {PACKAGES}")
-    HARNESS_ROOT.mkdir(parents=True, exist_ok=True)
+    private_root()
     # Files of this process, because a run in another shell of the same checkout starts its own sway.
     config, display_file, log = (HARNESS_ROOT / f"sway-{os.getpid()}.{kind}" for kind in ("config", "display", "log"))
     config.write_text(config_text(), encoding="utf-8")
