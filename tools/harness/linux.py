@@ -19,18 +19,21 @@ class Linux:
     """The session.System of a real run."""
 
     def __init__(self):
-        # Made once here, before the targets start on threads of their own.
-        headless.headless_display()
+        # Here, before the targets start on threads of their own.
+        headless.check()
         # A child that has ended stays a zombie until it is waited for, and psutil counts a zombie as a process that exists.
         self.started: dict[int, subprocess.Popen] = {}
+        # The headless sway of each game, by the process id of the game.
+        self.displays: dict[int, subprocess.Popen] = {}
 
     def game_uses(self, harness: Path) -> bool:
         # The Gradle process of a dev run names the folder before its game does.
         return any(protocol.names_harness(line, harness) for line in processes.java_command_lines())
 
     def start(self, launch: Launch, harness: Path) -> int:
-        process = headless.start_hidden(launch)
+        process, display = headless.start_hidden(launch)
         self.started[process.pid] = process
+        self.displays[process.pid] = display
         return process.pid
 
     def alive(self, pid: int) -> bool:
@@ -46,6 +49,8 @@ class Linux:
             # A process in an uninterruptible wait, for example in the GPU driver, does not end at once, and the run must not hang on it.
             with suppress(subprocess.TimeoutExpired):
                 self.started.pop(pid).wait(processes.WAIT_SECONDS)
+        if pid in self.displays:
+            headless.stop(self.displays.pop(pid))
 
     def sleep(self, seconds: float) -> None:
         time.sleep(seconds)

@@ -11,10 +11,11 @@ import shlex
 import shutil
 import stat
 import subprocess
+import threading
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass
-from functools import cache
+from itertools import count
 from pathlib import Path
 
 from tools.harness import files
@@ -33,6 +34,9 @@ FILE_VARIABLE = "ALBEDO_HEADLESS_FILE"
 # LWJGL 2 of the legacy games reads the display modes from the xrandr program and does not start without it.
 PROGRAMS = ("sway", "Xwayland", "xrandr")
 PACKAGES = "sway, xorg-xwayland and xorg-xrandr"
+# Numbers the sway of each game of this process; games start on threads of their own.
+_COUNT = count()
+_COUNT_LOCK = threading.Lock()
 
 
 @dataclass(frozen=True)
@@ -98,15 +102,21 @@ def private_root() -> None:
     HARNESS_ROOT.mkdir(exist_ok=True)
 
 
-@cache
-def headless_display() -> Display:
-    """The sway of the harness games, started at the first call and stopped when this process ends, as the hidden desktop goes away."""
+def check() -> None:
+    """Stops a run before its games start when a program is missing or the harness folder is not private."""
     for program in PROGRAMS:
         if shutil.which(program) is None:
             raise ToolError(f"the game harness on Linux needs {program}; install the packages {PACKAGES}")
     private_root()
-    # Files of this process, because a run in another shell of the same checkout starts its own sway.
-    config, display_file, log = (HARNESS_ROOT / f"sway-{os.getpid()}.{kind}" for kind in ("config", "display", "log"))
+
+
+def start_display() -> tuple[Display, subprocess.Popen]:
+    """A headless sway for one game, as each game on Windows has the hidden desktop to itself: a window gets keys and text only
+    while it has the focus, and a sway focuses one window. Stopped with its game, or when this process ends."""
+    with _COUNT_LOCK:
+        number = next(_COUNT)
+    # Files of this process and game, because games of one run and runs in other shells of the checkout each start a sway.
+    config, display_file, log = (HARNESS_ROOT / f"sway-{os.getpid()}-{number}.{kind}" for kind in ("config", "display", "log"))
     config.write_text(config_text(), encoding="utf-8")
     display_file.unlink(missing_ok=True)
     with log.open("w", encoding="utf-8") as output:
@@ -126,7 +136,7 @@ def headless_display() -> Display:
             # sway has read its config before it runs the exec line.
             for file in (config, display_file):
                 file.unlink(missing_ok=True)
-            return display
+            return display, sway
         time.sleep(0.2)
     stop(sway)
     raise ToolError(f"the headless sway did not start; its log is {log}")
@@ -141,17 +151,23 @@ def stop(process: subprocess.Popen) -> None:
             process.kill()
 
 
-def start_hidden(launch: Launch) -> subprocess.Popen:
-    """Runs the command line on the headless display, in a session of its own, so that a stop can end its Gradle and game together."""
-    environment = game_environment(os.environ, headless_display(), launch.environment)
-    launch.log.parent.mkdir(parents=True, exist_ok=True)
-    with launch.log.open("wb") as output:
-        return subprocess.Popen(
-            arguments_of(launch.command_line),
-            cwd=launch.cwd,
-            env=environment,
-            stdin=subprocess.DEVNULL,
-            stdout=output,
-            stderr=subprocess.STDOUT,
-            start_new_session=True,
-        )
+def start_hidden(launch: Launch) -> tuple[subprocess.Popen, subprocess.Popen]:
+    """Runs the command line on a headless display of its own, in a session of its own, so that a stop can end its Gradle and game
+    together; gives the process and its sway."""
+    display, sway = start_display()
+    try:
+        launch.log.parent.mkdir(parents=True, exist_ok=True)
+        with launch.log.open("wb") as output:
+            game = subprocess.Popen(
+                arguments_of(launch.command_line),
+                cwd=launch.cwd,
+                env=game_environment(os.environ, display, launch.environment),
+                stdin=subprocess.DEVNULL,
+                stdout=output,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+            )
+    except BaseException:
+        stop(sway)
+        raise
+    return game, sway

@@ -120,3 +120,24 @@ class PrivateRootTest(unittest.TestCase):
         self.top.symlink_to(target)
         with self.assertRaises(ToolError):
             headless.private_root()
+
+
+class LinuxDisplaysTest(unittest.TestCase):
+    def test_each_game_has_its_own_sway_and_a_stop_ends_only_that_one(self):
+        from tools.harness.linux import Linux
+
+        games = [mock.Mock(pid=11), mock.Mock(pid=12)]
+        sways = [mock.Mock(name="sway-11"), mock.Mock(name="sway-12")]
+        with (
+            mock.patch.object(headless, "check"),
+            mock.patch.object(headless, "start_hidden", side_effect=list(zip(games, sways, strict=True))),
+            mock.patch.object(headless, "stop") as stop,
+            mock.patch("tools.harness.processes.kill_java"),
+            mock.patch("os.killpg", create=True),
+        ):
+            system = Linux()
+            first, second = (system.start(mock.Mock(), Path("h")) for _ in range(2))
+            system.stop(first, Path("h"))
+        self.assertEqual((first, second), (11, 12))
+        stop.assert_called_once_with(sways[0])
+        self.assertEqual(list(system.displays), [12])
