@@ -1,4 +1,5 @@
 import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -124,6 +125,10 @@ class PrivateRootTest(unittest.TestCase):
 
 class LinuxDisplaysTest(unittest.TestCase):
     def test_each_game_has_its_own_sway_and_a_stop_ends_only_that_one(self):
+        # CI installs no psutil, which only the harness needs; the stop of this test does not use it.
+        modules = mock.patch.dict(sys.modules, {"psutil": mock.MagicMock()})
+        modules.start()
+        self.addCleanup(modules.stop)
         from tools.harness.linux import Linux
 
         games = [mock.Mock(pid=11), mock.Mock(pid=12)]
