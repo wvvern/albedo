@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1
+
+- fix: Stop the crash on Apply in the settings with Sodium Extra on 1.21.11 and later
+
 ## 0.8.0
 
 - feat: Point the spikes of all bright stars the same way, as in a telescope
