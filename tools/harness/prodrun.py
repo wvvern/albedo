@@ -2,8 +2,10 @@
 
 import json
 import os
+import re
 import shutil
 import zipfile
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -25,8 +27,23 @@ QUAKE_OPTIFINE_OPTIONS = {
     "ofDynamicLights": "3",
 }
 DUMP_CLASSES = "-Dlegacy.debugClassLoading=true -Dlegacy.debugClassLoadingSave=true -Dmixin.debug.verbose=true"
-JAVA_FOLDERS = (Path.home() / ".jdks", Path(r"C:\Program Files\Eclipse Adoptium"), Path(r"C:\Program Files\Java"))
-JAVA_8_FOLDER = ("jdk8", "jdk-8", "jre8", "jre-8", "jdk1.8", "jdk-1.8", "jre1.8", "jre-1.8")
+JAVA_FOLDERS = (
+    Path.home() / ".jdks",
+    Path(r"C:\Program Files\Eclipse Adoptium"),
+    Path(r"C:\Program Files\Java"),
+    Path("/usr/lib/jvm"),
+    Path.home() / ".local" / "share" / "mise" / "installs" / "java",
+)
+JAVA_PROGRAM = "java.exe" if os.name == "nt" else "java"
+# The Java 8 folders of the installers, of Arch Linux (java-8-openjdk) and of mise (temurin-8.0.452+9).
+JAVA_8_FOLDER = ("jdk8", "jdk-8", "jre8", "jre-8", "jdk1.8", "jdk-1.8", "jre1.8", "jre-1.8", "java-8-", "temurin-8.", "zulu-8.", "corretto-8.")
+# 1.8 as a version of its own, as in jdk1.8.0_412 or java-1.8.0-openjdk, and not inside 11.80 of zulu-11.80.21.
+JAVA_8_VERSION = re.compile(r"(?<![\d.])1\.8(?!\d)")
+
+
+def minecraft_folder(os_name: str, environment: Mapping[str, str], home: Path) -> Path:
+    """The folder of the official launcher: in %APPDATA% on Windows, in the home folder on Linux."""
+    return Path(environment["APPDATA"]) / ".minecraft" if os_name == "nt" else home / ".minecraft"
 
 
 @dataclass(frozen=True)
@@ -38,7 +55,7 @@ class Installation:
 
     @classmethod
     def of_this_user(cls) -> "Installation":
-        return cls(Path(os.environ["APPDATA"]) / ".minecraft", gradle.CACHES)
+        return cls(minecraft_folder(os.name, os.environ, Path.home()), gradle.CACHES)
 
     def library(self, coordinate: str) -> Path:
         group, artifact, version = coordinate.split(":")[:3]
@@ -70,7 +87,7 @@ class Installation:
             allowed = "rules" not in library or any(rule["action"] == "allow" and "os" not in rule for rule in library["rules"])
             if key not in jars and allowed and "natives" not in library and not name.startswith("net.minecraftforge:forge:"):
                 jars[key] = self.library(name)
-        return ";".join(str(jar) for jar in [*jars.values(), forge_jar, self.minecraft / "versions" / MINECRAFT / f"{MINECRAFT}.jar"])
+        return os.pathsep.join(str(jar) for jar in [*jars.values(), forge_jar, self.minecraft / "versions" / MINECRAFT / f"{MINECRAFT}.jar"])
 
     def assets(self) -> tuple[Path, str]:
         """The assets folder and the asset index: the ones of the legacy build, or the ones of the launcher."""
@@ -83,13 +100,17 @@ class Installation:
         return self.gradle_caches / "essential-loom" / MINECRAFT / "natives"
 
 
+def java_8_folder(name: str) -> bool:
+    return JAVA_8_VERSION.search(name) is not None or name.lower().startswith(JAVA_8_FOLDER)
+
+
 def find_java_8() -> Path:
     for root in JAVA_FOLDERS:
         for folder in sorted(root.glob("*")):
-            java = folder / "bin" / "java.exe"
-            if java.is_file() and ("1.8" in folder.name or folder.name.lower().startswith(JAVA_8_FOLDER)):
+            java = folder / "bin" / JAVA_PROGRAM
+            if java.is_file() and java_8_folder(folder.name):
                 return java
-    raise ToolError("no Java 8 found; use --java <path to java.exe>")
+    raise ToolError(f"no Java 8 found; use --java <path to {JAVA_PROGRAM}>")
 
 
 def variant_options(variant: str) -> tuple[dict[str, str], dict[str, str]]:
@@ -133,6 +154,6 @@ def production_client(java: Path, installation: Installation, forge_jar: Path, g
         "--uuid 0 --accessToken 0 --userProperties {} --userType legacy",
         f"--tweakClass net.minecraftforge.fml.common.launcher.FMLTweaker --width {width} --height {height}",
     ]
-    # The class path is too long for cmd.exe, so it goes in the CLASSPATH variable of the game process.
+    # The class path is too long for cmd.exe, so it goes in the CLASSPATH variable of the game process on each system.
     environment = (("CLASSPATH", installation.class_path(forge_jar)),)
     return Launch(" ".join(filter(None, arguments)), game, harness / "game.log", environment)

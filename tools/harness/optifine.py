@@ -5,7 +5,7 @@ as the launcher does: launchwrapper, the Forge universal jar and the obfuscated 
 
 Before you start:
 1. Install Minecraft 1.8.9 and Forge 1.8.9 one time with the official launcher. The command reads the versions and libraries folders
-   of %APPDATA%/.minecraft, and also finds libraries in the Gradle cache of legacy/.
+   of %APPDATA%/.minecraft (~/.minecraft on Linux), and also finds libraries in the Gradle cache of legacy/.
 2. Put an OptiFine 1.8.9 jar (for example HD U M6 pre2) in legacy/build/optifine/. Get it from optifine.net.
 3. Run: python -m tools build forge-1.8.9
 
@@ -94,7 +94,7 @@ def parser() -> argparse.ArgumentParser:
     suite_help = "the suite in tools/harness/suites that runs after the scene (default: %(default)s)"
     parser.add_argument("--suite", default=OptiFineOptions.suite, help=suite_help)
     parser.add_argument("--out", type=Path, default=OptiFineOptions.out, help="the output folder, from the repository root")
-    parser.add_argument("--java", type=Path, help="the java.exe of a Java 8 (default: one in the usual folders)")
+    parser.add_argument("--java", type=Path, help="the java program of a Java 8 (default: one in the usual folders)")
     parser.add_argument("--mods", type=Path, help='a folder of jars to add, for example the mods of a player; with its own OptiFine jar, use "none"')
     parser.add_argument("--forge", type=Path, help="a Forge 1.8.9 universal jar in place of the installed one (some mods need 11.15.1.2318)")
     parser.add_argument("--dump-classes", action="store_true", help="the transformed classes go to CLASSLOADER_TEMP of the game folder")
@@ -116,12 +116,12 @@ def options_of(parsed: argparse.Namespace) -> OptiFineOptions:
 
 
 def main(arguments: list[str]) -> int:
-    # Only a real run needs psutil and Windows, so the tests of the options run without them.
-    from tools.harness.windows import Windows
+    # Only a real run needs psutil and the calls of the system, so the tests of the options run without them.
+    from tools.harness import host
 
     parsed = parser().parse_args(arguments)
     options = options_of(parsed)
-    system = Windows()
+    system = host.system()
     java = parsed.java or find_java_8()
     target = project.find_target(f"forge-{MINECRAFT}")
     release = target.jar(project.mod_version())

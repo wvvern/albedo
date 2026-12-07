@@ -3,6 +3,7 @@
 The dev run of a target and the production run with OptiFine both use this, each with its own Launch.
 """
 
+import os
 import shutil
 import struct
 import sys
@@ -18,8 +19,9 @@ from tools.harness.launch import Launch
 from tools.harness.verdict import Evidence
 from tools.report import ToolError
 
-# Each checkout has its own folder, so that runs of the same target in two worktrees do not share a harness folder.
-HARNESS_ROOT = Path(tempfile.gettempdir()) / "albedo-harness" / project.ROOT.name
+# Each checkout has its own folder, so that runs of the same target in two worktrees do not share a harness folder. All users
+# share the temp folder of Linux, so there the folder also has the user id, and headless.private_root keeps it private.
+HARNESS_ROOT = Path(tempfile.gettempdir()) / ("albedo-harness" if os.name == "nt" else f"albedo-harness-{os.getuid()}") / project.ROOT.name
 POLL_SECONDS = 3
 DELETE_TRIES = 15
 # The game saves the world before it exits; 26.x can take 10 s or more.

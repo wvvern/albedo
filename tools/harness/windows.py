@@ -1,20 +1,16 @@
 """The Windows side of a run: the hidden desktop, the processes and the watch of the cursor."""
 
-import os
 import time
 from pathlib import Path
 
 from tools.harness import desktop, fit, processes, protocol, watchdog
 from tools.harness.launch import Launch
-from tools.report import ToolError
 
 
 class Windows:
     """The session.System of a real run."""
 
     def __init__(self):
-        if os.name != "nt":
-            raise ToolError("the game harness runs only on Windows, where it has a hidden desktop")
         # Made once here, before the targets start on threads of their own.
         desktop.hidden_desktop()
 
