@@ -1,0 +1,85 @@
+# Temporary workflow to wipe pre-1.0.0 Modrinth versions and GitHub releases/tags before cutting v1.0.0.
+name: Reset releases (temporary)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type DELETE to delete; any other value runs a dry-run
+        required: true
+        default: dry-run
+      keep:
+        description: Optional tag/version prefix to keep (e.g. v1.); leave empty to delete all
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  reset:
+    name: Reset releases
+    runs-on: ubuntu-latest
+    env:
+      CONFIRM: ${{ inputs.confirm }}
+      KEEP: ${{ inputs.keep }}
+      GH_TOKEN: ${{ github.token }}
+      MODRINTH_API: https://api.modrinth.com/v2
+      MODRINTH_PROJECT: ${{ vars.MODRINTH_PROJECT_ID }}
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+      USER_AGENT: ${{ github.repository }} (GitHub Actions)
+    steps:
+      - name: Delete Modrinth versions
+        if: vars.MODRINTH_PROJECT_ID != ''
+        run: |
+          if [ -z "$MODRINTH_TOKEN" ]; then
+            echo "MODRINTH_TOKEN secret is not set; skipping Modrinth cleanup."
+            exit 0
+          fi
+          modrinth() { curl -fsS -H "Authorization: $MODRINTH_TOKEN" -H "User-Agent: $USER_AGENT" "$@"; }
+          should_keep() { [ -n "$KEEP" ] && [[ "$1" == "$KEEP"* ]]; }
+
+          versions="$(modrinth "$MODRINTH_API/project/$MODRINTH_PROJECT/version" | jq -r '.[] | "\(.id)\t\(.version_number)"')"
+          while IFS=$'\t' read -r id number; do
+            [ -n "$id" ] || continue
+            if should_keep "$number"; then
+              echo "Keeping Modrinth version $number ($id)"
+            elif [ "$CONFIRM" = "DELETE" ]; then
+              modrinth -X DELETE "$MODRINTH_API/version/$id"
+              echo "Deleted Modrinth version $number ($id)"
+            else
+              echo "[dry-run] Would delete Modrinth version $number ($id)"
+            fi
+          done <<< "$versions"
+
+      - name: Delete GitHub releases and tags
+        run: |
+          should_keep() { [ -n "$KEEP" ] && [[ "$1" == "$KEEP"* ]]; }
+
+          releases="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | "\(.id)\t\(.tag_name)"')"
+          while IFS=$'\t' read -r id tag; do
+            [ -n "$id" ] || continue
+            if should_keep "$tag"; then
+              echo "Keeping GitHub release $tag (id=$id)"
+            elif [ "$CONFIRM" = "DELETE" ]; then
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+              echo "Deleted GitHub release $tag (id=$id)"
+            else
+              echo "[dry-run] Would delete GitHub release $tag (id=$id)"
+            fi
+          done <<< "$releases"
+
+          tags="$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags" --jq '.[].ref')"
+          while read -r ref; do
+            [ -n "$ref" ] || continue
+            tag="${ref#refs/tags/}"
+            if should_keep "$tag"; then
+              echo "Keeping GitHub tag $tag"
+            elif [ "$CONFIRM" = "DELETE" ]; then
+              encoded="$(jq -rn --arg t "$tag" '$t|@uri')"
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$encoded"
+              echo "Deleted GitHub tag $tag"
+            else
+              echo "[dry-run] Would delete GitHub tag $tag"
+            fi
+          done <<< "$tags"

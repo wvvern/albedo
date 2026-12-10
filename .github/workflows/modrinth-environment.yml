@@ -1,6 +1,4 @@
-# Sets the environment of each Modrinth version to client-only. Modrinth guesses the environment from the jar when
-# mc-publish uploads it, and it can mark the Forge and NeoForge jars "client and server". CI runs this after the uploads.
-# To run it by hand: gh workflow run modrinth-environment.yml
+# Modrinth infers environment from jars and can misclassify Forge/NeoForge as client+server; force client_only.
 name: Modrinth environment
 
 on:
@@ -23,14 +21,22 @@ jobs:
       TOKEN: ${{ secrets.MODRINTH_TOKEN }}
       USER_AGENT: ${{ github.repository }} (GitHub Actions)
     steps:
-      - name: Set the environment
+      - name: Enforce client_only environment
         run: |
           modrinth() { curl -fsS -H "Authorization: $TOKEN" -H "User-Agent: $USER_AGENT" "$@"; }
           wrong() { modrinth "$API/project/$PROJECT/version" | jq -r '.[] | select(.environment != "client_only") | "\(.id) \(.version_number)"'; }
-          wrong | while read -r id number; do
+
+          rows="$(wrong)"
+          while read -r id number; do
+            [ -n "$id" ] || continue
             modrinth -X PATCH "$API/version/$id" -H "Content-Type: application/json" --data '{"environment":"client_only"}'
             echo "Set $number to client_only"
-          done
-          # Modrinth can ignore a field that it does not know. Read the versions again to make sure that the change applied.
-          left=$(wrong)
-          if [ -n "$left" ]; then echo "Not client_only:"; echo "$left"; exit 1; fi
+          done <<< "$rows"
+
+          # Re-query because Modrinth silently ignores unknown PATCH fields.
+          left="$(wrong)"
+          if [ -n "$left" ]; then
+            echo "Not client_only:"
+            echo "$left"
+            exit 1
+          fi
