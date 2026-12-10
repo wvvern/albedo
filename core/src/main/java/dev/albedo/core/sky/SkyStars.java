@@ -18,7 +18,6 @@ final class SkyStars {
         final float minFlux, maxFlux;
         /** The power of the brightness spread: the count of stars brighter than a light falls as the light to this power. */
         final float slope;
-        /** The hash salt of this grid. */
         final int salt;
         /** True when the stars have a rim and spikes, which only bright stars show. */
         final boolean detail;

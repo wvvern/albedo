@@ -1,6 +1,6 @@
 package dev.albedo.legacy.mixin;
 
-import dev.albedo.legacy.LegacyHooks;
+import dev.albedo.core.dev.Harness;
 import net.minecraft.util.MouseHelper;
 import org.lwjgl.input.Mouse;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,12 +13,12 @@ public abstract class MouseGrabMixin {
     @Redirect(method = {"grabMouseCursor", "ungrabMouseCursor"}, require = 0, at = @At(value = "INVOKE",
             target = "Lorg/lwjgl/input/Mouse;setGrabbed(Z)V", remap = false))
     private void albedo$grab(boolean grabbed) {
-        if (!LegacyHooks.skipMouseGrab()) Mouse.setGrabbed(grabbed);
+        if (!Harness.skipMouseGrab()) Mouse.setGrabbed(grabbed);
     }
 
     @Redirect(method = "ungrabMouseCursor", require = 0, at = @At(value = "INVOKE",
             target = "Lorg/lwjgl/input/Mouse;setCursorPosition(II)V", remap = false))
     private void albedo$center(int x, int y) {
-        if (!LegacyHooks.skipMouseGrab()) Mouse.setCursorPosition(x, y);
+        if (!Harness.skipMouseGrab()) Mouse.setCursorPosition(x, y);
     }
 }

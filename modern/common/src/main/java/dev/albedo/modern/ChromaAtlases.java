@@ -1,7 +1,7 @@
 package dev.albedo.modern;
 
 import dev.albedo.core.ChromaHost;
-import dev.albedo.core.dev.Harness;
+import dev.albedo.core.DevMode;
 import dev.albedo.core.texture.ChromaFrames;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -30,7 +30,7 @@ final class ChromaAtlases {
 
     /** The atlases whose sprites can have their hue from the pass, by location, which the sprite loaders add on worker threads. */
     private static final Set<Object> ATLASES = ConcurrentHashMap.newKeySet();
-    private static final ChromaFrames<TextureAtlas> FRAMES = new ChromaFrames<>(BACKEND, ChromaHost.INSTANCE, Harness::logChromaTimes);
+    private static final ChromaFrames<TextureAtlas> FRAMES = new ChromaFrames<>(BACKEND, ChromaHost.INSTANCE, (frames, bytes, atlases) -> DevMode.hooks().chromaTimes(frames, bytes, atlases));
 
     private ChromaAtlases() {}
 

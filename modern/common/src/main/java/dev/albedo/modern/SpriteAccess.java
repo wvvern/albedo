@@ -18,7 +18,6 @@ public final class SpriteAccess {
         this.contents = contents;
     }
 
-    /** The access to a sprite that an atlas holds. */
     static SpriteAccess of(TextureAtlasSprite sprite) {
         return new SpriteAccess(sprite.contents());
     }

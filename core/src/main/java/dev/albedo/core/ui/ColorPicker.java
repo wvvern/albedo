@@ -14,7 +14,6 @@ final class ColorPicker {
     private static final int SQUARE_MAX_W = 84;
     /** The width of the large preview beside the hex input. */
     private static final int PREVIEW_W = 22;
-    /** The size of one palette swatch. */
     private static final int SWATCH = 9;
 
     /** The picker's own HSV, kept apart from the color so that hue survives at zero saturation or brightness. */
@@ -73,7 +72,6 @@ final class ColorPicker {
 
     /** The saturation (x) and brightness (y) square, which returns its drag. */
     private float[] square(String id, int x, int y, int sqW, int sqH) {
-        // 3px cells
         for (int yy = 0; yy < sqH; yy += 3) {
             for (int xx = 0; xx < sqW; xx += 3) {
                 int cell = Colors.fromHsv(hsv.hue, xx / (float) (sqW - 1), 1 - yy / (float) (sqH - 1));

@@ -1,5 +1,6 @@
 package dev.albedo.core.dev;
 
+import dev.albedo.core.HookCounter;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -29,12 +30,5 @@ class HarnessTest {
         ran.run();
         ran.run();
         assertEquals("hooks: afterSolid=2 tint=0", Harness.hooksLine(Arrays.asList(ran, missed)));
-    }
-
-    @Test
-    void aCounterDoesNotCountWithoutTheHarness() {
-        HookCounter counter = new HookCounter("tint");
-        counter.run();
-        assertEquals(0, counter.runs());
     }
 }

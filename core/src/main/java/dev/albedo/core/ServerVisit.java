@@ -7,7 +7,6 @@ import java.util.Objects;
 
 /** The visit of the player on a multiplayer server: the host and the state the player chose there. */
 final class ServerVisit {
-    /** The host of the server the player is on, or null. */
     private String host;
     /** The state the player chose on this server with F6, F7 or the settings, which lasts until the player leaves. */
     private Config.State chosen;

@@ -13,7 +13,6 @@ final class HarnessQueue {
     /** The result of a command: done, or run again on the next tick while it has tries left. */
     enum Outcome { DONE, RETRY }
 
-    /** What the queue needs from the harness. */
     interface Runner {
         boolean inWorld();
 

@@ -23,9 +23,8 @@ import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import dev.albedo.core.Albedo;
-import dev.albedo.core.dev.Harness;
-import dev.albedo.core.dev.HarnessLog;
 import dev.albedo.core.sky.SkyClock;
+import dev.albedo.core.sky.SkyDone;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyMesh;
 import dev.albedo.core.sky.SkyProgram;
@@ -37,8 +36,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 import org.lwjgl.system.MemoryUtil;
 
-import java.io.File;
-import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -222,9 +219,8 @@ final class SharpSky {
      *
      * @param values the block of the program of the sky for this draw
      * @param view the sky directions of the corners of a camera view, or null for the equirectangular image
-     * @param png a file for the image, or null
      */
-    static boolean drawEquirect(SkyImage sky, float[] values, int width, int height, int repeat, float[] view, File png, Harness.SkyDone done) {
+    static boolean drawEquirect(SkyImage sky, float[] values, int width, int height, int repeat, float[] view, SkyDone done) {
         CompiledRenderPipeline pipeline = EQUIRECT.get(sky.program().shaderSteps()).get();
         if (pipeline == null) return false;
         CompareResources res = new CompareResources(sky, values, width, height, view);
@@ -247,13 +243,6 @@ final class SharpSky {
         }
         Screenshot.takeScreenshot(res.target, image -> {
             int[] argb = new NativeImagePixels(image).getAll();
-            if (png != null) {
-                try {
-                    image.writeToFile(png);
-                } catch (IOException e) {
-                    HarnessLog.fail("cannot save " + png + ": " + e);
-                }
-            }
             image.close();
             OptionalLong t = res.timer.value();
             long nanos = t.isPresent() ? t.getAsLong() / repeat : -1;

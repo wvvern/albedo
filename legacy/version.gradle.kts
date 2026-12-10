@@ -23,9 +23,14 @@ java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(8))
 }
 
+// Release jars leave out the test harness (harness-sources.txt); a harness run (-Pharness) or jar (-PharnessJar) compiles it in.
+val includeHarness = listOf("harness", "harnessJar").any { project.hasProperty(it) }
+val harnessSources = rootProject.file("../harness-sources.txt").readLines().filter { it.isNotEmpty() && !it.startsWith("#") }
+
 sourceSets.main {
     java.srcDir(rootProject.file("src/main/java"))
     java.srcDir(rootProject.file("../core/src/main/java"))
+    if (!includeHarness) java.exclude(harnessSources)
     resources.srcDir(rootProject.file("src/main/resources"))
     // The core resources (the sky shaders) go into the jar next to the core classes.
     resources.srcDir(rootProject.file("../core/src/main/resources"))
@@ -92,19 +97,30 @@ tasks.withType(org.gradle.jvm.tasks.Jar::class) {
 }
 
 // The client mixins are the classes of the mixin package in the shared source and in the source of this version, in ASCII order.
-val mixins = listOf(rootProject.file("src/main/java/dev/albedo/legacy/mixin"), file("src/main/java/dev/albedo/legacy/mixin"))
-    .flatMap { dir -> dir.listFiles { f -> f.name.endsWith(".java") }?.toList() ?: emptyList() }
+val mixins = listOf(rootProject.file("src/main/java"), file("src/main/java"))
+    .flatMap { root ->
+        fileTree(root) {
+            include("dev/albedo/legacy/mixin/*.java")
+            if (!includeHarness) exclude(harnessSources)
+        }.files
+    }
     .map { it.name.removeSuffix(".java") }
     .sorted()
     .joinToString(",\n    ") { "\"$it\"" }
 
 tasks.processResources {
+    from(rootProject.file("../LICENSE"))
+    from(shadowImpl.elements.map { jars -> jars.map { zipTree(it) } }) {
+        include("LICENSE.txt")
+        into("META-INF/licenses")
+        rename { "Mixin-LICENSE.txt" }
+    }
     inputs.property("mixins", mixins)
     inputs.property("version", project.version)
     inputs.property("mcversion", mcVersion)
     inputs.property("modid", modid)
     inputs.property("baseGroup", baseGroup)
-    inputs.property("mod_description", modernProperties.getProperty("mod_description"))
+    for (key in listOf("mod_description", "mod_author", "mod_homepage")) inputs.property(key, modernProperties.getProperty(key))
     filesMatching(listOf("mcmod.info", "mixins.$modid.json")) {
         expand(inputs.properties)
     }
@@ -112,6 +128,8 @@ tasks.processResources {
 
 val remapJar by tasks.named<net.fabricmc.loom.task.RemapJarTask>("remapJar") {
     archiveClassifier.set("")
+    // A jar with the harness in it goes to its own folder, so that build/libs holds only release jars.
+    if (includeHarness) destinationDirectory.set(layout.buildDirectory.dir("harness-libs"))
     from(tasks.shadowJar)
     input.set(tasks.shadowJar.get().archiveFile)
 }
@@ -123,6 +141,8 @@ tasks.jar {
 
 tasks.shadowJar {
     destinationDirectory.set(layout.buildDirectory.dir("intermediates"))
+    // processResources files the license of the shaded Mixin runtime apart from the license of the mod.
+    exclude("LICENSE.txt")
     archiveClassifier.set("non-obfuscated-with-deps")
     configurations = listOf(shadowImpl)
 }

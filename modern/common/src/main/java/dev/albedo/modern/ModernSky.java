@@ -2,8 +2,8 @@ package dev.albedo.modern;
 
 import dev.albedo.core.Albedo;
 import dev.albedo.core.config.SkyDesign;
-import dev.albedo.core.dev.Harness;
 import dev.albedo.core.sky.SkyDayTime;
+import dev.albedo.core.sky.SkyDone;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyLight;
 import dev.albedo.core.sky.SkyTurn;
@@ -14,7 +14,6 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 //?}
 
-import java.io.File;
 import java.lang.reflect.Method;
 
 /**
@@ -43,18 +42,17 @@ public final class ModernSky {
         *///?}
     }
 
-    /** Draws the sky with the sky shader into an equirectangular PNG for the harness, with the family class. */
-    static boolean drawEquirect(SkyImage sky, float[] values, int width, int height, int repeat, float[] view, File png,
-                                Harness.SkyDone done) {
+    /** Draws the sky with the sky shader into an equirectangular image for the harness, with the family class. */
+    static boolean drawEquirect(SkyImage sky, float[] values, int width, int height, int repeat, float[] view, SkyDone done) {
         //? if gl_fixed {
-        /*return FixedSharpSky.drawEquirect(sky, values, width, height, repeat, view, png, done);
+        /*return FixedSharpSky.drawEquirect(sky, values, width, height, repeat, view, done);
         *///?}
         //? if renderpearl {
-        return SharpSky.drawEquirect(sky, values, width, height, repeat, view, png, done);
+        return SharpSky.drawEquirect(sky, values, width, height, repeat, view, done);
         //?} elif device_sky {
-        /*return PrecompiledSharpSky.drawEquirect(sky, values, width, height, repeat, view, png, done);
+        /*return PrecompiledSharpSky.drawEquirect(sky, values, width, height, repeat, view, done);
         *///?} elif gl_sky {
-        /*return GlSharpSky.drawEquirect(sky, values, width, height, repeat, view, png, done);
+        /*return GlSharpSky.drawEquirect(sky, values, width, height, repeat, view, done);
         *///?}
     }
 
@@ -156,7 +154,6 @@ public final class ModernSky {
         return SkyTurn.at(img.design().turning(), level == null ? 0 : DAY_TIME.at(partialTick()));
     }
 
-    /** The part of a tick from the last tick to this frame. */
     private static float partialTick() {
         //? if >=1.21.2 {
         return Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
@@ -176,7 +173,6 @@ public final class ModernSky {
         *///?}
     }
 
-    /** The camera of the frame. */
     static net.minecraft.client.Camera mainCamera() {
         //? if >=26.2 {
         return Minecraft.getInstance().gameRenderer.mainCamera();

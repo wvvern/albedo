@@ -1,6 +1,5 @@
 package dev.albedo.legacy;
 
-import dev.albedo.core.HarnessHost;
 import dev.albedo.core.Keys;
 import dev.albedo.core.Platform;
 import net.minecraft.client.Minecraft;
@@ -89,8 +88,4 @@ final class LegacyPlatform implements Platform {
         GuiScreen.setClipboardString(text);
     }
 
-    @Override
-    public HarnessHost harnessHost() {
-        return new LegacyHarnessHost();
-    }
 }

@@ -50,7 +50,6 @@ public final class PixelTransformer {
         return pixel.getArgb(0, 0);
     }
 
-    /** Sets every pixel to {@code color}. */
     private static void fillAll(PixelBuffer img, int color) {
         for (int y = 0; y < img.height(); y++) {
             for (int x = 0; x < img.width(); x++) img.setArgb(x, y, color);

@@ -26,6 +26,13 @@ version = "${rootProject.mod_version}+${project.minecraft_version}"
 apply plugin: unobfuscated ? 'dev.architectury.loom-no-remap' : 'dev.architectury.loom'
 apply plugin: 'architectury-plugin'
 
+// Release jars leave out the test harness (harness-sources.txt); a harness run (-Pharness) or jar (-PharnessJar) compiles it in.
+ext.includeHarness = ['harness', 'harnessJar'].any { project.hasProperty(it) }
+if (!project.includeHarness) {
+    def harnessSources = rootProject.file('../harness-sources.txt').readLines().findAll { it && !it.startsWith('#') }
+    sourceSets.main.java.exclude(harnessSources)
+}
+
 architectury {
     minecraft = project.minecraft_version
 }

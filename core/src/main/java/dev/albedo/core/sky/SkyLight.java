@@ -6,7 +6,6 @@ import dev.albedo.core.config.SkyDesign;
 public final class SkyLight {
     /** The least brightness, so that a night sky keeps a trace of its colors. */
     private static final float NIGHT = 0.04f;
-    /** The ticks of one Minecraft day. */
     static final double DAY_TICKS = 24000;
 
     private SkyLight() {}

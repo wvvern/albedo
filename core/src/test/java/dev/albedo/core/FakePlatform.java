@@ -40,5 +40,4 @@ public final class FakePlatform implements Platform {
     @Override public void openSettings() {}
     @Override public String clipboard() { return clipboard; }
     @Override public void setClipboard(String text) { clipboard = text; }
-    @Override public HarnessHost harnessHost() { return null; }
 }

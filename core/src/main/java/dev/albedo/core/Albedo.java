@@ -5,12 +5,10 @@ import dev.albedo.core.config.Config;
 import dev.albedo.core.config.ConfigCodec;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.ServerRule;
-import dev.albedo.core.dev.Harness;
 import dev.albedo.core.sky.SkyBaker;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.texture.Layout;
 import dev.albedo.core.texture.TextureStore;
-import dev.albedo.core.ui.ScriptPort;
 
 import java.io.File;
 import java.io.IOException;
@@ -33,7 +31,6 @@ public final class Albedo {
     private final Platform platform;
     private final ConfigFile file;
     private final HotKeys hotKeys = new HotKeys();
-    private final Harness harness;
     /** The config as the file stores it. */
     private volatile Config config;
     /** The config with the state of the current server, which {@link #update} keeps in step with its inputs. */
@@ -56,7 +53,7 @@ public final class Albedo {
     private Albedo(Platform platform) {
         this.platform = platform;
         this.file = new ConfigFile(platform);
-        this.harness = Harness.fromSystemProperty(this);
+        DevMode.install(this);
         this.skyBaker = new SkyBaker(SKY_WIDTH, SKY_HEIGHT, e -> platform.warn("Cannot make the custom sky", e));
     }
 
@@ -91,7 +88,6 @@ public final class Albedo {
     /** The host of the server the player is on, or null in single player and the menus. */
     public String server() { return visit.host(); }
 
-    /** Recomputes the config in effect and its policy after a change to the config or the visit. */
     private void update() {
         effective = visit.effective(config);
         policy = Policy.of(effective);
@@ -108,11 +104,6 @@ public final class Albedo {
     }
 
     public Platform platform() { return platform; }
-
-    /** The source of the scripted input of the settings screen, or null in a game with no harness. */
-    public ScriptPort scriptPort() {
-        return harness == null ? null : harness.scriptPort();
-    }
 
     /**
      * Keeps the original of a freshly loaded texture and changes the image in place.
@@ -215,7 +206,7 @@ public final class Albedo {
      * @param seconds the clock time that the Chroma colors of this frame have
      */
     public void frameDrawn(double seconds) {
-        if (harness != null) harness.frame(seconds);
+        DevMode.hooks().frame(seconds);
     }
 
     /** Ids seen in a category in name order, each with its original average color, for the client thread. */
@@ -245,10 +236,9 @@ public final class Albedo {
             }
         }
         if (stale) refresh(policy);
-        if (harness != null) harness.tick();
+        DevMode.hooks().tick();
     }
 
-    /** Logs the textures changed and the size of the downloaded textures, each when it changed. */
     private void logSummary() {
         int transformed = transformedSinceSummary.getAndSet(0);
         if (transformed > 0) {

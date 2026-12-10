@@ -2,6 +2,7 @@ package dev.albedo.core.ui;
 
 import dev.albedo.core.Albedo;
 import dev.albedo.core.Category;
+import dev.albedo.core.DevMode;
 import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.CategorySettings;
 import dev.albedo.core.config.Config;
@@ -56,7 +57,7 @@ public final class SettingsEditor {
 
     private final Albedo albedo;
     final Ui ui;
-    private final ScriptedInput script;
+    private final ScreenInput input;
     private final Frame frame = new Frame();
     /** Set when this frame changed the draft, the page or the mode. */
     private boolean changed;
@@ -71,13 +72,12 @@ public final class SettingsEditor {
     private final ServersPage servers;
 
     public SettingsEditor(Albedo albedo) {
-        this(albedo, albedo.scriptPort());
+        this(albedo, DevMode.hooks().screenInput());
     }
 
-    /** @param port the source of the {@code ui} commands of the harness, or null in a game with no harness */
-    SettingsEditor(final Albedo albedo, ScriptPort port) {
+    SettingsEditor(final Albedo albedo, ScreenInput input) {
         this.albedo = albedo;
-        this.script = new ScriptedInput(port);
+        this.input = input;
         this.ui = new Ui(() -> albedo.platform().clipboard());
         this.skyLayers = new SkyLayersEditor(ui, this::relayout, e -> albedo.platform().warn("Cannot make the sky preview", e));
         this.session = new DraftSession(albedo, ui, () -> page.category, this::relayout, this::profileSwitched);
@@ -113,15 +113,15 @@ public final class SettingsEditor {
     }
 
     public void render(Canvas canvas, int mouseX, int mouseY) {
-        boolean scripted = script.active();
-        if (scripted) canvas = script.beginFrame(canvas, ui);
-        int mx = script.x(mouseX), my = script.y(mouseY);
+        boolean scripted = input.active();
+        if (scripted) canvas = input.beginFrame(canvas, ui);
+        int mx = input.x(mouseX), my = input.y(mouseY);
         changed = false;
         draw(frame.begin(canvas), mx, my);
         // Input that changed the layout drew a mix of old and new state, so the frame draws again with the input used up.
         if (changed) draw(frame.begin(canvas), mx, my);
         frame.show();
-        if (scripted) script.endFrame(ui);
+        if (scripted) input.endFrame(ui);
     }
 
     /** Tells the frame that the draft, the page or the mode changed. */
@@ -185,7 +185,6 @@ public final class SettingsEditor {
         if (otherCategory || next.view != prev.view) skyLayers.reset();
     }
 
-    /** Opens a group of the category, or with -1 goes back to the tab it was opened from. */
     private void openGroup(int index) {
         go(page.withGroup(index));
     }

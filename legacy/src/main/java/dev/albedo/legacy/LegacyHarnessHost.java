@@ -1,11 +1,13 @@
 package dev.albedo.legacy;
 
-import dev.albedo.core.HarnessHost;
+import dev.albedo.core.HookCounter;
 import dev.albedo.core.Keys;
-import dev.albedo.core.dev.GlReadback;
 import dev.albedo.core.dev.Harness;
+import dev.albedo.core.dev.HarnessHost;
 import dev.albedo.core.dev.HarnessLog;
-import dev.albedo.core.dev.HookCounter;
+import dev.albedo.core.shader.GlReadback;
+import dev.albedo.core.sky.SkyDone;
+import dev.albedo.legacy.harness.HarnessGame;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -20,17 +22,13 @@ import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
-import java.awt.image.BufferedImage;
-import java.io.File;
-import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.IntBuffer;
-import javax.imageio.ImageIO;
 import java.util.List;
 
 /** Development-only: what the test harness needs from the game (see {@link Harness}). */
-final class LegacyHarnessHost implements HarnessHost {
+public final class LegacyHarnessHost implements HarnessHost {
     /** The Windows virtual key of a typed character that has no key of its own. */
     private static final int VK_PACKET = 0xE7;
     /** Parts of the lParam of a Windows key message: repeat count 1, the extended key, the bits of a key that goes up, the scancode. */
@@ -39,12 +37,12 @@ final class LegacyHarnessHost implements HarnessHost {
 
     @Override
     public boolean inWorld() {
-        return Game.world() != null && Game.player() != null;
+        return Game.world() != null && HarnessGame.player() != null;
     }
 
     @Override
     public void openWorld(String name) {
-        Game.openFlatWorld(name);
+        HarnessGame.openFlatWorld(name);
     }
 
     @Override
@@ -57,32 +55,11 @@ final class LegacyHarnessHost implements HarnessHost {
         server.addScheduledTask(new Runnable() {
             @Override
             public void run() {
-                List<EntityPlayerMP> players = Game.players(server);
+                List<EntityPlayerMP> players = HarnessGame.players(server);
                 if (players.isEmpty()) HarnessLog.fail("no player for: " + command);
                 else server.getCommandManager().executeCommand(players.get(0), command);
             }
         });
-    }
-
-    /** Reads the last frame now and writes the PNG on a thread of its own, so that screenshots of frames in a row stay one frame apart. */
-    @Override
-    public void screenshot(final File png) {
-        Minecraft mc = Minecraft.getMinecraft();
-        final int w = mc.displayWidth, h = mc.displayHeight;
-        final IntBuffer pixels = readFrame(w, h);
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                BufferedImage image = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
-                image.setRGB(0, 0, w, h, GlReadback.argbTopDown(pixels, w, h), 0, w);
-                try {
-                    ImageIO.write(image, "png", png);
-                    HarnessLog.log("saved " + png.getName());
-                } catch (IOException e) {
-                    HarnessLog.fail("screenshot failed: " + png.getName() + ": " + e);
-                }
-            }
-        }, "albedo-screenshot").start();
     }
 
     @Override
@@ -222,7 +199,7 @@ final class LegacyHarnessHost implements HarnessHost {
     @Override
     public void quiet() {
         Minecraft mc = Minecraft.getMinecraft();
-        Game.mute();
+        HarnessGame.mute();
         mc.gameSettings.pauseOnLostFocus = false;
         // The view bobbing of 1.8.9 tilts the camera of a falling player by up to 10 degrees, so that the camera does not look where the harness aims.
         mc.gameSettings.viewBobbing = false;
@@ -234,8 +211,8 @@ final class LegacyHarnessHost implements HarnessHost {
     }
 
     @Override
-    public boolean drawSharpSky(Harness.SkyDraw d, Harness.SkyDone done) {
-        return LegacySharpSky.drawEquirect(d.sky, d.block, d.width, d.height, d.repeat, d.view, d.png, done);
+    public boolean drawSharpSky(Harness.SkyDraw d, SkyDone done) {
+        return LegacySharpSky.drawEquirect(d.sky, d.block, d.width, d.height, d.repeat, d.view, done);
     }
 
     @Override

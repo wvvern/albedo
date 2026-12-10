@@ -142,7 +142,6 @@ final class SkyCodec {
         return t;
     }
 
-    /** Writes the keys of a custom sky into the sky category. */
     static void encode(Map<String, Object> out, SkyDesign design) {
         if (design.celestial() != SkyDesign.Celestial.SHOW) out.put("celestial", design.celestial().key());
         if (design.light() != SkyDesign.Light.FIXED) out.put("light", design.light().key());

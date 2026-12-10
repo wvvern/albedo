@@ -1,11 +1,11 @@
 package dev.albedo.core.dev;
 
 import dev.albedo.core.Albedo;
-import dev.albedo.core.HarnessHost;
 import dev.albedo.core.Policy;
 import dev.albedo.core.dev.HarnessQueue.Command;
 import dev.albedo.core.dev.HarnessQueue.Outcome;
 import dev.albedo.core.sky.SkyClock;
+import dev.albedo.core.sky.SkyDone;
 import dev.albedo.core.sky.SkyGenerator;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyTurn;
@@ -48,12 +48,13 @@ final class HarnessSkyChecks {
         if (!drawsSharp(world)) return waitForSky(command);
         if (compareCpu == null || !compareCpu.design().equals(world.design())) compareCpu = SkyGenerator.bake(world.design(), COMPARE_W, COMPARE_H);
         SkyImage cpu = compareCpu;
-        Harness.SkyDraw draw = new Harness.SkyDraw(cpu, cpu.program().block(), COMPARE_W, COMPARE_H, 1, null, new File(dir, "sky-gpu.png"));
-        return started(host.drawSharpSky(draw, (gpu, nanos) -> {
+        Harness.SkyDraw draw = new Harness.SkyDraw(cpu, cpu.program().block(), COMPARE_W, COMPARE_H, 1, null);
+        return started(host.drawSharpSky(draw, reporting((gpu, nanos) -> {
+            Png.save(gpu, COMPARE_W, COMPARE_H, true, new File(dir, "sky-gpu.png"));
             double[] d = HarnessImages.oklabDifference(cpu.argb(), gpu);
             HarnessLog.log(String.format(Locale.ROOT, "skycompare %dx%d: mean %.4f, 99%% %.4f, max %.4f: %s", COMPARE_W, COMPARE_H,
                     d[0], d[1], d[2], d[0] < COMPARE_LIMIT ? "same" : "DIFFERENT"));
-        }));
+        })));
     }
 
     /**
@@ -71,11 +72,11 @@ final class HarnessSkyChecks {
         float fov = given == 5 ? Float.parseFloat(args[4]) : TIME_FOV;
         float[] view = HarnessImages.viewCorners(yaw, pitch, fov, (float) width / height);
         float[] block = world.program().at(SkyClock.longSeconds(), SkyTurn.STILL);
-        Harness.SkyDraw draw = new Harness.SkyDraw(world, block, width, height, TIME_REPEAT, view, null);
-        return started(host.drawSharpSky(draw, (gpu, nanos) -> {
+        Harness.SkyDraw draw = new Harness.SkyDraw(world, block, width, height, TIME_REPEAT, view);
+        return started(host.drawSharpSky(draw, reporting((gpu, nanos) -> {
             if (nanos < 0) HarnessLog.fail("skytime: the GPU gave no time");
             else HarnessLog.log(String.format(Locale.ROOT, "skytime %dx%d: %.3f ms on the GPU for each draw", width, height, nanos / 1e6));
-        }));
+        })));
     }
 
     /**
@@ -102,6 +103,18 @@ final class HarnessSkyChecks {
         if (command.tries(0) > 0) return Outcome.RETRY;
         HarnessLog.fail(command.verb + ": the sky is not a custom sky that the shader can draw");
         return Outcome.DONE;
+    }
+
+    private interface Pixels {
+        void accept(int[] argb, long gpuNanos);
+    }
+
+    private static SkyDone reporting(Pixels pixels) {
+        return new SkyDone() {
+            @Override public void accept(int[] argb, long gpuNanos) { pixels.accept(argb, gpuNanos); }
+
+            @Override public void fail(String reason) { HarnessLog.fail(reason); }
+        };
     }
 
     /** While the shader compiles, the command runs again on the next tick. */

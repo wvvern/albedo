@@ -91,7 +91,6 @@ final class Ui {
             wasDrawn = false;
         }
 
-        /** Records that the text field {@code field} drew in this frame. */
         void drawn(String field) {
             if (is(field)) wasDrawn = true;
         }
@@ -202,7 +201,6 @@ final class Ui {
 
     int screenHeight() { return c.height(); }
 
-    /** Draws an image stretched into the rectangle, which the adapter keeps as one texture for each id. */
     void image(String id, CanvasImage img, int x, int y, int w, int h) {
         c.image(id, img, x, y, w, h);
     }
@@ -285,12 +283,10 @@ final class Ui {
         return true;
     }
 
-    /** Whether the widget {@code id} owns the press and the button is still down. */
     private boolean dragging(String id) {
         return pointer.held && id.equals(pointer.owner);
     }
 
-    /** Sets the tooltip for this frame when the pointer is on the rectangle. */
     void tip(int x, int y, int w, int h, String text) {
         if (text != null && hover(x, y, w, h)) tooltip.tip(new Rect(x, y, w, h), text);
     }
@@ -344,7 +340,6 @@ final class Ui {
 
     int width(String s) { return c.textWidth(s); }
 
-    /** The width of the widest label, or 0 for none. */
     int widest(Iterable<String> labels) {
         int w = 0;
         for (String l : labels) w = Math.max(w, width(l));
@@ -378,7 +373,6 @@ final class Ui {
         return lines;
     }
 
-    /** The height {@link #paragraph} would use. */
     int paragraphHeight(String s, int w) {
         return wrap(s, w).size() * (LINE + 1) - 1;
     }
@@ -543,7 +537,6 @@ final class Ui {
         return values[index];
     }
 
-    /** The height {@link #choice} uses. */
     <E extends Enum<E>> int choiceHeight(E[] values, Function<E, String> label, int w) {
         return segmentedHeight(words(values, label), w);
     }

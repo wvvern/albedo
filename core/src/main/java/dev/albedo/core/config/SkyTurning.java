@@ -96,7 +96,6 @@ public final class SkyTurning {
         return showsTrails() ? new SkyTurning(FULL_AMOUNT, 1, Clock.WORLD, poleHeight, direction, pole, trails, trailLight) : STILL;
     }
 
-    /** The turns of the sky in one Minecraft day. */
     public double turnsPerDay() { return speed * amount / (double) FULL_AMOUNT; }
 
     public SkyTurning withAmount(int a) { return new SkyTurning(a, speed, clock, poleHeight, direction, pole, trails, trailLight); }

@@ -1,4 +1,4 @@
-"""What the production run of the 1.8.9 release jar needs: the files of the launcher, the game folder and the launch of the client."""
+"""What the production run of the 1.8.9 jar with the test harness needs: the files of the launcher, the game folder and the launch of the client."""
 
 import json
 import os

@@ -27,3 +27,8 @@ class JarCompareTest(unittest.TestCase):
         found = differences({"fabric.mod.json": "1"}, {"fabric.mod.json": "2", "dev/albedo/core/sky/SkyBox$1.class": "1"}, PATTERNS)
         self.assertEqual([True, True], [difference.explained for difference in found])
         self.assertFalse(differences({}, {"dev/albedo/core/Sky.class": "1"}, PATTERNS)[0].explained)
+
+    def test_a_class_of_the_harness_may_go_but_not_come(self):
+        harness = "dev/albedo/core/dev/Harness$1.class"
+        self.assertTrue(differences({harness: "1"}, {}, [])[0].explained)
+        self.assertFalse(differences({}, {harness: "1"}, [])[0].explained)

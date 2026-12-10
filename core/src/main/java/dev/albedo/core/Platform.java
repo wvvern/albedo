@@ -44,6 +44,4 @@ public interface Platform {
 
     void setClipboard(String text);
 
-    /** The development test harness host; only used when {@code -Dalbedo.harness=<dir>} is set. */
-    HarnessHost harnessHost();
 }

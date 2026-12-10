@@ -6,6 +6,7 @@ single node writes its output to the console. The jars are copied only when all 
     python -m tools build                                    all targets -> build/libs
     python -m tools build fabric-26.3 neoforge-26.3
     python -m tools build forge-1.8.9 --mod-version 1.2.0 --out dist -- --offline
+    python -m tools build forge-1.8.9 --harness              a jar with the test harness, for python -m tools optifine -> build/harness-libs
 """
 
 import argparse
@@ -18,6 +19,7 @@ from tools.project import Node, Target
 from tools.report import ToolError, say
 
 LIBS = Path("build/libs")
+HARNESS_LIBS = Path("build/harness-libs")
 LOGS = Path("build/logs")
 # Each Gradle run starts a daemon with the heap of org.gradle.jvmargs in modern/gradle.properties (6 GB).
 JOBS = 8
@@ -48,7 +50,10 @@ def build_node(node: Node, wanted: list[Target], mod_version: str | None, gradle
     return None
 
 
-def build(targets: set[Target], mod_version: str | None, out: Path, gradle_arguments: list[str]) -> None:
+def build(targets: set[Target], mod_version: str | None, out: Path, gradle_arguments: list[str], harness: bool = False) -> None:
+    """With harness, the jars have the test harness in them (-PharnessJar)."""
+    if harness:
+        gradle_arguments = ["-PharnessJar", *gradle_arguments]
     wait_for_harness()
     jar_version = mod_version or project.mod_version()
     work = [(node, [target for target in node.targets if target in targets]) for node in project.nodes()]
@@ -68,7 +73,7 @@ def build(targets: set[Target], mod_version: str | None, out: Path, gradle_argum
             # The jar of an older mod version would stay next to the new one.
             for stale in out.glob(target.jar_name("*")):
                 stale.unlink()
-            shutil.copy2(target.jar(jar_version), out)
+            shutil.copy2(target.jar(jar_version, harness), out)
     for jar in sorted(out.glob(project.JAR_GLOB)):
         print(jar.name)
 
@@ -79,8 +84,13 @@ def main(arguments: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="python -m tools build", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("targets", nargs="*", metavar="TARGET", help="for example fabric-26.3; with no target, all targets")
     parser.add_argument("--mod-version", help="the mod version of the jars (default: mod_version of modern/gradle.properties)")
-    parser.add_argument("--out", type=Path, default=LIBS, help="the folder for the jars, from the repository root (default: build/libs)")
+    parser.add_argument("--harness", action="store_true", help="build jars with the test harness in them; never release these")
+    parser.add_argument(
+        "--out", type=Path, help="the folder for the jars, from the repository root (default: build/libs, with --harness build/harness-libs)"
+    )
     options = parser.parse_args(own)
     targets = {project.find_target(name) for name in options.targets} or set(project.targets())
-    build(targets, options.mod_version, project.ROOT / options.out, gradle_arguments)
+    # Harness jars stay out of the folder of the release jars, which check-jar and compare-jars read.
+    out = options.out or (HARNESS_LIBS if options.harness else LIBS)
+    build(targets, options.mod_version, project.ROOT / out, gradle_arguments, options.harness)
     return 0

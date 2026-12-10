@@ -22,7 +22,6 @@ public final class ChromaTexels {
         return Math.max(1, Math.min(maxLevelPlusOne, 32 - Integer.numberOfLeadingZeros(Math.max(1, Math.max(width, height)))));
     }
 
-    /** The width or height of a mip level, which is never below 1. */
     public static int levelSize(int size, int level) {
         return Math.max(1, size >> level);
     }

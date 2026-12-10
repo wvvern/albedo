@@ -10,6 +10,9 @@ ext.metadataProperties = [
         mod_name       : rootProject.mod_name,
         version        : project.version,
         mod_description: rootProject.mod_description,
+        mod_author     : rootProject.mod_author,
+        mod_homepage   : rootProject.mod_homepage,
+        mod_sources    : rootProject.mod_sources,
 ]
 ext.expandMetadata = { Map extra, files ->
     def props = project.metadataProperties + extra
@@ -63,18 +66,24 @@ dependencies {
     shadowBundle project(path: commonNode, configuration: "transformProduction${project.platformName}")
 }
 
+processResources { from(rootProject.file('../LICENSE')) }
+
 jar { archiveClassifier = 'raw' }
+// A jar with the harness in it goes to its own folder, so that build/libs holds only release jars.
+def jarFolder = project.includeHarness ? layout.buildDirectory.dir('harness-libs') : layout.buildDirectory.dir('libs')
 
 tasks.named('shadowJar') {
     configurations = [project.configurations.shadowBundle]
     mergeServiceFiles()
     archiveClassifier = project.unobfuscated ? '' : 'dev-shadow'
+    if (project.unobfuscated) destinationDirectory = jarFolder
 }
 if (!project.unobfuscated) {
     tasks.named('remapJar') {
         inputFile.set(tasks.named('shadowJar').flatMap { it.archiveFile })
         dependsOn 'shadowJar'
         archiveClassifier = ''
+        destinationDirectory = jarFolder
     }
 }
 ext.releaseJarTask = tasks.named(project.unobfuscated ? 'shadowJar' : 'remapJar')

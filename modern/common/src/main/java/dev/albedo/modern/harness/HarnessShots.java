@@ -3,21 +3,13 @@ package dev.albedo.modern.harness;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.albedo.core.dev.Harness;
-import dev.albedo.core.dev.HarnessLog;
 import dev.albedo.modern.NativeImagePixels;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 
-import java.io.File;
-import java.io.IOException;
-
-/** Development-only: saves a screenshot of the frame for the test harness. */
+/** Reads the frame of the game for the test harness. */
 public final class HarnessShots {
     private HarnessShots() {}
-
-    public static void take(File png) {
-        frame(image -> save(image, png));
-    }
 
     /** Gives the pixels of the frame to {@code done}, on the thread that reads the frame. */
     public static void pixels(Harness.FramePixels done) {
@@ -46,16 +38,5 @@ public final class HarnessShots {
             NativeImagePixels pixels = new NativeImagePixels(owned);
             done.accept(pixels.width(), pixels.height(), pixels.getAll());
         }
-    }
-
-    private static void save(NativeImage image, File png) {
-        new Thread(() -> {
-            try (NativeImage owned = image) {
-                owned.writeToFile(png);
-                HarnessLog.log("saved " + png.getName());
-            } catch (IOException e) {
-                HarnessLog.fail("screenshot failed: " + e);
-            }
-        }, "albedo-screenshot").start();
     }
 }

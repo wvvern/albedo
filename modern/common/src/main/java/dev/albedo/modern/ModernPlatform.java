@@ -1,7 +1,6 @@
 package dev.albedo.modern;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import dev.albedo.core.HarnessHost;
 import dev.albedo.core.Keys;
 import dev.albedo.core.Platform;
 import net.minecraft.client.Minecraft;
@@ -148,8 +147,4 @@ final class ModernPlatform implements Platform {
         Minecraft.getInstance().keyboardHandler.setClipboard(text);
     }
 
-    @Override
-    public HarnessHost harnessHost() {
-        return new ModernHarnessHost();
-    }
 }

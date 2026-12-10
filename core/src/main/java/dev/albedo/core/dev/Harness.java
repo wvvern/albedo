@@ -1,7 +1,9 @@
 package dev.albedo.core.dev;
 
 import dev.albedo.core.Albedo;
-import dev.albedo.core.HarnessHost;
+import dev.albedo.core.DevHooks;
+import dev.albedo.core.DevMode;
+import dev.albedo.core.HookCounter;
 import dev.albedo.core.Keys;
 import dev.albedo.core.Platform;
 import dev.albedo.core.config.Config;
@@ -12,12 +14,15 @@ import dev.albedo.core.dev.HarnessQueue.Outcome;
 import dev.albedo.core.sky.SkyClock;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyProgram;
+import dev.albedo.core.ui.ScreenInput;
 import dev.albedo.core.ui.ScriptPort;
+import dev.albedo.core.ui.ScriptedInput;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -27,13 +32,16 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiFunction;
 
 /**
  * Development harness, created only with {@code -Dalbedo.harness=<directory>}, that runs the lines of
  * {@code <dir>/commands.txt} so screenshots can be taken on a hidden desktop with no keyboard, mouse or sound.
  */
-public final class Harness {
+public final class Harness implements DevHooks {
     /** Receives the pixels of {@link HarnessHost#framePixels}. */
     public interface FramePixels {
         /** @param argb the ARGB pixels in rows from the top */
@@ -50,27 +58,17 @@ public final class Harness {
         public final int repeat;
         /** The sky directions of the corners of a camera view ({@code HarnessImages.viewCorners}), or null for the equirectangular image. */
         public final float[] view;
-        /** A file for the image, or null. */
-        public final File png;
 
-        public SkyDraw(SkyImage sky, float[] block, int width, int height, int repeat, float[] view, File png) {
+        public SkyDraw(SkyImage sky, float[] block, int width, int height, int repeat, float[] view) {
             this.sky = sky;
             this.block = block;
             this.width = width;
             this.height = height;
             this.repeat = repeat;
             this.view = view;
-            this.png = png;
         }
     }
 
-    /** Receives the image of {@link HarnessHost#drawSharpSky}. */
-    public interface SkyDone {
-        /** @param gpuNanos the GPU time of one draw in nanoseconds, or -1 when the GPU did not give it */
-        void accept(int[] argb, long gpuNanos);
-    }
-
-    /** One harness command. */
     private interface Verb {
         Outcome run(Harness harness, Command command);
     }
@@ -80,6 +78,8 @@ public final class Harness {
         void run(Harness harness, String arg);
     }
 
+    private static final HookCounter MOUSE_GRAB = new HookCounter("mouseGrab");
+    private static final String[] HOSTS = {"dev.albedo.modern.ModernHarnessHost", "dev.albedo.legacy.LegacyHarnessHost"};
     /** The number of frames that {@code chromatime} measures. */
     private static final int CHROMA_FRAMES = 300;
 
@@ -89,6 +89,8 @@ public final class Harness {
 
     /** The commands by verb; a toggle key that is not a verb sets that toggle of the active profile. */
     private static final Map<String, Verb> VERBS = verbs();
+    /** How long quit waits for screenshots that are still being written. */
+    private static final long QUIT_WAIT_NANOS = 30_000_000_000L;
 
     private final File dir;
     private final Albedo albedo;
@@ -99,6 +101,15 @@ public final class Harness {
     private final RealClick realClick = new RealClick();
     private final UiScript ui = new UiScript(realClick);
     private final HarnessSkyChecks sky;
+    /** Writes screenshots off the render thread, one at a time, so that frames in a row stay one frame apart. */
+    private final ExecutorService shots = Executors.newSingleThreadExecutor(r -> {
+        Thread thread = new Thread(r, "albedo-screenshot");
+        thread.setDaemon(true);
+        return thread;
+    });
+    /** Screenshots asked for and not yet written; quit waits for them, so that no screenshot of a suite is lost. */
+    private final AtomicInteger shotsPending = new AtomicInteger();
+    private long quitDeadline;
     private String lastStatus = "";
     /** The keys that {@code keydown} holds until {@code keyup}. */
     private final Set<Keys.Key> held = new HashSet<Keys.Key>();
@@ -109,7 +120,7 @@ public final class Harness {
         this.dir = dir;
         this.albedo = albedo;
         this.platform = albedo.platform();
-        this.host = platform.harnessHost();
+        this.host = newHost();
         this.sky = new HarnessSkyChecks(host, dir);
         this.runner = new HarnessQueue.Runner() {
             @Override
@@ -144,34 +155,45 @@ public final class Harness {
         @Override public void realClick(int[] at) { click.request(at); }
     }
 
-    /** The port through which the settings screen takes the {@code ui} commands. */
-    public ScriptPort scriptPort() {
-        return ui;
+    @Override
+    public ScreenInput screenInput() {
+        return new ScriptedInput(ui);
     }
 
-    /** Whether the game runs with the harness, where it must never grab the mouse, because a grab clips the cursor of the whole desktop. */
-    public static boolean active() {
-        return !System.getProperty("albedo.harness", "").trim().isEmpty();
-    }
-
-    /** Counts one skipped window call and returns true when the game runs with the harness, otherwise returns false. */
-    public static boolean skip(HookCounter counter) {
-        if (!active()) return false;
-        counter.run();
+    /**
+     * Counts one skipped mouse grab and returns true in a harness game, which must never grab the mouse: a grab clips the
+     * cursor of the whole desktop.
+     */
+    public static boolean skipMouseGrab() {
+        if (!DevMode.enabled()) return false;
+        MOUSE_GRAB.run();
         return true;
     }
 
-    /** @return the harness, or null when the system property is not set */
-    public static Harness fromSystemProperty(Albedo albedo) {
-        String path = System.getProperty("albedo.harness");
-        if (path == null || path.trim().isEmpty()) return null;
-        File dir = new File(path).getAbsoluteFile();
+    /** Called reflectively by {@link DevMode} when {@code -Dalbedo.harness=<dir>} is set. */
+    public static Harness start(Albedo albedo, File folder) {
+        File dir = folder.getAbsoluteFile();
         dir.mkdirs();
         HarnessLog.open(dir);
         albedo.platform().info("Test harness enabled in " + dir);
         return new Harness(dir, albedo);
     }
 
+    /** The host of whichever game this build runs in. */
+    private static HarnessHost newHost() {
+        for (String name : HOSTS) {
+            try {
+                return (HarnessHost) Class.forName(name).getConstructor().newInstance();
+            } catch (ClassNotFoundException e) {
+                // the other game family
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("cannot create " + name, e);
+            }
+        }
+        throw new IllegalStateException("no harness host in this build");
+    }
+
+    @Override
     public void tick() {
         host.quiet();
         writeStatus(host.inWorld() ? "world" : "menu");
@@ -212,7 +234,7 @@ public final class Harness {
         put(v, "frames", (h, arg) -> h.frames(arg.split("\\s+")));
         put(v, "chromagpu", (h, arg) -> h.albedo.chromaGpu(arg.equals("on")));
         put(v, "chromatime", (h, arg) -> h.chromaTime(arg.isEmpty() ? CHROMA_FRAMES : Integer.parseInt(arg)));
-        put(v, "hooks", (h, arg) -> HarnessLog.log(hooksLine(h.host.hookCounters())));
+        put(v, "hooks", (h, arg) -> HarnessLog.log(hooksLine(h.hookCounters())));
         put(v, "cursorfree", (h, arg) -> HarnessLog.log(CursorClip.check(h.dir)));
         put(v, "fov", (h, arg) -> h.host.setFov(Integer.parseInt(arg)));
         put(v, "clouds", (h, arg) -> HarnessLog.log(cloudsLine(h.host.cloudsDrawn(), arg)));
@@ -230,8 +252,11 @@ public final class Harness {
         put(v, "expect", Harness::expectScreen);
         put(v, "hud", (h, arg) -> h.host.setHudVisible(arg.equals("on")));
         put(v, "reload", (h, arg) -> h.platform.reloadResources());
-        put(v, "screenshot", (h, arg) -> h.host.screenshot(new File(h.dir, arg.endsWith(".png") ? arg : arg + ".png")));
-        put(v, "quit", (h, arg) -> h.host.quit());
+        put(v, "screenshot", (h, arg) -> h.screenshot(arg.endsWith(".png") ? arg : arg + ".png"));
+        v.put("quit", (h, command) -> {
+            command.tries(Integer.MAX_VALUE);
+            return h.quit();
+        });
         return Collections.unmodifiableMap(v);
     }
 
@@ -246,14 +271,18 @@ public final class Harness {
         };
     }
 
-    /** A command that applies a change of the stored config. */
     private static Action configVerb(BiFunction<Config, String, Config> change) {
         return (h, arg) -> h.albedo.apply(change.apply(h.albedo.storedConfig(), arg));
     }
 
-    /** A command that applies a change of the active profile. */
     private static Action profileVerb(BiFunction<Profile, String, Profile> change) {
         return configVerb((config, arg) -> config.withProfile(change.apply(config.activeProfile(), arg)));
+    }
+
+    private List<HookCounter> hookCounters() {
+        List<HookCounter> counters = new ArrayList<HookCounter>(host.hookCounters());
+        counters.add(MOUSE_GRAB);
+        return counters;
     }
 
     /** The log line of the command "hooks", with the runs of each counter after its name. */
@@ -347,7 +376,8 @@ public final class Harness {
      * @param bytes the GPU memory of the pass
      * @param atlases the names of the atlases that the pass turns
      */
-    public static void logChromaTimes(List<long[]> frames, long bytes, String atlases) {
+    @Override
+    public void chromaTimes(List<long[]> frames, long bytes, String atlases) {
         int n = frames.size();
         long[] cpu = new long[n], gpuStart = new long[n], gpuEnd = new long[n], gpu = new long[n];
         for (int i = 0; i < n; i++) {
@@ -379,11 +409,37 @@ public final class Harness {
      *
      * @param seconds the clock time that the Chroma colors of this frame have
      */
+    @Override
     public void frame(double seconds) {
         String name = queue.nextFrame();
         if (name == null) return;
         HarnessLog.log(String.format(Locale.ROOT, "frame %s at %.5f s", name, seconds));
-        host.screenshot(new File(dir, name));
+        screenshot(name);
+    }
+
+    /** Reads the frame now and writes it to {@code <dir>/<name>} on the screenshot thread. */
+    private void screenshot(String name) {
+        File png = new File(dir, name);
+        shotsPending.incrementAndGet();
+        host.framePixels((w, h, argb) -> shots.execute(() -> {
+            try {
+                if (Png.save(argb, w, h, false, png)) HarnessLog.log("saved " + name);
+            } finally {
+                shotsPending.decrementAndGet();
+            }
+        }));
+    }
+
+    /** Quits once every screenshot is written; it tries again each tick and gives up after {@link #QUIT_WAIT_NANOS}. */
+    private Outcome quit() {
+        long now = System.nanoTime();
+        if (quitDeadline == 0) quitDeadline = now + QUIT_WAIT_NANOS;
+        if (shotsPending.get() > 0) {
+            if (now - quitDeadline < 0) return Outcome.RETRY;
+            HarnessLog.fail(shotsPending.get() + " screenshots still writing at quit");
+        }
+        host.quit();
+        return Outcome.DONE;
     }
 
     /** Holds the clock of the moving sky layers still at a time in seconds ({@code skyclock 12.5}), or lets it run ({@code skyclock run}). */

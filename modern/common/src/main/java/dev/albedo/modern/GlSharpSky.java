@@ -1,12 +1,10 @@
 package dev.albedo.modern;
 
 //? if gl_sky {
-/*import com.mojang.blaze3d.platform.NativeImage;
-import dev.albedo.core.dev.GlReadback;
-import dev.albedo.core.dev.Harness;
-import dev.albedo.core.dev.HarnessLog;
+/*import dev.albedo.core.shader.GlReadback;
 import dev.albedo.core.shader.ShaderSource;
 import dev.albedo.core.sky.SkyClock;
+import dev.albedo.core.sky.SkyDone;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyLayerSteps;
 import dev.albedo.core.sky.SkyMesh;
@@ -24,8 +22,6 @@ import com.mojang.blaze3d.opengl.GlStateManager;
 /^import com.mojang.blaze3d.platform.GlStateManager;
 ^///?}
 
-import java.io.File;
-import java.io.IOException;
 import java.nio.ByteBuffer;
 
 // Draws the custom sky with the sky shader for each screen pixel through the raw GL, so that it is sharp at each
@@ -160,9 +156,9 @@ final class GlSharpSky {
     }
 
     // Draws the program and the term images of a sky repeat times into an image of this size, the equirectangular image when view is
-    // null, then gives the pixels and the GPU time of one draw, and returns false when the shader cannot compile; values is the block
-    // for the draw and png may be null.
-    static boolean drawEquirect(SkyImage sky, float[] values, int width, int height, int repeat, float[] view, File png, Harness.SkyDone done) {
+    // null, then gives the pixels and the GPU time of one draw, and returns false when the shader cannot compile;
+    // values is the block for the draw.
+    static boolean drawEquirect(SkyImage sky, float[] values, int width, int height, int repeat, float[] view, SkyDone done) {
         Program equirect = EQUIRECT.get(sky.program().shaderSteps());
         if (!equirect.ready()) return false;
         GlState saved = GlState.ofAll();
@@ -184,7 +180,6 @@ final class GlSharpSky {
         GlStateManager._deleteTexture(color);
         GlStateManager._deleteTexture(texture);
         quad.close();
-        if (png != null) save(argb, width, height, png);
         done.accept(argb, nanos);
         return true;
     }
@@ -213,16 +208,6 @@ final class GlSharpSky {
             return GlReadback.argbTopDown(bytes, width, height);
         } finally {
             MemoryUtil.memFree(bytes);
-        }
-    }
-
-    // Writes pixels from the top row down into a PNG file.
-    private static void save(int[] argb, int width, int height, File png) {
-        try (NativeImage image = new NativeImage(width, height, false)) {
-            new NativeImagePixels(image).setAll(argb);
-            image.writeToFile(png);
-        } catch (IOException e) {
-            HarnessLog.fail("cannot save " + png + ": " + e);
         }
     }
 }

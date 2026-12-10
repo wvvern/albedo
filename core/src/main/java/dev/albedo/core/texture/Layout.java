@@ -53,7 +53,6 @@ public final class Layout {
     /** True for a player skin, whose looks always keep the transparent parts. */
     private final boolean skin;
 
-    /** A texture without tiles. */
     private Layout(TextureKey key, boolean connected, boolean skin) {
         this.key = key;
         this.cols = 1;

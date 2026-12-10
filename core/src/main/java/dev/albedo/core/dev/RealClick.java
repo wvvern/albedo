@@ -1,7 +1,5 @@
 package dev.albedo.core.dev;
 
-import dev.albedo.core.HarnessHost;
-
 import java.util.concurrent.atomic.AtomicReference;
 
 /** Presses the button for a waiting {@code ui realclick} and releases it on the next tick, as a real click lasts some frames. */

@@ -5,8 +5,8 @@
     "description": "${mod_description}",
     "version": "${version}",
     "mcversion": "${mcversion}",
-    "url": "",
-    "authorList": [],
+    "url": "${mod_homepage}",
+    "authorList": ["${mod_author}"],
     "credits": ""
   }
 ]
