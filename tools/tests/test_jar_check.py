@@ -116,8 +116,20 @@ class ModernJarTest(unittest.TestCase):
         for name in ("dev/a/developer/X.class", "dev/a/ui/ScriptPort.class", "dev/a/ui/Scripts.class"):
             self.assertFalse(pattern.fullmatch(name), name)
 
+    def test_a_prefix_pattern_matches_the_classes_of_its_sources_in_any_folder(self):
+        pattern = harness_class(["**/Harness*.java"])
+        for name in ("dev/a/HarnessSky.class", "dev/a/b/HarnessSky$1.class", "HarnessX.class"):
+            self.assertTrue(pattern.fullmatch(name), name)
+        for name in ("dev/a/ModernHarnessHost.class", "dev/a/Harness/X.class", "dev/a/HarnessSky.java"):
+            self.assertFalse(pattern.fullmatch(name), name)
+
+    def test_a_resource_pattern_matches_that_resource(self):
+        pattern = harness_class(["assets/a/sky.fsh"])
+        self.assertTrue(pattern.fullmatch("assets/a/sky.fsh"))
+        self.assertFalse(pattern.fullmatch("assets/a/sky.fsh2"))
+
     def test_a_source_pattern_with_another_wildcard_is_an_error(self):
-        for source in ("dev/a/ui/Script*.java", "**/Script.java", "dev/*/dev/**"):
+        for source in ("dev/a/ui/Script*.java", "**/Script.java", "dev/*/dev/**", "**/a/Harness*.java", "assets/*.fsh"):
             with self.assertRaises(ToolError, msg=source):
                 harness_class([source])
 

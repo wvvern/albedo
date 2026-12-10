@@ -17,7 +17,7 @@ public final class HarnessMouse {
         // The center of the GUI pixel, in window pixels, which the handler scales back to GUI pixels.
         double x = (guiX + 0.5) * window.getScreenWidth() / window.getGuiScaledWidth();
         double y = (guiY + 0.5) * window.getScreenHeight() / window.getGuiScaledHeight();
-        int action = down ? KeyCodes.PRESS : KeyCodes.RELEASE;
+        int action = down ? HarnessKeyboard.PRESS : HarnessKeyboard.RELEASE;
         long handle = HarnessWindow.handle();
         //? if >=26.3 {
         mouse.albedo$onMove(handle, x, y, 0, 0);

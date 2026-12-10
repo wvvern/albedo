@@ -1,35 +1,28 @@
 package dev.albedo.modern;
 
 //? if gl_sky {
-/*import dev.albedo.core.shader.GlReadback;
-import dev.albedo.core.shader.ShaderSource;
+/*import dev.albedo.core.shader.ShaderSource;
 import dev.albedo.core.sky.SkyClock;
-import dev.albedo.core.sky.SkyDone;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyLayerSteps;
-import dev.albedo.core.sky.SkyMesh;
 import dev.albedo.core.sky.SkyProgram;
 import dev.albedo.core.sky.SkyShaderCache;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
-import org.lwjgl.opengl.GL30;
-import org.lwjgl.system.MemoryUtil;
 //? if >=1.21.5 {
 import com.mojang.blaze3d.opengl.GlStateManager;
 //?} else {
 /^import com.mojang.blaze3d.platform.GlStateManager;
 ^///?}
 
-import java.nio.ByteBuffer;
-
 // Draws the custom sky with the sky shader for each screen pixel through the raw GL, so that it is sharp at each
 // resolution and field of view, and puts back each GL state that it changes.
 final class GlSharpSky {
     private static final SkyProgram.Uniform[] UNIFORMS = SkyProgram.Uniform.values();
 
-    private static final class Block {
+    static final class Block {
         final float[][] parts = new float[UNIFORMS.length][];
 
         Block() {
@@ -43,7 +36,7 @@ final class GlSharpSky {
     }
 
     // A GL program from the classic sky shaders, and the places of its uniforms.
-    private static final class Program extends GlProgram {
+    static final class Program extends GlProgram {
         final int[] parts = new int[UNIFORMS.length];
         int terms;
         int modelView;
@@ -84,8 +77,6 @@ final class GlSharpSky {
     // The programs of each sky that came recently.
     private static final SkyShaderCache<Program> SHARP = new SkyShaderCache<Program>(SkyShaderCache.SIZE,
             steps -> new Program(SkyLayerSteps.SHARP, SkyLayerSteps.SHARP, steps), Program::close);
-    private static final SkyShaderCache<Program> EQUIRECT = new SkyShaderCache<Program>(SkyShaderCache.SIZE,
-            steps -> new Program(SkyLayerSteps.EQUIRECT, SkyLayerSteps.EQUIRECT, steps), Program::close);
     // Black on the sky sphere at the far depth.
     private static final Program BLACK = new Program(SkyLayerSteps.SHARP, SkyLayerSteps.BLACK, "");
 
@@ -143,7 +134,7 @@ final class GlSharpSky {
     }
 
     // A new half float texture on unit 0 with the term images of a sky one under the other, or one texel of 0 when the sky has no terms.
-    private static int uploadTerms(SkyImage img) {
+    static int uploadTerms(SkyImage img) {
         int texture = GlStateManager._genTexture();
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         GlStateManager._bindTexture(texture);
@@ -153,62 +144,6 @@ final class GlSharpSky {
         GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
         GlTerms.texImage(img);
         return texture;
-    }
-
-    // Draws the program and the term images of a sky repeat times into an image of this size, the equirectangular image when view is
-    // null, then gives the pixels and the GPU time of one draw, and returns false when the shader cannot compile;
-    // values is the block for the draw.
-    static boolean drawEquirect(SkyImage sky, float[] values, int width, int height, int repeat, float[] view, SkyDone done) {
-        Program equirect = EQUIRECT.get(sky.program().shaderSteps());
-        if (!equirect.ready()) return false;
-        GlState saved = GlState.ofAll();
-        int texture = uploadTerms(sky);
-        GlMesh quad = new GlMesh(SkyMesh.quad(view));
-        int color = colorTexture(width, height);
-        int framebuffer = GlStateManager.glGenFramebuffers();
-        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffer);
-        GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, color, 0);
-        GlStateManager._viewport(0, 0, width, height);
-        GlStateManager._disableBlend();
-        GlStateManager._disableDepthTest();
-        GlStateManager._disableCull();
-        equirect.use(new Block().set(values), texture, 1f);
-        long nanos = GlTimeQuery.timeEach(repeat, quad::draw);
-        int[] argb = readPixels(width, height);
-        saved.restore();
-        GlStateManager._glDeleteFramebuffers(framebuffer);
-        GlStateManager._deleteTexture(color);
-        GlStateManager._deleteTexture(texture);
-        quad.close();
-        done.accept(argb, nanos);
-        return true;
-    }
-
-    // A new texture on unit 0 for the color of a framebuffer of this size.
-    private static int colorTexture(int width, int height) {
-        int texture = GlStateManager._genTexture();
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-        GlStateManager._bindTexture(texture);
-        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, width, height, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
-        return texture;
-    }
-
-    // The opaque pixels of the bound framebuffer from the top row down, as ARGB.
-    private static int[] readPixels(int width, int height) {
-        ByteBuffer bytes = MemoryUtil.memAlloc(width * height * 4);
-        try {
-            // The game can leave a row length and skips for its own reads.
-            GlStateManager._pixelStore(GL11.GL_PACK_ROW_LENGTH, 0);
-            GlStateManager._pixelStore(GL11.GL_PACK_SKIP_ROWS, 0);
-            GlStateManager._pixelStore(GL11.GL_PACK_SKIP_PIXELS, 0);
-            GlStateManager._pixelStore(GL11.GL_PACK_ALIGNMENT, 4);
-            GL11.glReadPixels(0, 0, width, height, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, bytes);
-            return GlReadback.argbTopDown(bytes, width, height);
-        } finally {
-            MemoryUtil.memFree(bytes);
-        }
     }
 }
 *///?}

@@ -1,18 +1,14 @@
 package dev.albedo.legacy;
 
 import dev.albedo.core.Albedo;
-import dev.albedo.core.shader.GlReadback;
 import dev.albedo.core.shader.ShaderSource;
 import dev.albedo.core.sky.SkyClock;
-import dev.albedo.core.sky.SkyDone;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyLayerSteps;
-import dev.albedo.core.sky.SkyMesh;
 import dev.albedo.core.sky.SkyProgram;
 import dev.albedo.core.sky.SkyShaderCache;
 import dev.albedo.core.sky.SkyTurn;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.OpenGlHelper;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.ContextCapabilities;
 import org.lwjgl.opengl.GL11;
@@ -24,7 +20,6 @@ import org.lwjgl.opengl.GLContext;
 
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
-import java.nio.IntBuffer;
 
 /**
  * Draws the custom sky with the sky shader for each screen pixel on 1.8.9 and 1.12.2, so that it is sharp at each resolution and
@@ -35,7 +30,7 @@ final class LegacySharpSky {
     private static final SkyProgram.Uniform[] UNIFORMS = SkyProgram.Uniform.values();
 
     /** The block of a sky program as the four uniform arrays of the shader, which {@link #set} fills again for each draw. */
-    private static final class Block {
+    static final class Block {
         final FloatBuffer[] parts = new FloatBuffer[UNIFORMS.length];
 
         Block() {
@@ -53,7 +48,7 @@ final class LegacySharpSky {
     }
 
     /** A GL program from the classic sky shaders, and the places of its uniforms. */
-    private static final class Program extends LegacyGlProgram {
+    static final class Program extends LegacyGlProgram {
         final int[] parts = new int[UNIFORMS.length];
         int terms;
         int color;
@@ -85,8 +80,6 @@ final class LegacySharpSky {
     /** The programs of each sky that came recently. */
     private static final SkyShaderCache<Program> SHARP = new SkyShaderCache<Program>(SkyShaderCache.SIZE,
             steps -> new Program(SkyLayerSteps.SHARP, steps), Program::close);
-    private static final SkyShaderCache<Program> EQUIRECT = new SkyShaderCache<Program>(SkyShaderCache.SIZE,
-            steps -> new Program(SkyLayerSteps.EQUIRECT, steps), Program::close);
 
     /** The bytes of one RGBA texel of half floats. */
     private static final int HALF_RGBA_BYTES = 8;
@@ -175,7 +168,7 @@ final class LegacySharpSky {
     }
 
     /** A new half float texture with the term images of a sky one under the other, or one texel of 0 when the sky has no terms. */
-    private static int uploadTerms(SkyImage img) {
+    static int uploadTerms(SkyImage img) {
         int width = img.termTextureWidth();
         int height = img.termTextureHeight();
         ByteBuffer bytes = BufferUtils.createByteBuffer(width * height * HALF_RGBA_BYTES);
@@ -195,47 +188,5 @@ final class LegacySharpSky {
         // GL30 has the same numbers as ARB_texture_float and ARB_half_float_pixel.
         GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA16F, width, height, 0, GL11.GL_RGBA, GL30.GL_HALF_FLOAT, bytes);
         return texture;
-    }
-
-    /**
-     * Draws the program and the term images of a sky {@code repeat} times into an image of this size, then gives the
-     * pixels and the GPU time of one draw.
-     *
-     * @param values the block of the program of the sky for this draw
-     * @param view the sky directions of the corners of a camera view, or null for the equirectangular image
-     * @return false when the shader cannot compile
-     */
-    static boolean drawEquirect(SkyImage sky, float[] values, int width, int height, int repeat, float[] view, SkyDone done) {
-        Program equirect = EQUIRECT.get(sky.program().shaderSteps());
-        if (!equirect.ready() || !OpenGlHelper.framebufferSupported) return false;
-        LegacyOffscreen target = LegacyOffscreen.open(width, height);
-        int texture = uploadTerms(sky);
-        GlStateManager.disableBlend();
-        GlStateManager.disableDepth();
-        GlStateManager.disableCull();
-        GlStateManager.disableAlpha();
-        equirect.use(new Block().set(values), texture, 1f);
-        long nanos = timedDraws(repeat, view);
-        GL20.glUseProgram(0);
-        IntBuffer pixels = target.readBgra();
-        GlStateManager.enableAlpha();
-        GlStateManager.enableCull();
-        GlStateManager.enableDepth();
-        target.close();
-        GlStateManager.deleteTexture(texture);
-        int[] argb = GlReadback.argbTopDown(pixels, width, height);
-        done.accept(argb, nanos);
-        return true;
-    }
-
-    /** Draws the quad of a view {@code repeat} times and gives the GPU time of one draw, or -1 when the GPU has no timer query. */
-    private static long timedDraws(int repeat, float[] view) {
-        LegacyGpuTimer timer = new LegacyGpuTimer();
-        timer.begin();
-        for (int i = 0; i < repeat; i++) Game.drawTriangles(SkyMesh.quad(view));
-        timer.end();
-        long nanos = LegacyGpuTimer.supported() ? timer.waitNanos() / repeat : -1;
-        timer.close();
-        return nanos;
     }
 }

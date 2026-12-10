@@ -1,6 +1,7 @@
 package dev.albedo.legacy;
 
 import dev.albedo.core.Albedo;
+import dev.albedo.core.DevMode;
 import dev.albedo.core.config.SkyDesign;
 import dev.albedo.core.sky.SkyDayTime;
 import dev.albedo.core.sky.SkyDefer;
@@ -178,12 +179,12 @@ public final class LegacySky {
     }
 
     public static void afterSolid() {
-        LegacyHooks.AFTER_SOLID.run();
+        DevMode.hookRan(LegacyHooks.AFTER_SOLID);
         drawWaiting();
     }
 
     public static void beforeClouds() {
-        LegacyHooks.BEFORE_CLOUDS.run();
+        DevMode.hookRan(LegacyHooks.BEFORE_CLOUDS);
         drawWaiting();
     }
 

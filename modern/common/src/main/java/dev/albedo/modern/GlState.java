@@ -79,7 +79,6 @@ final class GlState {
         return new GlState(true, true);
     }
 
-    // Puts back the state that this object read.
     void restore() {
         if (targets) {
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFramebuffer);

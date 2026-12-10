@@ -24,6 +24,14 @@ plugins {
 rootProject.name = 'albedo-modern'
 
 // The core is outside this build so that the legacy build can share it; this project runs its checks and tests.
+// A harness run (-Pharness) or jar (-PharnessJar) compiles the test harness in (harness-sources.txt) and builds each node in build-harness,
+// next to its release build in build; with the project cache folder of tools/gradle.py, switching between the two recompiles nothing.
+def includeHarness = ['harness', 'harnessJar'].any { gradle.startParameter.projectProperties.containsKey(it) }
+gradle.beforeProject { p ->
+    p.ext.includeHarness = includeHarness
+    if (includeHarness && p.parent != null && p.parent != p.rootProject) p.layout.buildDirectory = p.file('build-harness')
+}
+
 include 'core'
 project(':core').projectDir = file('../core')
 

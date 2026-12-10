@@ -23,17 +23,19 @@ java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(8))
 }
 
-// Release jars leave out the test harness (harness-sources.txt); a harness run (-Pharness) or jar (-PharnessJar) compiles it in.
-val includeHarness = listOf("harness", "harnessJar").any { project.hasProperty(it) }
+val includeHarness: Boolean by extra
 val harnessSources = rootProject.file("../harness-sources.txt").readLines().filter { it.isNotEmpty() && !it.startsWith("#") }
 
 sourceSets.main {
     java.srcDir(rootProject.file("src/main/java"))
     java.srcDir(rootProject.file("../core/src/main/java"))
-    if (!includeHarness) java.exclude(harnessSources)
     resources.srcDir(rootProject.file("src/main/resources"))
     // The core resources (the sky shaders) go into the jar next to the core classes.
     resources.srcDir(rootProject.file("../core/src/main/resources"))
+    if (!includeHarness) {
+        java.exclude(harnessSources)
+        resources.exclude(harnessSources)
+    }
     output.setResourcesDir(sourceSets.main.flatMap { it.java.classesDirectory })
 }
 
@@ -128,8 +130,6 @@ tasks.processResources {
 
 val remapJar by tasks.named<net.fabricmc.loom.task.RemapJarTask>("remapJar") {
     archiveClassifier.set("")
-    // A jar with the harness in it goes to its own folder, so that build/libs holds only release jars.
-    if (includeHarness) destinationDirectory.set(layout.buildDirectory.dir("harness-libs"))
     from(tasks.shadowJar)
     input.set(tasks.shadowJar.get().archiveFile)
 }
@@ -155,13 +155,9 @@ tasks.register<JavaExec>("runClientDev") {
     description = "Starts the $mcVersion Forge dev client."
     // Only downloadAssets extracts the LWJGL natives of a Minecraft version that the shared Loom cache does not have.
     dependsOn("classes", "downloadAssets")
-    // -PharnessPrepare runs only the dependencies, so the parallel games of the harness do not compile at the same time.
-    val prepareOnly = project.hasProperty("harnessPrepare")
-    onlyIf { !prepareOnly }
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass.set("net.fabricmc.devlaunchinjector.Main")
-    // -PrunDir=<folder> gives the harness a game folder for each suite, so the suites of a node run at the same time.
-    workingDir = file(project.findProperty("runDir") ?: "run")
+    workingDir = file("run")
     doFirst { workingDir.mkdirs() }
     javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(8)) })
     jvmArgs(
@@ -176,3 +172,6 @@ tasks.register<JavaExec>("runClientDev") {
         args("--width", width, "--height", height)
     }
 }
+
+extra["runTaskName"] = "runClientDev"
+if (project.hasProperty("harnessLaunch")) apply(from = rootProject.file("../tools/harness/launch-spec.gradle"))

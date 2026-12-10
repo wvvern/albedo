@@ -106,18 +106,24 @@ def no_dev_mixin(subject: Subject) -> Iterator[str]:
 
 
 def harness_class(patterns: Iterable[str]) -> re.Pattern[str]:
-    """The class files compiled from the source patterns: a folder pattern ("dir/**") or a source file with its inner classes."""
+    """The jar files built from the patterns: a folder ("dir/**"), the sources whose name starts with a prefix ("**/Prefix*.java"),
+    one source file with its inner classes, or one resource."""
     parts = []
     for pattern in patterns:
+        prefix = pattern.startswith("**/") and pattern.endswith("*.java")
         folder = pattern.endswith("/**")
-        fixed = pattern.removesuffix("/**") if folder else pattern
-        # Gradle reads any Ant pattern; a wildcard elsewhere would match no class here, so the check would pass a leaked class.
-        if "*" in fixed or "?" in fixed:
-            raise ToolError(f"{pattern} in {HARNESS_SOURCES.name}: use a folder with /** or one source file")
-        if folder:
+        fixed = pattern[3:-6] if prefix else pattern.removesuffix("/**") if folder else pattern
+        # Gradle reads any Ant pattern; another wildcard would match no file here, so the check would pass a leaked one.
+        if "*" in fixed or "?" in fixed or (prefix and "/" in fixed):
+            raise ToolError(f"{pattern} in {HARNESS_SOURCES.name}: use dir/**, **/Prefix*.java, one source file or one resource")
+        if prefix:
+            parts.append(r"(.*/)?" + re.escape(fixed) + r"[^/]*\.class")
+        elif folder:
             parts.append(re.escape(pattern[:-2]) + ".*")
-        else:
+        elif pattern.endswith(".java"):
             parts.append(re.escape(pattern.removesuffix(".java")) + r"(\$.*)?\.class")
+        else:
+            parts.append(re.escape(pattern))
     return re.compile("|".join(parts))
 
 

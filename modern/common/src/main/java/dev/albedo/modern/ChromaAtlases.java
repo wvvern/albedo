@@ -1,7 +1,6 @@
 package dev.albedo.modern;
 
 import dev.albedo.core.ChromaHost;
-import dev.albedo.core.DevMode;
 import dev.albedo.core.texture.ChromaFrames;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -30,7 +29,7 @@ final class ChromaAtlases {
 
     /** The atlases whose sprites can have their hue from the pass, by location, which the sprite loaders add on worker threads. */
     private static final Set<Object> ATLASES = ConcurrentHashMap.newKeySet();
-    private static final ChromaFrames<TextureAtlas> FRAMES = new ChromaFrames<>(BACKEND, ChromaHost.INSTANCE, (frames, bytes, atlases) -> DevMode.hooks().chromaTimes(frames, bytes, atlases));
+    private static final ChromaFrames<TextureAtlas> FRAMES = new ChromaFrames<>(BACKEND, ChromaHost.INSTANCE);
 
     private ChromaAtlases() {}
 
@@ -58,11 +57,6 @@ final class ChromaAtlases {
     /** Gives the atlases back their painted colors before Albedo writes new sprites into them in the middle of a frame. */
     static void restore() {
         FRAMES.restore();
-    }
-
-    /** Measures the next frames for the harness command chromatime, and returns false when the pass does not run. */
-    static boolean time(int frames) {
-        return FRAMES.time(frames);
     }
 
     /** The kept atlases that the texture manager has as atlases now, by location. */

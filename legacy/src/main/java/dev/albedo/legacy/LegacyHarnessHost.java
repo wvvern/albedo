@@ -1,12 +1,12 @@
 package dev.albedo.legacy;
 
-import dev.albedo.core.HookCounter;
 import dev.albedo.core.Keys;
+import dev.albedo.core.dev.ChromaTiming;
+import dev.albedo.core.dev.GlReadback;
 import dev.albedo.core.dev.Harness;
 import dev.albedo.core.dev.HarnessHost;
 import dev.albedo.core.dev.HarnessLog;
-import dev.albedo.core.shader.GlReadback;
-import dev.albedo.core.sky.SkyDone;
+import dev.albedo.core.dev.SkyDone;
 import dev.albedo.legacy.harness.HarnessGame;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
@@ -25,6 +25,7 @@ import org.lwjgl.opengl.GL12;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.IntBuffer;
+import java.util.Arrays;
 import java.util.List;
 
 /** Development-only: what the test harness needs from the game (see {@link Harness}). */
@@ -85,8 +86,8 @@ public final class LegacyHarnessHost implements HarnessHost {
     }
 
     @Override
-    public boolean timeChroma(int frames) {
-        return LegacyChroma.time(frames);
+    public ChromaTiming.GpuTimer chromaTimer() {
+        return new HarnessGpuTimer();
     }
 
     @Override
@@ -212,12 +213,13 @@ public final class LegacyHarnessHost implements HarnessHost {
 
     @Override
     public boolean drawSharpSky(Harness.SkyDraw d, SkyDone done) {
-        return LegacySharpSky.drawEquirect(d.sky, d.block, d.width, d.height, d.repeat, d.view, done);
+        return HarnessSharpSky.draw(d, done);
     }
 
     @Override
-    public List<HookCounter> hookCounters() {
-        return LegacyHooks.COUNTERS;
+    public List<String> hookNames() {
+        return Arrays.asList(LegacyHooks.AFTER_SOLID, LegacyHooks.BEFORE_CLOUDS, LegacyHooks.TINT, LegacyHooks.SHADE, LegacyHooks.RELOAD_STEP,
+                LegacyHooks.TEXTURE_UPLOAD, LegacyHooks.CAPE, LegacyHooks.ELYTRA);
     }
 
     /** Reads the clouds texture back from the GPU, because a hidden look makes all of its pixels transparent. */

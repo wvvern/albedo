@@ -3,13 +3,10 @@ package dev.albedo.modern;
 //? if gl_fixed {
 /*import com.mojang.blaze3d.platform.GlStateManager;
 import dev.albedo.core.Albedo;
-import dev.albedo.core.shader.GlReadback;
 import dev.albedo.core.shader.ShaderSource;
 import dev.albedo.core.sky.SkyClock;
-import dev.albedo.core.sky.SkyDone;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyLayerSteps;
-import dev.albedo.core.sky.SkyMesh;
 import dev.albedo.core.sky.SkyProgram;
 import dev.albedo.core.sky.SkyShaderCache;
 import org.lwjgl.BufferUtils;
@@ -18,12 +15,9 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
-import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GLCapabilities;
 
-import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
-import java.nio.IntBuffer;
 
 // Draws the custom sky with the sky shader for each screen pixel on the fixed function versions, so that it is sharp at each
 // resolution and field of view, with a GL program of its own: GLSL 1.30 with OpenGL 3.0, else GLSL 1.20 with EXT_gpu_shader4,
@@ -31,7 +25,7 @@ import java.nio.IntBuffer;
 final class FixedSharpSky {
     private static final SkyProgram.Uniform[] UNIFORMS = SkyProgram.Uniform.values();
 
-    private static final class Block {
+    static final class Block {
         final FloatBuffer[] parts = new FloatBuffer[UNIFORMS.length];
 
         Block() {
@@ -49,7 +43,7 @@ final class FixedSharpSky {
     }
 
     // A GL program from the classic sky shaders, and the places of its uniforms.
-    private static final class Program extends GlProgram {
+    static final class Program extends GlProgram {
         final int[] parts = new int[UNIFORMS.length];
         int terms;
         int color;
@@ -88,8 +82,6 @@ final class FixedSharpSky {
     // The programs of each sky that came recently.
     private static final SkyShaderCache<Program> SHARP = new SkyShaderCache<Program>(SkyShaderCache.SIZE,
             steps -> new Program(SkyLayerSteps.SHARP, steps), Program::close);
-    private static final SkyShaderCache<Program> EQUIRECT = new SkyShaderCache<Program>(SkyShaderCache.SIZE,
-            steps -> new Program(SkyLayerSteps.EQUIRECT, steps), Program::close);
 
     // The term images of the last image on the GPU.
     private static final class TermTexture {
@@ -162,7 +154,7 @@ final class FixedSharpSky {
     }
 
     // A new half float texture with the term images of a sky one under the other, or one texel of 0 when the sky has no terms.
-    private static int uploadTerms(SkyImage img) {
+    static int uploadTerms(SkyImage img) {
         int texture = GlStateManager._genTexture();
         // Unit 1 holds the lightmap, so the terms go on unit 0.
         int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
@@ -187,71 +179,6 @@ final class FixedSharpSky {
             GL11.glVertex3f(v[i], v[i + 1], v[i + 2]);
         }
         GL11.glEnd();
-    }
-
-    // Draws the program and the term images of a sky repeat times into an image of this size, then gives the pixels and the
-    // GPU time of one draw, and returns false when the shader cannot compile.
-    static boolean drawEquirect(SkyImage sky, float[] values, int width, int height, int repeat, float[] view, SkyDone done) {
-        if (!GL.getCapabilities().OpenGL30) return false;
-        Program equirect = EQUIRECT.get(sky.program().shaderSteps());
-        if (!equirect.ready()) return false;
-        GlState saved = GlState.ofFixedDraw();
-        int framebufferBefore = GL11.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING);
-        IntBuffer viewport = BufferUtils.createIntBuffer(16);
-        GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
-        boolean alpha = GL11.glIsEnabled(GL11.GL_ALPHA_TEST);
-        Offscreen target = new Offscreen(width, height);
-        int texture = uploadTerms(sky);
-        GlStateManager._disableBlend();
-        GlStateManager._disableDepthTest();
-        GlStateManager._disableCull();
-        GlStateManager._disableAlphaTest();
-        equirect.use(new Block().set(values), texture, 1f);
-        long nanos = GlTimeQuery.timeEach(repeat, () -> drawTriangles(SkyMesh.quad(view)));
-        int[] argb = readArgb(width, height);
-        if (alpha) GlStateManager._enableAlphaTest();
-        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebufferBefore);
-        GL11.glViewport(viewport.get(0), viewport.get(1), viewport.get(2), viewport.get(3));
-        target.close();
-        GlStateManager._deleteTexture(texture);
-        saved.restore();
-        done.accept(argb, nanos);
-        return true;
-    }
-
-    // A framebuffer of its own with a color texture of this size, bound with its viewport, so that the render target of the game
-    // stays as it is.
-    private static final class Offscreen {
-        private final int color = GlStateManager._genTexture();
-        private final int framebuffer;
-
-        Offscreen(int width, int height) {
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-            GlStateManager._bindTexture(color);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, width, height, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
-            framebuffer = GlStateManager.glGenFramebuffers();
-            GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffer);
-            GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, color, 0);
-            GL11.glViewport(0, 0, width, height);
-        }
-
-        void close() {
-            GlStateManager._glDeleteFramebuffers(framebuffer);
-            GlStateManager._deleteTexture(color);
-        }
-    }
-
-    // The opaque pixels of the bound framebuffer from the top row down, as ARGB.
-    private static int[] readArgb(int width, int height) {
-        IntBuffer pixels = BufferUtils.createIntBuffer(width * height);
-        GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, 4);
-        GL11.glPixelStorei(GL11.GL_PACK_ROW_LENGTH, 0);
-        GL11.glPixelStorei(GL11.GL_PACK_SKIP_ROWS, 0);
-        GL11.glPixelStorei(GL11.GL_PACK_SKIP_PIXELS, 0);
-        GL11.glReadPixels(0, 0, width, height, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, pixels);
-        return GlReadback.argbTopDown(pixels, width, height);
     }
 }
 *///?}

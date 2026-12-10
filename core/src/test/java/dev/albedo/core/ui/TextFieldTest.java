@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class TextFieldTest {
     private final RecordingCanvas canvas = new RecordingCanvas(200, 40);
     private String clipboard = "";
-    private final Ui ui = new Ui(() -> clipboard);
+    private final Ui ui = new Ui(() -> clipboard, ScreenInput.NONE);
     private final TextField field = new TextField(8, TextField.ANY);
 
     /** One frame with the field at 10,10, 100 wide, and a click on it when {@code press}. */

@@ -1,6 +1,6 @@
 package dev.albedo.legacy;
 
-import dev.albedo.core.texture.ChromaTiming;
+import dev.albedo.core.dev.ChromaTiming;
 import org.lwjgl.opengl.ContextCapabilities;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
@@ -8,10 +8,10 @@ import org.lwjgl.opengl.GL33;
 import org.lwjgl.opengl.GLContext;
 
 /** One GL_TIME_ELAPSED query for the harness, which measures nothing and gives 0 at once when the GPU has no timer query. */
-final class LegacyGpuTimer implements ChromaTiming.GpuTimer {
+final class HarnessGpuTimer implements ChromaTiming.GpuTimer {
     private final int query;
 
-    LegacyGpuTimer() {
+    HarnessGpuTimer() {
         query = supported() ? GL15.glGenQueries() : 0;
     }
 

@@ -12,8 +12,6 @@ public final class SkyLayerSteps {
     public static final String BLACK = "core/sky_black_classic";
     /** The vertex and fragment shaders that draw the baked sky image on the sky sphere, only for {@link ShaderSource.Dialect#UNIFORMS_150}. */
     public static final String BAKED = "core/sky_baked_classic";
-    /** The vertex and fragment shaders that draw the sky into an equirectangular image for the classic GL programs. */
-    public static final String EQUIRECT = "core/sky_equirect_classic";
 
     /** The include with the sky layers, which gets the layer steps of the sky on top. */
     public static final String LAYERS_INCLUDE = Albedo.MOD_ID + ":sky_layers.glsl";

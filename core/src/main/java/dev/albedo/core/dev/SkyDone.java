@@ -1,4 +1,4 @@
-package dev.albedo.core.sky;
+package dev.albedo.core.dev;
 
 /** Receives an offscreen sky image drawn for the test harness. */
 public interface SkyDone {

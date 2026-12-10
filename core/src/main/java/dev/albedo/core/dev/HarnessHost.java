@@ -1,8 +1,6 @@
 package dev.albedo.core.dev;
 
-import dev.albedo.core.HookCounter;
 import dev.albedo.core.Keys;
-import dev.albedo.core.sky.SkyDone;
 
 import java.util.List;
 
@@ -65,19 +63,14 @@ public interface HarnessHost {
      */
     boolean drawSharpSky(Harness.SkyDraw draw, SkyDone done);
 
-    /**
-     * Measures the GPU and CPU time of the GPU pass of Chroma in each of the next frames, then logs the times, the
-     * atlas sizes and the GPU memory of the pass.
-     *
-     * @return false when this version has no GPU pass of Chroma, or the pass does not run now
-     */
-    boolean timeChroma(int frames);
+    /** A new GPU timer of this version for the times of the GPU pass of Chroma, on the render thread. */
+    ChromaTiming.GpuTimer chromaTimer();
 
     /** Gives the pixels of the last frame that the game drew to {@code done}, on any thread. */
     void framePixels(Harness.FramePixels done);
 
-    /** The counters of the hooks of this version that can miss their target with no error. */
-    List<HookCounter> hookCounters();
+    /** The names of the hooks of this version that can miss their target with no error, which {@code DevMode.hookRan} counts. */
+    List<String> hookNames();
 
     /** Whether the next frame draws clouds with visible pixels, from the state that the renderer reads. */
     boolean cloudsDrawn();

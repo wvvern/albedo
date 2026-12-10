@@ -5,8 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tools import gradle
-from tools.harness import headless, protocol
+from tools.harness import headless, launch_spec, protocol
 from tools.harness.headless import Display
 from tools.report import ToolError
 
@@ -45,9 +44,11 @@ class EnvironmentTest(unittest.TestCase):
         self.assertEqual("x11", environment["SDL_VIDEODRIVER"])
         self.assertEqual("x11", environment["SDL_VIDEO_DRIVER"])
 
-    def test_the_variables_of_a_launch_come_last(self):
-        environment = headless.game_environment(PLAYER, DISPLAY, (("CLASSPATH", "a.jar:b.jar"),))
+    def test_the_variables_of_a_launch_come_last_but_never_name_a_display(self):
+        additions = (("CLASSPATH", "a.jar:b.jar"), ("WAYLAND_DISPLAY", "wayland-1"), ("DISPLAY", ":0"))
+        environment = headless.game_environment(PLAYER, DISPLAY, additions)
         self.assertEqual("a.jar:b.jar", environment["CLASSPATH"])
+        self.assertEqual((":3", None), (environment["DISPLAY"], environment.get("WAYLAND_DISPLAY")))
 
     def test_the_player_environment_is_not_changed(self):
         before = dict(PLAYER)
@@ -83,12 +84,11 @@ class ConfigTest(unittest.TestCase):
 
 @unittest.skipIf(os.name == "nt", "the headless display is the one of Linux")
 class ArgumentsTest(unittest.TestCase):
-    def test_the_gradle_command_line_splits_into_its_arguments_also_with_a_space_in_a_path(self):
-        line = gradle.hidden_command_line(Path("/repo/modern"), ":fabric:26.3:runClient", {"harness": "/tmp/albedo harness/x", "quilt": False})
-        self.assertEqual(
-            ["/repo/modern/gradlew", "--no-daemon", gradle.ONE_NODE, ":fabric:26.3:runClient", "-Pharness=/tmp/albedo harness/x"],
-            headless.arguments_of(line),
+    def test_the_game_command_line_splits_into_its_arguments_also_with_a_space_in_a_path(self):
+        line = " ".join(
+            launch_spec.quote(argument) for argument in ["/jdk/bin/java", "-Dalbedo.harness=/tmp/albedo harness/x", "@/tmp/a b/launch.args"]
         )
+        self.assertEqual(["/jdk/bin/java", "-Dalbedo.harness=/tmp/albedo harness/x", "@/tmp/a b/launch.args"], headless.arguments_of(line))
 
     def test_the_production_command_line_keeps_its_empty_braces(self):
         self.assertEqual(["/jdk/bin/java", "--userProperties", "{}"], headless.arguments_of('"/jdk/bin/java" --userProperties {}'))
@@ -146,3 +146,21 @@ class LinuxDisplaysTest(unittest.TestCase):
         self.assertEqual((first, second), (11, 12))
         stop.assert_called_once_with(sways[0])
         self.assertEqual(list(system.displays), [12])
+
+    def test_the_sway_of_a_game_that_ended_stops_at_once(self):
+        modules = mock.patch.dict(sys.modules, {"psutil": mock.MagicMock()})
+        modules.start()
+        self.addCleanup(modules.stop)
+        from tools.harness.linux import Linux
+
+        game, sway = mock.Mock(pid=11), mock.Mock(name="sway-11")
+        game.poll.side_effect = [None, 0, 0]
+        with (
+            mock.patch.object(headless, "check"),
+            mock.patch.object(headless, "start_hidden", return_value=(game, sway)),
+            mock.patch.object(headless, "stop") as stop,
+        ):
+            system = Linux()
+            pid = system.start(mock.Mock(), Path("h"))
+            self.assertEqual([True, False, False], [system.alive(pid) for _ in range(3)])
+        stop.assert_called_once_with(sway)

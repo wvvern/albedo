@@ -70,11 +70,6 @@ final class ChromaPass implements ChromaBackend, DeviceChromaTarget.Pipelines {
     }
 
     @Override
-    public ChromaBackend.Timer timer() {
-        return new DeviceChromaTarget.Timer();
-    }
-
-    @Override
     public void chroma(RenderPass pass) {
         pass.setPipeline(compiled(PIPELINE, "the Chroma shader is not compiled"));
     }

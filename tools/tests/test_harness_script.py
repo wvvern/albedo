@@ -99,3 +99,8 @@ class SuiteFilesTest(unittest.TestCase):
             for target in (NEWEST, BEFORE_NEW_GROUND, LEGACY_1_12_2):
                 commands = compose(script.read_suites([suite.stem]), target)
                 self.assertFalse([line for line in commands if script.BUILD_PREFIX.match(line)], suite.name)
+
+
+class WaitTicksTest(unittest.TestCase):
+    def test_only_fixed_waits_count(self):
+        self.assertEqual(260, script.wait_ticks(["wait 60", "waitsky", "wait 200", "run say wait 5", "wait"]))

@@ -106,7 +106,6 @@ public final class SpriteAccess {
         this.height = height;
     }
 
-    /^* The access to a sprite that an atlas holds. ^/
     static SpriteAccess of(TextureAtlasSprite sprite) {
         return new SpriteAccess(sprite.getName(), levels(sprite)[0], sprite.getWidth(), sprite.getHeight());
     }

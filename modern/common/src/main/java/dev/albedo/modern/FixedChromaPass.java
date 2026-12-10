@@ -124,11 +124,6 @@ final class FixedChromaPass implements ChromaBackend {
         return new Target(atlas.getId(), size);
     }
 
-    @Override
-    public ChromaBackend.Timer timer() {
-        return new GlTimeQuery();
-    }
-
     private static final class Target implements ChromaBackend.Target {
         private final int live;
         private final ChromaFrames.Size size;

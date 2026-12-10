@@ -52,11 +52,6 @@ final class PrecompiledChromaPass implements ChromaBackend, DeviceChromaTarget.P
     }
 
     @Override
-    public ChromaBackend.Timer timer() {
-        return new DeviceChromaTarget.Timer();
-    }
-
-    @Override
     public void chroma(RenderPass pass) {
         pass.setPipeline(PIPELINE);
     }

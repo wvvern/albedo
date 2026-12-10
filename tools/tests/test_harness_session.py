@@ -49,7 +49,7 @@ class PlayTest(unittest.TestCase):
         self.said: list[str] = []
 
     def play(self, system: FakeSystem, timeout: float = 600) -> FakeSystem:
-        session.play(self.launch, self.harness, timeout, system, self.said.append)
+        system.got_context = session.play(self.launch, self.harness, timeout, system, self.said.append)
         return system
 
     def system(self, ends_at: float | None, **more) -> FakeSystem:
@@ -82,6 +82,33 @@ class PlayTest(unittest.TestCase):
         self.assertTrue(system.stopped)
         self.assertEqual(["the loader did not start", "still running; stopping it"], self.said)
         self.assertEqual(session.POLL_SECONDS, system.time)
+        self.assertTrue(system.got_context)
+
+    def test_a_game_with_no_gl_context_is_stopped_at_once_and_can_start_again(self):
+        game_log = "X Error of failed request:  BadAlloc (insufficient resources for operation)\n"
+        system = self.play(self.system(ends_at=None, game_log=game_log))
+        self.assertTrue(system.stopped)
+        self.assertFalse(system.got_context)
+        self.assertEqual(session.POLL_SECONDS, system.time)
+
+
+class RunTest(unittest.TestCase):
+    def test_a_game_with_no_gl_context_starts_again_after_a_wait(self):
+        root = temp_dir(self)
+        patch = mock.patch.object(session, "HARNESS_ROOT", root)
+        patch.start()
+        self.addCleanup(patch.stop)
+        logs = ["X Error of failed request:  BadAlloc\n", ""]
+        system = FakeSystem(root / "t", Launch("game", root, root / "game.log"), ends_at=None, harness_log={3: "> quit"})
+
+        def start(launch: Launch, harness: Path) -> int:
+            system.time, system.stopped, system.harness = 0.0, False, harness
+            launch.log.write_text(logs.pop(0), encoding="utf-8")
+            return 1
+
+        system.start = start
+        session.run("t", "t", ["quit"], lambda harness: Launch("game", root, harness / "game.log"), root / "out", 600, system)
+        self.assertEqual([], logs)
 
 
 class OpenHarnessTest(unittest.TestCase):

@@ -3,7 +3,6 @@ package dev.albedo.core.dev;
 import dev.albedo.core.Albedo;
 import dev.albedo.core.DevHooks;
 import dev.albedo.core.DevMode;
-import dev.albedo.core.HookCounter;
 import dev.albedo.core.Keys;
 import dev.albedo.core.Platform;
 import dev.albedo.core.config.Config;
@@ -11,9 +10,9 @@ import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.Toggle;
 import dev.albedo.core.dev.HarnessQueue.Command;
 import dev.albedo.core.dev.HarnessQueue.Outcome;
-import dev.albedo.core.sky.SkyClock;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyProgram;
+import dev.albedo.core.texture.ChromaFrames;
 import dev.albedo.core.ui.ScreenInput;
 import dev.albedo.core.ui.ScriptPort;
 import dev.albedo.core.ui.ScriptedInput;
@@ -50,6 +49,9 @@ public final class Harness implements DevHooks {
 
     /** The draws of {@link HarnessHost#drawSharpSky}: the program and the term images of a sky, {@code repeat} times into an image of this size. */
     public static final class SkyDraw {
+        /** The vertex and fragment shaders that draw the sky into the image for the classic GL programs. */
+        public static final String CLASSIC_SHADER = "core/sky_equirect_classic";
+
         public final SkyImage sky;
         /** The block of the program for the draw, from {@link SkyProgram#block} or {@link SkyProgram#at}. */
         public final float[] block;
@@ -67,6 +69,22 @@ public final class Harness implements DevHooks {
             this.repeat = repeat;
             this.view = view;
         }
+
+        /**
+         * Two triangles over the whole image as x, y, z, u and v for each vertex, with texture coordinates from the top left
+         * corner, at the position 0 or at the sky direction of each corner of the {@link #view}.
+         */
+        public float[] quad() {
+            float[][] uv = {{0, 0}, {0, 1}, {1, 1}, {0, 0}, {1, 1}, {1, 0}};
+            int[] corner = {0, 1, 2, 0, 2, 3};
+            float[] out = new float[uv.length * 5];
+            for (int i = 0; i < uv.length; i++) {
+                if (view != null) System.arraycopy(view, corner[i] * 3, out, i * 5, 3);
+                out[i * 5 + 3] = uv[i][0];
+                out[i * 5 + 4] = uv[i][1];
+            }
+            return out;
+        }
     }
 
     private interface Verb {
@@ -78,7 +96,7 @@ public final class Harness implements DevHooks {
         void run(Harness harness, String arg);
     }
 
-    private static final HookCounter MOUSE_GRAB = new HookCounter("mouseGrab");
+    private static final String MOUSE_GRAB = "mouseGrab";
     private static final String[] HOSTS = {"dev.albedo.modern.ModernHarnessHost", "dev.albedo.legacy.LegacyHarnessHost"};
     /** The number of frames that {@code chromatime} measures. */
     private static final int CHROMA_FRAMES = 300;
@@ -101,6 +119,8 @@ public final class Harness implements DevHooks {
     private final RealClick realClick = new RealClick();
     private final UiScript ui = new UiScript(realClick);
     private final HarnessSkyChecks sky;
+    private final SkyClockHold clock = new SkyClockHold();
+    private final ChromaTiming chroma;
     /** Writes screenshots off the render thread, one at a time, so that frames in a row stay one frame apart. */
     private final ExecutorService shots = Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, "albedo-screenshot");
@@ -122,6 +142,7 @@ public final class Harness implements DevHooks {
         this.platform = albedo.platform();
         this.host = newHost();
         this.sky = new HarnessSkyChecks(host, dir);
+        this.chroma = new ChromaTiming(host::chromaTimer, Harness::logChromaTimes);
         this.runner = new HarnessQueue.Runner() {
             @Override
             public boolean inWorld() {
@@ -166,8 +187,18 @@ public final class Harness implements DevHooks {
      */
     public static boolean skipMouseGrab() {
         if (!DevMode.enabled()) return false;
-        MOUSE_GRAB.run();
+        DevMode.hookRan(MOUSE_GRAB);
         return true;
+    }
+
+    @Override
+    public void hookRan(String hook) {
+        HookRuns.count(hook);
+    }
+
+    @Override
+    public double skySeconds(double running) {
+        return clock.seconds(running);
     }
 
     /** Called reflectively by {@link DevMode} when {@code -Dalbedo.harness=<dir>} is set. */
@@ -230,11 +261,11 @@ public final class Harness implements DevHooks {
         v.put("skycompare", (h, command) -> h.sky.compare(command));
         v.put("skytime", (h, command) -> h.sky.time(command));
         v.put("waitsky", (h, command) -> h.sky.waitBaked(command));
-        put(v, "skyclock", (h, arg) -> skyClock(arg));
+        put(v, "skyclock", (h, arg) -> h.skyClock(arg));
         put(v, "frames", (h, arg) -> h.frames(arg.split("\\s+")));
         put(v, "chromagpu", (h, arg) -> h.albedo.chromaGpu(arg.equals("on")));
         put(v, "chromatime", (h, arg) -> h.chromaTime(arg.isEmpty() ? CHROMA_FRAMES : Integer.parseInt(arg)));
-        put(v, "hooks", (h, arg) -> HarnessLog.log(hooksLine(h.hookCounters())));
+        put(v, "hooks", (h, arg) -> HarnessLog.log(HookRuns.line(h.hookNames())));
         put(v, "cursorfree", (h, arg) -> HarnessLog.log(CursorClip.check(h.dir)));
         put(v, "fov", (h, arg) -> h.host.setFov(Integer.parseInt(arg)));
         put(v, "clouds", (h, arg) -> HarnessLog.log(cloudsLine(h.host.cloudsDrawn(), arg)));
@@ -279,17 +310,10 @@ public final class Harness implements DevHooks {
         return configVerb((config, arg) -> config.withProfile(change.apply(config.activeProfile(), arg)));
     }
 
-    private List<HookCounter> hookCounters() {
-        List<HookCounter> counters = new ArrayList<HookCounter>(host.hookCounters());
-        counters.add(MOUSE_GRAB);
-        return counters;
-    }
-
-    /** The log line of the command "hooks", with the runs of each counter after its name. */
-    static String hooksLine(List<HookCounter> counters) {
-        StringBuilder line = new StringBuilder("hooks:");
-        for (HookCounter counter : counters) line.append(' ').append(counter.name()).append('=').append(counter.runs());
-        return line.toString();
+    private List<String> hookNames() {
+        List<String> names = new ArrayList<String>(host.hookNames());
+        names.add(MOUSE_GRAB);
+        return names;
     }
 
     /**
@@ -365,19 +389,43 @@ public final class Harness implements DevHooks {
     }
 
     private void chromaTime(int frames) {
-        if (!host.timeChroma(frames)) HarnessLog.fail("chromatime: this version has no GPU pass of Chroma, or the pass does not run");
+        if (!chroma.start(frames)) HarnessLog.fail("chromatime: this version has no GPU pass of Chroma, or the pass does not run");
+    }
+
+    @Override
+    public void chromaRecolorBegin() {
+        chroma.recolorBegin();
+    }
+
+    @Override
+    public void chromaRecolorEnd() {
+        chroma.recolorEnd();
+    }
+
+    @Override
+    public void chromaRecolorCpu(long nanos) {
+        chroma.recolorCpu(nanos);
+    }
+
+    @Override
+    public void chromaRestoreBegin() {
+        chroma.restoreBegin();
+    }
+
+    @Override
+    public void chromaRestoreEnd(long cpuNanos, Map<Object, ? extends ChromaFrames.Target<?>> targets) {
+        chroma.restoreEnd(cpuNanos, targets);
     }
 
     /**
-     * Logs the times of the GPU pass of Chroma that an adapter measured for {@code chromatime}.
+     * Logs the times of the GPU pass of Chroma that {@code chromatime} measured.
      *
      * @param frames for each frame in nanoseconds: the CPU time of the pass, the GPU time of the copy and the draws at the
      *     start of the frame, and the GPU time of the copy back at its end
      * @param bytes the GPU memory of the pass
      * @param atlases the names of the atlases that the pass turns
      */
-    @Override
-    public void chromaTimes(List<long[]> frames, long bytes, String atlases) {
+    private static void logChromaTimes(List<long[]> frames, long bytes, String atlases) {
         int n = frames.size();
         long[] cpu = new long[n], gpuStart = new long[n], gpuEnd = new long[n], gpu = new long[n];
         for (int i = 0; i < n; i++) {
@@ -443,9 +491,9 @@ public final class Harness implements DevHooks {
     }
 
     /** Holds the clock of the moving sky layers still at a time in seconds ({@code skyclock 12.5}), or lets it run ({@code skyclock run}). */
-    private static void skyClock(String arg) {
-        if (arg.equals("run")) SkyClock.run();
-        else SkyClock.hold(Float.parseFloat(arg));
+    private void skyClock(String arg) {
+        if (arg.equals("run")) clock.run(System.nanoTime() / 1e9);
+        else clock.hold(Float.parseFloat(arg));
     }
 
     private void takeCommandFile() {

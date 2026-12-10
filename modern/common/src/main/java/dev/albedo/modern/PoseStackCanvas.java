@@ -20,7 +20,6 @@ final class PoseStackCanvas extends FontCanvas {
     @Override public void fill(int x0, int y0, int x1, int y1, int argb) { GuiComponent.fill(pose, x0, y0, x1, y1, argb); }
     @Override public void text(String text, int x, int y, int argb) { font.draw(pose, text, x, y, argb); }
 
-    // Draws all of the image into a box of w by h pixels.
     @Override
     public void image(String id, CanvasImage img, int x, int y, int w, int h) {
         net.minecraft.resources.ResourceLocation texture = CanvasImages.id(images.prepare(id, img));

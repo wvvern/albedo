@@ -21,11 +21,11 @@ The output of each goes to <out>/<suite>/<target>/.
 import argparse
 import dataclasses
 import shutil
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
 from tools import gradle, project
-from tools.harness import devrun, files, rundir, script, session, verdict
+from tools.harness import devrun, files, launch_spec, rundir, script, session, verdict
 from tools.harness.devrun import RunOptions
 from tools.harness.launch import Launch
 from tools.harness.session import System
@@ -34,18 +34,26 @@ from tools.project import Target
 from tools.report import ToolError, say
 
 ALL = "all"
-# The memory of one hidden game and its Gradle process; the free memory divided by this is the number of games that run at the same time.
-GAME_BYTES = 3 * 1024**3
-# The hardware threads for each game. With more games, the sky bake and the game start fall behind the waits of the suites.
-THREADS_PER_GAME = 1.5
+# The heap of each game, and the memory that it takes with its native memory (textures, LWJGL, the JIT); the free memory divided by
+# this is the number of games that run at the same time.
+GAME_HEAP = "3G"
+GAME_BYTES = 4 * 1024**3
+# The hardware threads for each game, which it also gets as its processor count (-XX:ActiveProcessorCount), so that its chunk builders
+# and other pools fit its share.
+THREADS_PER_GAME = 1.0
+# The prepares that run at the same time, each in a Gradle daemon with the heap of org.gradle.jvmargs (6 GB in modern/gradle.properties)
+# that later prepares reuse.
+PREPARES = 2
+GRADLE_BYTES = 6 * 1024**3
 
 
-def run_target(target: Target, options: RunOptions, system: System) -> bool:
+def run_target(target: Target, options: RunOptions, system: System, specs: Path, processors: int) -> bool:
     """Runs one target, writes its output folder and tells whether it passed."""
 
     def launch_of(harness: Path) -> Launch:
         devrun.prepare_run_dir(target, options)
-        return devrun.launch(target, harness, options)
+        spec = launch_spec.read(launch_spec.spec_file(specs, target))
+        return launch_spec.launch(spec, target, harness, options.run_dir(target), GAME_HEAP, processors)
 
     suites = options.suites(target)
     label = f"{target.name} {options.suite}"
@@ -65,32 +73,53 @@ def run_target(target: Target, options: RunOptions, system: System) -> bool:
     return not failures
 
 
-def run_job(target: Target, options: RunOptions, system: System) -> bool:
+def run_job(target: Target, options: RunOptions, system: System, specs: Path, processors: int) -> bool:
     """Runs one suite of one target and tells whether it passed; an error fails only this run."""
     try:
-        return run_target(target, options, system)
+        return run_target(target, options, system, specs, processors)
     except ToolError as error:
         say(f"{target.name} {options.suite}", f"FAIL: {error}")
         return False
 
 
-def prepare(target: Target, options: RunOptions) -> bool:
-    """Runs the tasks before the run task once, because the games of the suites of one node would compile its classes at the same time."""
-    harness = session.HARNESS_ROOT / options.harness_name(target)
-    # -x would also drop the dependencies of the run task, so harnessPrepare skips only the run task itself.
-    flags = gradle.property_flags({**devrun.gradle_properties(target, harness, options), "harnessPrepare": True})
-    log = session.HARNESS_ROOT / f"{target.name}-prepare.log"
+def prepare(node: list[Target], options: RunOptions) -> Path | None:
+    """Builds a node once for all of its games and records how each of its targets starts (launch_spec.py), or None when it fails."""
+    first = node[0]
+    name = f"{first.build_dir.name}-{first.node}"
+    specs = session.HARNESS_ROOT / "launch" / name
+    shutil.rmtree(specs, ignore_errors=True)
+    # The record drops the harness folder of the prepare, and each game gets its own.
+    properties = {**devrun.gradle_properties(first, session.HARNESS_ROOT / "prepare", options), "harnessLaunch": str(specs)}
+    log = session.HARNESS_ROOT / f"{name}-prepare.log"
     try:
-        # No daemon, because one daemon for each node at the same time would keep its heap long after the run.
-        gradle.run(target.build_dir, "--no-daemon", *flags, target.run_task, log=log)
+        gradle.run(
+            first.build_dir,
+            *gradle.harness_cache(first.build_dir),
+            *gradle.property_flags(properties),
+            *(target.run_task for target in node),
+            log=log,
+        )
     except ToolError as error:
-        say(f"{target.name} prepare", f"FAIL: {error}")
-        return False
-    return True
+        say(f"{first.node} prepare", f"FAIL: {error}")
+        return None
+    return specs
+
+
+def nodes_of(targets: list[Target]) -> list[list[Target]]:
+    """The targets of each node, which one Gradle run prepares together."""
+    nodes: dict[tuple[bool, str], list[Target]] = {}
+    for target in targets:
+        nodes.setdefault((target.legacy, target.node), []).append(target)
+    return list(nodes.values())
+
+
+def longest_first(jobs: list[tuple[Target, RunOptions]]) -> list[tuple[Target, RunOptions]]:
+    """The jobs with the longest suites first, so that the last game to end does not start last."""
+    return sorted(jobs, key=lambda job: script.wait_ticks(script.read_suites(job[1].suites(job[0]))), reverse=True)
 
 
 def game_slots(jobs: int, free_bytes: int, threads: int) -> int:
-    return max(1, min(jobs, free_bytes // GAME_BYTES, int(threads / THREADS_PER_GAME)))
+    return max(1, min(jobs, (free_bytes - PREPARES * GRADLE_BYTES) // GAME_BYTES, int(threads / THREADS_PER_GAME)))
 
 
 def parser() -> argparse.ArgumentParser:
@@ -100,6 +129,7 @@ def parser() -> argparse.ArgumentParser:
     parser.add_argument("--extra", nargs="+", default=[], metavar="SUITE", help="more suites, between the scene and the suite")
     parser.add_argument("--out", type=Path, default=RunOptions.out, help="the output folder, from the repository root (default: %(default)s)")
     parser.add_argument("--timeout", type=int, default=RunOptions.timeout, metavar="SECONDS")
+    parser.add_argument("--jobs", type=int, default=0, help="at most this many games at the same time (default: as many as the machine holds)")
     parser.add_argument(
         "--compat", default=RunOptions.compat, metavar="MOD", help="a dev-only renderer mod: sodium, embeddium, rubidium, iris or oculus"
     )
@@ -146,14 +176,16 @@ def check(targets: list[Target], options: RunOptions, suites: list[str]) -> None
         raise ToolError(f"--loader {options.loader} runs only fabric targets")
 
 
-def parse(arguments: list[str]) -> tuple[list[Target], list[RunOptions]]:
+def parse(arguments: list[str]) -> tuple[list[Target], list[RunOptions], int]:
+    """The targets, the options of each suite, and the most games at the same time."""
     parsed = parser().parse_args(arguments)
     options = options_of(parsed)
     targets = list(project.targets()) if parsed.targets == [ALL] else [project.find_target(name) for name in parsed.targets]
     check(targets, options, parsed.suite)
+    jobs = parsed.jobs or len(targets) * len(parsed.suite)
     if len(parsed.suite) == 1:
-        return targets, [options]
-    return targets, [dataclasses.replace(options, suite=suite, out=options.out / suite, own_folder=True) for suite in parsed.suite]
+        return targets, [options], jobs
+    return targets, [dataclasses.replace(options, suite=suite, out=options.out / suite, own_folder=True) for suite in parsed.suite], jobs
 
 
 def main(arguments: list[str]) -> int:
@@ -162,21 +194,30 @@ def main(arguments: list[str]) -> int:
 
     from tools.harness import host, processes
 
-    targets, runs = parse(arguments)
+    targets, runs, jobs = parse(arguments)
     system = host.system()
     processes.wait_for_tool(project.ROOT, "build")
-    slots = game_slots(len(targets) * len(runs), psutil.virtual_memory().available, psutil.cpu_count())
-    failed = []
-    if len(runs) > 1:
-        with ThreadPoolExecutor(max_workers=slots) as pool:
-            ready = list(pool.map(lambda target: prepare(target, runs[0]), targets))
-        failed = [target.name for target, ok in zip(targets, ready, strict=True) if not ok]
-        targets = [target for target, ok in zip(targets, ready, strict=True) if ok]
-    # The first suite of each target starts first, so a slow target does not wait behind the other targets.
-    jobs = [(target, options) for options in runs for target in targets]
-    with ThreadPoolExecutor(max_workers=slots) as pool:
-        passed = list(pool.map(lambda job: run_job(*job, system), jobs))
-    failed += list(dict.fromkeys(target.name for (target, _), ok in zip(jobs, passed, strict=True) if not ok))
+    threads = psutil.cpu_count()
+    slots = game_slots(jobs, psutil.virtual_memory().available, threads)
+    processors = max(2, threads // slots)
+    say("harness", f"{slots} games at the same time, {processors} processors each")
+    failed: list[str] = []
+    passed: list[tuple[Target, Future[bool]]] = []
+    with ThreadPoolExecutor(max_workers=slots) as games, ThreadPoolExecutor(max_workers=PREPARES) as prepares:
+
+        def start(node: list[Target]) -> None:
+            """Prepares a node and then queues its games, while the games of the nodes before it already run."""
+            specs = prepare(node, runs[0])
+            if specs is None:
+                failed.extend(target.name for target in node)
+                return
+            for target, options in longest_first([(target, options) for options in runs for target in node]):
+                passed.append((target, games.submit(run_job, target, options, system, specs, processors)))
+
+        for done in [prepares.submit(start, node) for node in nodes_of(targets)]:
+            done.result()
+        failed += [target.name for target, future in passed if not future.result()]
+    failed = list(dict.fromkeys(failed))
     if failed:
         print(f"FAIL: {', '.join(failed)}")
     return 1 if failed else 0

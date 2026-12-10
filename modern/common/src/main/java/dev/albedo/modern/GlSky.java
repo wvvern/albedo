@@ -4,6 +4,7 @@ package dev.albedo.modern;
 /*import com.mojang.blaze3d.systems.RenderSystem;
 import dev.albedo.core.Albedo;
 import dev.albedo.core.Colors;
+import dev.albedo.core.DevMode;
 import dev.albedo.core.shader.ShaderSource;
 import dev.albedo.core.sky.SkyDefer;
 import dev.albedo.core.sky.SkyImage;
@@ -197,7 +198,7 @@ public final class GlSky {
 
     // Draws the sharp sky that waits, after the solid world, only on the pixels that the world left empty.
     private static void afterSolid() {
-        ModernHooks.AFTER_SOLID.run();
+        DevMode.hookRan(ModernHooks.AFTER_SOLID);
         Waiting waiting = DEFER.take();
         if (waiting == null) return;
         try (Bound ignored = mainTarget()) {

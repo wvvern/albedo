@@ -27,7 +27,6 @@ class OptionsTest(unittest.TestCase):
         options = RunOptions(suite="chroma", own_folder=True)
         self.assertEqual(FABRIC.project_dir / "runs" / "chroma", options.run_dir(FABRIC))
         self.assertEqual("fabric-26.3-chroma", options.harness_name(FABRIC))
-        self.assertEqual("runs/chroma", devrun.gradle_properties(FABRIC, HARNESS, options)["runDir"])
         self.assertEqual((FABRIC.run_dir, "fabric-26.3"), (RunOptions().run_dir(FABRIC), RunOptions().harness_name(FABRIC)))
 
     def test_only_a_game_with_a_choice_of_backend_gets_one(self):
@@ -59,12 +58,9 @@ class LaunchTest(unittest.TestCase):
         self.assertEqual((True, True), (quilt["quilt"], quilt["quiltJar"]))
         self.assertEqual((True, False), (quilt_dev["quilt"], quilt_dev["quiltJar"]))
 
-    def test_the_launch_runs_the_run_task_of_the_target_in_its_build(self):
-        launch = devrun.launch(LEGACY, HARNESS, RunOptions(compat="sodium", backend="vulkan", vulkan_validation=True))
-        self.assertEqual(project.LEGACY, launch.cwd)
-        self.assertEqual(HARNESS / "gradle.log", launch.log)
-        self.assertIn(' :1.8.9:runClientDev "-Pharness=harness" "-Pcompat=sodium" -PvulkanValidation', launch.command_line)
-        self.assertNotIn("backend", launch.command_line)
+    def test_a_game_without_a_choice_of_backend_gets_none(self):
+        properties = devrun.gradle_properties(LEGACY, HARNESS, RunOptions(compat="sodium", backend="vulkan", vulkan_validation=True))
+        self.assertEqual(("sodium", True, ""), (properties["compat"], properties["vulkanValidation"], properties["backend"]))
 
 
 class ExpectationsTest(unittest.TestCase):

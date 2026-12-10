@@ -26,8 +26,13 @@ POLL_SECONDS = 3
 DELETE_TRIES = 15
 # The game saves the world before it exits; 26.x can take 10 s or more.
 EXIT_SECONDS = 30
-# A loader that fails to start leaves the Gradle process running.
+# A loader that fails to start can leave its game process running.
 LOADER_FAILURE = 'Uncaught exception in thread "main"'
+# The window of a game gets no GL context when the GPU memory is full, for example of the games of the same run; the game then hangs.
+NO_GL_CONTEXT = "X Error of failed request:  BadAlloc"
+# The starts of a game that got no GL context, and the wait before the next, in which games of the run end and free GPU memory.
+START_TRIES = 3
+START_RETRY_SECONDS = 30
 PNG_HEADER_SIZE = 24
 
 
@@ -74,16 +79,25 @@ def open_harness(name: str, commands: list[str], system: System) -> Path:
     return harness
 
 
-def play(launch: Launch, harness: Path, timeout: float, system: System, say: Callable[[str], None]) -> None:
-    """Starts the game and returns when it has ended: by itself after quit, or stopped at a failed start or at the timeout."""
+def play(launch: Launch, harness: Path, timeout: float, system: System, say: Callable[[str], None]) -> bool:
+    """Starts the game and returns when it has ended: by itself after quit, or stopped at a failed start or at the timeout.
+
+    Returns False when the game got no GL context, so that it can start again later.
+    """
     pid = system.start(launch, harness)
     deadline = system.now() + timeout
+    got_context = True
     while system.now() < deadline:
         system.sleep(POLL_SECONDS)
         if not system.alive(pid):
             break
-        if LOADER_FAILURE in files.read_text(launch.log):
+        game_log = files.read_text(launch.log)
+        if LOADER_FAILURE in game_log:
             say("the loader did not start")
+            break
+        if NO_GL_CONTEXT in game_log:
+            say("the GPU memory is full, so the game got no GL context")
+            got_context = False
             break
         if protocol.ran_quit(files.read_lines(harness / protocol.LOG)):
             exit_by = system.now() + EXIT_SECONDS
@@ -93,6 +107,7 @@ def play(launch: Launch, harness: Path, timeout: float, system: System, say: Cal
     if system.alive(pid):
         say("still running; stopping it")
         system.stop(pid, harness)
+    return got_context
 
 
 def collect(harness: Path, out: Path) -> list[Path]:
@@ -123,10 +138,13 @@ def run(
     def say(message: str) -> None:
         report.say(label, message)
 
-    harness = open_harness(harness_name, commands, system)
-    launch = launch_of(harness)
-    say("launching hidden")
-    play(launch, harness, timeout, system, say)
+    for start in range(1, START_TRIES + 1):
+        harness = open_harness(harness_name, commands, system)
+        launch = launch_of(harness)
+        say("launching hidden")
+        if play(launch, harness, timeout, system, say) or start == START_TRIES:
+            break
+        system.sleep(START_RETRY_SECONDS)
     images = collect(harness, out)
     say(f"{len(images)} screenshots -> {out}")
     return Finished(harness, launch, images)

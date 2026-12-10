@@ -11,3 +11,5 @@ runs/
 mise.local.toml
 .venv/
 __pycache__/
+build-harness/
+.gradle-harness/

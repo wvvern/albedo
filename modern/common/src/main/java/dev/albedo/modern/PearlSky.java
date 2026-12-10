@@ -15,6 +15,7 @@ import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.AddressMode;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import dev.albedo.core.Albedo;
+import dev.albedo.core.DevMode;
 import dev.albedo.core.sky.SkyDefer;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyMesh;
@@ -74,7 +75,7 @@ public final class PearlSky {
 
     /** Draws the sharp sky that waits, in the pass of the solid world, only on the pixels that the world left empty. */
     public static void afterSolid(RenderPass pass) {
-        ModernHooks.AFTER_SOLID.run();
+        DevMode.hookRan(ModernHooks.AFTER_SOLID);
         GpuBufferSlice waiting = DEFER.take();
         if (waiting == null) return;
         SharpSky.draw(pass, waiting, sphere, vertexCount);

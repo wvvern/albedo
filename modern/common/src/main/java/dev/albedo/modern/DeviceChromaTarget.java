@@ -24,7 +24,6 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
-import java.util.OptionalLong;
 
 /**
  * The atlas texture of the device Chroma pass from 1.21.11 with its pristine copy and its texels, which draws a render pass of
@@ -167,38 +166,6 @@ final class DeviceChromaTarget implements ChromaBackend.Target {
         texels.close();
         turns.close();
         MemoryUtil.memFree(turnBytes);
-    }
-
-    /** A GPU timer around the work of the pass, which the game allows only one at a time on 1.21.11. */
-    static final class Timer implements ChromaBackend.Timer {
-        /** Null when the GPU timer is in use; the pass calls nanos() only after begin(). */
-        private DeviceApi.Timer query;
-
-        @Override
-        public void begin() {
-            try {
-                query = DeviceApi.Timer.begin();
-            } catch (IllegalStateException e) {
-                query = null;
-            }
-        }
-
-        @Override
-        public void end() {
-            if (query != null) query.end();
-        }
-
-        @Override
-        public long nanos() {
-            if (query == null) return UNAVAILABLE;
-            OptionalLong t = query.value();
-            return t.isPresent() ? t.getAsLong() : -1;
-        }
-
-        @Override
-        public void close() {
-            if (query != null) query.close();
-        }
     }
 }
 //?}

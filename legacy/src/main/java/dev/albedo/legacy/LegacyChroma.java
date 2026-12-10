@@ -2,11 +2,9 @@ package dev.albedo.legacy;
 
 import dev.albedo.core.Albedo;
 import dev.albedo.core.ChromaHost;
-import dev.albedo.core.DevMode;
 import dev.albedo.core.shader.ShaderState;
 import dev.albedo.core.texture.ChromaFrames;
 import dev.albedo.core.texture.ChromaTexels;
-import dev.albedo.core.texture.ChromaTiming;
 import dev.albedo.legacy.mixin.TextureMapAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -23,8 +21,7 @@ public final class LegacyChroma {
     /** The key of the block atlas, which the log lines show. */
     private static final String BLOCK_ATLAS = "the block atlas";
 
-    private static final ChromaFrames<TextureMap> FRAMES = new ChromaFrames<TextureMap>(new Backend(), ChromaHost.INSTANCE,
-            (frames, bytes, atlases) -> DevMode.hooks().chromaTimes(frames, bytes, atlases));
+    private static final ChromaFrames<TextureMap> FRAMES = new ChromaFrames<TextureMap>(new Backend(), ChromaHost.INSTANCE);
     /** The OptiFine Multitexture setting of the last frame, with which the blocks draw from a texture of each sprite. */
     private static boolean lastMultiTexture;
 
@@ -58,11 +55,6 @@ public final class LegacyChroma {
         FRAMES.restore();
     }
 
-    /** Measures the next frames for the harness command chromatime, and returns false when the pass does not run. */
-    static boolean time(int frames) {
-        return FRAMES.time(frames);
-    }
-
     private static Map<Object, TextureMap> atlases() {
         TextureMap atlas = Minecraft.getMinecraft().getTextureMapBlocks();
         return atlas == null ? Collections.<Object, TextureMap>emptyMap() : Collections.<Object, TextureMap>singletonMap(BLOCK_ATLAS, atlas);
@@ -86,11 +78,6 @@ public final class LegacyChroma {
         @Override
         public ChromaFrames.Target<TextureMap> create(TextureMap atlas, ChromaFrames.Size size) {
             return new LegacyChromaTarget(program, atlas.getGlTextureId(), size);
-        }
-
-        @Override
-        public ChromaTiming.GpuTimer timer() {
-            return new LegacyGpuTimer();
         }
 
         /** The atlas itself, so that only a paint change or a new texture makes the texels again. */

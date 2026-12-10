@@ -2,6 +2,7 @@ package dev.albedo.core.sky;
 
 import dev.albedo.core.config.SkyDesign;
 import dev.albedo.core.config.SkyLayer;
+import dev.albedo.core.dev.Harness;
 import dev.albedo.core.shader.ShaderSource;
 import org.junit.jupiter.api.Test;
 
@@ -13,11 +14,13 @@ import static dev.albedo.core.sky.SkyFixtures.design;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SkyLayerStepsTest {
+    private static final String EQUIRECT = Harness.SkyDraw.CLASSIC_SHADER;
+
     @Test
     void eachClassicShaderIsOneTextWithItsVersionFirst() throws IOException {
         String steps = SkyLayerSteps.layerSteps(SkyGenerator.bake(SkyPresets.NEBULA, 64, 32).program());
         for (ShaderSource.Dialect dialect : ShaderSource.Dialect.values()) {
-            for (String name : new String[] {SkyLayerSteps.SHARP, SkyLayerSteps.EQUIRECT}) {
+            for (String name : new String[] {SkyLayerSteps.SHARP, EQUIRECT}) {
                 for (boolean vertex : new boolean[] {true, false}) {
                     String text = ShaderSource.classic(name, vertex, dialect, SkyLayerSteps.includes(steps));
                     String what = dialect + " " + name + (vertex ? ".vsh" : ".fsh");
@@ -34,11 +37,11 @@ class SkyLayerStepsTest {
     @Test
     void onlyAClassicFragmentShaderDeclaresTheFragmentOutput() throws IOException {
         for (ShaderSource.Dialect dialect : ShaderSource.Dialect.values()) {
-            for (String name : new String[] {SkyLayerSteps.SHARP, SkyLayerSteps.EQUIRECT, ShaderSource.CHROMA}) {
+            for (String name : new String[] {SkyLayerSteps.SHARP, EQUIRECT, ShaderSource.CHROMA}) {
                 String text = ShaderSource.classic(name, true, dialect);
                 assertFalse(text.contains("fragColor") || text.contains("ALBEDO_FRAG_COLOR"), dialect + " " + name + ".vsh");
             }
-            for (String name : new String[] {SkyLayerSteps.SHARP, SkyLayerSteps.EQUIRECT, ShaderSource.CHROMA, SkyLayerSteps.BLACK}) {
+            for (String name : new String[] {SkyLayerSteps.SHARP, EQUIRECT, ShaderSource.CHROMA, SkyLayerSteps.BLACK}) {
                 String text = ShaderSource.classic(name, false, dialect);
                 assertEquals(1, count(text, "out vec4 fragColor;"), dialect + " " + name + ".fsh");
                 assertFalse(text.contains("#include"), dialect + " " + name + ".fsh");

@@ -128,3 +128,8 @@ def compose(lines: Iterable[str], target: Target) -> list[str]:
 
 def read_suites(names: Iterable[str]) -> list[str]:
     return [line for name in names for line in suite_file(name).read_text(encoding="utf-8").splitlines()]
+
+
+def wait_ticks(lines: Iterable[str]) -> int:
+    """The game ticks that the fixed waits of the lines take, which is most of the time of a suite."""
+    return sum(int(word[1]) for word in (line.split() for line in lines) if len(word) == 2 and word[0] == "wait" and word[1].isdigit())

@@ -4,20 +4,16 @@ package dev.albedo.modern;
 /*import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import dev.albedo.core.sky.SkyClock;
-import dev.albedo.core.sky.SkyDone;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyLayerSteps;
-import dev.albedo.core.sky.SkyMesh;
 import dev.albedo.core.sky.SkyProgram;
 import dev.albedo.core.sky.SkyTurn;
-import net.minecraft.client.Screenshot;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryUtil;
@@ -30,13 +26,12 @@ import com.mojang.blaze3d.GpuFormat;
 import java.nio.ByteBuffer;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.OptionalLong;
 
 // Draws the custom sky with the sky shader for each screen pixel from 1.21.6 to 26.2, so that it is sharp at each resolution and
 // field of view, from pipelines that the game compiles from the complete shader text of the mod.
 final class PrecompiledSharpSky {
     // The term images of a sky as one half float texture with the images one under the other.
-    private static final class Terms implements AutoCloseable {
+    static final class Terms implements AutoCloseable {
         final GpuTexture texture;
         final GpuTextureView view;
 
@@ -83,15 +78,14 @@ final class PrecompiledSharpSky {
     }
 
     // The number of pipelines, which gives each pipeline its own name.
-    private static int pipelines;
+    static int pipelines;
 
     // The pipeline of each sky by its layer steps, which keeps its id and its compiled program, because the device frees a compiled
     // pipeline only when a resource reload empties its whole cache, so a sky that comes back compiles nothing.
     private static final Map<String, Precompiled> SHARP = new HashMap<String, Precompiled>();
-    private static final Map<String, Precompiled> EQUIRECT = new HashMap<String, Precompiled>();
 
     // Black on the sphere with no blend where the depth is still the far depth of the clear, which resets only the sky of this level view.
-    private static final Precompiled BLACK = pipeline(pipelines++, SkyLayerSteps.SHARP, SkyLayerSteps.BLACK, "");
+    private static final Precompiled BLACK = pipeline(pipelines++, SkyLayerSteps.BLACK, "");
 
     // The bytes of the block of a frame for writeFrame, which the write copies at once, so one buffer serves all frames.
     private static final ByteBuffer FRAME_BYTES = MemoryUtil.memAlloc(SkyProgram.FLOATS * 4);
@@ -107,33 +101,34 @@ final class PrecompiledSharpSky {
 
     private PrecompiledSharpSky() {}
 
-    // The pipeline number n of a sky shader file and its fragment shader file, with the transform blocks for the sky sphere, and the
-    // term sampler when the shader reads it.
-    private static RenderPipeline.Builder builder(int n, String name, String fragment, boolean terms) {
-        boolean sharp = name.equals(SkyLayerSteps.SHARP);
+    // The pipeline number n of the sky sphere with a fragment shader file, with the transform blocks, which adds its color to a black
+    // frame only where the depth is still the far depth of the clear.
+    private static Precompiled pipeline(int n, String fragment, String steps) {
         boolean black = fragment.equals(SkyLayerSteps.BLACK);
-        // The sky sphere adds its color to a black frame only where the depth is still the far depth of the clear; the image of skycompare has no depth.
-        RenderPipeline.Builder b = sharp ? DeviceApi.state(RenderPipeline.builder(), !black, true) : DeviceApi.colorOnly(RenderPipeline.builder());
-        if (sharp) b = DeviceApi.transformBlocks(b);
-        // The GL game warns about a sampler that the program does not use, but Vulkan needs each sampler that the shader text declares.
-        if (!black && (terms || !DeviceApi.isGl())) b = DeviceApi.sampler(b, "AlbedoTerms");
-        if (!black) b = DeviceApi.uniformBlock(b, "AlbedoSky");
-        return DeviceApi.triangles(b.withLocation(ModIds.id("pipeline/" + fragment.replace('/', '_') + "_" + n))
-                .withVertexShader(ModIds.id(name))
-                .withFragmentShader(ModIds.id(fragment + "/" + n))
-                .withCull(false), DefaultVertexFormat.POSITION_TEX);
+        RenderPipeline.Builder b = DeviceApi.transformBlocks(DeviceApi.state(RenderPipeline.builder(), !black, true));
+        return pipeline(b, n, SkyLayerSteps.SHARP, fragment, steps);
     }
 
-    // The game keeps a compiled shader by its id, so the fragment shader of each sky gets its own id: the name of its file and n.
-    private static Precompiled pipeline(int n, String name, String fragment, String steps) {
-        return new Precompiled(builder(n, name, fragment, SkyLayerSteps.readsTerms(steps)).build(), name, fragment, steps,
-                "sharp sky shader", "The sky draws from the baked image.");
+    // The pipeline number n of a sky shader file and its fragment shader file from a builder with its state, with the term sampler
+    // when the shader reads it; the game keeps a compiled shader by its id, so the fragment shader of each sky gets its own id: the
+    // name of its file and n.
+    static Precompiled pipeline(RenderPipeline.Builder state, int n, String name, String fragment, String steps) {
+        boolean black = fragment.equals(SkyLayerSteps.BLACK);
+        RenderPipeline.Builder b = state;
+        // The GL game warns about a sampler that the program does not use, but Vulkan needs each sampler that the shader text declares.
+        if (!black && (SkyLayerSteps.readsTerms(steps) || !DeviceApi.isGl())) b = DeviceApi.sampler(b, "AlbedoTerms");
+        if (!black) b = DeviceApi.uniformBlock(b, "AlbedoSky");
+        RenderPipeline pipeline = DeviceApi.triangles(b.withLocation(ModIds.id("pipeline/" + fragment.replace('/', '_') + "_" + n))
+                .withVertexShader(ModIds.id(name))
+                .withFragmentShader(ModIds.id(fragment + "/" + n))
+                .withCull(false), DefaultVertexFormat.POSITION_TEX).build();
+        return new Precompiled(pipeline, name, fragment, steps, "sharp sky shader", "The sky draws from the baked image.");
     }
 
     // Compiles the pipeline and sends the numbers and the term images of a new image to the GPU, before the sky pass opens, and returns true when the sky shader draws this image.
     static boolean prepare(SkyImage img) {
         Precompiled sharp = ModernSky.wantsSharp(img) ? SHARP.computeIfAbsent(img.sharpSteps(),
-                steps -> pipeline(pipelines++, SkyLayerSteps.SHARP, SkyLayerSteps.SHARP, steps)) : null;
+                steps -> pipeline(pipelines++, SkyLayerSteps.SHARP, steps)) : null;
         ready = sharp != null && sharp.ready() && BLACK.ready() ? sharp : null;
         if (ready == null) return false;
         if (blockSerial != img.serial()) {
@@ -173,84 +168,13 @@ final class PrecompiledSharpSky {
     }
 
     // A uniform buffer with a block of a program, which writeFrame can change.
-    private static GpuBuffer upload(float[] values, String label) {
+    static GpuBuffer upload(float[] values, String label) {
         ByteBuffer bytes = MemoryUtil.memAlloc(values.length * 4);
         try {
             bytes.asFloatBuffer().put(values);
             return RenderSystem.getDevice().createBuffer(() -> label, GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, bytes);
         } finally {
             MemoryUtil.memFree(bytes);
-        }
-    }
-
-    // Draws the program and the term images of a sky repeat times into an image of this size, the equirectangular image when view is
-    // null, then gives the pixels and the GPU time of one draw, and returns false when the shader cannot compile;
-    // values is the block for the draw.
-    static boolean drawEquirect(SkyImage sky, float[] values, int width, int height, int repeat, float[] view, SkyDone done) {
-        Precompiled equirect = EQUIRECT.computeIfAbsent(sky.program().shaderSteps(),
-                steps -> pipeline(pipelines++, SkyLayerSteps.EQUIRECT, SkyLayerSteps.EQUIRECT, steps));
-        if (!equirect.ready()) return false;
-        CompareResources res = new CompareResources(sky, values, width, height, view);
-        try {
-            try {
-                res.timer = DeviceApi.Timer.begin();
-            } catch (IllegalStateException e) {
-                done.fail("the GPU timer is in use: " + e.getMessage());
-            }
-            for (int i = 0; i < repeat; i++) {
-                try (RenderPass pass = DeviceApi.pass("Albedo sky compare", res.target.getColorTextureView())) {
-                    pass.setPipeline(equirect.pipeline);
-                    pass.setUniform("AlbedoSky", res.uniforms);
-                    res.terms.bind(pass);
-                    DeviceApi.draw(pass, res.quad, 6);
-                }
-            }
-            if (res.timer != null) res.timer.end();
-        } catch (RuntimeException e) {
-            res.close();
-            throw e;
-        }
-        DeviceApi.Timer query = res.timer;
-        Screenshot.takeScreenshot(res.target, image -> {
-            int[] argb = new NativeImagePixels(image).getAll();
-            image.close();
-            OptionalLong t = query == null ? OptionalLong.empty() : query.value();
-            // The screenshot can come back before the GPU has the time, as on NeoForge, so the GL then waits for the draws to end.
-            if (query != null && !t.isPresent() && DeviceApi.isGl()) {
-                GL11.glFinish();
-                t = query.value();
-            }
-            long nanos = t.isPresent() ? t.getAsLong() / repeat : -1;
-            res.close();
-            done.accept(argb, nanos);
-        });
-        return true;
-    }
-
-    // The GPU objects of one drawEquirect, which the error path or the screenshot callback frees.
-    private static final class CompareResources implements AutoCloseable {
-        final TextureTarget target;
-        final GpuBuffer uniforms;
-        final Terms terms;
-        final GpuBuffer quad;
-        // Null when the GPU timer is in use.
-        DeviceApi.Timer timer;
-
-        // The quad covers the view, or the whole equirectangular image when view is null.
-        CompareResources(SkyImage sky, float[] values, int width, int height, float[] view) {
-            target = DeviceApi.target("Albedo sky compare", width, height);
-            uniforms = upload(values, "Albedo sky compare block");
-            terms = Terms.upload(sky, "Albedo sky compare terms");
-            quad = DeviceApi.vertexBuffer("Albedo sky compare quad", SkyMesh.quad(view));
-        }
-
-        @Override
-        public void close() {
-            if (timer != null) timer.close();
-            target.destroyBuffers();
-            uniforms.close();
-            terms.close();
-            quad.close();
         }
     }
 }

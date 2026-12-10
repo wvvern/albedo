@@ -78,7 +78,7 @@ public final class SettingsEditor {
     SettingsEditor(final Albedo albedo, ScreenInput input) {
         this.albedo = albedo;
         this.input = input;
-        this.ui = new Ui(() -> albedo.platform().clipboard());
+        this.ui = new Ui(() -> albedo.platform().clipboard(), input);
         this.skyLayers = new SkyLayersEditor(ui, this::relayout, e -> albedo.platform().warn("Cannot make the sky preview", e));
         this.session = new DraftSession(albedo, ui, () -> page.category, this::relayout, this::profileSwitched);
         this.header = new ProfileHeader(ui, session, this::relayout);

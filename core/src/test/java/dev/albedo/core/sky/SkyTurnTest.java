@@ -1,5 +1,6 @@
 package dev.albedo.core.sky;
 
+import dev.albedo.core.TestClock;
 import dev.albedo.core.config.SkyTurning;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -14,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SkyTurnTest {
     @AfterEach
     void runTheClock() {
-        SkyClock.run();
+        TestClock.run();
     }
 
     private static double[] toWorld(SkyTurn turn, double x, double y, double z) {
@@ -114,12 +115,12 @@ class SkyTurnTest {
         SkyTurning t = SUN.withSpeed(4).withAmount(50);
         assertEquals(2, t.turnsPerDay(), 1e-9);
         assertArrayEquals(SkyTurn.at(t, 18000).matrix(), SkyTurn.at(t, 18000 + 12000).matrix(), 1e-5f, "two turns in a day");
-        SkyClock.hold(0);
+        TestClock.hold(0);
         SkyTurning real = t.withClock(SkyTurning.Clock.REAL);
         float[] start = SkyTurn.at(real, 0).matrix();
-        SkyClock.hold((float) (SkyTurn.DAY_SECONDS / 2));
+        TestClock.hold((float) (SkyTurn.DAY_SECONDS / 2));
         assertArrayEquals(start, SkyTurn.at(real, 0).matrix(), 1e-5f, "one turn in half a real day");
-        SkyClock.hold((float) (SkyTurn.DAY_SECONDS / 8));
+        TestClock.hold((float) (SkyTurn.DAY_SECONDS / 8));
         assertNotEquals(start[5], SkyTurn.at(real, 0).matrix()[5], 1e-3f, "the real clock turns the sky with no day time");
     }
 
