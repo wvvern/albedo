@@ -266,7 +266,6 @@ public final class Harness implements DevHooks {
         put(v, "chromagpu", (h, arg) -> h.albedo.chromaGpu(arg.equals("on")));
         put(v, "chromatime", (h, arg) -> h.chromaTime(arg.isEmpty() ? CHROMA_FRAMES : Integer.parseInt(arg)));
         put(v, "hooks", (h, arg) -> HarnessLog.log(HookRuns.line(h.hookNames())));
-        put(v, "cursorfree", (h, arg) -> HarnessLog.log(CursorClip.check(h.dir)));
         put(v, "fov", (h, arg) -> h.host.setFov(Integer.parseInt(arg)));
         put(v, "clouds", (h, arg) -> HarnessLog.log(cloudsLine(h.host.cloudsDrawn(), arg)));
         put(v, "keepframe", (h, arg) -> h.keepFrame());

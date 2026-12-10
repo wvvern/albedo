@@ -30,9 +30,12 @@ sourceSets.main {
     java.srcDir(rootProject.file("src/main/java"))
     java.srcDir(rootProject.file("../core/src/main/java"))
     resources.srcDir(rootProject.file("src/main/resources"))
-    // The core resources (the sky shaders) go into the jar next to the core classes.
     resources.srcDir(rootProject.file("../core/src/main/resources"))
-    if (!includeHarness) {
+    if (includeHarness) {
+        java.srcDir(rootProject.file("../core/src/harness/java"))
+        resources.srcDir(rootProject.file("../core/src/harness/resources"))
+    } else {
+        java.srcDir(rootProject.file("../core/src/release/java"))
         java.exclude(harnessSources)
         resources.exclude(harnessSources)
     }

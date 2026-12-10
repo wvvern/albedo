@@ -40,9 +40,9 @@ class ParseTest(unittest.TestCase):
         )
 
     def test_the_longest_suites_start_first(self):
-        targets, runs, _ = run.parse(["fabric-26.3", "--suite", "settings-pages", "sky-sharp", "shots"])
+        targets, runs, _ = run.parse(["fabric-26.3", "--suite", "edges", "sky-sharp", "shots"])
         jobs = run.longest_first([(targets[0], options) for options in runs])
-        self.assertEqual(["sky-sharp", "shots", "settings-pages"], [options.suite for _, options in jobs])
+        self.assertEqual(["sky-sharp", "shots", "edges"], [options.suite for _, options in jobs])
 
     def test_the_loader_is_fabric_unless_given(self):
         _, runs, _ = run.parse(["fabric-26.3"])
@@ -57,7 +57,3 @@ class ParseTest(unittest.TestCase):
     def test_a_shader_pack_needs_iris(self):
         with self.assertRaisesRegex(ToolError, "--shader-pack needs --compat iris"):
             run.parse(["fabric-26.3", "--shader-pack", "pack.zip"])
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -1,1 +1,1 @@
-"""Runs the game with the test harness on a hidden Windows desktop and checks the result."""
+"""Headless game test harness runner and verdict checker."""

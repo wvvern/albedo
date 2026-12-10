@@ -1,4 +1,4 @@
-"""The nodes and targets of the two Gradle builds. No other module reads the layout of modern/ and legacy/ or the names of their jars and tasks."""
+"""Build model for modern/ and legacy/ nodes, targets, tasks, and jar names."""
 
 import re
 from dataclasses import dataclass
@@ -12,23 +12,22 @@ MODERN_DIR = "modern"
 MODERN = ROOT / MODERN_DIR
 LEGACY = ROOT / "legacy"
 
-# The files of the layout, from the repository root.
 SETTINGS = "modern/settings.gradle"
 LEGACY_SETTINGS = "legacy/settings.gradle.kts"
 BUILD_PROPERTIES = "modern/gradle.properties"
 STONECUTTER = "modern/stonecutter.gradle"
 LEGACY_DAEMON_JVM = "legacy/gradle/gradle-daemon-jvm.properties"
 
-# The list in modern/settings.gradle of each loader, in the sequence of the loaders in a jar listing.
+# Maps loader name to its node list variable in modern/settings.gradle (in jar listing order).
 NODE_LISTS = {"fabric": "nodes", "forge": "forgeNodes", "neoforge": "neoforgeNodes"}
 ARCHIVE = "albedo"
 JAR_GLOB = f"{ARCHIVE}-*.jar"
-# The build folder of each node in a Gradle run with the test harness in it (modern/settings.gradle, legacy/settings.gradle.kts).
+# Build directory used under -Pharness / -PharnessJar (modern/settings.gradle, legacy/settings.gradle.kts).
 HARNESS_BUILD = "build-harness"
 JAR_NAME = re.compile(rf"{ARCHIVE}-(?P<loader>[a-z]+)-(?P<version>.+)\+(?P<minecraft>[^+]+)\.jar")
-# The Java that runs the modern Gradle build, which is not the Java of a node. The legacy one is in LEGACY_DAEMON_JVM.
+# JVM running the modern Gradle build (not a node toolchain); legacy uses LEGACY_DAEMON_JVM.
 MODERN_GRADLE_JAVA = 25
-# The tool chain of each legacy node, JavaLanguageVersion.of(8) in legacy/version.gradle.kts.
+# Legacy node toolchain (JavaLanguageVersion.of(8) in legacy/version.gradle.kts).
 LEGACY_JAVA = 8
 
 
@@ -64,7 +63,7 @@ def version_key(version: str) -> tuple[int, ...]:
 
 @dataclass(frozen=True)
 class Target:
-    """One jar of a release: a loader on a node."""
+    """One release jar: a specific loader on a node."""
 
     loader: str
     node: str
@@ -100,20 +99,18 @@ class Target:
         return f"{ARCHIVE}-{self.loader}-{mod_version}+{self.minecraft}.jar"
 
     def jar(self, mod_version: str, harness: bool = False) -> Path:
-        """The release jar, or with harness the jar of a Gradle run with the test harness in it (-Pharness, -PharnessJar)."""
         return self.project_dir / (HARNESS_BUILD if harness else "build") / "libs" / self.jar_name(mod_version)
 
     def at_least(self, minecraft: str) -> bool:
         return version_key(self.minecraft) >= version_key(minecraft)
 
     def properties(self) -> dict[str, str]:
-        """The gradle.properties of the node, which is empty for a legacy node."""
         return {} if self.legacy else node_properties(self.node)
 
 
 @dataclass(frozen=True)
 class Node:
-    """A folder in versions/ of one build, which one Gradle run builds, with a target for each of its loaders."""
+    """One Minecraft version node built in a single Gradle invocation across its loaders."""
 
     name: str
     legacy: bool
@@ -140,7 +137,6 @@ class Node:
 
 
 def modern_node_lists(settings: str) -> dict[str, list[str]]:
-    """The nodes of each loader, from the text of modern/settings.gradle."""
     lists = {}
     for loader, name in NODE_LISTS.items():
         match = re.search(rf"^def {name} = \[(.*)\]$", settings, re.MULTILINE)
@@ -151,7 +147,6 @@ def modern_node_lists(settings: str) -> dict[str, list[str]]:
 
 
 def legacy_versions(settings: str) -> list[str]:
-    """The Minecraft versions of the legacy build, from the text of legacy/settings.gradle.kts."""
     match = re.search(r"listOf\(([^)]*)\)", settings)
     if not match:
         raise ToolError(f"{LEGACY_SETTINGS} has no listOf(...) of its versions")
@@ -168,7 +163,7 @@ def node_properties(node: str) -> dict[str, str]:
 
 @cache
 def nodes() -> tuple[Node, ...]:
-    """Each node in the sequence of the settings files, the modern build first."""
+    """All nodes in settings file order, modern first then legacy."""
     lists = modern_node_lists((ROOT / SETTINGS).read_text(encoding="utf-8"))
     found = []
     for name in lists["fabric"]:
@@ -193,7 +188,6 @@ def find_target(name: str) -> Target:
 
 
 def target_of_jar(file_name: str) -> Target:
-    """The target that builds a release jar with this file name, for each mod version."""
     match = JAR_NAME.fullmatch(file_name)
     if match:
         for target in targets():
@@ -202,15 +196,8 @@ def target_of_jar(file_name: str) -> Target:
     raise ToolError(f"{file_name} is not the jar of a target ({ARCHIVE}-<loader>-<mod version>+<minecraft version>.jar)")
 
 
-def jar_key(file_name: str) -> str:
-    """The name of a jar without its mod version, so that the jars of two releases pair up."""
-    match = JAR_NAME.fullmatch(file_name)
-    return f"{match['loader']}+{match['minecraft']}" if match else file_name
-
-
 @cache
 def build_properties() -> dict[str, str]:
-    """The properties that all modern nodes share."""
     return read_properties(BUILD_PROPERTIES)
 
 
@@ -219,7 +206,6 @@ def mod_version() -> str:
 
 
 def vcs_version(settings: str) -> str:
-    """The node whose code is active in the source files that git has, from the text of modern/settings.gradle."""
     match = re.search(r"vcsVersion = '([^']+)'", settings)
     if not match:
         raise ToolError(f"{SETTINGS} has no vcsVersion")

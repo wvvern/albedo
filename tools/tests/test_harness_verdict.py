@@ -8,8 +8,6 @@ from tools.tests.fixtures import FABRIC_26_3, LEGACY_1_8_9
 SIZE = protocol.WINDOW_SIZE
 GOOD = Evidence(
     harness_log=[
-        "> cursorfree",
-        "cursorfree: ok, clip 0,0,3840,2160 (3840 x 2160), screen 3840 x 2160",
         "> screenshot 01-vanilla",
         "> skycompare",
         "skycompare galaxy: same",
@@ -18,7 +16,7 @@ GOOD = Evidence(
         "> quit",
     ],
     game_log="[main] Albedo ready\n[main] Changed 812 textures\n",
-    taken_commands=["wait 60", "cursorfree", "screenshot 01-vanilla", "skycompare", "frames 2 trail", "hooks", "quit"],
+    taken_commands=["wait 60", "screenshot 01-vanilla", "skycompare", "frames 2 trail", "hooks", "quit"],
     image_sizes={"01-vanilla.png": SIZE, "trail-0.png": SIZE, "trail-1.png": SIZE},
     has_config=True,
 )
@@ -93,22 +91,14 @@ class JudgeTest(unittest.TestCase):
         )
 
     def test_a_command_with_no_result_fails(self):
-        commands = [*GOOD.taken_commands, "skycompare", "framechanged", "cursorfree"]
+        commands = [*GOOD.taken_commands, "skycompare", "framechanged"]
         self.assertEqual(
             [
                 "2 skycompare commands gave only 1 results with 'same'",
                 "1 framechanged commands gave only 0 results",
-                "2 cursorfree commands gave only 1 results with 'ok'",
             ],
             judge(replace(GOOD, taken_commands=commands), EXPECTED),
         )
-
-    def test_a_clipped_cursor_fails(self):
-        log = [line.replace("cursorfree: ok", "! cursorfree: the cursor is clipped") for line in GOOD.harness_log]
-        failures = judge(replace(GOOD, harness_log=log), EXPECTED)
-        self.assertEqual(2, len(failures))
-        self.assertTrue(failures[0].startswith("harness error: ! cursorfree: the cursor is clipped"))
-        self.assertEqual("1 cursorfree commands gave only 0 results with 'ok'", failures[1])
 
     def test_a_forced_backend_must_be_the_one_that_runs(self):
         expected = replace(EXPECTED, backend="vulkan")

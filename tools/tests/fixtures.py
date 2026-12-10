@@ -1,4 +1,4 @@
-"""Targets and temporary folders that the tool tests share."""
+"""Shared targets and temporary directory helpers for tool tests."""
 
 import tempfile
 import unittest
@@ -8,7 +8,6 @@ from tools.project import LEGACY_JAVA, Target
 
 
 def modern(loader: str, minecraft: str, java: int, node: str | None = None) -> Target:
-    """A modern target. The node is the Minecraft version unless given."""
     return Target(loader, node or minecraft, minecraft, java, legacy=False)
 
 
@@ -17,7 +16,6 @@ def legacy(minecraft: str) -> Target:
 
 
 def temp_dir(test: unittest.TestCase) -> Path:
-    """A new empty folder that is deleted after the test."""
     folder = tempfile.TemporaryDirectory()
     test.addCleanup(folder.cleanup)
     return Path(folder.name)

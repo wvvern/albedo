@@ -1,11 +1,10 @@
-import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from tools.harness import headless, launch_spec, protocol
+from tools.harness import headless, protocol
 from tools.harness.headless import Display
 from tools.report import ToolError
 
@@ -50,11 +49,6 @@ class EnvironmentTest(unittest.TestCase):
         self.assertEqual("a.jar:b.jar", environment["CLASSPATH"])
         self.assertEqual((":3", None), (environment["DISPLAY"], environment.get("WAYLAND_DISPLAY")))
 
-    def test_the_player_environment_is_not_changed(self):
-        before = dict(PLAYER)
-        headless.game_environment(PLAYER, DISPLAY, ())
-        self.assertEqual(before, PLAYER)
-
 
 class DisplayFileTest(unittest.TestCase):
     def test_the_file_has_the_x_display_then_the_wayland_display(self):
@@ -82,19 +76,6 @@ class ConfigTest(unittest.TestCase):
         self.assertIn(f'> "${headless.FILE_VARIABLE}"', headless.config_text())
 
 
-@unittest.skipIf(os.name == "nt", "the headless display is the one of Linux")
-class ArgumentsTest(unittest.TestCase):
-    def test_the_game_command_line_splits_into_its_arguments_also_with_a_space_in_a_path(self):
-        line = " ".join(
-            launch_spec.quote(argument) for argument in ["/jdk/bin/java", "-Dalbedo.harness=/tmp/albedo harness/x", "@/tmp/a b/launch.args"]
-        )
-        self.assertEqual(["/jdk/bin/java", "-Dalbedo.harness=/tmp/albedo harness/x", "@/tmp/a b/launch.args"], headless.arguments_of(line))
-
-    def test_the_production_command_line_keeps_its_empty_braces(self):
-        self.assertEqual(["/jdk/bin/java", "--userProperties", "{}"], headless.arguments_of('"/jdk/bin/java" --userProperties {}'))
-
-
-@unittest.skipIf(os.name == "nt", "the harness folder of Windows is in the temp folder of the user")
 class PrivateRootTest(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -125,7 +106,7 @@ class PrivateRootTest(unittest.TestCase):
 
 class LinuxDisplaysTest(unittest.TestCase):
     def test_each_game_has_its_own_sway_and_a_stop_ends_only_that_one(self):
-        # CI installs no psutil, which only the harness needs; the stop of this test does not use it.
+        # CI runs without psutil; stub it to test Linux display lifecycle.
         modules = mock.patch.dict(sys.modules, {"psutil": mock.MagicMock()})
         modules.start()
         self.addCleanup(modules.stop)

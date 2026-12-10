@@ -6,8 +6,13 @@ architectury {
 }
 
 sourceSets.main.java.srcDir rootProject.file('../core/src/main/java')
-// The core resources (the sky shaders) go into the jar next to the core classes.
 sourceSets.main.resources.srcDir rootProject.file('../core/src/main/resources')
+if (project.includeHarness) {
+    sourceSets.main.java.srcDir rootProject.file('../core/src/harness/java')
+    sourceSets.main.resources.srcDir rootProject.file('../core/src/harness/resources')
+} else {
+    sourceSets.main.java.srcDir rootProject.file('../core/src/release/java')
+}
 
 // A mixin file with a whole-file version condition gives no class on some nodes, so the list of the node comes from its compiled classes.
 // Only these three name endings are mixins, because the game stops at start for a different class in the list.

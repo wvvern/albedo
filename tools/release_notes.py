@@ -1,4 +1,4 @@
-"""Prints the CHANGELOG.md section of one version, without its heading. CI uses it as the release notes."""
+"""Print the CHANGELOG.md section for a version (without its heading)."""
 
 import argparse
 
@@ -7,7 +7,7 @@ from tools.report import ToolError
 
 
 def section(changelog: str, version: str) -> str:
-    """The lines under the heading "## <version>", with no empty lines around them; empty when there is no such heading."""
+    """Extract body lines under `## <version>`, stripped of surrounding blank lines."""
     lines = []
     found = False
     for line in changelog.splitlines():
@@ -22,7 +22,7 @@ def section(changelog: str, version: str) -> str:
 
 def main(arguments: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="python -m tools release-notes", description=__doc__)
-    parser.add_argument("version", help="the version or its tag, for example 1.2.0 or v1.2.0")
+    parser.add_argument("version", help="version or tag (e.g. 1.2.0 or v1.2.0)")
     version = parser.parse_args(arguments).version.removeprefix("v")
     notes = section((project.ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), version)
     if not notes.strip():

@@ -1,11 +1,10 @@
-"""What the production run of the 1.8.9 jar with the test harness needs: the files of the launcher, the game folder and the launch of the client."""
+"""Production 1.8.9 Forge client setup for OptiFine compatibility runs."""
 
 import json
 import os
 import re
 import shutil
 import zipfile
-from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -26,36 +25,28 @@ QUAKE_OPTIFINE_OPTIONS = {
     "ofBetterGrass": "2",
     "ofDynamicLights": "3",
 }
-DUMP_CLASSES = "-Dlegacy.debugClassLoading=true -Dlegacy.debugClassLoadingSave=true -Dmixin.debug.verbose=true"
+DUMP_CLASSES = (
+    "-Dlegacy.debugClassLoading=true",
+    "-Dlegacy.debugClassLoadingSave=true",
+    "-Dmixin.debug.verbose=true",
+)
 JAVA_FOLDERS = (
     Path.home() / ".jdks",
-    Path(r"C:\Program Files\Eclipse Adoptium"),
-    Path(r"C:\Program Files\Java"),
     Path("/usr/lib/jvm"),
     Path.home() / ".local" / "share" / "mise" / "installs" / "java",
 )
-JAVA_PROGRAM = "java.exe" if os.name == "nt" else "java"
-# The Java 8 folders of the installers, of Arch Linux (java-8-openjdk) and of mise (temurin-8.0.452+9).
 JAVA_8_FOLDER = ("jdk8", "jdk-8", "jre8", "jre-8", "jdk1.8", "jdk-1.8", "jre1.8", "jre-1.8", "java-8-", "temurin-8.", "zulu-8.", "corretto-8.")
-# 1.8 as a version of its own, as in jdk1.8.0_412 or java-1.8.0-openjdk, and not inside 11.80 of zulu-11.80.21.
 JAVA_8_VERSION = re.compile(r"(?<![\d.])1\.8(?!\d)")
-
-
-def minecraft_folder(os_name: str, environment: Mapping[str, str], home: Path) -> Path:
-    """The folder of the official launcher: in %APPDATA% on Windows, in the home folder on Linux."""
-    return Path(environment["APPDATA"]) / ".minecraft" if os_name == "nt" else home / ".minecraft"
 
 
 @dataclass(frozen=True)
 class Installation:
-    """The folders of the launcher and of Gradle that have the files of a production client."""
-
     minecraft: Path
     gradle_caches: Path
 
     @classmethod
     def of_this_user(cls) -> "Installation":
-        return cls(minecraft_folder(os.name, os.environ, Path.home()), gradle.CACHES)
+        return cls(Path.home() / ".minecraft", gradle.CACHES)
 
     def library(self, coordinate: str) -> Path:
         group, artifact, version = coordinate.split(":")[:3]
@@ -76,7 +67,6 @@ class Installation:
         return newest
 
     def class_path(self, forge_jar: Path) -> str:
-        """The libraries of Forge and of the game, each one time, then Forge and the game."""
         with zipfile.ZipFile(forge_jar) as archive:
             forge = json.loads(archive.read("version.json"))
         vanilla = json.loads((self.minecraft / "versions" / MINECRAFT / f"{MINECRAFT}.json").read_text(encoding="utf-8"))
@@ -90,7 +80,6 @@ class Installation:
         return os.pathsep.join(str(jar) for jar in [*jars.values(), forge_jar, self.minecraft / "versions" / MINECRAFT / f"{MINECRAFT}.jar"])
 
     def assets(self) -> tuple[Path, str]:
-        """The assets folder and the asset index: the ones of the legacy build, or the ones of the launcher."""
         loom = self.gradle_caches / "essential-loom" / "assets"
         if (loom / "indexes" / f"{MINECRAFT}-1.8.json").is_file():
             return loom, f"{MINECRAFT}-1.8"
@@ -107,14 +96,13 @@ def java_8_folder(name: str) -> bool:
 def find_java_8() -> Path:
     for root in JAVA_FOLDERS:
         for folder in sorted(root.glob("*")):
-            java = folder / "bin" / JAVA_PROGRAM
+            java = folder / "bin" / "java"
             if java.is_file() and java_8_folder(folder.name):
                 return java
-    raise ToolError(f"no Java 8 found; use --java <path to {JAVA_PROGRAM}>")
+    raise ToolError("no Java 8 found; use --java <path to java>")
 
 
 def variant_options(variant: str) -> tuple[dict[str, str], dict[str, str]]:
-    """The lines of options.txt and of optionsof.txt of a variant."""
     if not variant.startswith("quake"):
         return GAME_OPTIONS, {}
     game = GAME_OPTIONS | {"fancyGraphics": "true" if variant == "quake-fancy" else "false", "ao": "2" if variant == "quake-ao" else "0"}
@@ -146,14 +134,38 @@ def prepare_game_dir(game: Path, release: Path, variant: str, mods: Path | None,
 def production_client(java: Path, installation: Installation, forge_jar: Path, game: Path, harness: Path, dump_classes: bool) -> Launch:
     assets, asset_index = installation.assets()
     width, height = protocol.WINDOW_SIZE
-    arguments = [
-        f'"{java}" -Xmx2G -Djava.library.path="{installation.natives()}" {protocol.JVM_PROPERTY}"{harness}"',
-        DUMP_CLASSES if dump_classes else "",
-        f"net.minecraft.launchwrapper.Launch --username Dev --version {MINECRAFT}",
-        f'--gameDir "{game}" --assetsDir "{assets}" --assetIndex {asset_index}',
-        "--uuid 0 --accessToken 0 --userProperties {} --userType legacy",
-        f"--tweakClass net.minecraftforge.fml.common.launcher.FMLTweaker --width {width} --height {height}",
-    ]
-    # The class path is too long for cmd.exe, so it goes in the CLASSPATH variable of the game process on each system.
+    command = (
+        str(java),
+        "-Xmx2G",
+        f"-Djava.library.path={installation.natives()}",
+        f"{protocol.JVM_PROPERTY}{harness}",
+        *(DUMP_CLASSES if dump_classes else ()),
+        "net.minecraft.launchwrapper.Launch",
+        "--username",
+        "Dev",
+        "--version",
+        MINECRAFT,
+        "--gameDir",
+        str(game),
+        "--assetsDir",
+        str(assets),
+        "--assetIndex",
+        asset_index,
+        "--uuid",
+        "0",
+        "--accessToken",
+        "0",
+        "--userProperties",
+        "{}",
+        "--userType",
+        "legacy",
+        "--tweakClass",
+        "net.minecraftforge.fml.common.launcher.FMLTweaker",
+        "--width",
+        str(width),
+        "--height",
+        str(height),
+    )
+    # Pass classpath via CLASSPATH because Java 8 does not support @argfiles.
     environment = (("CLASSPATH", installation.class_path(forge_jar)),)
-    return Launch(" ".join(filter(None, arguments)), game, harness / "game.log", environment)
+    return Launch(command, game, harness / "game.log", environment)

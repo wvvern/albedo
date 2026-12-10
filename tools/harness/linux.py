@@ -1,8 +1,4 @@
-"""The Linux side of a run: the headless display and the processes.
-
-It has no cursor watch and no window fit: a pointer grab clips only the pointer of the headless Xwayland, and the headless output is
-larger than the window of a run.
-"""
+"""Linux harness system adapter backed by headless sway and psutil."""
 
 import os
 import signal
@@ -16,14 +12,11 @@ from tools.harness.launch import Launch
 
 
 class Linux:
-    """The session.System of a real run."""
-
     def __init__(self):
-        # Here, before the targets start on threads of their own.
+        # Validate environment upfront before worker threads start spawning games.
         headless.check()
-        # A child that has ended stays a zombie until it is waited for, and psutil counts a zombie as a process that exists.
+        # Keep Popen handles to reap exited children; psutil still treats zombies as alive.
         self.started: dict[int, subprocess.Popen] = {}
-        # The headless sway of each game, by the process id of the game.
         self.displays: dict[int, subprocess.Popen] = {}
 
     def game_uses(self, harness: Path) -> bool:
@@ -41,22 +34,22 @@ class Linux:
             return processes.alive(pid)
         if process.poll() is None:
             return True
-        # Each game has its own sway, and the Wayland sockets of a user end at wayland-32, so a run of many games needs them back.
-        if pid in self.displays:
-            headless.stop(self.displays.pop(pid))
+        # Reclaim Wayland sockets immediately; wlroots caps per-user sockets at wayland-32.
+        if display := self.displays.pop(pid, None):
+            headless.stop(display)
         return False
 
     def stop(self, pid: int, harness: Path) -> None:
         processes.kill_java(lambda command_line: protocol.names_harness(command_line, harness))
-        # The run has a session of its own, so this ends the Gradle wrapper and anything that the game started too.
+        # Each launch has its own session, so killing the process group cleans up child processes.
         with suppress(ProcessLookupError, PermissionError):
             os.killpg(pid, signal.SIGKILL)
-        if pid in self.started:
-            # A process in an uninterruptible wait, for example in the GPU driver, does not end at once, and the run must not hang on it.
+        if process := self.started.pop(pid, None):
+            # Bound wait so a process stuck in an uninterruptible GPU driver call cannot hang the run.
             with suppress(subprocess.TimeoutExpired):
-                self.started.pop(pid).wait(processes.WAIT_SECONDS)
-        if pid in self.displays:
-            headless.stop(self.displays.pop(pid))
+                process.wait(processes.WAIT_SECONDS)
+        if display := self.displays.pop(pid, None):
+            headless.stop(display)
 
     def sleep(self, seconds: float) -> None:
         time.sleep(seconds)

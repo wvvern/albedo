@@ -1,4 +1,4 @@
-"""The small text files of a run: a read that takes a missing file as empty, and a write with one line end on each system."""
+"""Small text file helpers for harness runs."""
 
 from collections.abc import Iterable
 from pathlib import Path
@@ -13,6 +13,5 @@ def read_lines(file: Path) -> list[str]:
 
 
 def write_lines(file: Path, lines: Iterable[str], encoding: str = "ascii") -> None:
-    """Writes each line with "\\n" and makes the folder of the file; a character outside the encoding becomes "?"."""
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text("".join(f"{line}\n" for line in lines), encoding=encoding, errors="replace", newline="\n")

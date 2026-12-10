@@ -1,4 +1,4 @@
-"""How every command reports: one line for each problem, and one error type for a failure of the command itself."""
+"""Shared console reporting and error types for CLI tools."""
 
 import sys
 from collections.abc import Iterable
@@ -6,13 +6,13 @@ from dataclasses import dataclass
 
 
 def say(label: str, message: str) -> None:
-    """Prints one line for a target or node, in one write, so that the lines of threads that run at the same time do not mix."""
+    """Print one line atomically so concurrent threads do not interleave."""
     sys.stdout.write(f"[{label}] {message}\n")
     sys.stdout.flush()
 
 
 class ToolError(Exception):
-    """A failure whose message is for the person who ran the command, so it prints with no traceback."""
+    """User-facing command failure printed without a traceback."""
 
 
 @dataclass(frozen=True)
@@ -27,7 +27,6 @@ class Problem:
 
 
 def report(problems: Iterable[Problem]) -> int:
-    """Prints each problem and returns the exit code of the command."""
     count = 0
     for problem in problems:
         print(problem)

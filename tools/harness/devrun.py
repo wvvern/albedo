@@ -1,4 +1,4 @@
-"""What the dev run of a target needs from the options of a harness run: the game folder, the launch and what the run must show."""
+"""Dev-client run directory setup, Gradle properties, and verdict expectations."""
 
 import shutil
 from dataclasses import dataclass
@@ -9,7 +9,7 @@ from tools.harness import protocol, rundir, script, verdict
 from tools.harness.verdict import Expectations, Loader
 from tools.project import Target
 
-# The first version with the launch argument for the graphics backend; an older game has only OpenGL and no backend line to check.
+# First Minecraft version supporting explicit graphics backend selection (OpenGL / Vulkan).
 FIRST_BACKEND_CHOICE = "26.2"
 
 
@@ -27,11 +27,11 @@ class RunOptions:
     backend: str = ""
     vulkan_validation: bool = False
     loader: Loader = Loader.FABRIC
-    # With several suites, each suite of a target gets its own game folder and harness folder, so all suites run at the same time.
+    # When running multiple suites concurrently, isolate each suite in runs/<suite>.
     own_folder: bool = False
 
     def iris(self, target: Target) -> bool:
-        return not target.legacy and "iris" in [mod.strip() for mod in self.compat.split(",")]
+        return not target.legacy and "iris" in {mod.strip() for mod in self.compat.split(",")}
 
     def forced_backend(self, target: Target) -> str:
         return self.backend if not target.legacy and target.at_least(FIRST_BACKEND_CHOICE) else ""
@@ -47,23 +47,21 @@ class RunOptions:
 
 
 def loader_config(target: Target, renderer_mod: bool) -> dict[str, tuple[str, str]]:
-    """The key and the value that a loader needs in a file of its config folder for a hidden run."""
     if target.legacy or target.loader == "fabric":
         return {}
-    # The early loading window of Forge and NeoForge does not open on the hidden desktop, so the game makes its window itself.
+    # Forge/NeoForge early loading window fails under headless sway; let the game create its own window.
     config = {"fml.toml": ("earlyWindowControl", "false")}
     if target.loader == "neoforge":
-        # The NeoForge dev run checks each Blaze3D call, but Sodium 0.8.14 casts a texture that this check wraps, so a renderer mod stops it.
+        # Sodium 0.8.14 casts a texture wrapped by NeoForge's Blaze3D validation layer.
         config["neoforge-client.toml"] = ("enableB3DValidationLayer", "false" if renderer_mod else "true")
     return config
 
 
 def prepare_run_dir(target: Target, options: RunOptions) -> None:
     run_dir = options.run_dir(target)
-    # A new options file each run, so that no option of an earlier run changes the screenshots.
     game_options = rundir.QUIET_OPTIONS | {"guiScale": str(options.gui_scale)} | rundir.parse_option_lines(list(options.option_lines))
     rundir.write_options(run_dir / "options.txt", game_options)
-    # A release jar that an earlier run on Quilt Loader left here would load next to the classes of the dev run.
+    # Remove any release jar left by a previous Quilt run so it does not collide with dev classes.
     for jar in (run_dir / "mods").glob(project.JAR_GLOB):
         jar.unlink()
     if options.loader.release_jar:
@@ -77,14 +75,12 @@ def prepare_run_dir(target: Target, options: RunOptions) -> None:
 
 
 def gradle_properties(target: Target, harness: Path, options: RunOptions) -> dict[str, str | bool]:
-    """The properties of the run task, which the Gradle scripts of modern/gradle, modern/fabric and legacy/version.gradle.kts read."""
     return {
         "harness": str(harness),
         "compat": options.compat,
         "backend": options.forced_backend(target),
         "vulkanValidation": options.vulkan_validation,
         "quilt": options.loader.on_quilt,
-        # The release jar of the node as a mod, not the classes of the dev run.
         "quiltJar": options.loader.release_jar,
         "harness_window": protocol.WINDOW_PROPERTY,
     }

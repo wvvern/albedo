@@ -1,12 +1,8 @@
-"""One run of a hidden game with a command file: its harness folder, the wait for its end, and what it left behind.
-
-The dev run of a target and the production run with OptiFine both use this, each with its own Launch.
-"""
+"""Lifecycle of a single headless harness run: setup, polling, retry on GL BadAlloc, and artifact collection."""
 
 import os
 import shutil
 import struct
-import sys
 import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -19,18 +15,15 @@ from tools.harness.launch import Launch
 from tools.harness.verdict import Evidence
 from tools.report import ToolError
 
-# Each checkout has its own folder, so that runs of the same target in two worktrees do not share a harness folder. All users
-# share the temp folder of Linux, so there the folder also has the user id, and headless.private_root keeps it private.
-HARNESS_ROOT = Path(tempfile.gettempdir()) / ("albedo-harness" if os.name == "nt" else f"albedo-harness-{os.getuid()}") / project.ROOT.name
+HARNESS_ROOT = Path(tempfile.gettempdir()) / f"albedo-harness-{os.getuid()}" / project.ROOT.name
 POLL_SECONDS = 3
 DELETE_TRIES = 15
-# The game saves the world before it exits; 26.x can take 10 s or more.
+# World save on exit can exceed 10 s on 26.x.
 EXIT_SECONDS = 30
-# A loader that fails to start can leave its game process running.
+# A loader startup crash can leave its JVM alive until killed.
 LOADER_FAILURE = 'Uncaught exception in thread "main"'
-# The window of a game gets no GL context when the GPU memory is full, for example of the games of the same run; the game then hangs.
+# Concurrent runs can exhaust GPU memory and fail GL context creation, leaving the client hung.
 NO_GL_CONTEXT = "X Error of failed request:  BadAlloc"
-# The starts of a game that got no GL context, and the wait before the next, in which games of the run end and free GPU memory.
 START_TRIES = 3
 START_RETRY_SECONDS = 30
 PNG_HEADER_SIZE = 24
@@ -44,8 +37,6 @@ class Finished:
 
 
 class System(Protocol):
-    """What a run needs from the operating system."""
-
     def game_uses(self, harness: Path) -> bool: ...
 
     def start(self, launch: Launch, harness: Path) -> int: ...
@@ -60,30 +51,22 @@ class System(Protocol):
 
 
 def open_harness(name: str, commands: list[str], system: System) -> Path:
-    """A new harness folder with the command file and the clip probe of the command cursorfree."""
     harness = HARNESS_ROOT / name
-    # A run of the same name from a different shell would lose its folder.
     if system.game_uses(harness):
         raise ToolError(f"a game with the harness {harness} is already running")
-    # The window fit and the cursor watch of the previous run hold a log in the folder for a few seconds after its game ends.
     for _ in range(DELETE_TRIES):
         shutil.rmtree(harness, ignore_errors=True)
         if not harness.exists():
             break
         system.sleep(1)
-    # A process of an earlier run can hold the folder, and its old log and images would then count for this run.
     if harness.exists():
         raise ToolError(f"cannot delete {harness}; stop the process that uses it")
-    files.write_lines(harness / protocol.CLIP_PROBE, [sys.executable, "-I", str(Path(__file__).with_name("cursor.py"))], encoding="utf-8")
     files.write_lines(harness / protocol.COMMANDS, commands)
     return harness
 
 
 def play(launch: Launch, harness: Path, timeout: float, system: System, say: Callable[[str], None]) -> bool:
-    """Starts the game and returns when it has ended: by itself after quit, or stopped at a failed start or at the timeout.
-
-    Returns False when the game got no GL context, so that it can start again later.
-    """
+    """Run the game until exit, fatal startup error, or timeout. Returns False on GL BadAlloc to allow retry."""
     pid = system.start(launch, harness)
     deadline = system.now() + timeout
     got_context = True
@@ -111,9 +94,8 @@ def play(launch: Launch, harness: Path, timeout: float, system: System, say: Cal
 
 
 def collect(harness: Path, out: Path) -> list[Path]:
-    """Copies the screenshots of a run to a new output folder."""
     shutil.rmtree(out, ignore_errors=True)
-    # The folder stays when a viewer holds one of its files, and the run still gets its result.
+    # Keep going if a viewer still holds the directory open.
     out.mkdir(parents=True, exist_ok=True)
     images = sorted(harness.glob("*.png"))
     for image in images:
@@ -130,10 +112,7 @@ def run(
     timeout: float,
     system: System,
 ) -> Finished:
-    """The sequence of each run: a new harness folder, the game until its end, and its screenshots in the output folder.
-
-    launch_of gets the harness folder after the check that no game uses it, so it is the place to change the game folder.
-    """
+    """Create a fresh harness dir, run the game (retrying on GL BadAlloc), and collect screenshots."""
 
     def say(message: str) -> None:
         report.say(label, message)
@@ -151,7 +130,7 @@ def run(
 
 
 def png_size(file: Path) -> tuple[int, int] | None:
-    """The width and the height are the first two big-endian numbers of the IHDR chunk, at byte 16."""
+    """Read PNG (width, height) from the IHDR chunk starting at byte offset 16."""
     with file.open("rb") as stream:
         header = stream.read(PNG_HEADER_SIZE)
     return struct.unpack(">II", header[16:24]) if len(header) == PNG_HEADER_SIZE else None

@@ -45,7 +45,7 @@ class FakeSystem:
 class PlayTest(unittest.TestCase):
     def setUp(self):
         self.harness = temp_dir(self)
-        self.launch = Launch("game", self.harness, self.harness / "game.log")
+        self.launch = Launch(("game",), self.harness, self.harness / "game.log")
         self.said: list[str] = []
 
     def play(self, system: FakeSystem, timeout: float = 600) -> FakeSystem:
@@ -99,7 +99,7 @@ class RunTest(unittest.TestCase):
         patch.start()
         self.addCleanup(patch.stop)
         logs = ["X Error of failed request:  BadAlloc\n", ""]
-        system = FakeSystem(root / "t", Launch("game", root, root / "game.log"), ends_at=None, harness_log={3: "> quit"})
+        system = FakeSystem(root / "t", Launch(("game",), root, root / "game.log"), ends_at=None, harness_log={3: "> quit"})
 
         def start(launch: Launch, harness: Path) -> int:
             system.time, system.stopped, system.harness = 0.0, False, harness
@@ -107,27 +107,24 @@ class RunTest(unittest.TestCase):
             return 1
 
         system.start = start
-        session.run("t", "t", ["quit"], lambda harness: Launch("game", root, harness / "game.log"), root / "out", 600, system)
+        session.run("t", "t", ["quit"], lambda harness: Launch(("game",), root, harness / "game.log"), root / "out", 600, system)
         self.assertEqual([], logs)
 
 
 class OpenHarnessTest(unittest.TestCase):
     def setUp(self):
         self.root = temp_dir(self)
-        self.system = FakeSystem(self.root, Launch("game", self.root, self.root / "game.log"), ends_at=None)
+        self.system = FakeSystem(self.root, Launch(("game",), self.root, self.root / "game.log"), ends_at=None)
         patch = mock.patch.object(session, "HARNESS_ROOT", self.root)
         patch.start()
         self.addCleanup(patch.stop)
 
-    def test_a_new_folder_has_the_commands_and_the_clip_probe_and_nothing_of_an_old_run(self):
+    def test_a_new_folder_has_only_the_commands(self):
         (self.root / "fabric-26.3").mkdir()
         (self.root / "fabric-26.3" / "old.png").write_bytes(b"old")
         harness = session.open_harness("fabric-26.3", ["wait 5", "quit"], self.system)
-        self.assertEqual([protocol.CLIP_PROBE, protocol.COMMANDS], sorted(file.name for file in harness.iterdir()))
+        self.assertEqual([protocol.COMMANDS], sorted(file.name for file in harness.iterdir()))
         self.assertEqual("wait 5\nquit\n", (harness / protocol.COMMANDS).read_text())
-        probe = (harness / protocol.CLIP_PROBE).read_text().splitlines()
-        self.assertEqual(3, len(probe))
-        self.assertTrue(Path(probe[-1]).is_file(), probe[-1])
 
     def test_a_folder_that_a_game_uses_is_left_alone(self):
         (self.root / "busy").mkdir()
@@ -139,7 +136,7 @@ class OpenHarnessTest(unittest.TestCase):
     def test_a_held_harness_folder_gets_a_few_seconds_to_free(self):
         harness = self.root / "held"
         harness.mkdir()
-        system = FakeSystem(harness, Launch("", self.root, self.root / "log"), ends_at=None)
+        system = FakeSystem(harness, Launch((), self.root, self.root / "log"), ends_at=None)
         tries = []
         real = shutil.rmtree
 

@@ -1,6 +1,6 @@
-"""The build, check and test tools of Albedo. Run one with: python -m tools <command>."""
+"""Build, check, and test tools for Albedo. Run with: python -m tools <command>."""
 
 import sys
 
-if sys.version_info < (3, 12):  # noqa: UP036 (the message is for a Python that is older than the one ruff assumes)
+if sys.version_info < (3, 12):  # noqa: UP036 (guard runs on older Pythons)
     sys.exit("the tools need Python 3.12 or newer")

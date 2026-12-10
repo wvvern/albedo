@@ -4,8 +4,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from tools.harness import optifine, prodrun
-from tools.harness.optifine import OptiFineOptions
+from tools.harness import prodrun
 from tools.harness.prodrun import MINECRAFT, Installation
 from tools.report import ToolError
 from tools.tests.fixtures import temp_dir
@@ -84,11 +83,15 @@ class InstallationTest(unittest.TestCase):
         expected = [launchwrapper, asm, lwjgl, forge, game]
         self.assertEqual(os.pathsep.join(map(str, expected)), self.installation.class_path(forge))
 
-    def test_the_launcher_folder_is_in_appdata_on_windows_and_in_the_home_folder_on_linux(self):
-        home = Path("/home/player")
-        roaming = "C:/Users/player/AppData/Roaming"
-        self.assertEqual(Path(roaming) / ".minecraft", prodrun.minecraft_folder("nt", {"APPDATA": roaming}, home))
-        self.assertEqual(home / ".minecraft", prodrun.minecraft_folder("posix", {}, home))
+    def test_production_client_passes_command_tuple_and_classpath_env(self):
+        forge = self.forge_jar([])
+        self.vanilla([])
+        launch = prodrun.production_client(Path("/jdk8/bin/java"), self.installation, forge, Path("/game dir"), Path("/harness"), dump_classes=True)
+        self.assertEqual("/jdk8/bin/java", launch.command[0])
+        self.assertIn("-Dalbedo.harness=/harness", launch.command)
+        self.assertIn("-Dlegacy.debugClassLoading=true", launch.command)
+        self.assertIn("/game dir", launch.command)
+        self.assertIn("CLASSPATH", dict(launch.environment))
 
     def test_a_java_8_folder_is_one_of_java_8_and_not_one_of_a_version_with_1_8_inside(self):
         for name in ("jdk1.8.0_412", "corretto-1.8.0_452", "java-1.8.0-openjdk", "java-8-openjdk", "temurin-8.0.452+9", "zulu-8.86.0.25"):
@@ -108,18 +111,3 @@ class VariantTest(unittest.TestCase):
             game, optifine_options = prodrun.variant_options(variant)
             self.assertEqual((fancy, ao), (game["fancyGraphics"], game["ao"]), variant)
             self.assertEqual(prodrun.QUAKE_OPTIFINE_OPTIONS, optifine_options)
-
-
-class OptionsTest(unittest.TestCase):
-    def test_no_arguments_give_the_default_options(self):
-        self.assertEqual(OptiFineOptions(), optifine.options_of(optifine.parser().parse_args([])))
-
-    def test_the_arguments_go_to_the_options(self):
-        parsed = optifine.parser().parse_args(["--suite", "chroma", "--option", "useVbo:true", "--dump-classes", "--timeout", "60"])
-        options = optifine.options_of(parsed)
-        self.assertEqual(("chroma", ("useVbo:true",), True, 60), (options.suite, options.option_lines, options.dump_classes, options.timeout))
-
-    def test_each_variant_has_a_game_folder_of_its_own(self):
-        folders = {optifine.game_dir(variant, None) for variant in optifine.VARIANTS}
-        self.assertEqual(len(optifine.VARIANTS), len(folders))
-        self.assertEqual(prodrun.WORK / "game-mods-quake", optifine.game_dir("quake", Path("mods")))

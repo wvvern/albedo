@@ -1,4 +1,3 @@
-// Plain Java 8 with no game types; the platform builds compile these sources, and this project runs Checkstyle and the tests.
 plugins {
     id 'java-library'
     id 'checkstyle'
@@ -10,9 +9,16 @@ java {
     toolchain { languageVersion = JavaLanguageVersion.of(21) }
 }
 
+sourceSets {
+    main {
+        java.srcDir 'src/harness/java'
+        resources.srcDir 'src/harness/resources'
+    }
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    options.release = 8   // must stay compilable for Minecraft 1.8.9
+    options.release = 8
     options.compilerArgs += ['-Xlint:-options']
 }
 
@@ -24,7 +30,6 @@ dependencies {
 
 test { useJUnitPlatform() }
 
-// Lint rules: docs/CODING_STANDARDS.md. `./gradlew :core:check` runs them with the tests.
 checkstyle {
     toolVersion = '10.21.4'
     configDirectory = layout.projectDirectory.dir('config/checkstyle')

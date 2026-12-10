@@ -43,10 +43,6 @@ class SpecTest(unittest.TestCase):
     def test_the_environment_adds_only_what_the_run_task_added_and_no_display(self):
         self.assertEqual({"MOD_CLASSES": "albedo%%/x"}, launch_spec.added_environment(spec(), {"PATH": "/usr/bin"}))
 
-    def test_an_argument_with_a_double_quote_cannot_be_quoted(self):
-        with self.assertRaises(ValueError):
-            launch_spec.quote('a"b')
-
     def test_an_argument_file_line_escapes_backslashes_and_quotes(self):
         self.assertEqual(r'"C:\\Users\\a \"b\""', launch_spec.argument_file_line(r'C:\Users\a "b"'))
 
@@ -65,7 +61,8 @@ class LaunchTest(unittest.TestCase):
         launch = launch_spec.launch(spec(), FABRIC, self.harness, self.run_dir, "3G", 4)
         argument_file = self.harness / "launch.args"
         self.assertEqual(
-            f'"/jdk/bin/java" "-Dalbedo.harness={self.harness}" "-Xmx3G" "-XX:ActiveProcessorCount=4" "@{argument_file}"', launch.command_line
+            ("/jdk/bin/java", f"-Dalbedo.harness={self.harness}", "-Xmx3G", "-XX:ActiveProcessorCount=4", f"@{argument_file}"),
+            launch.command,
         )
         self.assertEqual(
             [
@@ -85,13 +82,15 @@ class LaunchTest(unittest.TestCase):
     def test_a_java_8_game_gets_its_class_path_in_the_environment(self):
         launch = launch_spec.launch(spec(args=()), LEGACY, self.harness, self.run_dir, "2G", 2)
         self.assertEqual(
-            f'"/jdk/bin/java" "-Dalbedo.harness={self.harness}" "-Xmx2G" "-XX:ActiveProcessorCount=2" "-Dfabric.development=true"'
-            ' "net.fabricmc.devlaunchinjector.Main"',
-            launch.command_line,
+            (
+                "/jdk/bin/java",
+                f"-Dalbedo.harness={self.harness}",
+                "-Xmx2G",
+                "-XX:ActiveProcessorCount=2",
+                "-Dfabric.development=true",
+                "net.fabricmc.devlaunchinjector.Main",
+            ),
+            launch.command,
         )
         self.assertEqual("a.jar:b.jar", dict(launch.environment)["CLASSPATH"])
         self.assertFalse((self.harness / "launch.args").exists())
-
-
-if __name__ == "__main__":
-    unittest.main()

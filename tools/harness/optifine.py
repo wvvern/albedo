@@ -1,20 +1,16 @@
-"""Runs the 1.8.9 jar with the test harness in a production Forge client, with or without OptiFine, on a hidden desktop.
+"""Run the 1.8.9 harness jar in a production Forge client (with or without OptiFine) on a headless display.
 
-OptiFine patches the obfuscated game classes, so it does not run in the dev client, which has MCP names. This command starts the game
-as the launcher does: launchwrapper, the Forge universal jar and the obfuscated 1.8.9 jar. The game runs offline, with no login.
+OptiFine patches obfuscated classes, so it requires a production launch rather than the MCP dev client.
 
-Before you start:
-1. Install Minecraft 1.8.9 and Forge 1.8.9 one time with the official launcher. The command reads the versions and libraries folders
-   of %APPDATA%/.minecraft (~/.minecraft on Linux), and also finds libraries in the Gradle cache of legacy/.
-2. Put an OptiFine 1.8.9 jar (for example HD U M6 pre2) in legacy/build/optifine/. Get it from optifine.net.
-3. Run: python -m tools build forge-1.8.9 --harness
+Prerequisites:
+1. Install Minecraft 1.8.9 and Forge 1.8.9 via the launcher (~/.minecraft).
+2. Place an OptiFine 1.8.9 jar (e.g. HD U M6 pre2) in legacy/build/optifine/.
+3. Build the harness jar: python -m tools build forge-1.8.9 --harness
 
-All variants run at the same time, each in its own game folder legacy/build/optifine/game-<variant>.
-Screenshots and logs go to <out>/<variant>/. The variants are OptiFine settings:
-  none         no OptiFine
-  default      OptiFine with its default settings
-  quake        Fast Render, smooth lighting off, Custom Colors, fancy Connected and Natural Textures, Fast graphics, Clear Water, fancy
-               Better Grass, Dynamic Lights off
+Variants run concurrently in legacy/build/optifine/game-<variant>, writing outputs to <out>/<variant>/:
+  none         vanilla Forge without OptiFine
+  default      OptiFine default settings
+  quake        Fast Render, smooth lighting off, Custom Colors, fancy Connected/Natural Textures, Fast graphics
   quake-ao     quake with smooth lighting on
   quake-fancy  quake with Fancy graphics
 """
@@ -32,7 +28,7 @@ from tools.harness.launch import Launch
 from tools.harness.prodrun import MINECRAFT, WORK, Installation, find_java_8, prepare_game_dir, production_client
 from tools.harness.session import System
 from tools.project import Target
-from tools.report import ToolError
+from tools.report import ToolError, say
 
 VARIANTS = ("none", "default", "quake", "quake-ao", "quake-fancy")
 
@@ -49,12 +45,10 @@ class OptiFineOptions:
 
 
 def game_dir(variant: str, mods: Path | None) -> Path:
-    """The game folder of a variant, so the variants run at the same time."""
     return WORK / f"game-mods-{variant}" if mods else WORK / f"game-{variant}"
 
 
 def run_variant(variant: str, target: Target, release: Path, options: OptiFineOptions, java: Path, system: System) -> bool:
-    """Runs one variant and tells whether its harness log has no error."""
     installation = Installation.of_this_user()
     game = game_dir(variant, options.mods)
 
@@ -65,7 +59,7 @@ def run_variant(variant: str, target: Target, release: Path, options: OptiFineOp
     commands = script.compose(script.read_suites([script.scene_of(target), options.suite]), target)
     out = project.ROOT / options.out / variant
     finished = session.run(variant, f"optifine-{MINECRAFT}-{variant}", commands, launch_of, out, options.timeout, system)
-    # Essential saves screenshots later on its own thread, so the harness can move an empty file; the late copy is the full one.
+    # Essential writes screenshots asynchronously on its own thread; copy any non-empty late files over.
     for late in (finished.harness / "screenshots").glob("*.png"):
         if late.stat().st_size > 0:
             shutil.copy2(late, out)
@@ -75,29 +69,27 @@ def run_variant(variant: str, target: Target, release: Path, options: OptiFineOp
             shutil.copy2(log, out)
     errors = protocol.errors(files.read_lines(harness_log))
     for error in errors:
-        print(f"[{variant}] {error}", flush=True)
+        say(variant, error)
     return not errors
 
 
 def run_job(variant: str, target: Target, release: Path, options: OptiFineOptions, java: Path, system: System) -> bool:
-    """Runs one variant; an error fails only this variant."""
     try:
         return run_variant(variant, target, release, options, java, system)
     except ToolError as error:
-        print(f"[{variant}] FAIL: {error}", flush=True)
+        say(variant, f"FAIL: {error}")
         return False
 
 
 def parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m tools optifine", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--variants", nargs="+", choices=VARIANTS, default=VARIANTS, metavar="VARIANT")
-    suite_help = "the suite in tools/harness/suites that runs after the scene (default: %(default)s)"
-    parser.add_argument("--suite", default=OptiFineOptions.suite, help=suite_help)
-    parser.add_argument("--out", type=Path, default=OptiFineOptions.out, help="the output folder, from the repository root")
-    parser.add_argument("--java", type=Path, help="the java program of a Java 8 (default: one in the usual folders)")
-    parser.add_argument("--mods", type=Path, help='a folder of jars to add, for example the mods of a player; with its own OptiFine jar, use "none"')
-    parser.add_argument("--forge", type=Path, help="a Forge 1.8.9 universal jar in place of the installed one (some mods need 11.15.1.2318)")
-    parser.add_argument("--dump-classes", action="store_true", help="the transformed classes go to CLASSLOADER_TEMP of the game folder")
+    parser.add_argument("--suite", default=OptiFineOptions.suite, help="suite in tools/harness/suites (default: %(default)s)")
+    parser.add_argument("--out", type=Path, default=OptiFineOptions.out, help="output directory relative to repo root")
+    parser.add_argument("--java", type=Path, help="path to Java 8 binary (auto-detected by default)")
+    parser.add_argument("--mods", type=Path, help="directory of extra jars; use --variants none if it includes OptiFine")
+    parser.add_argument("--forge", type=Path, help="override installed Forge 1.8.9 universal jar")
+    parser.add_argument("--dump-classes", action="store_true", help="dump transformed classes to CLASSLOADER_TEMP")
     parser.add_argument("--timeout", type=int, default=OptiFineOptions.timeout, metavar="SECONDS")
     rundir.add_option_argument(parser, "useVbo:true")
     return parser
@@ -116,12 +108,11 @@ def options_of(parsed: argparse.Namespace) -> OptiFineOptions:
 
 
 def main(arguments: list[str]) -> int:
-    # Only a real run needs psutil and the calls of the system, so the tests of the options run without them.
-    from tools.harness import host
+    from tools.harness import linux
 
     parsed = parser().parse_args(arguments)
     options = options_of(parsed)
-    system = host.system()
+    system = linux.Linux()
     java = parsed.java or find_java_8()
     target = project.find_target(f"forge-{MINECRAFT}")
     release = target.jar(project.mod_version(), harness=True)

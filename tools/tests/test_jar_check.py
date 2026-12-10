@@ -102,12 +102,9 @@ class ModernJarTest(unittest.TestCase):
         self.assertEqual(["the jar has 2 files of the test harness, such as dev/albedo/core/dev/Harness.class"], examine(subject(FABRIC, entries)))
 
     def test_a_class_that_uses_the_harness_fails_even_when_the_list_misses_it(self):
-        entries = fabric_jar({"dev/albedo/modern/mixin/AMixin.class": class_file(17) + b"dev/albedo/core/dev/Harness"})
-        self.assertEqual(
-            ["dev/albedo/modern/mixin/AMixin.class names the harness package, so harness-sources.txt misses it"],
-            examine(subject(FABRIC, entries)),
-        )
-        self.assertEqual([], examine(subject(FABRIC, fabric_jar({"dev/albedo/core/DevMode.class": class_file(17) + b"dev.albedo.core.dev.Harness"}))))
+        for marker in (b"dev/albedo/core/dev/Harness", b"dev.albedo.core.dev.Harness", b"albedo.harness"):
+            entries = fabric_jar({"dev/albedo/modern/mixin/AMixin.class": class_file(17) + marker})
+            self.assertEqual(["dev/albedo/modern/mixin/AMixin.class references the test harness"], examine(subject(FABRIC, entries)))
 
     def test_a_source_pattern_matches_its_classes_and_no_others(self):
         pattern = harness_class(["dev/a/dev/**", "dev/a/ui/Script.java"])

@@ -1,10 +1,5 @@
-# The files of the test harness, from a source root: a folder with /**, every source whose name starts with a prefix (**/Prefix*.java),
-# one source file or one resource (tools/jar_check.py takes no other wildcard).
-# Release builds leave them out; a harness run (-Pharness) or a harness jar (-PharnessJar) compiles them in.
-# Read by modern/gradle/node.gradle, legacy/version.gradle.kts and tools/jar_check.py.
-dev/albedo/core/dev/**
-dev/albedo/core/ui/ScriptedInput.java
-dev/albedo/core/ui/ScriptPort.java
+# Adapter harness files excluded from release builds.
+# Core harness code lives separately in core/src/harness/.
 dev/albedo/modern/harness/**
 dev/albedo/modern/ModernHarnessHost.java
 dev/albedo/modern/mixin/KeyboardHandlerInvoker.java
@@ -14,8 +9,3 @@ dev/albedo/legacy/LegacyHarnessHost.java
 dev/albedo/legacy/harness/**
 dev/albedo/legacy/mixin/MouseGrabMixin.java
 **/Harness*.java
-assets/albedo/shaders/core/sky_equirect.vsh
-assets/albedo/shaders/core/sky_equirect.fsh
-assets/albedo/shaders/core/sky_equirect_classic.vsh
-assets/albedo/shaders/core/sky_equirect_classic.fsh
-assets/albedo/shaders/include/sky_equirect.glsl

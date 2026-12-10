@@ -3,28 +3,24 @@ import unittest
 from tools.harness import protocol
 
 
-class GameRunsTest(unittest.TestCase):
-    def test_a_harness_game_or_a_game_of_a_player_runs(self):
-        harness = r"java.exe -Dalbedo.harness=C:\Temp\albedo-harness\fabric-26.3 net.fabricmc.devlaunchinjector.Main"
-        player = r"javaw.exe -Xmx4G net.minecraft.client.main.Main --gameDir C:\Users\x\.minecraft"
-        gradle = r"java.exe -Xmx6G org.gradle.launcher.daemon.bootstrap.GradleDaemon 9.0"
-        self.assertTrue(protocol.game_runs([gradle, harness]))
-        self.assertTrue(protocol.game_runs([player]))
-        self.assertFalse(protocol.game_runs([gradle]))
-        self.assertTrue(protocol.harness_game(harness))
-        self.assertFalse(protocol.harness_game(gradle))
+class ProtocolTest(unittest.TestCase):
+    def test_names_harness_matches_whole_folder_name(self):
+        folder = "/tmp/albedo-harness-1000/fabric-1.21.1"
+        self.assertTrue(protocol.names_harness(f"java -Dalbedo.harness={folder} Main", folder))
+        self.assertTrue(protocol.names_harness(f'java "-Pharness={folder}"', folder))
+        self.assertFalse(protocol.names_harness(f"java -Dalbedo.harness={folder}1 Main", folder))
+        self.assertFalse(protocol.names_harness("java -Dalbedo.harness=/tmp/albedo-harness-1000/forge-1.8.9", folder))
 
-    def test_a_command_line_names_a_harness_folder_only_by_its_whole_name(self):
-        folder = r"C:\Temp\albedo-harness\fabric-1.21.1"
-        self.assertTrue(protocol.names_harness(rf"java.exe -Dalbedo.harness={folder} Main", folder))
-        self.assertTrue(protocol.names_harness(rf'java.exe "-Pharness={folder}"', folder))
-        self.assertTrue(protocol.names_harness(rf"java.exe -Pharness={folder}", folder))
-        self.assertFalse(protocol.names_harness(rf"java.exe -Dalbedo.harness={folder}1 Main", folder))
-        self.assertFalse(protocol.names_harness(rf"java.exe -Dalbedo.harness={folder}0 Main", folder))
-        self.assertFalse(protocol.names_harness(r"java.exe -Dalbedo.harness=C:\Temp\albedo-harness\forge-1.8.9", folder))
+    def test_hook_ran_requires_nonzero_count_and_whole_word(self):
+        line = "hooks: tint=0 sodiumTint=12 fullbright=1"
+        self.assertFalse(protocol.hook_ran(line, "tint"))
+        self.assertTrue(protocol.hook_ran(line, "sodiumTint"))
+        self.assertTrue(protocol.hook_ran(line, "fullbright"))
 
-    def test_the_game_of_a_harness_folder_is_not_its_gradle_process(self):
-        folder = r"C:\Temp\albedo-harness\fabric-1.21.1"
-        self.assertTrue(protocol.runs_game_of(rf"java.exe -Dalbedo.harness={folder} Main", folder))
-        self.assertFalse(protocol.runs_game_of(rf'java.exe GradleWrapperMain runClient "-Pharness={folder}"', folder))
-        self.assertFalse(protocol.runs_game_of(rf"java.exe -Dalbedo.harness={folder}1 Main", folder))
+    def test_images_of_matches_screenshots_and_frames(self):
+        present = ("01-vanilla.png", "trail-0.png", "trail-1.png")
+        self.assertEqual((["01-vanilla.png"], True), protocol.images_of("screenshot 01-vanilla", present))
+        self.assertEqual(([], False), protocol.images_of("screenshot 02-missing", present))
+        self.assertEqual((["trail-0.png", "trail-1.png"], True), protocol.images_of("frames 2 trail", present))
+        self.assertEqual((["trail-0.png", "trail-1.png"], False), protocol.images_of("frames 3 trail", present))
+        self.assertEqual(([], True), protocol.images_of("wait 10", present))
