@@ -22,7 +22,7 @@ def tool_runs(root: Path, tool: str) -> bool:
 
 
 def wait_for_tool(root: Path, tool: str) -> None:
-    """Waits while a `python -m tools <tool>` runs in the folder root, because the harness and the build write the same build output."""
+    """Waits while a `python -m tools <tool>` runs in the folder root, because both run Gradle on the Loom cache of each node."""
     if not tool_runs(root, tool):
         return
     print(f"waiting for 'python -m tools {tool}' in {root} to end", flush=True)

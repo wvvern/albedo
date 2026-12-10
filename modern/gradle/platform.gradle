@@ -36,8 +36,6 @@ loom.runs {
             def (width, height) = (project.findProperty('harness_window') ?: '1600x900').toString().split('x')
             programArgs('--width', width, '--height', height)
         }
-        // -PrunDir=<folder> gives the harness a game folder for each suite, so the suites of a node run at the same time.
-        if (project.hasProperty('runDir')) runDir(project.property('runDir') as String)
         // -Pbackend=vulkan|opengl forces the graphics backend of 26.2 and later; -PvulkanValidation turns on the Vulkan validation layers.
         if (project.hasProperty('backend')) programArgs('--graphicsBackend', project.property('backend') as String)
         if (project.hasProperty('vulkanValidation')) programArgs('--vulkanValidation')
@@ -45,9 +43,8 @@ loom.runs {
     named('server') { displayName.set("Server:${project.loader}:${stonecutter.current.version}") }
 }
 
-// -PharnessPrepare runs only the dependencies of runClient, so the parallel games of the harness do not compile at the same time.
-def harnessPrepare = project.hasProperty('harnessPrepare')
-tasks.matching { it.name == 'runClient' }.configureEach { onlyIf { !harnessPrepare } }
+ext.runTaskName = 'runClient'
+if (project.hasProperty('harnessLaunch')) apply from: rootProject.file('../tools/harness/launch-spec.gradle')
 
 if (project.hasProperty('compat')) apply from: rootProject.file('gradle/compat.gradle')
 
@@ -69,21 +66,17 @@ dependencies {
 processResources { from(rootProject.file('../LICENSE')) }
 
 jar { archiveClassifier = 'raw' }
-// A jar with the harness in it goes to its own folder, so that build/libs holds only release jars.
-def jarFolder = project.includeHarness ? layout.buildDirectory.dir('harness-libs') : layout.buildDirectory.dir('libs')
 
 tasks.named('shadowJar') {
     configurations = [project.configurations.shadowBundle]
     mergeServiceFiles()
     archiveClassifier = project.unobfuscated ? '' : 'dev-shadow'
-    if (project.unobfuscated) destinationDirectory = jarFolder
 }
 if (!project.unobfuscated) {
     tasks.named('remapJar') {
         inputFile.set(tasks.named('shadowJar').flatMap { it.archiveFile })
         dependsOn 'shadowJar'
         archiveClassifier = ''
-        destinationDirectory = jarFolder
     }
 }
 ext.releaseJarTask = tasks.named(project.unobfuscated ? 'shadowJar' : 'remapJar')

@@ -1,11 +1,11 @@
-"""What the dev run of a target needs from the options of a harness run: the game folder, the Gradle launch and what the run must show."""
+"""What the dev run of a target needs from the options of a harness run: the game folder, the launch and what the run must show."""
 
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
-from tools import gradle, project
+from tools import project
 from tools.harness import protocol, rundir, script, verdict
-from tools.harness.launch import Launch
 from tools.harness.verdict import Expectations, Loader
 from tools.project import Target
 
@@ -39,12 +39,8 @@ class RunOptions:
     def suites(self, target: Target) -> list[str]:
         return [script.scene_of(target), *self.extra, self.suite]
 
-    def run_folder(self) -> str:
-        """The game folder, from the folder of the node. The Gradle run task gets it as -PrunDir."""
-        return f"runs/{self.suite}" if self.own_folder else "run"
-
     def run_dir(self, target: Target) -> Path:
-        return target.project_dir / self.run_folder() if self.own_folder else target.run_dir
+        return target.project_dir / "runs" / self.suite if self.own_folder else target.run_dir
 
     def harness_name(self, target: Target) -> str:
         return f"{target.name}-{self.suite}" if self.own_folder else target.name
@@ -70,6 +66,9 @@ def prepare_run_dir(target: Target, options: RunOptions) -> None:
     # A release jar that an earlier run on Quilt Loader left here would load next to the classes of the dev run.
     for jar in (run_dir / "mods").glob(project.JAR_GLOB):
         jar.unlink()
+    if options.loader.release_jar:
+        (run_dir / "mods").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(target.jar(project.mod_version(), harness=True), run_dir / "mods")
     for file, (key, value) in loader_config(target, bool(options.compat)).items():
         rundir.set_toml_key(run_dir / "config" / file, key, value)
     if options.iris(target):
@@ -88,13 +87,7 @@ def gradle_properties(target: Target, harness: Path, options: RunOptions) -> dic
         # The release jar of the node as a mod, not the classes of the dev run.
         "quiltJar": options.loader.release_jar,
         "harness_window": protocol.WINDOW_PROPERTY,
-        "runDir": options.run_folder() if options.own_folder else "",
     }
-
-
-def launch(target: Target, harness: Path, options: RunOptions) -> Launch:
-    command_line = gradle.hidden_command_line(target.build_dir, target.run_task, gradle_properties(target, harness, options))
-    return Launch(command_line, target.build_dir, harness / "gradle.log")
 
 
 def expectations(target: Target, options: RunOptions) -> Expectations:

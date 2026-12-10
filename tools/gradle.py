@@ -9,19 +9,18 @@ from tools.report import ToolError
 CACHES = Path.home() / ".gradle" / "caches"
 # Gradle configures only the projects of the requested tasks, because Loom mixes the mappings of the nodes when one run configures all of them.
 ONE_NODE = "--configure-on-demand"
+# A harness run or jar (-Pharness, -PharnessJar) builds each node in build-harness (settings.gradle of each build); this project cache
+# folder keeps its up-to-date state apart from the one of the release build, so switching between the two recompiles nothing.
+HARNESS_CACHE = ".gradle-harness"
 
 
 def wrapper(build_dir: Path) -> Path:
     return build_dir / ("gradlew.bat" if os.name == "nt" else "gradlew")
 
 
-def hidden_command_line(build_dir: Path, task: str, properties: dict[str, str | bool]) -> str:
-    """The command line of a task for a hidden desktop, with a -P flag for each property that is set.
-
-    --no-daemon: a daemon from the visible desktop starts the game window on that desktop.
-    """
-    flags = [f'"{flag}"' if "=" in flag else flag for flag in property_flags(properties)]
-    return " ".join([f'"{wrapper(build_dir)}"', "--no-daemon", ONE_NODE, task, *flags])
+def harness_cache(build_dir: Path) -> list[str]:
+    """The flags of each Gradle run with the test harness in it."""
+    return ["--project-cache-dir", str(build_dir / HARNESS_CACHE)]
 
 
 def property_flags(properties: dict[str, str | bool]) -> list[str]:

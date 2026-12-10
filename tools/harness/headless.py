@@ -77,7 +77,7 @@ def compositor_environment(base: Mapping[str, str], display_file: Path) -> dict[
 def game_environment(base: Mapping[str, str], display: Display, additions: tuple[tuple[str, str], ...]) -> dict[str, str]:
     """Only the X display of the headless sway, and GLFW and SDL asked for X11, which LWJGL 2 of the legacy games also needs."""
     x11 = {"DISPLAY": display.x11, "XDG_SESSION_TYPE": "x11"} | dict.fromkeys(SDL_DRIVER_VARIABLES, "x11")
-    return without_session(base) | x11 | dict(additions)
+    return without_session({**base, **dict(additions)}) | x11
 
 
 def parse_display_file(text: str) -> Display | None:

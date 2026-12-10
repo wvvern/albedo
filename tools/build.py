@@ -26,7 +26,7 @@ JOBS = 8
 
 
 def wait_for_harness() -> None:
-    """Waits until no harness of this checkout runs, because the Gradle run of each of its games writes the build output of its node.
+    """Waits until no harness of this checkout runs, because its Gradle runs share the Loom cache of each node with this build.
 
     Without psutil (CI) no harness runs here.
     """
@@ -52,8 +52,6 @@ def build_node(node: Node, wanted: list[Target], mod_version: str | None, gradle
 
 def build(targets: set[Target], mod_version: str | None, out: Path, gradle_arguments: list[str], harness: bool = False) -> None:
     """With harness, the jars have the test harness in them (-PharnessJar)."""
-    if harness:
-        gradle_arguments = ["-PharnessJar", *gradle_arguments]
     wait_for_harness()
     jar_version = mod_version or project.mod_version()
     work = [(node, [target for target in node.targets if target in targets]) for node in project.nodes()]
@@ -61,7 +59,8 @@ def build(targets: set[Target], mod_version: str | None, out: Path, gradle_argum
 
     def run(node: Node, wanted: list[Target]) -> str | None:
         log = project.ROOT / LOGS / f"{node.name}.log" if len(work) > 1 else None
-        return build_node(node, wanted, mod_version, gradle_arguments, log)
+        harness_jar = ["-PharnessJar", *gradle.harness_cache(node.build_dir)] if harness else []
+        return build_node(node, wanted, mod_version, [*harness_jar, *gradle_arguments], log)
 
     with ThreadPoolExecutor(max_workers=JOBS) as pool:
         failures = [reason for reason in pool.map(lambda item: run(*item), work) if reason]

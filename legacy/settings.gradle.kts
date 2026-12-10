@@ -33,3 +33,11 @@ for (mc in listOf("1.8.9", "1.12.2")) {
         buildFileName = "../../version.gradle.kts"
     }
 }
+
+// A harness run (-Pharness) or jar (-PharnessJar) compiles the test harness in (harness-sources.txt) and builds each version in build-harness,
+// next to its release build in build; with the project cache folder of tools/gradle.py, switching between the two recompiles nothing.
+val includeHarness = listOf("harness", "harnessJar").any { it in gradle.startParameter.projectProperties }
+gradle.beforeProject {
+    extra["includeHarness"] = includeHarness
+    if (includeHarness && parent != null) layout.buildDirectory.set(file("build-harness"))
+}

@@ -1,0 +1,20 @@
+// -PharnessLaunch=<folder>: each run task of the build starts tools/harness/LaunchSpec.java in place of the game, which writes how the
+// game starts to <folder>/<project path>.json and ends; the harness then starts each game with that command and no Gradle.
+// Applied by modern/gradle/platform.gradle and legacy/version.gradle.kts, which set ext.runTaskName.
+def compileLaunchSpec = tasks.register('compileLaunchSpec', JavaCompile) {
+    source = rootProject.file('../tools/harness/LaunchSpec.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('launch-spec')
+}
+
+def specFile = new File(project.property('harnessLaunch') as String, "${project.path.replace(':', '_')}.json")
+tasks.matching { it.name == project.runTaskName }.configureEach { task ->
+    task.dependsOn compileLaunchSpec
+    def classes = files(compileLaunchSpec.flatMap { it.destinationDirectory })
+    // Loom writes the class path of its run tasks to an argument file from internalClasspath.
+    if (task.hasProperty('internalClasspath')) task.internalClasspath.from(classes) else task.classpath(classes)
+    task.environment('ALBEDO_LAUNCH_SPEC', specFile.absolutePath)
+    task.environment('ALBEDO_LAUNCH_MAIN', task.mainClass.get())
+    task.mainClass.set('LaunchSpec')
+    task.doFirst { specFile.parentFile.mkdirs() }
+}
