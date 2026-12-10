@@ -4,7 +4,7 @@ import dev.albedo.core.Albedo;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 
-/** The whole Forge-specific surface; everything else is mixins + the core. */
+/** Forge mod entrypoint for legacy versions. */
 @Mod(modid = Albedo.MOD_ID, name = Albedo.NAME, useMetadata = true,
         clientSideOnly = true, acceptedMinecraftVersions = "[" + net.minecraftforge.common.ForgeVersion.mcVersion + "]")
 public class AlbedoForge {

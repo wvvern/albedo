@@ -8,52 +8,31 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * One immutable layer of a custom sky: a generator that paints, or a filter that changes the layers below it, where
- * each layer blends over the result of the lower layers with its opacity times its mask.
- */
 public final class SkyLayer {
     public static final int MAX_ID = 99999;
-    /** The opacity of a new layer, in percent. */
     public static final int FULL_OPACITY = 100;
 
-    /** What a kind of layer does with the layers below it. */
     public enum Role {
-        /** Paints its own image from nothing. */
         GENERATOR,
-        /** Changes the image of the layers below it. */
         FILTER
     }
 
-    /** The settings of a layer besides its place, which each kind uses some of. */
     public enum Param {
         COLOR_1("color1", 0, 0),
         COLOR_2("color2", 0, 0),
         COLOR_3("color3", 0, 0),
-        /** A percent whose meaning depends on the kind (radius, levels, coverage, strength). */
         AMOUNT("amount", 0, 100),
-        /** A percent whose meaning depends on the kind (height above the horizon, middle, threshold, strength of the star spikes). */
         HEIGHT("height", 0, 100),
-        /** Degrees from a disc seen from the front (0) to a disc seen from its edge (90). */
         TILT("tilt", 0, 90),
-        /** A percent of dust that absorbs light. */
         DUST("dust", 0, 100),
-        /** A percent of the strength of the jets. */
         JETS("jets", 0, 100),
-        /** A percent of the fine parts of a galaxy (dust threads, gas regions, jet strands, clusters, a stream), where 0 is the plain galaxy. */
         DETAIL("detail", 0, 100),
-        /** A percent of how much a galaxy changes with the time (its jets flow, its nucleus flickers, a star explodes), where 0 keeps it still. */
         MOTION("motion", 0, 100),
         SEED("seed", 0, 99999),
-        /** A percent of how fast a moving layer moves, where 0 stops an aurora. */
         SPEED("speed", 0, 100),
-        /** A percent of the longest trail of a moving layer. */
         LENGTH("length", 0, 100),
-        /** The percent of meteors that move away from the layer center, as in a meteor shower. */
         SHOWER("shower", 0, 100),
-        /** A percent of how much the stars twinkle with the time, where 0 keeps them still. */
         TWINKLE("twinkle", 0, 100),
-        /** A percent of how much some regions of the clouds get brighter and darker with the time, where 0 keeps them still. */
         PULSE("pulse", 0, 100);
 
         public final String key;
@@ -71,13 +50,11 @@ public final class SkyLayer {
 
         public int max() { return max; }
 
-        /** The value kept inside its range; colors are not changed. */
         public int clamp(int value) {
             return isColor() ? value : Range.clamp(value, min, max);
         }
     }
 
-    /** The kinds of layers, each with its role, its parameters and their defaults, and the axes of its place. */
     public enum Kind implements FileKey {
         GRADIENT(Role.GENERATOR, EnumSet.of(Transform.Axis.PITCH, Transform.Axis.ROLL), Transform.IDENTITY,
                 Param.COLOR_1, 0xFFF08A4B, Param.COLOR_2, 0xFF0B1026, Param.HEIGHT, 30, Param.AMOUNT, 60),
@@ -133,7 +110,6 @@ public final class SkyLayer {
 
         public Role role() { return role; }
 
-        /** The parameters this kind uses, in the order the editor shows them. */
         public List<Param> params() { return params; }
 
         public boolean uses(Param p) { return defaults.containsKey(p); }
@@ -143,20 +119,16 @@ public final class SkyLayer {
             return v == null ? 0 : v;
         }
 
-        /** The axes of the place that change this kind; the others have no effect. */
         public Set<Transform.Axis> axes() { return axes; }
 
-        /** The place a new layer of this kind gets. */
         public Transform defaultTransform() { return defaultTransform; }
     }
 
-    /** How a layer mixes with the layers below it, in linear light. */
+    /** Linear-light blend modes. */
     public enum Blend implements FileKey { NORMAL, ADD, SCREEN, MULTIPLY }
 
-    /** Whether a layer shows in the sky or only serves as a mask for higher layers. */
     public enum Output implements FileKey {
         SHOW,
-        /** Made, but not mixed into the sky: only higher layers use it as their mask. */
         MASK_ONLY
     }
 
@@ -166,15 +138,9 @@ public final class SkyLayer {
     private final int opacity;
     private final Output output;
     private final SkyMask mask;
-    /** One value for each parameter of the kind and no other. */
     private final Map<Param, Integer> params;
     private final Transform transform;
 
-    /**
-     * @param opacity percent from 0 to 100
-     * @param params values for some parameters of the kind; the others take their defaults and values for parameters
-     *               the kind does not use are dropped
-     */
     public SkyLayer(int id, Kind kind, Blend blend, int opacity, Output output, SkyMask mask, Map<Param, Integer> params,
                     Transform transform) {
         this.id = id;
@@ -189,7 +155,6 @@ public final class SkyLayer {
         this.transform = transform;
     }
 
-    /** A new layer of {@code kind} with its defaults. */
     public static SkyLayer of(int id, Kind kind) {
         return new SkyLayer(id, kind, Blend.NORMAL, FULL_OPACITY, Output.SHOW, SkyMask.NONE, Collections.<Param, Integer>emptyMap(),
                 kind.defaultTransform());
@@ -203,7 +168,6 @@ public final class SkyLayer {
     public SkyMask mask() { return mask; }
     public Transform transform() { return transform; }
 
-    /** The value of a parameter of the kind, or 0 for one it does not use. */
     public int param(Param p) {
         Integer v = params.get(p);
         return v == null ? 0 : v;

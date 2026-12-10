@@ -7,13 +7,13 @@ architectury {
 }
 
 repositories {
-    // Only this repository is asked for NeoForge. Gradle must not ask Maven Central first: Central can answer 429 to CI and stop the build.
+    // Query NeoForged exclusively for net.neoforged to avoid Maven Central 429s in CI.
     exclusiveContent {
         forRepository { maven { name = 'NeoForged'; url = 'https://maven.neoforged.net/releases' } }
-        // The group alone: Loom serves its remapped libraries from its own repositories as groups such as net.neoforged.fancymodloader.<hash>.
+        // Exact group only: Loom serves remapped jars under synthetic groups like net.neoforged.fancymodloader.<hash>.
         filter { includeGroup 'net.neoforged' }
     }
-    // The exclusive repository serves only that group, and NeoForge before 26.1 needs other groups from it too, such as cpw.mods.
+    // NeoForge <26.1 also resolves other groups (e.g. cpw.mods) from NeoForged.
     maven { name = 'NeoForged libraries'; url = 'https://maven.neoforged.net/releases' }
 }
 
@@ -21,7 +21,7 @@ dependencies {
     neoForge "net.neoforged:neoforge:$project.neoforge_version"
 }
 
-// NeoForge 1.20.4 reads META-INF/mods.toml and pack.mcmeta, and later versions read only META-INF/neoforge.mods.toml.
+// NeoForge 1.20.4 uses META-INF/mods.toml + pack.mcmeta; 1.20.5+ uses META-INF/neoforge.mods.toml only.
 def newToml = stonecutter.eval(stonecutter.current.version, '>=1.20.5')
 
 project.expandMetadata([
@@ -31,6 +31,6 @@ project.expandMetadata([
 ], ['META-INF/*.toml', 'pack.mcmeta'])
 processResources {
     if (newToml) exclude 'pack.mcmeta' else rename 'neoforge.mods.toml', 'mods.toml'
-    // Only NeoForge 1.20.4 reads displayTest, which keeps a server without the mod compatible in the server list.
+    // NeoForge 1.20.4 requires displayTest to keep unmodified servers compatible in the server list.
     if (!newToml) filesMatching('META-INF/*.toml') { filter { String line -> line.startsWith('displayName') ? line + '\ndisplayTest = "IGNORE_ALL_VERSION"' : line } }
 }

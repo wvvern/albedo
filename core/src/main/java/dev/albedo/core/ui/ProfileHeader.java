@@ -3,14 +3,10 @@ package dev.albedo.core.ui;
 import dev.albedo.core.Albedo;
 import dev.albedo.core.config.Config;
 
-/** The header of the settings screen: the on and off switch, the profile button with its list, and Copy, Rename and Delete. */
 final class ProfileHeader {
-    /** The header's mode, which only {@link #setMode} changes, so that each mode gives back the focus it took. */
     private enum Mode {
         BROWSE,
-        /** The profile list is open under the profile button, or under the profile of a server. */
         PICK_PROFILE,
-        /** The profile name is a text field, with Save and Cancel. */
         RENAME
     }
 
@@ -19,19 +15,15 @@ final class ProfileHeader {
     private final Runnable relayout;
     private final TextField rename = new TextField(32, c -> Character.isLetterOrDigit(c) || c == '-' || c == '_' || c == ' ');
     private Mode mode = Mode.BROWSE;
-    /** The open profile list, which is null in all modes but {@link Mode#PICK_PROFILE}. */
     private ProfilePicker picker;
-    /** The page of this frame, which an open list must stay inside. */
     private Rect body = new Rect(0, 0, 0, 0);
 
-    /** @param relayout tells the screen that the mode changed */
     ProfileHeader(Ui ui, DraftSession session, Runnable relayout) {
         this.ui = ui;
         this.session = session;
         this.relayout = relayout;
     }
 
-    /** Starts a frame, where an open list must stay inside {@code page}. */
     void beginFrame(Rect page) {
         body = page;
         if (picker == null) return;
@@ -39,13 +31,11 @@ final class ProfileHeader {
         picker.anchorShown = false;
     }
 
-    /** Ends a frame: closes the list of a server whose row did not show, then draws the open list over the page. */
     void endFrame() {
         if (picker != null && picker.server != null && !picker.anchorShown) setMode(Mode.BROWSE);
         if (picker != null && picker.draw()) setMode(Mode.BROWSE);
     }
 
-    /** Keeps the typed name, for Done. */
     void endRename() {
         if (mode == Mode.RENAME) finishRename();
     }
@@ -54,12 +44,6 @@ final class ProfileHeader {
         setMode(next, null, null);
     }
 
-    /**
-     * The only way the mode changes: the old mode gives back its focus and overlay, the new one sets its own.
-     *
-     * @param server the server whose profile a new list picks, or null for the profile of the screen
-     * @param anchor the button of a new list
-     */
     private void setMode(Mode next, String server, Rect anchor) {
         if (picker != null) {
             picker.close();
@@ -163,17 +147,14 @@ final class ProfileHeader {
         if (listHere) ui.reserveOverlay(picker.area());
     }
 
-    /** Opens the profile list for a server (null: the profile of the screen), or closes it when it is open there. */
     private void openPicker(String server, Rect anchor, boolean openHere) {
         setMode(openHere ? Mode.BROWSE : Mode.PICK_PROFILE, server, anchor);
     }
 
-    /** Reserves the open list of a server before the page draws, so that no row above or below it takes its clicks. */
     void reserveServerList() {
         if (picker != null && picker.server != null) ui.reserveOverlay(picker.area());
     }
 
-    /** The profile button of a server row, which opens or closes its list on a click. */
     void serverButton(String server, Rect button, String tip) {
         boolean open = picker != null && server.equals(picker.server);
         if (open) {

@@ -47,19 +47,16 @@ public final class LegacyHarnessHost implements HarnessHost {
     }
 
     @Override
-    public void runCommand(final String command) {
-        final MinecraftServer server = Minecraft.getMinecraft().getIntegratedServer();
+    public void runCommand(String command) {
+        MinecraftServer server = Minecraft.getMinecraft().getIntegratedServer();
         if (server == null) {
             HarnessLog.fail("no singleplayer server");
             return;
         }
-        server.addScheduledTask(new Runnable() {
-            @Override
-            public void run() {
-                List<EntityPlayerMP> players = HarnessGame.players(server);
-                if (players.isEmpty()) HarnessLog.fail("no player for: " + command);
-                else server.getCommandManager().executeCommand(players.get(0), command);
-            }
+        server.addScheduledTask(() -> {
+            List<EntityPlayerMP> players = HarnessGame.players(server);
+            if (players.isEmpty()) HarnessLog.fail("no player for: " + command);
+            else server.getCommandManager().executeCommand(players.get(0), command);
         });
     }
 

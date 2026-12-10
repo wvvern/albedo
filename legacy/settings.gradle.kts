@@ -18,14 +18,14 @@ pluginManagement {
 }
 
 plugins {
-    // Set for the Gradle 8.8 wrapper of this build; modern/ runs Gradle 9 with 1.0.0.
+    // Pinned to 0.8.0 for Gradle 8.8 (modern/ runs Gradle 9 with 1.0.0).
     id("org.gradle.toolchains.foojay-resolver-convention") version ("0.8.0")
 }
 
 rootProject.name = "albedo-legacy"
 
-// Each Minecraft version is a subproject in versions/<mc> that the shared version.gradle.kts builds.
-// tools/project.py reads this listOf; keep it the first listOf of the file and on one line.
+// Each Minecraft version is a subproject in versions/<mc> sharing version.gradle.kts.
+// Keep this as the first listOf in the file and on one line (parsed by tools/project.py).
 for (mc in listOf("1.8.9", "1.12.2")) {
     include(mc)
     project(":$mc").apply {
@@ -34,8 +34,8 @@ for (mc in listOf("1.8.9", "1.12.2")) {
     }
 }
 
-// A harness run (-Pharness) or jar (-PharnessJar) compiles the test harness in (harness-sources.txt) and builds each version in build-harness,
-// next to its release build in build; with the project cache folder of tools/gradle.py, switching between the two recompiles nothing.
+// Harness runs (-Pharness) and jars (-PharnessJar) compile harness-sources.txt into build-harness/
+// alongside release outputs in build/, avoiding recompiles when switching modes.
 val includeHarness = listOf("harness", "harnessJar").any { it in gradle.startParameter.projectProperties }
 gradle.beforeProject {
     extra["includeHarness"] = includeHarness

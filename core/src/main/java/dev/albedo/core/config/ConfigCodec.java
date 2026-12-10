@@ -43,9 +43,7 @@ import static dev.albedo.core.config.JsonFields.object;
  */
 public final class ConfigCodec {
     private static final List<String> RECOLOR_KEYS = Arrays.asList("detail", "keepColors", "keepLight");
-    /** The Chroma options, which have a meaning only when the resolved {@code chroma} is above 0. */
     private static final List<String> CHROMA_KEYS = Arrays.asList("chromaSpeed", "chromaSaturation", "chromaBrightness", "chromaEdge");
-    /** The look field that each JSON key sets: the key of each {@link Appearance.Field}, then the Chroma options. */
     private static final Map<String, Appearance.Field> FIELD_KEYS = fieldKeys();
     private static final List<String> LOOK_KEYS = Collections.unmodifiableList(new ArrayList<String>(FIELD_KEYS.keySet()));
     private static final List<String> ROOT_KEYS = Arrays.asList("enabled", "activeProfile", "keys", "servers", "profiles");
@@ -54,7 +52,6 @@ public final class ConfigCodec {
     private static final List<String> CATEGORY_KEYS = plus(LOOK_KEYS, "removeTint", "onlyGroups", "groups");
     private static final List<String> SKY_CATEGORY_KEYS = plus(CATEGORY_KEYS, SkyCodec.KEYS.toArray(new String[0]));
     private static final List<String> GROUP_KEYS = plus(LOOK_KEYS, "name", "match");
-    /** The first key of a profile file; its value is the file format version. */
     private static final String PROFILE_FILE = "albedoProfile";
     private static final int PROFILE_FILE_VERSION = 1;
     private static final List<String> PROFILE_FILE_KEYS = Arrays.asList(PROFILE_FILE, "name", "profile");
@@ -68,10 +65,6 @@ public final class ConfigCodec {
         return Collections.unmodifiableMap(out);
     }
 
-    /**
-     * One profile as a file to share, {@code {"albedoProfile": 1, "name": "my-profile", "profile": {...}}}, where the
-     * "profile" object has the same keys as a profile in the config file.
-     */
     public static String encodeProfileFile(Profile p) {
         Map<String, Object> root = new LinkedHashMap<String, Object>();
         root.put(PROFILE_FILE, PROFILE_FILE_VERSION);
@@ -80,7 +73,6 @@ public final class ConfigCodec {
         return Json.write(root);
     }
 
-    /** Reads a profile file and normalizes its name, which the caller then makes unique. */
     public static Profile decodeProfileFile(String json) {
         Object parsed = Json.parse(json);
         if (!(parsed instanceof Map) || !((Map<?, ?>) parsed).containsKey(PROFILE_FILE)) {
@@ -126,7 +118,6 @@ public final class ConfigCodec {
         return new Config(bool(root, "enabled", true), str(root, "activeProfile", ""), binds, profiles, servers);
     }
 
-    /** A rule such as {@code "hypixel.net": "quake-black"}, where {@code false} turns the mod off on the server. */
     private static ServerRule decodeServer(String server, Object value, Set<String> profiles) {
         String where = "servers." + server;
         if (ServerRule.host(server).isEmpty()) throw new IllegalArgumentException(where + ": the server name is empty");
@@ -168,7 +159,6 @@ public final class ConfigCodec {
         return new CategorySettings(appearance, bool(map, "removeTint", false), onlyGroups, rules, sky);
     }
 
-    /** One group, whose missing look fields come from {@code categoryLook}. */
     private static Rule decodeGroup(Category category, String at, Map<String, Object> map, Appearance categoryLook, boolean onlyGroups) {
         Object match = map.get("match");
         List<String> patterns = new ArrayList<String>();
@@ -189,7 +179,6 @@ public final class ConfigCodec {
         return new Rule(str(map, "name", ""), patterns, look, own);
     }
 
-    /** Unspecified fields inherit from {@code parent} (the category's look for groups). */
     private static Appearance decodeAppearance(Category category, String where, Map<String, Object> map, Appearance parent) {
         try {
             Appearance.Mode mode = choice(map, "mode", parent.mode());
@@ -229,7 +218,6 @@ public final class ConfigCodec {
         }
     }
 
-    /** The Chroma of a look, where a missing key inherits from {@code parent} and the options are ignored when Chroma is off. */
     private static Chroma decodeChroma(Map<String, Object> map, Chroma parent) {
         Chroma out = parent.withStrength(percent(map, "chroma", parent.strength()));
         // A hand edit that turns Chroma off can leave the options in the file, which must not make the whole file invalid.
@@ -281,11 +269,6 @@ public final class ConfigCodec {
         return out;
     }
 
-    /**
-     * One group, whose look fields differ from {@code written}, the category look as the file holds it.
-     *
-     * @param effects whether a look of the category uses an effect
-     */
     private static Map<String, Object> encodeGroup(Rule r, Appearance written, boolean effects) {
         Map<String, Object> m = new LinkedHashMap<String, Object>();
         if (!r.name().isEmpty()) m.put("name", r.name());
@@ -319,14 +302,13 @@ public final class ConfigCodec {
         if (c.edge() != b.edge()) m.put("chromaEdge", c.edge());
     }
 
-    /** Whether the category look or the look of a group matches. */
     private static boolean uses(CategorySettings cs, Predicate<Appearance> test) {
         if (test.test(cs.appearance())) return true;
         for (Rule r : cs.rules()) if (test.test(cs.lookOf(r))) return true;
         return false;
     }
 
-    /** {@code a} with the recolor or effect fields of {@code from} where they are not used, so that they are not written. */
+    // Replace unused recolor/effect fields with base values so they are omitted from JSON.
     private static Appearance unused(Appearance a, Appearance from, boolean recolor, boolean effects) {
         Appearance out = recolor ? a : a.withRecolor(from.detail(), from.keepColors(), from.keepLight());
         if (!effects) return out.withEffects(from.bevel(), from.outline(), from.chroma());
@@ -340,12 +322,11 @@ public final class ConfigCodec {
         return Collections.unmodifiableList(out);
     }
 
-    /** The place of a key in an error, which {@link #decodeAppearance} prefixes with the place of the look. */
     private static String place(String key) {
         return "'" + key + "'";
     }
 
-    /** In the config file, a JSON null value counts as a missing key, except for a choice. */
+    // JSON null counts as a missing key, except for enum choices.
     private static boolean missing(Map<String, Object> m, String key) {
         return m.get(key) == null;
     }

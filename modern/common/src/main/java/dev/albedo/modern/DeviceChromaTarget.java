@@ -31,12 +31,10 @@ import java.nio.ByteBuffer;
  * of the textures of the game.
  */
 final class DeviceChromaTarget implements ChromaBackend.Target {
-    /** The pipelines of a backend, which set themselves on a pass, because their handle types differ between versions. */
+    /** Binds backend-specific pipeline handles onto a render pass (handle types differ across versions). */
     interface Pipelines {
-        /** Sets the pipeline that draws the hue of the texels over the pristine copy. */
         void chroma(RenderPass pass);
 
-        /** Sets the pipeline that copies one mip level. */
         void copy(RenderPass pass);
     }
 

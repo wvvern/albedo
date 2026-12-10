@@ -5,21 +5,14 @@ package dev.albedo.core.sky;
  * widens only the parts thinner than a pixel.
  */
 final class SkyStars {
-    /** One grid of stars, where a star stays in its cell and reaches at most half a cell, so a search of 2 x 2 x 2 cells finds all. */
     enum Tier {
-        /** Many faint stars in small cells, with only a core and a halo. */
         FIELD(88f, 0.04f, 0.9f, 1.3f, 7, false),
-        /** Few bright stars in large cells, which have room for their halos and spikes. */
         BRIGHT(16f, 0.9f, 60f, 1.2f, 13, true);
 
-        /** The cells for each radian at a layer size of 100. */
         final float cells;
-        /** The light of the faintest and the brightest star, where a light of 1 fills a channel at the core. */
         final float minFlux, maxFlux;
-        /** The power of the brightness spread: the count of stars brighter than a light falls as the light to this power. */
         final float slope;
         final int salt;
-        /** True when the stars have a rim and spikes, which only bright stars show. */
         final boolean detail;
 
         Tier(float cells, float minFlux, float maxFlux, float slope, int salt, boolean detail) {
@@ -32,89 +25,47 @@ final class SkyStars {
         }
     }
 
-    /**
-     * The floats of one star from {@link #star}: the unit direction, the light, the place along the star classes, and the two
-     * frequencies in hertz and two phases in turns of its twinkle.
-     */
     static final int STAR_FLOATS = 9;
-    /** The floats of the room that {@link #add} uses: the light of the rim and the spikes, and the color, for each channel. */
     static final int WORK_FLOATS = 6;
 
     static final float RADIAN = (float) (Math.PI / 180);
-    /** The standard deviation of the core of each star. */
     static final float CORE = 0.009f * RADIAN;
-    /** The part of a pixel that the footprint adds to the width of a thin part, as a standard deviation. */
     static final float PIXEL = 0.42f;
-    /** The radius of the halo of a star of light 1, which grows with the square root of the light. */
     static final float HALO = 0.03f * RADIAN;
-    /** The part of the light of a star in its halo. */
     static final float HALO_LIGHT = 0.025f;
-    /** The radius of the rim of a star of light 1, which grows as the halo, and the standard deviation of its width. */
     static final float RIM = 0.016f * RADIAN, RIM_WIDTH = 0.006f * RADIAN;
-    /** The part of the light of a star in its rim. */
     static final float RIM_LIGHT = 0.03f;
-    /** The light from which a star has spikes. */
     static final float SPIKE_FLUX = 2f;
-    /** The length of the spikes of the brightest star, which is less than the room that its large cell gives. */
     static final float SPIKE_LENGTH = 1.4f * RADIAN;
-    /** The standard deviation of the width of a spike. */
     static final float SPIKE_WIDTH = 0.004f * RADIAN;
-    /** The light of a spike at the center of the star, for a spikes value of 1 and a star of light 1. */
     static final float SPIKE_LIGHT = 0.45f;
-    /** The size of the red, green and blue parts of the rim and the spikes, because diffraction spreads long waves more. */
+    // Diffraction dispersion across RGB channels (longer wavelengths spread wider).
     static final float[] RIM_WAVE = {1.08f, 1f, 0.9f}, SPIKE_WAVE = {1.04f, 1f, 0.95f};
-    /**
-     * The axis of the vertical spike line in the layer frame: the layer north. The sharp render can take the screen up in its
-     * place ({@link dev.albedo.core.config.SkyDesign.Spikes#SCREEN}).
-     */
     static final float[] SPIKE_NORTH = {0f, 0f, -1f};
-    /** The directions of the spike lines in the tangent plane: three at 60 degrees with one vertical, and one horizontal. */
     static final float[] SPIKE_X = {0f, 0.8660254f, -0.8660254f, 1f}, SPIKE_Y = {1f, 0.5f, 0.5f, 0f};
-    /** The light and the length of each spike line, where the horizontal line is fainter and shorter. */
     static final float[] SPIKE_GAIN = {1f, 1f, 1f, 0.5f}, SPIKE_REACH = {1f, 1f, 1f, 0.7f};
-    /** The part of the stars of each class (O, B, A, F, G, K, M) among the stars that the eye sees. */
+    // Spectral class shares (O, B, A, F, G, K, M) and blackbody linear RGB boundaries (40000 K to 2600 K).
     static final float[] CLASS_SHARE = {0.02f, 0.12f, 0.2f, 0.17f, 0.16f, 0.25f, 0.08f};
-    /** The linear colors of black bodies at the class boundaries, from 40000 K (sRGB 9BB0FF) to 2600 K (sRGB FFA050). */
     static final float[] CLASS_RGB = {
         0.3278f, 0.4342f, 1f, 0.4020f, 0.5210f, 1f, 0.5906f, 0.6795f, 1f, 0.9387f, 0.9301f, 1f,
         1f, 0.9047f, 0.8228f, 1f, 0.6445f, 0.3564f, 1f, 0.4969f, 0.1981f, 1f, 0.3515f, 0.0802f};
-    /** How much of the black body color a star keeps, with the rest white, so that the tints are slight. */
     static final float TINT = 0.7f;
 
-    /** The change of the light of a star at the zenith and the more change near the horizon, at a twinkle of 1. */
     static final float TWINKLE_ZENITH = 0.1f, TWINKLE_HORIZON = 0.3f;
-    /** The change of red against blue for each part of twinkle near the horizon, where the air spreads the colors. */
     static final float TWINKLE_COLOR = 0.5f;
 
-    /** The standard deviation of the width of a trail for each pixel of footprint, more than the core so that a thin arc is not dotted. */
     static final float TRAIL_PIXEL = 0.6f;
-    /** The distance across a trail, in standard deviations of its width, at which its light ends. */
     static final float TRAIL_REACH = 4f;
-    /** The light of a trail at a trail light of 1, for each unit of the root of the light of its star. */
     static final float TRAIL_GAIN = 1f;
-    /** The arc of a faint star at a layer size of 100 at which it keeps half of its light in a sky with trails. */
     static final float FIELD_SPREAD = 1.5f * RADIAN;
 
     private final float density, spikes, scale;
     private final int seed;
-    /** The twinkle from 0 to 1, the time in seconds, and the zenith of the sky in the layer frame. */
     private final float twinkle, time;
     private final float[] up;
-    /** The trail arc in radians (0 for no trails), the trail light, and the trail axis in the layer frame. */
     private final float trail, trailLight;
     private final float[] axis;
 
-    /**
-     * @param amount the count from 0 to 1
-     * @param spikes the strength of the spikes from 0 to 2
-     * @param scale the layer size, where 1 is 100 percent
-     * @param twinkle how much the stars twinkle, from 0 to 1
-     * @param time the seconds of the sky clock, 0 for the bake
-     * @param up the unit direction of the sky zenith in the layer frame, which the twinkle uses to find the horizon
-     * @param trail the arc of each trail in radians, 0 for no trails
-     * @param trailLight the light of the trails from 0 to 1
-     * @param axis the unit trail axis in the layer frame, around which a positive angle goes back along the trail
-     */
     private SkyStars(float amount, float spikes, float scale, int seed, float twinkle, float time, float[] up, float trail, float trailLight,
             float[] axis) {
         float m = 0.2f + 0.8f * amount;
@@ -130,12 +81,6 @@ final class SkyStars {
         this.axis = axis.clone();
     }
 
-    /**
-     * The stars of layer {@code index} of a program block.
-     *
-     * @param up the unit direction of the sky zenith in the layer frame
-     * @param time the seconds of the sky clock, 0 for the bake
-     */
     static SkyStars of(float[] block, int index, float[] up, float time) {
         float[] axis = new float[3];
         for (int c = 0; c < 3; c++) axis[c] = block[SkyProgram.index(index, SkyProgram.TRAIL_AXIS + c * 4)];
@@ -145,7 +90,6 @@ final class SkyStars {
                 block[SkyProgram.index(index, SkyProgram.TRAIL_LIGHT)], axis);
     }
 
-    /** The linear light of the stars in the unit direction {@code p} of the layer frame, as color and alpha into {@code out}. */
     void shade(float[] p, float footprint, float[] tint, float alpha, float[] out) {
         float[] light = new float[3];
         light(p, footprint, light);
@@ -153,7 +97,6 @@ final class SkyStars {
         SkyGenerator.lightAlpha(light, tint, alpha, out);
     }
 
-    /** Adds the linear light of the stars of both tiers in the unit direction {@code p} to {@code light}. */
     void light(float[] p, float footprint, float[] light) {
         float[] star = new float[STAR_FLOATS], work = new float[WORK_FLOATS];
         for (Tier t : Tier.values()) {

@@ -22,12 +22,10 @@ public final class SpriteAccess {
         return new SpriteAccess(sprite.contents());
     }
 
-    /** The column of the first pixel of the sprite in its atlas. */
     static int x(TextureAtlasSprite sprite) {
         return sprite.getX();
     }
 
-    /** The row of the first pixel of the sprite in its atlas. */
     static int y(TextureAtlasSprite sprite) {
         return sprite.getY();
     }
@@ -49,12 +47,10 @@ public final class SpriteAccess {
         return String.valueOf(contents.name());
     }
 
-    /** The width of one frame. */
     int width() {
         return contents.width();
     }
 
-    /** The height of one frame. */
     int height() {
         return contents.height();
     }

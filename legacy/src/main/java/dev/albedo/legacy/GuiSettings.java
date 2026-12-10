@@ -20,7 +20,6 @@ import java.util.Map;
 
 /** Hosts the version-agnostic {@link SettingsEditor} on the legacy versions. */
 public final class GuiSettings extends GuiScreen implements Canvas {
-    /** The LWJGL 2 number of the left mouse button. */
     private static final int LEFT_BUTTON = 0;
     private final GuiScreen parent;
     private final SettingsEditor editor;

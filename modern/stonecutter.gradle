@@ -6,29 +6,28 @@ plugins {
     id 'com.gradleup.shadow' apply false
 }
 
-// The version whose code is active (uncommented) in src/, which the "Set active project to X" tasks rewrite.
+// Active (uncommented) version in src/, rewritten by Stonecutter's "Set active project" tasks.
 stonecutter.active '26.3'
 
 stonecutter.parameters {
-    // In code, `/*$ minecraft*/ "26.3";` becomes the Minecraft version of the node, which is not always the node name.
+    // Substitutes `/*$ minecraft*/ "26.3";` with the node's minecraft_version (which may differ from the node name).
     def node = new Properties()
     file("versions/${current.project}/gradle.properties").withInputStream { node.load(it) }
     swaps.put('minecraft', "\"${node.minecraft_version}\";")
 
-    // The rendering families, for `//? if gl_core {`; use a version predicate only for one API rename.
+    // Rendering families for `//? if <family> {`; reserve version predicates for single API renames.
     def family = { String range -> eval(current.version, range) }
     constants.put('gl_fixed', family('<1.17'))
     constants.put('gl_core', family('>=1.17 <1.21.2'))
     constants.put('frame_graph', family('>=1.21.2 <1.21.5'))
     constants.put('gpu_device', family('>=1.21.5 <26.3'))
     constants.put('renderpearl', family('>=26.3'))
-    // The raw GL classes go past their families: the sky classes to 1.21.5, and the Chroma and atlas classes to 1.21.10.
+    // Raw GL classes outlive their families: sky through 1.21.5, chroma and atlas through 1.21.10.
     constants.put('gl_sky', family('>=1.17 <1.21.6'))
     constants.put('gl_chroma', family('>=1.17 <1.21.11'))
-    // The GL program and state helpers of the raw GL and the fixed function classes.
+    // Shared GL program/state helpers used by both fixed-function and raw GL paths.
     constants.put('gl_program', family('<1.21.11'))
-    // The device classes start where the raw GL classes stop. The device sky classes stop before renderpearl.
-    // The device sky classes also hold the precompiled pipelines of the device Chroma pass.
+    // GpuDevice classes start where raw GL stops; device_sky also holds precompiled pipelines for device_chroma.
     constants.put('device_sky', family('>=1.21.6 <26.3'))
     constants.put('device_chroma', family('>=1.21.11'))
 }

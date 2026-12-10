@@ -11,38 +11,25 @@ import java.util.function.DoubleUnaryOperator;
 final class Effects {
     /** The OKLab chroma of a Chroma color at full strength and saturation 100, so that the default saturation 50 gives 0.13. */
     static final double MAX_CHROMA = 0.26;
-    /** Lightness that Chroma pulls white down to and black up to at the default brightness, so that both can show a hue. */
     private static final double CHROMA_TOP = 0.78, CHROMA_BOTTOM = 0.3;
-    /** How far brightness 0 and 100 move both lightness limits down and up. */
     private static final double BRIGHTNESS_RANGE = 0.2;
-    /** Lightness change of Bevel at the edge, and of the Outline color from the tile, at full strength. */
     private static final double BEVEL_DEPTH = 0.22, OUTLINE_CONTRAST = 0.35;
-    /** The part of its chroma that an Outline pixel loses at full strength; {@link #texels} must use the same part. */
+    // Must match the chroma scaling used in texels().
     private static final double OUTLINE_CHROMA_LOSS = 0.5;
-    /** The OKLab hue band in degrees that Chroma skips, because yellow-olive looks muddy at mid lightness. */
+    // Yellow-olive OKLab hue band skipped by Chroma because it looks muddy at mid lightness.
     static final double MUDDY_FROM = 70, MUDDY_TO = 125;
-    /**
-     * The Edge hue goes all around, so it cannot skip the muddy band: it goes {@link #EDGE_RUSH} times faster at the center
-     * of the band, and speeds up and slows down smoothly over {@link #EDGE_RAMP} of the line on each side of that center.
-     */
+    // Edge hue wraps full 360 deg, so it accelerates smoothly through the muddy band instead of skipping it.
     private static final double EDGE_RUSH = 4, EDGE_RAMP = 0.08;
-    /** The Edge hue speed in degrees for each turn around the frame, away from the muddy band, so that one turn is 360 degrees. */
     private static final double EDGE_SPEED = 360 / (1 + (EDGE_RUSH - 1) * EDGE_RAMP);
-    /** The smallest frame width and height that get Bevel and Outline. */
     static final int MIN_LINE_FRAME = 4;
-    /** The width of the Bevel band and of the Outline line, as a part of the frame width. */
     private static final float BEVEL_WIDTH = 3 / 16f, LINE_WIDTH = 1 / 16f;
-    /** {@link #meanLightness} reads about this many samples across a frame. */
     private static final int SAMPLE_CELLS = 16;
-    /** A tile darker than this OKLab lightness gets a lighter Outline. */
     private static final double DARK_TILE = 0.45;
     private static final double TAU = 2 * Math.PI;
 
-    /** The target of Chroma in one frame: the OKLab chroma, the strength and the lightness limits. */
     private static final class ChromaTarget {
         final double chroma, strength, top, bottom;
 
-        /** @param withHue false to move the colors only toward gray and the lightness limits */
         ChromaTarget(Chroma c, boolean withHue) {
             chroma = withHue ? MAX_CHROMA * c.saturation() / 100.0 : 0;
             strength = c.strength() / 100.0;
@@ -51,7 +38,6 @@ final class Effects {
             bottom = Recolor.clamp(CHROMA_BOTTOM + shift, 0, 1);
         }
 
-        /** Moves a color toward the target chroma at {@code hue} radians and into the lightness limits. */
         int color(int rgb, double hue) {
             double[] lab = Recolor.lab(rgb);
             double l = lab[0];
@@ -128,41 +114,26 @@ final class Effects {
         return h > w && h % w == 0 ? w : h;
     }
 
-    /**
-     * A stable hue in radians for an id, the same for every part of one block on every version, and never in the
-     * yellow-olive band that looks muddy at mid lightness.
-     */
     static double hue(String id) {
         return hueAt(HueKey.turns(id));
     }
 
-    /** The hue in radians at a place in the hues that Chroma uses, which go around and skip the muddy band. */
     private static double hueAt(double turns) {
         return Math.toRadians(MUDDY_TO + (turns - Math.floor(turns)) * (360 - (MUDDY_TO - MUDDY_FROM)));
     }
 
-    /** The Edge hue of a pixel: the {@link #edgeHueAt} of the id, turned by the angle of the pixel around the center of its frame. */
     private static double edgeHue(double turns, int x, int y, int w, int h) {
         return edgeHueAt(turns + Math.atan2(y + 0.5 - h / 2.0, x + 0.5 - w / 2.0) / TAU);
     }
 
-    /**
-     * The hue in radians at a place on the Edge line, which goes all around with no jump and no sudden change of speed, and
-     * goes through the muddy band on a short part of the line.
-     */
     private static double edgeHueAt(double turns) {
-        // u is the place from the center of the muddy band, from -0.5 to 0.5.
+        // u is offset from the center of the muddy band in [-0.5, 0.5].
         double u = turns - Math.floor(turns) - 0.5;
-        // The integral of a raised cosine from 0 to u: the extra speed near the band, which adds up to EDGE_RAMP over the band.
+        // Integral of a raised cosine over [-EDGE_RAMP, EDGE_RAMP] gives smooth speedup across the muddy band.
         double rush = Math.abs(u) < EDGE_RAMP ? u / 2 + EDGE_RAMP / TAU * Math.sin(Math.PI * u / EDGE_RAMP) : Math.signum(u) * EDGE_RAMP / 2;
         return Math.toRadians((MUDDY_FROM + MUDDY_TO) / 2 + EDGE_SPEED * (u + (EDGE_RUSH - 1) * rush));
     }
 
-    /**
-     * Moves the colors of a frame toward {@code target} at the hue of {@code turns} turned by {@code offset} radians.
-     *
-     * @param edge null to change every pixel, or the pixels of the {@link #edgeMask} to change, each toward its {@link #edgeHue}
-     */
     private static void chroma(PixelBuffer img, int y0, int frameH, double turns, double offset, boolean[] edge, ChromaTarget target) {
         double hue = hueAt(turns) + offset;
         // Pixel art repeats few colors, so each color is converted once per frame where the hue is the same for all pixels.
@@ -186,7 +157,6 @@ final class Effects {
         }
     }
 
-    /** Shades a band inside the frame edges toward the side that contrasts with the tile, the same on every side. */
     private static void bevel(PixelBuffer img, int y0, int frameH, double tileL, double s) {
         int depth = Math.max(1, Math.round(img.width() * BEVEL_WIDTH));
         double sign = tileL > 0.5 ? -1 : 1;
@@ -200,10 +170,6 @@ final class Effects {
         }
     }
 
-    /**
-     * Moves the pixels of {@code line} in a frame toward a color that is darker than the tile, or lighter for a dark tile,
-     * and takes {@link #OUTLINE_CHROMA_LOSS} of their chroma at full strength.
-     */
     private static void outline(PixelBuffer img, boolean[] line, int y0, double tileL, double s) {
         double target = tileL < DARK_TILE ? Math.min(1, tileL + OUTLINE_CONTRAST) : Math.max(0, tileL - OUTLINE_CONTRAST);
         DoubleUnaryOperator toward = l -> l + (target - l) * s;
@@ -213,10 +179,7 @@ final class Effects {
         }
     }
 
-    /**
-     * The pixels that are on the Outline in any frame of {@code frameH} rows, by rows of one frame, so that one line
-     * fits all frames of an animation whose shape changes.
-     */
+    /** Union of outline masks across all animation frames so GPU Chroma texels share one edge mask. */
     static boolean[] edgeMask(PixelBuffer img, String id, int frameH) {
         boolean[] out = new boolean[img.width() * frameH];
         for (int y0 = 0; y0 + frameH <= img.height(); y0 += frameH) {
@@ -226,11 +189,6 @@ final class Effects {
         return out;
     }
 
-    /**
-     * The pixels of the frame that starts at row {@code y0} that are on the Outline, by rows: those in the square of the
-     * line width around an edge pixel (one outside the frame or a fully transparent one), which on an opaque frame is
-     * the band along the frame border.
-     */
     private static boolean[] line(PixelBuffer img, String id, int y0, int frameH) {
         int w = img.width(), n = w * frameH, width = Math.max(1, Math.round(w * LINE_WIDTH));
         boolean[] edge = new boolean[n], nearInRow = new boolean[n], out = new boolean[n];
@@ -249,11 +207,6 @@ final class Effects {
         return out;
     }
 
-    /**
-     * Marks the pixels of one row or column, {@code count} pixels from index {@code start} in steps of {@code step},
-     * that are at most {@code width} pixels after its start or after a pixel of {@code from}, and the pixels of
-     * {@code from}.
-     */
     private static void spread(boolean[] from, boolean[] out, int start, int step, int count, int width) {
         int since = 0;
         for (int n = 0; n < count; n++) {
@@ -267,7 +220,6 @@ final class Effects {
         return Math.min(Math.min(x, w - 1 - x), Math.min(y, h - 1 - y));
     }
 
-    /** Gives a visible pixel the OKLab lightness that {@code lightness} makes of its own, with its chroma times {@code chromaScale}. */
     private static void relight(PixelBuffer img, int x, int y, DoubleUnaryOperator lightness, double chromaScale) {
         int p = img.getArgb(x, y);
         if (Colors.alpha(p) == 0) return;
@@ -276,7 +228,6 @@ final class Effects {
         img.setArgb(x, y, Colors.withAlpha(rgb, Colors.alpha(p)));
     }
 
-    /** The alpha-weighted mean OKLab lightness of a frame from a grid of samples, or 0.5 when it is fully transparent. */
     private static double meanLightness(PixelBuffer img, int y0, int frameH) {
         double sum = 0, weight = 0;
         int step = Math.max(1, img.width() / SAMPLE_CELLS);

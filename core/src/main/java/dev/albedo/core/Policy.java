@@ -35,33 +35,27 @@ public final class Policy {
         return config.enabled() ? new Policy(config.activeProfile()) : DISABLED;
     }
 
-    /** For previews of a profile that isn't active. */
     public static Policy of(Profile profile) {
         return new Policy(profile);
     }
 
-    /** How the sky of the overworld is drawn. */
     public enum SkyStyle {
         VANILLA,
-        /** One flat color for the sky and fog, with no sun, moon or stars. */
         FLAT,
-        /** The custom sky of {@link #skyDesign()}. */
         LAYERS
     }
 
-    /** Whether both policies give every texture the same look. */
     public boolean sameTextures(Policy other) {
         if (profile == null || other.profile == null) return profile == other.profile;
         return textureLooks(profile).equals(textureLooks(other.profile)) && profile.is(Toggle.FOLIAGE) == other.profile.is(Toggle.FOLIAGE);
     }
 
-    /** Whether both policies give the chunk meshes the same shading and tints. */
     public boolean sameMeshes(Policy other) {
         return shading() == other.shading() && removeTint(Category.BLOCKS) == other.removeTint(Category.BLOCKS)
                 && removeTint(Category.FLUIDS) == other.removeTint(Category.FLUIDS);
     }
 
-    /** The categories of a profile with only the part of the sky layers that changes textures, so that a layer edit repaints nothing. */
+    // Strip non-texture sky settings so sky layer edits do not trigger texture repaints.
     private static Map<Category, CategorySettings> textureLooks(Profile p) {
         Map<Category, CategorySettings> out = new EnumMap<Category, CategorySettings>(Category.class);
         out.putAll(p.configured());
@@ -113,12 +107,10 @@ public final class Policy {
         return profile != null && profile.get(Category.CLOUDS).appearance().mode() == Appearance.Mode.HIDDEN;
     }
 
-    /** Whether the biome and fixed tints of this category become white. */
     public boolean removeTint(Category c) {
         return profile != null && profile.get(c).removeTint();
     }
 
-    /** True when the sky, and the fog so that the horizon blends, is one flat color. */
     public boolean overridesSky() {
         return skyStyle() == SkyStyle.FLAT;
     }
@@ -132,24 +124,21 @@ public final class Policy {
         }
     }
 
-    /** The custom sky to draw, or null when the style is not {@link SkyStyle#LAYERS}. */
     public SkyDesign skyDesign() {
         return skyStyle() == SkyStyle.LAYERS ? profile.get(Category.SKY).sky() : null;
     }
 
-    /** The flat sky color as {r, g, b} in 0..1 (what fog and clear-color APIs take), or null when not overridden. */
+    /** Flat sky color as {r, g, b} in 0..1, or null when not overridden. */
     public float[] skyRgb() {
         if (!overridesSky()) return null;
         int c = profile.get(Category.SKY).appearance().color();
         return new float[]{Colors.red(c) / 255f, Colors.green(c) / 255f, Colors.blue(c) / 255f};
     }
 
-    /** The brightness (gamma) that the lightmap uses in place of the player's {@code setting}. */
     public double gamma(double setting) {
         return profile != null && profile.is(Toggle.FULLBRIGHT) ? FULLBRIGHT_GAMMA : setting;
     }
 
-    /** False when ambient occlusion and per-face shading are off. */
     public boolean shading() {
         return profile == null || profile.is(Toggle.SHADING);
     }
@@ -158,12 +147,10 @@ public final class Policy {
         return profile == null || profile.is(Toggle.SHADOWS);
     }
 
-    /** False when the armor and elytra that players wear are hidden. */
     public boolean playerArmor() {
         return profile == null || profile.is(Toggle.ARMOR);
     }
 
-    /** False when the capes that players wear are hidden. */
     public boolean playerCape() {
         return profile == null || profile.is(Toggle.CAPE);
     }

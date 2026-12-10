@@ -7,51 +7,33 @@ import static dev.albedo.core.sky.SkyMath.wave;
 
 /** Java twin of {@code albedoGalaxy}, in galaxy units where 1 is about the radius of the disc. */
 final class Galaxy {
-    /** The distance from the galaxy center in galaxy units past which a galaxy has no light, out past its lobes. */
     static final float REACH = 3f;
-    /** The length of a jet of a disc seen from its edge, in galaxy units. */
     static final float JET_LENGTH = 1.4f;
-    /** The size of the grid cells of the knots of young stars, in galaxy units. */
     static final float KNOT_CELL = 0.05f;
-    /** How much more the dust absorbs of each linear channel than of green, so that the light through it gets redder. */
     static final float[] DUST_REDDENING = {0.75f, 1f, 1.3f};
-    /** The linear colors of the pink knots of hydrogen gas, of the red and magenta radio lobes and of the white nucleus. */
     static final float[] HALPHA = {1f, 0.1441f, 0.2705f}, LOBE = {0.9f, 0.1f, 0.35f}, NUCLEUS = {1f, 0.9047f, 0.7913f};
-    /** The light of the large halo of old stars at the galaxy center. */
     static final float HALO = 0.4f;
-    /** The distance between the rings of a lobe, for each galaxy unit of the length of its jet. */
     static final float LOBE_RING = 0.16f;
-    /** The radius of the circle of noise that sets how many threads of dust go around the disc, about 6 for each unit. */
     static final float DUST_THREADS = 1.3f;
-    /** The size of the grid cells of the regions of glowing gas and of the clusters, in galaxy units. */
     static final float GAS_CELL = 0.1f, CLUSTER_CELL = 0.08f;
-    /** The radius of the circle of noise that a line of moving noise goes around, so that it comes back to its start. */
     static final float LOOP = 4f;
-    /** The linear colors of the detail: the end of a jet, the rim of a lobe, a hot spot, a bow shock, the ionized cones, a gas region's heart. */
     static final float[] JET_END = {0.5f, 0.38f, 1f}, LOBE_RIM = {1f, 0.3f, 0.16f}, HOT_SPOT = {0.75f, 0.88f, 1f},
             BOW_SHOCK = {1f, 0.55f, 0.75f}, ION_CONE = {0.1f, 0.85f, 0.6f}, GAS_CORE = {1f, 0.62f, 0.72f};
-    /** For each channel: the factors of the core color at the center of the bulge and far out, and the part of the light that dust gives back. */
     static final float[] BULGE_CORE = {1f, 1.1f, 1.25f}, BULGE_EDGE = {1f, 0.82f, 0.62f}, DUST_GLOW = {1f, 0.4f, 0.14f};
-    /** The linear colors of a stream of stars and of a new star that explodes. */
     static final float[] STREAM = {0.75f, 0.8f, 1f}, SUPERNOVA = {0.8f, 0.9f, 1f};
-    /** The turn of the loop of the stream against the disc and the place of its dwarf galaxy on the loop, in radians, and the axes of the loop. */
     static final float STREAM_TURN = 0.6f, STREAM_HEAD = 3.6f, STREAM_LONG = 1.8f;
-    /** One {@link Parts} for each thread, so that a pixel of the bake makes no new arrays. */
     private static final ThreadLocal<Parts> PARTS = ThreadLocal.withInitial(Parts::new);
 
-    /** The values of one pixel that the parts of a galaxy share, and the light of each part; twin of {@code AlbedoGalaxyParts}. */
+    /** Per-pixel scratch state; twin of {@code AlbedoGalaxyParts}. */
     private static final class Parts {
-        /** The place in galaxy units, its distance from the center, and the width of one pixel in galaxy units. */
         float x, y, rr, fp;
         float detail, motion, time;
-        /** The cosine and sine of the tilt, the axis ratios of the stars and the dust, and the place and distance in each disc frame. */
         float ci, si, qs, qd, bs, bd, rs, rd;
         float twist, warp, wave, arm, edge, clumps;
         float star, armMix, tau, knots, pink, gasRegions;
         float bulge, nucleus;
         float jet, clear, lobe, cool, gas;
         final float[] jetColor = new float[3], lobeColor = new float[3], extra = new float[3];
-        /** The offset of a point from a jittered cell center, see {@link #jitter}. */
         final float[] d = new float[2];
     }
 

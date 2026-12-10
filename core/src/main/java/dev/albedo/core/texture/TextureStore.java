@@ -96,22 +96,17 @@ public final class TextureStore {
             painted = new Painted(looks, gpuHue);
         }
 
-        /** Makes the next {@link TextureStore#repaint} paint the texture, with the GPU hue kept for the {@link TextureStore#paints} count. */
         void markDirty() {
             painted = new Painted(null, painted.gpuHue);
         }
 
-        /** Whether the texture has its paint for another GPU hue than {@code gpuHueNow}. */
         boolean stale(boolean gpuHueNow) {
             return painted.gpuHue != gpuHueNow;
         }
     }
 
-    /** The paint that a texture has in the game. */
     static final class Painted {
-        /** The looks, as {@link Layout#looks} gives them, or null when they are not known. */
         final List<Appearance> looks;
-        /** Whether the paint is for a GPU pass that adds the hue of moving Chroma colors. */
         final boolean gpuHue;
 
         Painted(List<Appearance> looks, boolean gpuHue) {
@@ -119,7 +114,6 @@ public final class TextureStore {
             this.gpuHue = gpuHue;
         }
 
-        /** Whether a GPU pass adds the hue to this paint, so that its Chroma texels count, where null looks are not known. */
         boolean movesOnGpu() {
             if (!gpuHue) return false;
             if (looks == null) return true;
@@ -200,25 +194,21 @@ public final class TextureStore {
         return true;
     }
 
-    /** Bytes of the kept downloaded skins, capes and elytra. */
     public long downloadedBytes() {
         return downloadedBytes.get();
     }
 
-    /** Makes the next {@link #repaint} paint this texture, whose look in the game is not known. */
     public void invalidate(String name) {
         Entry e = entries.get(name);
         if (e != null) e.markDirty();
     }
 
-    /** Makes the next {@link #repaint} paint each texture whose {@link Upload#gpuHue} changed since its last paint. */
     public void invalidateGpuHue() {
         for (Entry e : entries.values()) {
             if (e.stale(e.upload.gpuHue())) e.markDirty();
         }
     }
 
-    /** Gives each kept texture the look {@code policy} wants. */
     public Result repaint(Policy policy) {
         int repainted = 0, needReload = 0;
         boolean moved = false;
@@ -264,7 +254,6 @@ public final class TextureStore {
         return new Result(repainted, needReload);
     }
 
-    /** Whether two lists of looks differ only in the speed of Chroma colors that move in both. */
     static boolean onlySpeedChanges(List<Appearance> before, List<Appearance> after) {
         if (before == null || before.size() != after.size()) return false;
         for (int i = 0; i < after.size(); i++) {
@@ -319,14 +308,12 @@ public final class TextureStore {
         return now.gpuHue && now.looks != null && entry.layout.chromaTexels(now.looks, entry.original, w, h, out);
     }
 
-    /** Drops a texture that the game released, so that the store does not keep its pixels. */
     public synchronized void forget(String name) {
         Entry e = entries.get(name);
         if (e != null) forget(name, e);
         overBudget.remove(name);
     }
 
-    /** Drops a texture that a reload replaced, unless the reload has recorded it again in the meantime. */
     private synchronized void forget(String name, Entry entry) {
         if (entries.remove(name, entry)) {
             changes.incrementAndGet();
@@ -336,12 +323,10 @@ public final class TextureStore {
         }
     }
 
-    /** Ids kept for a category in name order, each with its original average color, for the client thread. */
     public Map<String, Integer> catalog(Category category) {
         return catalog.view(category, entries);
     }
 
-    /** An upload into a pixel array that the game keeps by reference, such as a biome colormap. */
     public static Upload intoArray(final int[] target) {
         return pixels -> {
             ((PixelBuffer.Heap) pixels).copyInto(target);

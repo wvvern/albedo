@@ -16,13 +16,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** The one entry point of the core for the adapters: it holds the config, watches its file, reads the keys and changes textures. */
 public final class Albedo {
     public static final String MOD_ID = "albedo";
     public static final String NAME = "Albedo";
-    /** The ticks between two reads of the time stamp of the config file and two summary log lines. */
     private static final int SLOW_TICK_INTERVAL = 20;
-    /** The size of the sky image in the world: about 5.7 texels for each degree on both axes of the full sphere. */
     private static final int SKY_WIDTH = 2048, SKY_HEIGHT = 1024;
     private static final int COLORMAP_SIZE = 256;
 
@@ -31,23 +28,18 @@ public final class Albedo {
     private final Platform platform;
     private final ConfigFile file;
     private final HotKeys hotKeys = new HotKeys();
-    /** The config as the file stores it. */
     private volatile Config config;
-    /** The config with the state of the current server, which {@link #update} keeps in step with its inputs. */
     private volatile Config effective;
     private volatile Policy policy = Policy.DISABLED;
     private final ServerVisit visit = new ServerVisit();
     private final TextureStore store = new TextureStore();
-    /** The sky in the world, which bakes only when a config with new layers is applied. */
     private final SkyBaker skyBaker;
 
     private int ticks;
-    /** A worker thread recorded a texture while the policy changed, so the next client tick repaints it. */
+    // Set when a worker thread loads a texture during a policy change so the next client tick repaints it.
     private volatile boolean stale;
-    /** False after the adapter stopped its GPU pass of Chroma. */
     private volatile boolean chromaGpuRunning = true;
     private final AtomicInteger transformedSinceSummary = new AtomicInteger();
-    /** The size of the downloaded textures that the log last showed. */
     private long loggedDownloadedBytes;
 
     private Albedo(Platform platform) {
@@ -57,7 +49,6 @@ public final class Albedo {
         this.skyBaker = new SkyBaker(SKY_WIDTH, SKY_HEIGHT, e -> platform.warn("Cannot make the custom sky", e));
     }
 
-    /** Starts the core once; later calls return the same instance. */
     public static synchronized Albedo init(Platform platform) {
         if (instance == null) {
             Albedo albedo = new Albedo(platform);
@@ -68,24 +59,21 @@ public final class Albedo {
         return instance;
     }
 
-    /** The core, or null before {@link #init}. */
     public static Albedo get() {
         return instance;
     }
 
-    /** The policy for any thread at any time, which is the disabled policy before {@link #init}. */
     public static Policy currentPolicy() {
         Albedo albedo = instance;
         return albedo == null ? Policy.DISABLED : albedo.policy;
     }
 
-    /** The config in effect, which on a server has the rule's state or the state the player chose there. */
+    /** Active config with any server-rule or per-visit override applied. */
     public Config config() { return effective; }
 
-    /** The config as the file stores it, which is what {@link #apply} takes. */
+    /** Persisted config without per-visit server overrides. */
     public Config storedConfig() { return config; }
 
-    /** The host of the server the player is on, or null in single player and the menus. */
     public String server() { return visit.host(); }
 
     private void update() {
@@ -94,10 +82,6 @@ public final class Albedo {
         skyBaker.request(policy.skyDesign());
     }
 
-    /**
-     * The custom sky to draw, or null for the vanilla or flat sky and until the first bake is done, which an adapter
-     * reads on the render thread.
-     */
     public static SkyImage skyImage() {
         Albedo albedo = instance;
         return albedo == null || albedo.policy.skyStyle() != Policy.SkyStyle.LAYERS ? null : albedo.skyBaker.image();
@@ -147,7 +131,6 @@ public final class Albedo {
         }
     }
 
-    /** Drops the kept original of a texture that the game released, for example a downloaded skin. */
     public static void forgetTexture(String location) {
         Albedo albedo = instance;
         if (albedo != null) albedo.store.forget(location);
@@ -159,27 +142,17 @@ public final class Albedo {
         return albedo != null && albedo.store.repainting();
     }
 
-    /** {@link TextureStore#paints} of the instance, or 0 before init. */
     public static int texturePaints() {
         Albedo albedo = instance;
         return albedo == null ? 0 : albedo.store.paints();
     }
 
-    /**
-     * Puts the texels of one frame of an atlas sprite for the GPU pass of Chroma into {@code out}.
-     *
-     * @param location the sprite name with its folder, as the adapter gave it to {@link #processTexture}
-     * @return false when the colors of the sprite do not move on the GPU, which leaves {@code out} as it is
-     */
+    /** Writes one frame of GPU Chroma texels into {@code out}; returns false if the sprite has no GPU Chroma. */
     public static boolean chromaTexels(String location, int w, int h, int[] out) {
         Albedo albedo = instance;
         return albedo != null && albedo.store.chromaTexels(location, w, h, out);
     }
 
-    /**
-     * Starts or stops the GPU pass of Chroma, and paints the atlas sprites again on the next client tick, because the
-     * sprites get no Chroma while the pass is stopped.
-     */
     public void chromaGpu(boolean running) {
         if (running == chromaGpuRunning) return;
         chromaGpuRunning = running;
@@ -187,34 +160,22 @@ public final class Albedo {
         stale = true;
     }
 
-    /** Whether the GPU pass of Chroma runs; while it is stopped, no texture gets Chroma. */
     public boolean chromaGpuRunning() {
         return chromaGpuRunning;
     }
 
-    /**
-     * Whether Chroma shows in the settings of a category: the GPU pass moves the colors of its textures, or would where
-     * the pass is stopped.
-     */
     public boolean chromaCanMove(Category category) {
         return category.hasChroma() && (!chromaGpuRunning || store.movingChroma(category));
     }
 
-    /**
-     * Tells the harness that a frame is drawn, on the render thread at the end of each frame.
-     *
-     * @param seconds the clock time that the Chroma colors of this frame have
-     */
     public void frameDrawn(double seconds) {
         DevMode.hooks().frame(seconds);
     }
 
-    /** Ids seen in a category in name order, each with its original average color, for the client thread. */
     public Map<String, Integer> catalog(Category category) {
         return store.catalog(category);
     }
 
-    /** @param screenOpen true while a GUI is open (keys are ignored then so typing doesn't toggle). */
     public void clientTick(boolean screenOpen) {
         watchServer();
         for (Config.KeyBinds.Action a : hotKeys.pressed(config.keys(), key -> !screenOpen && platform.isKeyDown(key))) {
@@ -259,17 +220,11 @@ public final class Albedo {
         apply(config, new Config.State(true, effective.profileNameAt(1)));
     }
 
-    /** Saves a config as the file stores it, and shows it in the world. */
     public RefreshResult apply(Config next) {
         return apply(next, null);
     }
 
-    /**
-     * Saves a config as the file stores it, with a state the player chose, which lasts only for the visit on a server
-     * with a rule, and shows the result in the world.
-     *
-     * @param chosen the on or off state and profile that the player chose, or null to keep the state in effect
-     */
+    /** Applies {@code next} (and an optional per-visit {@code chosen} state on ruled servers) and refreshes the world. */
     public RefreshResult apply(Config next, Config.State chosen) {
         Config before = effective, previous = config;
         Config saved = chosen == null ? next : visit.choose(next, chosen);
@@ -281,7 +236,6 @@ public final class Albedo {
         return refresh(old);
     }
 
-    /** Applies the rule of the server the player joins, and the stored state again when the player leaves. */
     private void watchServer() {
         String host = ServerRule.host(platform.currentServer());
         String now = host.isEmpty() ? null : host;
@@ -297,9 +251,9 @@ public final class Albedo {
         refresh(old);
     }
 
-    /** Shows the current policy in the world by the cheapest path that reaches all that changed from {@code old}. */
     private RefreshResult refresh(Policy old) {
-        stale = false; // before the policy is read, so that a texture recorded after this point sets it again
+        // Clear before reading policy so any texture recorded concurrently sets stale again.
+        stale = false;
         Policy now = policy;
         RefreshResult result = paint(old, now);
         String line = result.describe();
@@ -312,7 +266,6 @@ public final class Albedo {
         return result;
     }
 
-    /** Repaints textures and rebuilds chunk meshes, which hold tints and shading, or asks for a reload. */
     private RefreshResult paint(Policy old, Policy now) {
         if (!store.complete() && !old.sameTextures(now)) {
             return RefreshResult.reloaded("the resource packs have more textures than the mod keeps");
@@ -337,7 +290,6 @@ public final class Albedo {
         update();
     }
 
-    /** @return false if the file is not valid, which keeps the current config */
     private boolean reload() {
         try {
             setConfig(file.load());
@@ -349,7 +301,6 @@ public final class Albedo {
         }
     }
 
-    /** Writes the profile to {@code profiles/<name>.json} and copies the same text to the clipboard. */
     public File exportProfile(Profile p) throws IOException {
         String json = ConfigCodec.encodeProfileFile(p);
         File out = file.exportProfile(p.name(), json);

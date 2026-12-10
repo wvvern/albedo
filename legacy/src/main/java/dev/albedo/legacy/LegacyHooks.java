@@ -3,7 +3,6 @@ package dev.albedo.legacy;
 import dev.albedo.core.Albedo;
 import dev.albedo.core.Category;
 import dev.albedo.core.DevMode;
-import dev.albedo.core.Policy;
 import dev.albedo.core.texture.TextureStore;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ThreadDownloadImageData;
@@ -14,7 +13,7 @@ import net.minecraft.util.ResourceLocation;
 import java.awt.image.BufferedImage;
 import java.util.Locale;
 
-/** What the mixins call: thin translations from the game types to the core. */
+/** Thin adapter translating game types for core hooks. */
 public final class LegacyHooks {
     /** The names of the hooks that can miss their target with no error, which {@link DevMode#hookRan} counts for the harness. */
     static final String AFTER_SOLID = "afterSolid", BEFORE_CLOUDS = "beforeClouds", RELOAD_STEP = "reloadStep";
@@ -142,7 +141,6 @@ public final class LegacyHooks {
         ReloadScreen.step();
     }
 
-    /** SimpleTexture uploads its image. */
     public static void textureUpload() {
         DevMode.hookRan(TEXTURE_UPLOAD);
     }

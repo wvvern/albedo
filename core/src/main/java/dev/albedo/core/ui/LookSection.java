@@ -13,14 +13,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/** The rows of a look: the Look tab of a category, and the look of a group. */
 final class LookSection {
-    /** The labels left of controls; the label column is as wide as the widest. */
     private static final String[] ROW_LABELS = {"Style", "Color", "Shape", "Scope", "Recolor"};
     private static final String EFFECTS = "effects";
     private static final String[] CHROMA_IDS = {"effects.chromaSpeed", "effects.chromaSaturation", "effects.chromaBrightness"};
     private static final int TINT_ROW_H = 12;
-    /** The height of a closed section heading. */
     private static final int SECTION_H = Ui.H + Ui.GAP;
     private static final List<String> MEMBERS = new ArrayList<String>();
     static {
@@ -32,12 +29,9 @@ final class LookSection {
     private final DraftSession session;
     private final SkyLayersEditor skyLayers;
     private final ColorPicker picker;
-    /** The Effects section, open or closed for all categories and groups. */
     private final Section effects;
-    /** Width of the label column ("Style", "Color", ...) plus its gap; set each frame from the font. */
     private int labelW;
 
-    /** @param relayout tells the screen that the rows moved */
     LookSection(Ui ui, Albedo albedo, DraftSession session, SkyLayersEditor skyLayers, Runnable relayout) {
         this.ui = ui;
         this.albedo = albedo;
@@ -47,7 +41,7 @@ final class LookSection {
         this.effects = new Section(ui, EFFECTS, relayout);
     }
 
-    /** Sets the label column from the font, the same for every category, so that the controls do not move when the category changes. */
+    /** Computes a uniform label-column width across all categories so controls stay aligned on tab switches. */
     void measure() {
         int rows = Math.max(ui.widest(MEMBERS), Math.max(ui.widest(Arrays.asList(ROW_LABELS)), ui.widest(Arrays.asList(Labels.RECOLOR_LABELS))));
         int effectRows = Math.max(ui.width(Labels.CHROMA_LABEL), ui.widest(Arrays.asList(Labels.EFFECT_LABELS))) + Form.INDENT;
@@ -55,23 +49,19 @@ final class LookSection {
         labelW = Math.max(rows, Math.max(effectRows, chromaRows)) + 8;
     }
 
-    /** A form with the label column of the page. */
     Form form(int x, int w) {
         return new Form(ui, x, w, labelW);
     }
 
-    /** An 8x8 icon for a look: its color, or an empty outline for vanilla. */
     static void icon(Ui ui, int x, int y, Appearance a) {
         if (a.isOriginal()) ui.outline(x, y, 8, 8, Ui.FAINT);
         else ui.swatch(x, y, 8, 8, chipColor(a, 0xFF808080, null));
     }
 
-    /** The real transform on one pixel of the {@code original} average color with the Chroma hue of {@code id}, or null for hidden. */
     static Integer chipColor(Appearance a, int original, String id) {
         return a.mode() == Appearance.Mode.HIDDEN ? null : PixelTransformer.preview(a, original, id);
     }
 
-    /** The Look tab of {@code category} from y to {@code bottom}. */
     void tab(int x, int y, int w, int bottom, Category category, CategorySettings cs) {
         if (category == Category.SKY && cs.appearance().mode() == Appearance.Mode.LAYERS) {
             // The layer editor scrolls its own list, so the look rows above it do not scroll.
@@ -99,7 +89,6 @@ final class LookSection {
         Column.draw(ui, "look", new Rect(x, y, w, bottom - y), items);
     }
 
-    /** The rows under the global look: the only-groups note, the biome tint switch and the sky fog note. */
     private List<Column.Item> tabItems(Category category, CategorySettings cs) {
         List<Column.Item> items = new ArrayList<Column.Item>();
         if (cs.onlyGroups()) items.add(note("Only groups change (see Groups). Groups set to Global use this look."));
@@ -118,7 +107,6 @@ final class LookSection {
         return items;
     }
 
-    /** A paragraph of faint text, as a column item. */
     private Column.Item note(String text) {
         return Column.of(w -> ui.paragraphHeight(text, w) + Ui.GAP, (x, y, w) -> {
             ui.paragraph(text, x, y, w, Ui.FAINT);
@@ -126,14 +114,6 @@ final class LookSection {
         });
     }
 
-    /**
-     * The rows of the global look or a group's look: style, color, recolor, shape and the Effects section.
-     *
-     * @param index the group, or -1 for the global look
-     * @param w the width of the column, which the picker size is estimated for
-     * @param viewH the height of the column, which the closed rows fit in when they can
-     * @param after the height of the rows that the page puts under these
-     */
     List<Column.Item> items(Category category, CategorySettings cs, int index, int w, int viewH, int after) {
         Rule rule = index < 0 ? null : cs.rules().get(index);
         boolean global = rule != null && rule.usesGlobalLook();
@@ -277,7 +257,6 @@ final class LookSection {
         return Column.of(open ? Ui.H + 2 : SECTION_H, (x, y, w) -> effects.header(x, y, w, "Effects", summary, tip));
     }
 
-    /** The Chroma slider, with a guide line down to the rows under it when more follow. */
     private Column.Item chromaItem(CategorySettings cs, int index, Appearance target, boolean more) {
         Chroma chroma = target.chroma();
         int h = more ? Form.rowsHeight(1) : Form.slidersHeight(1, false);
@@ -291,7 +270,6 @@ final class LookSection {
         });
     }
 
-    /** The options under Chroma, one indent further right with a guide line of their own. */
     private Column.Item chromaOptionsItem(CategorySettings cs, int index, Appearance target, boolean edges) {
         Chroma chroma = target.chroma();
         int optionRows = Labels.CHROMA_LABELS.length + (edges ? 1 : 0);
@@ -314,7 +292,6 @@ final class LookSection {
         });
     }
 
-    /** The Bevel and Outline sliders from the effect {@code first}. */
     private Column.Item bevelOutlineItem(CategorySettings cs, int index, Appearance target, int first) {
         String[] labels = Arrays.copyOfRange(Labels.EFFECT_LABELS, first, Labels.EFFECT_LABELS.length);
         String[] tips = Arrays.copyOfRange(Labels.EFFECT_TIPS, first, Labels.EFFECT_TIPS.length);

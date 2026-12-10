@@ -21,7 +21,7 @@ class LegacyGlProgram {
     private ShaderState state = ShaderState.NOT_STARTED;
     private int id;
 
-    /** A program of a shader file with the words of the log lines, which never compiles with a null dialect. */
+    /** Creates a lazily compiled program; a null dialect marks compilation as failed without trying GL. */
     LegacyGlProgram(String name, String steps, ShaderSource.Dialect dialect, String what, String fallback) {
         this.name = name;
         this.steps = steps;
@@ -44,7 +44,7 @@ class LegacyGlProgram {
         return GL20.glGetUniformLocation(id, uniform);
     }
 
-    /** Takes the places of the uniforms after the program compiled. */
+    /** Looks up uniform locations after the program links. */
     void linked() {}
 
     final void close() {

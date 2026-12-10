@@ -18,7 +18,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-/** The {@link Platform} of all modern versions and loaders. */
 final class ModernPlatform implements Platform {
     static final String MINECRAFT = /*$ minecraft*/ "26.3";
     //? if >=1.18 {
@@ -146,5 +145,4 @@ final class ModernPlatform implements Platform {
     public void setClipboard(String text) {
         Minecraft.getInstance().keyboardHandler.setClipboard(text);
     }
-
 }

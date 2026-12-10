@@ -1,11 +1,6 @@
 package dev.albedo.core.config;
 
-/**
- * Where a sky layer sits on the sky sphere: a turn about the vertical axis, a tilt, a roll and a size, the same four
- * values for every kind of layer.
- */
 public final class Transform {
-    /** The parts of a transform that a kind of layer uses. */
     public enum Axis implements FileKey { YAW, PITCH, ROLL, SCALE }
 
     public static final int MIN_YAW = 0, MAX_YAW = 359;
@@ -14,12 +9,6 @@ public final class Transform {
 
     private final int yaw, pitch, roll, scale;
 
-    /**
-     * @param yaw degrees east of north, taken modulo 360
-     * @param pitch degrees above the horizon of the layer center
-     * @param roll degrees about the layer center
-     * @param scale size in percent
-     */
     public Transform(int yaw, int pitch, int roll, int scale) {
         this.yaw = ((yaw % 360) + 360) % 360;
         this.pitch = Range.clamp(pitch, MIN_PITCH, MAX_PITCH);
@@ -47,7 +36,6 @@ public final class Transform {
         }
     }
 
-    /** The default value of an axis. */
     public static int identity(Axis a) {
         return IDENTITY.get(a);
     }

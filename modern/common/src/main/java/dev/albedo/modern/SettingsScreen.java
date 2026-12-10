@@ -1,13 +1,12 @@
 package dev.albedo.modern;
 
 import dev.albedo.core.Albedo;
-import dev.albedo.core.ui.Canvas;
 import dev.albedo.core.ui.SettingsEditor;
 import dev.albedo.core.ui.UiKey;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 
-/** Hosts the {@link SettingsEditor} (screen life cycle and input), which draws through the {@link Canvas} of the version. */
+/** Hosts {@link SettingsEditor} (screen lifecycle and input) over the version-specific canvas. */
 public final class SettingsScreen extends Screen {
     private final Screen parent;
     private final SettingsEditor editor;

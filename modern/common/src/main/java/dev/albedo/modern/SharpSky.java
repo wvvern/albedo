@@ -20,14 +20,12 @@ import com.mojang.renderpearl.api.textures.AddressMode;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import dev.albedo.core.Albedo;
 import dev.albedo.core.sky.SkyClock;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyProgram;
 import dev.albedo.core.sky.SkyShaderCache;
 import dev.albedo.core.sky.SkyTurn;
 import net.minecraft.client.renderer.BindGroupLayouts;
-import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 import org.lwjgl.system.MemoryUtil;
 
@@ -83,7 +81,7 @@ final class SharpSky {
             .withUniform("AlbedoTerms", UniformType.COMBINED_IMAGE_SAMPLER)
             .build();
 
-    /** The number of pipelines, which gives each pipeline its own name. */
+    /** Counter giving each compiled sky pipeline a unique location. */
     static int pipelines;
 
     // The sky on the sphere, added to a black frame only where the depth is still the far depth of the clear, with no cull.
@@ -118,7 +116,7 @@ final class SharpSky {
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build(), Runnable::run, "black sky shader", "The sky draws from the baked image.");
 
-    /** The bytes of the block of a frame for {@link #writeFrame}, which the write copies at once, so one buffer serves all frames. */
+    /** Reusable staging buffer for per-frame uniform updates (copied synchronously by writeToBuffer). */
     private static final ByteBuffer FRAME_BYTES = MemoryUtil.memAlloc(SkyProgram.FLOATS * 4);
     private static GpuBuffer block;
     private static Terms terms;

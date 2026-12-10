@@ -12,7 +12,7 @@ import net.minecraftforge.fml.loading.FMLPaths;
 import net.minecraftforge.client.ConfigScreenHandler;
 //?}
 
-/** The whole Forge-specific surface: start the mod and give it a "Config" button in the mod list. */
+/** Forge entrypoint: bootstraps Albedo and registers the mod list config screen. */
 @Mod(Albedo.MOD_ID)
 public final class AlbedoForge {
     public AlbedoForge() {

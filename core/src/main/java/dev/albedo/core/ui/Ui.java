@@ -25,16 +25,11 @@ final class Ui {
     static final int WARN = 0xFFE8B04B;
     static final int TOOLTIP = 0xFA0B0D10;
     static final int LINE = 9;
-    /** Height of buttons, fields and segmented controls. */
     static final int H = 14;
     static final int SLIDER_H = 12;
-    /** Space between rows and between controls side by side. */
     static final int GAP = 6;
-    /** Space between rows of a wrapped segmented control. */
     private static final int ROW_GAP = 2;
-    /** Least space around a label inside a segment. */
     private static final int SEG_PAD = 6;
-    /** Time in ms a delete button stays armed after the first click. */
     private static final int CONFIRM_MS = 3000;
 
     enum Style { NORMAL, PRIMARY, DANGER, GHOST }
@@ -43,10 +38,8 @@ final class Ui {
         String get();
     }
 
-    /** A key press or a typed character, which a text field takes in the order that they came. */
     private static final class Input {
-        /** The key, or null for a typed character. */
-        final UiKey key;
+        final UiKey key; // null for typed characters
         final char ch;
 
         Input(UiKey key, char ch) {
@@ -55,19 +48,14 @@ final class Ui {
         }
     }
 
-    /** The left button, whose press goes to the first widget under the pointer, which then owns the drag until release. */
     private static final class Pointer {
         int x = -1, y = -1;
         boolean held;
-        /** A press that no widget has claimed yet. */
         boolean click;
-        /** A press arrived before this frame, claimed or not. */
         boolean clickedThisFrame;
-        /** The id of the widget that claimed the press, or null. */
         String owner;
     }
 
-    /** A delete button after its first click, which stays armed for {@link #CONFIRM_MS} ms. */
     private static final class Armed {
         final String id;
         final long at;
@@ -78,7 +66,6 @@ final class Ui {
         }
     }
 
-    /** The id of the text field that takes typing, which {@link #end} drops when no text field drew it in the frame. */
     private static final class Focus {
         String id;
         private String atBegin;
@@ -100,14 +87,10 @@ final class Ui {
         }
     }
 
-    /** The phase of the overlay of a frame: a list drawn over other widgets (a dropdown). */
     private enum OverlayPhase {
         NONE,
-        /** Widgets drawn before the overlay ignore the pointer inside its area. */
         RESERVED,
-        /** The widgets drawn now are the overlay itself. */
         DRAWING,
-        /** The overlay ended, and its area stays known, so that later drawing can stay off it. */
         ENDED
     }
 
@@ -118,16 +101,12 @@ final class Ui {
     private final Focus focus = new Focus();
     private int wheel;
     private OverlayPhase overlayPhase = OverlayPhase.NONE;
-    /** The overlay area of this frame, or null in the phase NONE. */
     private Rect overlayArea;
     private final List<Input> inputs = new ArrayList<Input>();
-    /** The cursor of the focused text field of this frame, or null when no field takes typing. */
     private Rect cursor;
     private final Map<String, Integer> scrolls = new HashMap<String, Integer>();
-    /** The rectangle of each drag area of this frame by id, which the tests of the settings screen press. */
     private final Map<String, Rect> dragAreas = new HashMap<String, Rect>();
     private final Clipboard clipboard;
-    /** Gets the text of each text field that a draw shows. */
     private final ScreenInput input;
 
     Ui(Clipboard clipboard, ScreenInput input) {
@@ -172,12 +151,10 @@ final class Ui {
         cursor = null;
     }
 
-    /** A copy of the drag areas that this frame drew, by id. */
     Map<String, Rect> dragAreas() {
         return new HashMap<String, Rect>(dragAreas);
     }
 
-    /** Ends the frame: an unclaimed press clears focus and armed buttons, unclaimed input is dropped, and the tooltip draws. */
     void end() {
         endOverlay();
         if (pointer.click) {
@@ -192,7 +169,6 @@ final class Ui {
         tooltip.draw(this, pointer.x, pointer.y);
     }
 
-    /** Sets the time in ms a pointer must rest on a widget before its tooltip shows. */
     void tipDelay(int ms) { tooltip.delay = ms; }
 
     int screenHeight() { return c.height(); }
@@ -201,10 +177,8 @@ final class Ui {
         c.image(id, img, x, y, w, h);
     }
 
-    /** The cursor of the text field that takes typing after this frame, or null when no field does. */
     Rect textCursor() { return cursor; }
 
-    /** True when the left button went down since the last frame (before any widget takes the press). */
     boolean clicked() { return pointer.clickedThisFrame; }
 
     boolean isFocused(String id) { return focus.is(id); }
@@ -213,12 +187,10 @@ final class Ui {
 
     void clearFocus() { focus.id = null; }
 
-    /** Clears the focus only when {@code id} has it, so that a field another widget just focused keeps it. */
     void releaseFocus(String id) {
         if (focus.is(id)) focus.id = null;
     }
 
-    /** Takes an unclaimed key press (e.g. Escape for the screen itself). */
     boolean takeKey(UiKey key) {
         for (Iterator<Input> it = inputs.iterator(); it.hasNext(); ) {
             if (it.next().key == key) {
@@ -229,7 +201,6 @@ final class Ui {
         return false;
     }
 
-    /** Disarms an armed delete button, and returns whether one was armed. */
     boolean disarm() {
         if (armed == null) return false;
         armed = null;
@@ -241,34 +212,28 @@ final class Ui {
         return pointerIn(x, y, w, h);
     }
 
-    /** Whether the pointer is in the rectangle, whatever is drawn over it. */
     boolean pointerIn(int x, int y, int w, int h) {
         return new Rect(x, y, w, h).contains(pointer.x, pointer.y);
     }
 
-    /** Widgets drawn from now until {@link #beginOverlay()} ignore the pointer inside {@code area}. */
+    /** Widgets drawn before {@link #beginOverlay()} ignore pointer hits inside {@code area}. */
     void reserveOverlay(Rect area) {
         overlayArea = area;
         overlayPhase = OverlayPhase.RESERVED;
     }
 
-    /** The last overlay area that this frame reserved, also after the overlay ended, or null. */
     Rect overlayDrawn() { return overlayPhase == OverlayPhase.NONE ? null : overlayArea; }
 
-    /** Keeps the tooltips of this frame inside {@code area}, which must be inside the screen. */
     void tipBounds(Rect area) { tooltip.bounds(area); }
 
-    /** Widgets drawn from now on are the overlay itself. */
     void beginOverlay() {
         if (overlayPhase == OverlayPhase.RESERVED) overlayPhase = OverlayPhase.DRAWING;
     }
 
-    /** Ends the overlay; with no overlay in this frame it does nothing, because {@link #end} calls it each frame. */
     void endOverlay() {
         if (overlayPhase != OverlayPhase.NONE) overlayPhase = OverlayPhase.ENDED;
     }
 
-    /** Gives the press of this frame to the widget {@code id} when the pointer is on the rectangle, and returns true then. */
     boolean press(String id, int x, int y, int w, int h) {
         if (!pointer.click || !hover(x, y, w, h)) return false;
         pointer.click = false;
@@ -630,28 +595,24 @@ final class Ui {
         return new float[]{fx, fy};
     }
 
-    /** A 0 to 100 slider with its value at the right, which returns the value after a click or drag. */
     int slider(String id, int x, int y, int w, int value, String tipText) {
         return slider(id, x, y, w, value, value + "%", tipText);
     }
 
-    /** A slider from 0 to 100 with {@code valueText} at the right in the room of "100%", which returns the value after a click or drag. */
     int slider(String id, int x, int y, int w, int value, String valueText, String tipText) {
         int trackW = Math.max(10, w - width("100%") - 6);
         float[] at = track(id, x, y, w, trackW, x + (trackW - 4) * value / 100, valueText, tipText);
         return at == null ? value : Math.round(at[0] * 100);
     }
 
-    /** A slider from {@code min} to {@code max} with the value and {@code unit} at the right, which returns the value after a click or drag. */
     int rangeSlider(String id, int x, int y, int w, int value, int min, int max, String unit, String tipText) {
-        // The same text room for every range, so that sliders on rows below each other line up.
+        // Reserve identical text width across ranges so stacked sliders align.
         int textW = Math.max(width("-180%"), Math.max(width(max + unit), width(min + unit))) + 6, trackW = Math.max(10, w - textW);
         int knobX = x + (trackW - 4) * (value - min) / Math.max(1, max - min);
         float[] at = track(id, x, y, w, trackW, knobX, value + unit, tipText);
         return at == null ? value : min + Math.round(at[0] * (max - min));
     }
 
-    /** Draws a slider track with its knob and its text at the right, and returns the {@link #dragArea} of the track. */
     private float[] track(String id, int x, int y, int w, int trackW, int knobX, String text, String tipText) {
         int ty = y + SLIDER_H / 2 - 1;
         fill(x, ty, trackW, 3, CARD);

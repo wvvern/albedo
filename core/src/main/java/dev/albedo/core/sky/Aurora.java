@@ -7,95 +7,48 @@ import static dev.albedo.core.sky.SkyMath.smooth;
  * that fade from COLOR_1 up to COLOR_2.
  */
 final class Aurora {
-    /** The radius of the earth in km, which makes a far ribbon sink to the horizon. */
     static final float EARTH = 6371f;
-    /** The altitude in km of the lower edge of the ribbons. */
     static final float BASE = 100f;
-    /** The distance in km of the nearest place of the near and of the far ribbon. */
     static final float[] DISTANCE = {160f, 430f};
-    /** The azimuth in radians of the nearest place of the near and of the far ribbon, so that each ribbon slants across the sky. */
     static final float[] SKEW = {0.45f, -0.35f};
-    /** The elevation in radians above which the far ribbon has no light. */
     static final float FAR_TOP = 0.72f;
-    /** The light of the near and of the far ribbon. */
     static final float[] GAIN = {1f, 0.2f};
-    /** The km to each side of a sheet that its light reaches, which makes a sheet seen edge-on brighter but not without end. */
     static final float THICK = 9f;
-    /**
-     * The seconds of the aurora clock after which it goes back to 0, in which each wave turns and each ray and noise row
-     * moves on a whole number of times, so that the wrap has no jump.
-     */
+    // Period in seconds where all waves, ray drifts, and noise rows complete integer cycles (seamless wrap).
     static final float PERIOD = 7200f;
-    /** The angle in radians for each second of a wave that turns once in a {@link #PERIOD}. */
     static final float TURN = (float) (2 * Math.PI / PERIOD);
-    /** The frequency for each radian of azimuth, the size in radians and the speed in radians for each second of the folds. */
     static final float[] FOLD_K = {8f, 21f, 43f}, FOLD_AMP = {0.08f, 0.04f, 0.019f}, FOLD_RATE = {23 * TURN, -57 * TURN, 126 * TURN};
-    /** The azimuth in radians that the folds together can reach, the sum of their sizes. */
     static final float FOLD_REACH = FOLD_AMP[0] + FOLD_AMP[1] + FOLD_AMP[2];
-    /** The frequency for each radian, the size in km and the speed of the waves that move the ribbon toward the viewer. */
     static final float[] NEAR_K = {5f, 17f}, NEAR_AMP = {22f, 5f}, NEAR_RATE = {-17 * TURN, 46 * TURN};
-    /** How far toward the viewer a fold moves the lower edge, for each km that it moves the ribbon along its line. */
     static final float LOOP = 0.3f;
-    /** The steps of the search for the parts of a ribbon near the view, over the azimuths that the folds can reach. */
     static final int STEPS = 10;
-    /** The largest azimuth in radians from the layer center with aurora light, where the ribbons are low and faint. */
     static final float MAX_AZIMUTH = 1.35f;
-    /** How many km each second the rays move along the ribbon, which is 4320 km in a {@link #PERIOD}. */
     static final float DRIFT = 0.6f;
-    /** The waves of the lower edge of about 23 and 9 km in radians for each km, which the drift of a period turns a whole number of times. */
     static final float EDGE_K1 = 30 * TURN / DRIFT, EDGE_K2 = 76 * TURN / DRIFT;
-    /**
-     * The width in km of the cells of each octave of rays, so that the drift of a period is a whole number of cells of each:
-     * the bundles, three octaves of thin rays, and the wide octave of the height of the rays.
-     */
+    // Cell widths (km) chosen so DRIFT * PERIOD is an exact integer number of cells for each ray octave.
     static final float[] RAY_CELL = {40f, 3f, 1.08f, 0.5f, 24f};
-    /**
-     * The cells of each octave of rays in the drift of a period, and the noise rows that each octave moves through in a period,
-     * few enough that a ray lives for some seconds and is seen to move along its curtain.
-     */
     static final int[] RAY_CELLS = {108, 1440, 4000, 8640, 180}, RAY_ROWS = {216, 480, 900, 1800, 144};
-    /** The noise rows in a period of the bright and faint parts of a ribbon and of their brightness. */
     static final int PART_ROWS = 29, LIGHT_ROWS = 72;
-    /** One {@link Ribbon} for each thread, so that a pixel of the bake makes no new arrays. */
     private static final ThreadLocal<Ribbon> VIEW = ThreadLocal.withInitial(Ribbon::new);
-    /** The part of its full height that a curtain keeps where it ends. */
     static final float SHORT = 0.15f;
-    /**
-     * The km over which the light of the near curtain comes in at its lower edge, so that the curtain grows out of the sky
-     * instead of standing on a hard line.
-     */
     static final float SOFT = 9f;
-    /** The km to each side of the lower edge over which the faint glow of a curtain fades out. */
     static final float SKIRT = 8f;
-    /** How many times the height of the tallest rays above the lower edge the light of a curtain ends. */
     static final float TOP = 3.4f;
-    /** The km over which the bright band at the lower edge fades up into the rays. */
     static final float BAND = 8f;
-    /** The azimuth in radians of one cell of the noise of the gaps, so that a curtain ends over many degrees of the sky. */
     static final float GAP = 0.6f;
-    /** The most light of a piece of a sheet for the light of a sheet across the view, which a fold seen edge-on comes near. */
     static final float EDGE_ON = 2.5f;
 
     private Aurora() {}
 
-    /** The aurora clock at a time of the sky clock with no wrap, for an aurora at a speed from 0 to 1. */
     static float clock(double seconds, float speed) {
         double t = seconds * speed * 2;
         return (float) (t - PERIOD * Math.floor(t / PERIOD));
     }
 
-    /**
-     * The color and alpha of the aurora of layer {@code layer} of a program block at the aurora clock in the block, where
-     * the alpha times the color is the light that the aurora adds.
-     *
-     * @param p the direction in the layer frame
-     * @param footprint the width of one pixel in radians
-     */
     static void sample(float[] block, int layer, float[] p, float footprint, float[] out) {
         sample(block, layer, p, footprint, 2, out);
     }
 
-    /** {@link #sample(float[], int, float[], float, float[])} of the first {@code curtains} curtains: 1 for the near curtain alone. */
     static void sample(float[] block, int layer, float[] p, float footprint, int curtains, float[] out) {
         out[0] = 0;
         out[1] = 0;
@@ -133,26 +86,15 @@ final class Aurora {
         out[3] = alpha;
     }
 
-    /** The values of one view direction that both ribbons use, which {@link #set} changes for each pixel. */
     private static final class Ribbon {
         float a, el, wide, footprint, t, scale, height;
         int seed;
-        /** The light of COLOR_1 and COLOR_2 of the view, and its color. */
         final float[] light = new float[2], color = new float[3];
-        /** The room for the slopes and the loop of {@link #offset}, which each caller reads before the next call. */
         private final float[] d = new float[3];
-        /** The phases of the waves of the ribbon of the last {@link #add}. */
         private final float[] phases = new float[7];
-        /** The km of one pixel up the curtain of the last {@link #rise}. */
         private float pixelUp;
-        /**
-         * The km of the view above the lower edge, that much but not under 0, the km over which the light comes in at the
-         * edge and the km that the tallest rays reach.
-         */
         private float h, up, soft, tallest;
-        /** The light of the pieces of the ribbon near the view: all of it, of the band at the lower edge, of the rays and of their red tops. */
         private float lit, band, beam, crown;
-        /** The light and the place where it is seen of the last {@link #aim}. */
         private float aimed, seen;
 
         void set(float[] block, int layer, float a, float el, float wide, float footprint) {
@@ -357,34 +299,25 @@ final class Aurora {
             return r * (float) Math.tan(tilt) - BASE - edge;
         }
 
-        /**
-         * Octave {@code i} of the rays at the place {@code sd} along the ribbon with the drift, moved by {@code shift} cells,
-         * which repeats after the drift and the rows of one period, for {@code pixelAlong} km of the rays in one pixel.
-         */
         private float ray(int i, float sd, float shift, int raySeed, float pixelAlong) {
             return octave(sd / RAY_CELL[i] + shift, t * (RAY_ROWS[i] / PERIOD), RAY_CELLS[i], RAY_ROWS[i], raySeed, pixelAlong / RAY_CELL[i]);
         }
 
-        /** The azimuth of {@code theta} from the nearest place of ribbon {@code c}, so that each ribbon slants across the sky. */
         private static float angle(int c, float theta) { return Math.max(-1.5f, Math.min(1.5f, theta - SKEW[c])); }
 
-        /** How many times farther ribbon {@code c} is than the near ribbon, which makes its folds smaller in the sky. */
         private static float far(int c) { return DISTANCE[c] / DISTANCE[0]; }
     }
 
-    /** The part of a triangle of width 2 around 0 that lies left of {@code x}. */
     private static float cumulative(float x) {
         float y = Math.max(-1, Math.min(1, x));
         return y < 0 ? 0.5f * (1 + y) * (1 + y) : 1 - 0.5f * (1 - y) * (1 - y);
     }
 
-    /** The first moment of the part of a triangle of width 2 around 0 that lies left of {@code x}. */
     private static float moment(float x) {
         float y = Math.max(-1, Math.min(1, x));
         return y < 0 ? y * y * (0.5f + y / 3) - 1 / 6f : y * y * (0.5f - y / 3) - 1 / 6f;
     }
 
-    /** One octave of rays from 0 to 1, which goes to its mean 0.5 as a ray gets narrower than about three pixels. */
     private static float octave(float x, float y, int periodX, int periodY, int seed, float width) {
         float k = 1 - smooth(0.18f, 0.45f, width);
         return k <= 0 ? 0.5f : 0.5f + (Noise.value(x, y, periodX, periodY, seed) - 0.5f) * k;

@@ -39,7 +39,6 @@ public final class SkyDesign {
     private final Spikes spikes;
     private final SkyTurning turning;
 
-    /** A design with the sharp render, the spikes fixed to the screen and the default turning. */
     public SkyDesign(List<SkyLayer> layers, Celestial celestial, Light light, Extent extent) {
         this(layers, celestial, light, extent, Render.SHARP, Spikes.SCREEN, SkyTurning.DEFAULT);
     }
@@ -55,19 +54,17 @@ public final class SkyDesign {
         this.turning = turning;
     }
 
-    /** From the bottom layer up. */
     public List<SkyLayer> layers() { return layers; }
 
     public Celestial celestial() { return celestial; }
 
     public Light light() { return light; }
 
-    /** The extent that the design asks for; {@link #drawnExtent} is the one that the sky has. */
     public Extent extent() { return extent; }
 
     /**
-     * The extent of the drawn sky: the full sphere while the sky turns, because the turn brings the part of the design below
-     * its horizon up into the sky, where a sky that stops at the horizon would show a tilted edge with the horizon color past it.
+     * Full sphere whenever turning is active: rotation lifts the sub-horizon hemisphere into view, where a
+     * horizon-clamped sky would expose a tilted cutoff.
      */
     public Extent drawnExtent() { return turning.turns() ? Extent.SPHERE : extent; }
 
@@ -95,25 +92,20 @@ public final class SkyDesign {
 
     public SkyDesign withTurning(SkyTurning t) { return new SkyDesign(layers, celestial, light, extent, render, spikes, t); }
 
-    /** The design with only what changes textures (the sun and moon), for a texture comparison. */
+    /** Strips non-texture fields so texture policy comparisons ignore sky layer edits. */
     public SkyDesign texturesOnly() { return NONE.withCelestial(celestial); }
 
-    /**
-     * The design with only what the bake reads, so that a change of the render, the spikes or the speed of the turning keeps
-     * the baked pixels.
-     */
+    /** Canonical bake key omitting render mode, spike orientation, and live turning speed. */
     public SkyDesign baked() {
         return new SkyDesign(layers, celestial, light, drawnExtent(), Render.SHARP, Spikes.SCREEN, turning.baked());
     }
 
-    /** An id that no layer has: one more than the largest. */
     public int nextId() {
         int max = 0;
         for (SkyLayer l : layers) max = Math.max(max, l.id());
         return max + 1;
     }
 
-    /** The index of the layer with this id, or -1. */
     public int indexOf(int id) {
         for (int i = 0; i < layers.size(); i++) if (layers.get(i).id() == id) return i;
         return -1;
@@ -125,14 +117,12 @@ public final class SkyDesign {
         return withLayers(next);
     }
 
-    /** Adds a new layer of {@code kind} at the top. */
     public SkyDesign withAdded(SkyLayer.Kind kind) {
         List<SkyLayer> next = new ArrayList<SkyLayer>(layers);
         next.add(SkyLayer.of(nextId(), kind));
         return withLayers(next);
     }
 
-    /** Removes a layer, and the masks of other layers that use it. */
     public SkyDesign withoutLayer(int index) {
         int gone = layers.get(index).id();
         List<SkyLayer> next = new ArrayList<SkyLayer>();
@@ -144,10 +134,7 @@ public final class SkyDesign {
         return withLayers(next);
     }
 
-    /**
-     * The layer whose mask would name a higher layer after layer {@code index} moves {@code by} (+1 up, -1 down), or null when
-     * the move is safe.
-     */
+    /** Returns the layer whose mask would point above itself after moving {@code index} by {@code by}, or null. */
     public SkyLayer moveBlocker(int index, int by) {
         int other = index + by;
         if (other < 0 || other >= layers.size()) return null;
@@ -155,14 +142,12 @@ public final class SkyDesign {
         return upper.mask().layer() == lower.id() ? upper : null;
     }
 
-    /** Swaps a layer with the one above ({@code by} +1) or below (-1); the caller first asks {@link #moveBlocker}. */
     public SkyDesign withMoved(int index, int by) {
         List<SkyLayer> next = new ArrayList<SkyLayer>(layers);
         Collections.swap(next, index, index + by);
         return withLayers(next);
     }
 
-    /** The layers below {@code index}, which are the layers it may use as its mask. */
     public List<SkyLayer> below(int index) {
         return layers.subList(0, Math.max(0, Math.min(index, layers.size())));
     }

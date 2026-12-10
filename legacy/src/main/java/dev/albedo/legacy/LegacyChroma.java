@@ -18,7 +18,6 @@ import java.util.Map;
  * {@link ChromaFrames}.
  */
 public final class LegacyChroma {
-    /** The key of the block atlas, which the log lines show. */
     private static final String BLOCK_ATLAS = "the block atlas";
 
     private static final ChromaFrames<TextureMap> FRAMES = new ChromaFrames<TextureMap>(new Backend(), ChromaHost.INSTANCE);
@@ -63,7 +62,6 @@ public final class LegacyChroma {
     private static final class Backend implements ChromaFrames.Backend<TextureMap> {
         private LegacyChromaTarget.Program program;
 
-        /** Compiles the program on its first use. */
         @Override
         public ShaderState compile() {
             if (program == null) program = new LegacyChromaTarget.Program();

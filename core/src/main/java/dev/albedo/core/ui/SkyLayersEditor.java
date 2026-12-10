@@ -11,27 +11,18 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * The editor of the custom sky on the Sky page: a list of layers, a page to add one, a page with the built-in skies, and a page
- * for each layer, over a preview.
- */
 final class SkyLayersEditor {
-    /** What the editor shows; {@link #go} and {@link #reset} change it. */
     enum Screen { LIST, ADD, GALLERY, LAYER }
 
-    /** The two pages of a layer: its look, or its place on the sky. */
     enum LayerTab { LOOK, PLACE }
 
-    /** The immutable state of the editor's navigation. */
     static final class SkyPage {
         static final SkyPage LIST = new SkyPage(Screen.LIST, 0, LayerTab.LOOK, SkyPreviewSource.RESULT, null);
 
         final Screen screen;
-        /** The id of the open layer on the layer screen. */
         final int layerId;
         final LayerTab tab;
         final SkyPreviewSource source;
-        /** The key of the chosen card on the gallery screen, or null. */
         final String preset;
 
         private SkyPage(Screen screen, int layerId, LayerTab tab, SkyPreviewSource source, String preset) {
@@ -54,7 +45,6 @@ final class SkyLayersEditor {
     }
 
     static final int ROW = 16;
-    /** A window lower than this shows no preview on a layer page, which has many rows. */
     private static final int LAYER_PREVIEW_MIN_H = 280;
     private static final String SKIES = "Skies";
 
@@ -67,10 +57,6 @@ final class SkyLayersEditor {
     private SkyPage page = SkyPage.LIST;
     private int labelW;
 
-    /**
-     * @param relayout tells the screen that the layout changed, so that it draws the frame again
-     * @param errors receives a failure of a preview bake
-     */
     SkyLayersEditor(Ui ui, Runnable relayout, Consumer<Throwable> errors) {
         this.ui = ui;
         this.relayout = relayout;
@@ -80,9 +66,8 @@ final class SkyLayersEditor {
         this.layerPage = new LayerPage(ui, preview);
     }
 
-    /** Changes the page; the focus and scroll of the old page do not carry over. */
     private void go(SkyPage next) {
-        // A click on a card keeps the place of the cards.
+        // Keep gallery scroll position when selecting cards within the gallery.
         if (next.screen != page.screen) ui.resetScroll(SkyGallery.SCROLL);
         page = next;
         ui.clearFocus();
@@ -90,26 +75,18 @@ final class SkyLayersEditor {
         relayout.run();
     }
 
-    /** Goes back to the list from another screen, for Esc, and returns whether there was a screen to leave. */
     boolean back() {
         if (page.screen == Screen.LIST) return false;
-        // The preview of a chosen card that was not used must not show as the sky of the list while the bake runs.
+        // Clear an unapplied gallery preview so it does not flash on the list screen while re-baking.
         if (page.screen == Screen.GALLERY && page.preset != null) preview.clear();
         go(SkyPage.LIST);
         return true;
     }
 
-    /** Shows the list again, for a different profile, category or style. */
     void reset() {
         page = SkyPage.LIST;
     }
 
-    /**
-     * Draws the editor in the rectangle from y to {@code bottom}.
-     *
-     * @param screenH the height of the whole window, which decides whether a layer page has room for the preview
-     * @param set takes the changed design
-     */
     void draw(int x, int y, int w, int bottom, int screenH, SkyDesign design, Consumer<SkyDesign> set) {
         List<String> labels = new ArrayList<String>(Arrays.asList("Blend", "Opacity", "Show", "Mask"));
         for (SkyLayer.Kind k : SkyLayer.Kind.values()) for (SkyLayer.Param p : k.params()) labels.add(Labels.param(k, p));
@@ -182,7 +159,6 @@ final class SkyLayersEditor {
                 (r, rx, ry, rw, rh) -> layerRow(rx, ry, rw, design, layers.size() - 1 - r, set));
     }
 
-    /** One on-off row of the list screen and the design that it gives when the user flips it, or null when it is locked. */
     private static final class Switch {
         final String id, label, tip;
         final boolean on;
@@ -197,7 +173,6 @@ final class SkyLayersEditor {
         }
     }
 
-    /** Draws the switches in two columns when the width permits, else in one, and returns the y below them. */
     private int switches(int x, int y, int w, Switch[] switches, Consumer<SkyDesign> set) {
         int columns = w >= 300 ? 2 : 1, cw = (w - Ui.GAP * (columns - 1)) / columns, rowH = 14;
         for (int i = 0; i < switches.length; i++) {
@@ -249,18 +224,16 @@ final class SkyLayersEditor {
         return "Cannot move: " + Labels.layer(design, i) + " uses the layer below it as its mask. A mask must be lower.";
     }
 
-    /** The preset of the chosen card, or null when no card is chosen. */
     private SkyPresets.Preset chosen() {
         for (SkyPresets.Preset p : SkyPresets.all()) if (p.key().equals(page.preset)) return p;
         return null;
     }
 
-    /** The design that a preset gives: the Motion settings stay, except for a preset with its own turning, such as Trails. */
+    // Keep user's motion settings unless the preset defines custom turning (e.g. Trails).
     private static SkyDesign started(SkyPresets.Preset p, SkyDesign from) {
         return p.design().turning().equals(SkyTurning.DEFAULT) ? p.design().withTurning(from.turning()) : p.design();
     }
 
-    /** The cards of the built-in skies, where a click chooses one for the preview and only the Use button changes the layers. */
     private void galleryScreen(int x, int y, int w, int bottom, SkyDesign design, Consumer<SkyDesign> set) {
         if (ui.backButton("sky.back", x, y, "Back to the layers (Esc)")) {
             back();

@@ -23,9 +23,9 @@ plugins {
 
 rootProject.name = 'albedo-modern'
 
-// The core is outside this build so that the legacy build can share it; this project runs its checks and tests.
-// A harness run (-Pharness) or jar (-PharnessJar) compiles the test harness in (harness-sources.txt) and builds each node in build-harness,
-// next to its release build in build; with the project cache folder of tools/gradle.py, switching between the two recompiles nothing.
+// Core lives outside this build so legacy/ can share it; this build runs its checks and tests.
+// Harness runs (-Pharness) and jars (-PharnessJar) compile harness-sources.txt into build-harness/
+// alongside release outputs in build/, avoiding recompiles when switching modes.
 def includeHarness = ['harness', 'harnessJar'].any { gradle.startParameter.projectProperties.containsKey(it) }
 gradle.beforeProject { p ->
     p.ext.includeHarness = includeHarness
@@ -35,8 +35,8 @@ gradle.beforeProject { p ->
 include 'core'
 project(':core').projectDir = file('../core')
 
-// Each node needs versions/<node>/gradle.properties, and a Forge or NeoForge node also <loader>/versions/<node>/gradle.properties with loom.platform.
-// tools/project.py reads these three lists, so keep each list on one line; common and fabric build all nodes.
+// Each node needs versions/<node>/gradle.properties; Forge/NeoForge also need <loader>/versions/<node>/gradle.properties with loom.platform.
+// Keep each list on one line (parsed by tools/project.py); common and fabric build all nodes.
 def nodes = ['1.16.5', '1.17.1', '1.18.2', '1.19.2', '1.19.4', '1.20.1', '1.20.4', '1.20.6', '1.21.1', '1.21.3', '1.21.4', '1.21.5', '1.21.8', '1.21.10', '1.21.11', '26.1', '26.2', '26.3']
 def forgeNodes = ['1.16.5', '1.17.1', '1.18.2', '1.19.2', '1.19.4', '1.20.1', '1.20.4']
 def neoforgeNodes = ['1.20.4', '1.20.6', '1.21.1', '1.21.3', '1.21.4', '1.21.5', '1.21.8', '1.21.10', '1.21.11', '26.1', '26.2', '26.3']
@@ -51,7 +51,7 @@ stonecutter {
 
         branch 'common'
         branch 'fabric'
-        // Stonecutter does not accept a branch with no versions.
+        // Stonecutter rejects empty branches.
         if (forgeNodes) branch('forge') { versions(forgeNodes as String[]) }
         branch('neoforge') { versions(neoforgeNodes as String[]) }
     }

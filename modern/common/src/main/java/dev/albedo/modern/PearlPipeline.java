@@ -32,19 +32,16 @@ final class PearlPipeline {
     private final RenderPipeline pipeline;
     private final Executor executor;
     private final String steps;
-    /** The name of the shader in the log, and what the game does when it cannot compile. */
+    /** Log label and fallback message shown if compilation fails. */
     private final String name, fallback;
     private ShaderState state = ShaderState.NOT_STARTED;
-    /** The compile while RUNNING, else null. */
     private CompletableFuture<CompiledRenderPipeline.Pending> pending;
     private CompiledRenderPipeline compiled;
 
-    /** @param steps the layer steps of the sky include of a sky shader */
     PearlPipeline(RenderPipeline pipeline, Executor executor, String steps) {
         this(pipeline, executor, steps, "sharp sky shader", "The sky draws from the baked image.");
     }
 
-    /** A pipeline with no sky include. */
     PearlPipeline(RenderPipeline pipeline, Executor executor, String name, String fallback) {
         this(pipeline, executor, "", name, fallback);
     }

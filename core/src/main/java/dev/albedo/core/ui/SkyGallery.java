@@ -13,43 +13,26 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
-/** The cards of the built-in skies in the sky editor: a grid that scrolls by rows, where each card shows a small bake of its sky. */
 final class SkyGallery {
     static final String SCROLL = "sky.gallery";
-    /** The size of the bake of a card image, the same shape as the image in the world. */
     private static final int BAKE_W = 256, BAKE_H = 128;
-    /** The part of the bake from the top that a card shows: from the zenith down to a little below the horizon. */
     private static final float IMAGE_PART = (SkyImage.TOP - SkyImage.layersBottom(SkyDesign.Extent.HORIZON)) / (SkyImage.TOP - SkyImage.BOTTOM);
-    /** The least width of a card, which gives the number of columns up to {@link #MAX_COLUMNS}, so that a wide window has large images. */
     private static final int MIN_CARD_W = 100, MAX_COLUMNS = 4;
-    /** The least width of a card in a window too narrow for two cards of {@link #MIN_CARD_W}. */
     private static final int NARROW_CARD_W = 88;
     private static final int GAP = 4, PAD = 2;
-    /** The seconds of meteors that a card image shows at once, as a long exposure does. */
     private static final int EXPOSURE_S = 30;
-    /** The lines of the description on a card with room for them. */
     private static final int LINES = 2;
-    /** The height of a card that shows only its name. */
     private static final int NAME_ONLY_H = Ui.H;
-    /** A card image lower than this shows too little, so the card has only its name then. */
     private static final int MIN_IMAGE_H = 12;
 
     private final Ui ui;
     private final Consumer<Throwable> errors;
-    /** The running bake of each card that was drawn and has no image yet, by preset key. */
     private final Map<String, SkyBaker> bakers = new HashMap<String, SkyBaker>();
     private final Map<String, CanvasImage> images = new HashMap<String, CanvasImage>();
 
-    /** The measures of the cards for one width and height of the grid. */
     private static final class Layout {
         final int columns, cardW, imageH, lines, cardH;
 
-        /**
-         * Shows as many rows as the height permits: with the description, else without it, else with a lower image, which
-         * shows the same sky pressed flat, and in a window too low for one such card with what is left for the image.
-         *
-         * @param rows the rows of all cards
-         */
         Layout(int w, int h, int rows) {
             columns = columns(w);
             cardW = (w - (columns - 1) * GAP) / columns;
@@ -79,7 +62,6 @@ final class SkyGallery {
         boolean hasImage() { return cardH != NAME_ONLY_H; }
     }
 
-    /** @param errors receives a failure of the bake of a card image */
     SkyGallery(Ui ui, Consumer<Throwable> errors) {
         this.ui = ui;
         this.errors = errors;
@@ -87,35 +69,24 @@ final class SkyGallery {
 
     private static int columns(int w) {
         int columns = Math.min(MAX_COLUMNS, (w + GAP) / (MIN_CARD_W + GAP));
-        // A narrow window has two narrow cards in a row and not one wide card, so that it shows more skies.
+        // Prefer two narrower cards over one wide card in narrow windows so more presets stay visible.
         return columns >= 2 ? columns : w >= 2 * NARROW_CARD_W + GAP ? 2 : 1;
     }
 
-    /** The height of the image of a card of width {@code cardW} that shows the sky in its own shape. */
     private static int imageHeight(int cardW) {
         return Math.round((cardW - 2 * PAD) * IMAGE_PART * BAKE_H / BAKE_W);
     }
 
-    /** The height of a card with an image of {@code imageH} over its name and {@code lines} lines of description. */
     private static int cardHeight(int imageH, int lines) {
         return PAD + imageH + 3 + Ui.LINE + (lines > 0 ? 2 + lines * (Ui.LINE + 1) - 1 : 0) + PAD + 1;
     }
 
-    /**
-     * The height that {@code rows} rows of cards with a full image and no description take in a grid of width {@code w}, or all
-     * rows when there are fewer.
-     */
     static int height(int w, int rows) {
         int columns = columns(w), all = (SkyPresets.all().size() + columns - 1) / columns, count = Math.min(rows, all);
         int cardW = (w - (columns - 1) * GAP) / columns;
         return count * (cardHeight(imageHeight(cardW), 0) + GAP) - GAP;
     }
 
-    /**
-     * Draws the cards in the rectangle and returns the key of the card that was clicked, or null.
-     *
-     * @param chosen the key of the marked card, or null
-     */
     String draw(int x, int y, int w, int h, String chosen) {
         if (h < NAME_ONLY_H) return null;
         List<SkyPresets.Preset> presets = SkyPresets.all();
@@ -160,7 +131,6 @@ final class SkyGallery {
         return ui.press(id, x, y, w, l.cardH);
     }
 
-    /** The image of a card, or null while its bake runs. */
     private CanvasImage image(SkyPresets.Preset p) {
         CanvasImage done = images.get(p.key());
         if (done != null) return done;

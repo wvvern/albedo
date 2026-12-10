@@ -77,18 +77,14 @@ final class LegacySharpSky {
         }
     }
 
-    /** The programs of each sky that came recently. */
     private static final SkyShaderCache<Program> SHARP = new SkyShaderCache<Program>(SkyShaderCache.SIZE,
             steps -> new Program(SkyLayerSteps.SHARP, steps), Program::close);
 
-    /** The bytes of one RGBA texel of half floats. */
     private static final int HALF_RGBA_BYTES = 8;
-    /** The term images of the last image on the GPU. */
     private static final class TermTexture {
         private long serial = -1;
         private int id;
 
-        /** Sends the term images of a new image to the GPU, and returns the texture. */
         int ensure(SkyImage img) {
             if (serial != img.serial()) {
                 close();
@@ -105,7 +101,6 @@ final class LegacySharpSky {
         }
     }
 
-    /** The sky of one frame that the sky shader draws: the program, the term texture and the block. */
     static final class Prepared {
         private final Program program;
         private final int terms;

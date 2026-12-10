@@ -7,20 +7,20 @@ architectury {
 }
 
 repositories {
-    // Only this repository has Mod Menu. Gradle must not ask Maven Central first: Central can answer 429 to CI and stop the build.
+    // Mod Menu is only hosted here; avoid querying Maven Central first since Central can return 429 in CI.
     exclusiveContent {
         forRepository { maven { name = 'TerraformersMC'; url = 'https://maven.terraformersmc.com/releases' } }
         filter { includeGroup 'com.terraformersmc' }
     }
 }
 
-// -Pquilt runs the dev game on Quilt Loader in place of Fabric Loader, which is the way to test a jar on Quilt (python -m tools harness --loader quilt).
+// -Pquilt launches the dev client on Quilt Loader instead of Fabric Loader (python -m tools harness --loader quilt).
 def quilt = project.hasProperty('quilt')
 
 dependencies {
-    // Loom reads the main class and the libraries of the loader from the Fabric Loader jar, so Quilt Loader runs next to it as the launcher.
+    // Loom reads the main class and loader libraries from Fabric Loader, so keep it on compile classpath under Quilt.
     add(quilt ? project.modCompileOnly : project.modImplementation, "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version")
-    // Optional: only the "Configure" button in Mod Menu uses it; the mod runs without Mod Menu.
+    // Optional compile-time dependency for the Mod Menu config screen button.
     add(project.modCompileOnly, "com.terraformersmc:modmenu:$project.modmenu_version") { transitive = false }
 }
 

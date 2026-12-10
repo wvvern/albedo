@@ -12,7 +12,7 @@ import net.minecraft.client.Minecraft;
 import java.io.File;
 import java.util.Arrays;
 
-/** The adapter that the mixins call: it turns Minecraft types into core calls. */
+/** Thin adapter translating Minecraft types for core hooks. */
 public final class ModernHooks {
     /** The names of the hooks that can miss their target with no error, which {@link DevMode#hookRan} counts for the harness. */
     static final String AFTER_SOLID = "afterSolid", SODIUM_SHADE = "sodiumShade", DRY_FOLIAGE = "dryFoliage", TINT = "tint";

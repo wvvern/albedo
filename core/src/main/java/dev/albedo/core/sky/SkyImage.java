@@ -9,31 +9,23 @@ import java.util.concurrent.atomic.AtomicLong;
  * {@link #BOTTOM}, with north at u = 0 and east to the right.
  */
 public final class SkyImage {
-    /** The elevation of the first row, in degrees. */
     public static final float TOP = 90f;
-    /** The elevation of the last row, in degrees. */
     public static final float BOTTOM = -90f;
-    /** The lowest elevation in degrees that the layers fill when the sky stops at the horizon, because filters near it read rows below it. */
+    // Filters near the horizon sample below 0 deg, so horizon-clamped bakes still render down to -15 deg.
     private static final float HORIZON_BOTTOM = -15f;
-    /** The number of azimuth sectors of the horizon colors. */
     public static final int RING = 64;
-    /** The cells across, and half as many down, of the colors that the fog of a turning sky reads. */
     private static final int CELLS = 64;
     private static final AtomicLong SERIALS = new AtomicLong();
 
     private final int[] argb;
     private final int width, height;
     private final SkyDesign design;
-    /** The mean linear {r, g, b} of each sector from 0 to 6 degrees of elevation, from north toward east. */
     private final float[] ring;
     private final SkyProgram program;
     private final int termWidth, termHeight;
-    /** In slot order, see {@link #terms()}. */
     private final short[] terms;
     private final long serial = SERIALS.incrementAndGet();
-    /** The mean linear {r, g, b} of cells of about 6 degrees on the whole sphere, made at the first fog of a turning sky. */
     private volatile float[] cells;
-    /** The {@link #sharpSteps}, made at the first frame that asks for them. */
     private String sharpSteps;
 
     SkyImage(int[] argb, int width, int height, SkyDesign design, float[] ring, SkyProgram program, int termWidth, int termHeight,
@@ -49,44 +41,31 @@ public final class SkyImage {
         this.terms = terms;
     }
 
-    /** The numbers of the design and its horizon colors, for the sky shader. */
     public SkyProgram program() { return program; }
 
-    /**
-     * The shader steps of the sharp render: the {@link SkyProgram#shaderSteps} of the program, with the define of the spikes
-     * that stay fixed to the screen when the design asks for them. The equirectangular image has no screen, so it uses the
-     * steps of the program.
-     */
     public String sharpSteps() {
         if (sharpSteps == null) sharpSteps = SkyLayerSteps.sharpSteps(program.shaderSteps(), design.spikes());
         return sharpSteps;
     }
 
-    /**
-     * The term images of {@link SkyProgram#terms} for the sky shader, which have the mapping of this image at half its size, as
-     * IEEE half float RGBA texels row by row, one image under the other; the caller must not change them.
-     */
+    /** Half-float RGBA term/field atlas stacked vertically in slot order; treat as immutable. */
     public short[] terms() { return terms; }
 
     int termWidth() { return termWidth; }
 
     int termHeight() { return termHeight; }
 
-    /** The width of the texture of all term images, which is 1 when there are no terms, because a sampler needs a texture. */
+    // Sampler bindings always need at least a 1x1 texture even when a design has no terms.
     public int termTextureWidth() { return program.terms() == 0 ? 1 : termWidth; }
 
-    /** The height of the texture of all term images one under the other, which is 1 when there are no terms. */
     public int termTextureHeight() { return program.terms() == 0 ? 1 : termHeight * program.terms(); }
 
-    /** True when the sky shader draws this image: the design asks for the sharp render and the shader can draw all its layers. */
     public boolean drawsSharp() { return design.render() == SkyDesign.Render.SHARP && program.drawsSharp(); }
 
-    /** The same pixels for a design with the same {@link SkyDesign#baked} part. */
     SkyImage withDesign(SkyDesign next) {
         return new SkyImage(argb, width, height, next, ring, program, termWidth, termHeight, terms);
     }
 
-    /** The pixels, row by row from the top, which the caller must not change. */
     public int[] argb() { return argb; }
 
     public int width() { return width; }
@@ -95,10 +74,8 @@ public final class SkyImage {
 
     public SkyDesign design() { return design; }
 
-    /** A number that is different for each image, so that an adapter uploads an image only once. */
     public long serial() { return serial; }
 
-    /** The lowest elevation in degrees that the layers of a design with this extent fill. */
     public static float layersBottom(SkyDesign.Extent extent) {
         return extent == SkyDesign.Extent.SPHERE ? BOTTOM : HORIZON_BOTTOM;
     }

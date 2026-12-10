@@ -6,7 +6,7 @@ architectury {
     forge()
 }
 
-// Before 1.19 the jar has mixins for the light pipeline of Forge, with their own config.
+// Forge <1.19 uses a separate lighting pipeline requiring its own mixin config.
 def lightPipeline = stonecutter.eval(stonecutter.current.version, '<1.19')
 
 loom {
@@ -16,7 +16,7 @@ loom {
     }
 }
 
-// Only a Gradle run of runClient alone with -Pharness adds the mixin of forge/dev-1.16.5, which the dev game of Forge 1.16.5 needs, so no jar has it.
+// Only add forge/dev-1.16.5 when running runClient directly with -Pharness so it never enters release jars.
 def harnessRun = project.hasProperty('harness') && !gradle.startParameter.taskNames.isEmpty() && gradle.startParameter.taskNames.every { it.endsWith('runClient') }
 if (project.minecraft_version == '1.16.5' && harnessRun) {
     sourceSets.main.java.srcDir rootProject.file('forge/dev-1.16.5/java')
@@ -24,7 +24,7 @@ if (project.minecraft_version == '1.16.5' && harnessRun) {
     loom { forge { mixinConfig "${rootProject.mod_id}.dev.mixins.json" } }
 }
 
-// The bootstrap of Forge 1.20.4 makes a module of each classpath jar, so the dev run keeps only the transformed copy of the common jar.
+// Forge 1.20.4+ creates a JPMS module per classpath jar; drop raw common so only the transformed jar remains.
 if (stonecutter.eval(stonecutter.current.version, '>=1.20.4')) {
     tasks.named('runClient') { classpath = files(classpath.from.toList()).minus(configurations.common) }
 }

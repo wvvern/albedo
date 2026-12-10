@@ -17,7 +17,7 @@ import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 //?}
 
-/** The whole NeoForge-specific surface: start the mod and give it a "Config" button in the mod list. */
+/** NeoForge entrypoint: bootstraps Albedo and registers the mod list config screen. */
 //? if >=1.20.5 {
 @Mod(value = Albedo.MOD_ID, dist = Dist.CLIENT)
 public final class AlbedoNeoForge {

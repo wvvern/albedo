@@ -4,7 +4,7 @@ import dev.albedo.core.PixelBuffer;
 
 import java.awt.image.BufferedImage;
 
-/** Adapts AWT images (what 1.8.9 loads textures into) to the core's ARGB pixel view. */
+/** Adapts AWT images (used by 1.8.9 and 1.12.2 texture loading) to the core's ARGB pixel view. */
 final class BufferedImagePixels implements PixelBuffer {
     private final BufferedImage image;
 

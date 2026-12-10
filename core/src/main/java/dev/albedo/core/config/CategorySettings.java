@@ -18,7 +18,6 @@ public final class CategorySettings {
     private final boolean removeTint;
     private final boolean onlyGroups;
     private final List<Rule> rules;
-    /** The custom sky, which only the sky category with style {@link Appearance.Mode#LAYERS} uses. */
     private final SkyDesign sky;
 
     public CategorySettings(Appearance appearance, boolean removeTint, boolean onlyGroups, List<Rule> rules, SkyDesign sky) {
@@ -37,13 +36,11 @@ public final class CategorySettings {
         this(appearance, removeTint, false, rules);
     }
 
-    /** The first group matching {@code id}, or null. */
     public Rule ruleFor(String id) {
         for (Rule r : rules) if (r.matches(id)) return r;
         return null;
     }
 
-    /** The look for a texture in {@code group}, or in no group when it is null, which is vanilla in "only groups". */
     public Appearance lookOf(Rule group) {
         if (group != null) return group.lookIn(appearance);
         return onlyGroups ? Appearance.ORIGINAL : appearance;
@@ -51,17 +48,12 @@ public final class CategorySettings {
 
     public Appearance appearance() { return appearance; }
 
-    /**
-     * Whether biome and fixed tints (grass, foliage, water) become white, so that the texture color shows.
-     */
     public boolean removeTint() { return removeTint; }
 
-    /** Whitelist scope: textures in no group stay vanilla. */
     public boolean onlyGroups() { return onlyGroups; }
 
     public List<Rule> rules() { return rules; }
 
-    /** The category with a new global look, which the groups follow in the fields they do not set. */
     public CategorySettings withAppearance(Appearance a) {
         return new CategorySettings(a, removeTint, onlyGroups, rules, sky);
     }
@@ -78,16 +70,13 @@ public final class CategorySettings {
         return new CategorySettings(appearance, removeTint, onlyGroups, value, sky);
     }
 
-    /** The custom sky layers, kept also while another style is selected so that a switch back finds them. */
+    /** Preserved even when another sky mode is active so switching back restores the layers. */
     public SkyDesign sky() { return sky; }
 
     public CategorySettings withSky(SkyDesign value) {
         return new CategorySettings(appearance, removeTint, onlyGroups, rules, value);
     }
 
-    /**
-     * A new group, which takes the global look under "only groups" and else the next color of {@link #GROUP_COLORS}.
-     */
     public Rule newGroup(String name, List<String> patterns) {
         if (onlyGroups) return new Rule(name, patterns, appearance, true);
         Appearance look = appearance.withMode(Appearance.Mode.SOLID).withColor(GROUP_COLORS[rules.size() % GROUP_COLORS.length]);

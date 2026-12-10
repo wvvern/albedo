@@ -28,12 +28,10 @@ public final class SettingsEditor {
 
     private enum View { CATEGORY, WORLD, SERVERS }
 
-    /** What the content area shows (a category tab, a group, the World or the Servers page), which only {@link #go} changes. */
     private static final class Page {
         final View view;
         final Category category;
         final Tab tab;
-        /** The open group, or -1. */
         final int group;
 
         private Page(View view, Category category, Tab tab, int group) {
@@ -49,7 +47,6 @@ public final class SettingsEditor {
 
         Page withTab(Tab t) { return new Page(View.CATEGORY, category, t, -1); }
 
-        /** Opens a group of the category, or with -1 goes back to the tab it was opened from. */
         Page withGroup(int index) { return new Page(index < 0 ? view : View.CATEGORY, category, tab, index); }
 
         boolean inGroup() { return group >= 0; }
@@ -59,7 +56,6 @@ public final class SettingsEditor {
     final Ui ui;
     private final ScreenInput input;
     private final Frame frame = new Frame();
-    /** Set when this frame changed the draft, the page or the mode. */
     private boolean changed;
     private Page page = Page.of(Category.BLOCKS);
     private boolean closed;
@@ -88,7 +84,6 @@ public final class SettingsEditor {
         this.servers = new ServersPage(ui, albedo, session, header);
     }
 
-    /** The left button went down, which each adapter finds by its game's own button number because the numbers change between versions. */
     public void mousePressed() { ui.mousePressed(); }
 
     public void mouseReleased() { ui.mouseReleased(); }
@@ -97,16 +92,11 @@ public final class SettingsEditor {
 
     public void keyPressed(UiKey key) { ui.key(key); }
 
-    /** A typed character, where the editor drops control characters, so that an adapter can pass each character that its game gives. */
     public void charTyped(char c) { ui.typed(c); }
 
-    /** The adapter closes its screen once this turns true. */
     public boolean isClosed() { return closed; }
 
-    /**
-     * The cursor {x0, y0, x1, y1} in GUI pixels of the text field that takes typing after the last render, or null when no
-     * field does, for a game that sends text only while it asks the window for text input.
-     */
+    /** Active text cursor bounds {x0, y0, x1, y1} in GUI pixels, or null if no field is focused. */
     public int[] textCursor() {
         Rect r = ui.textCursor();
         return r == null ? null : new int[]{r.x, r.y, r.x + r.w, r.bottom()};
@@ -118,13 +108,12 @@ public final class SettingsEditor {
         int mx = input.x(mouseX), my = input.y(mouseY);
         changed = false;
         draw(frame.begin(canvas), mx, my);
-        // Input that changed the layout drew a mix of old and new state, so the frame draws again with the input used up.
+        // Re-render once when input changed layout state so the frame displays consistent geometry.
         if (changed) draw(frame.begin(canvas), mx, my);
         frame.show();
         if (scripted) input.endFrame(ui);
     }
 
-    /** Tells the frame that the draft, the page or the mode changed. */
     private void relayout() {
         changed = true;
     }

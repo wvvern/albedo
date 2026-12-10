@@ -12,12 +12,11 @@ final class BakedSkyTexture {
 
     private BakedSkyTexture() {}
 
-    /** The texture as {@link #upload} left it, or null before the first image. */
     static DynamicTexture current() {
         return texture;
     }
 
-    /** Sends a new image to the texture, of a fixed size, and returns the texture; the render thread calls this. */
+    /** Uploads a new baked sky image on the render thread when its serial changes. */
     static DynamicTexture upload(SkyImage img) {
         if (texture == null || texture.getPixels().getWidth() != img.width() || texture.getPixels().getHeight() != img.height()) {
             if (texture != null) texture.close();

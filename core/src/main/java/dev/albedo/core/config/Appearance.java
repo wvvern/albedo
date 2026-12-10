@@ -35,7 +35,6 @@ public final class Appearance {
         OPAQUE
     }
 
-    /** The fields of a look, which a group sets for itself or takes from its category, each with its JSON key. */
     public enum Field {
         MODE("mode"), COLOR("color"), ALPHA("alpha"), DETAIL("detail"), KEEP_COLORS("keepColors"), KEEP_LIGHT("keepLight"),
         BEVEL("bevel"), OUTLINE("outline"), CHROMA("chroma");
@@ -54,29 +53,17 @@ public final class Appearance {
     private final int color;
     private final Alpha alpha;
     private final int detail, keepColors, keepLight;
-    /** Edge effect strengths in percent, where 0 is off. */
     private final int bevel, outline;
     private final Chroma chroma;
 
-    /** A look with the default recolor fields and no effects. */
     public Appearance(Mode mode, int color, Alpha alpha) {
         this(mode, color, alpha, DEFAULT_DETAIL, DEFAULT_KEEP_COLORS, DEFAULT_KEEP_LIGHT);
     }
 
-    /**
-     * @param detail percent of the light and dark pattern that a recolor keeps
-     * @param keepColors percent of the color differences between pixels that a recolor keeps
-     * @param keepLight percent of the texture's own lightness that a recolor keeps instead of the color's lightness
-     */
     public Appearance(Mode mode, int color, Alpha alpha, int detail, int keepColors, int keepLight) {
         this(mode, color, alpha, detail, keepColors, keepLight, 0, 0, Chroma.OFF);
     }
 
-    /**
-     * @param bevel percent of the soft shade inside the edges of each block
-     * @param outline percent of the line around the shape of each block and item
-     * @param chroma the rainbow color that each kind of texture gets
-     */
     public Appearance(Mode mode, int color, Alpha alpha, int detail, int keepColors, int keepLight,
                       int bevel, int outline, Chroma chroma) {
         this.mode = mode;
@@ -110,16 +97,12 @@ public final class Appearance {
 
     public boolean isOriginal() { return mode == Mode.ORIGINAL; }
 
-    /** Every texture style except Vanilla and Hide, the only styles that effects apply to. */
     public boolean changesPixels() { return mode != Mode.ORIGINAL && mode != Mode.HIDDEN && mode != Mode.LAYERS; }
 
-    /** Whether an effect changes the texture: an effect is on and the style changes pixels. */
     public boolean hasEffects() { return changesPixels() && (bevel > 0 || outline > 0 || chroma.isOn()); }
 
-    /** Whether the colors of this look go around over time. */
     public boolean chromaMoves() { return changesPixels() && chroma.moves(); }
 
-    /** This look with the given fields taken from {@code from}. */
     public Appearance with(Set<Field> fields, Appearance from) {
         return new Appearance(
                 fields.contains(Field.MODE) ? from.mode : mode,
@@ -133,7 +116,6 @@ public final class Appearance {
                 fields.contains(Field.CHROMA) ? from.chroma : chroma);
     }
 
-    /** The fields in which this look differs from {@code other}. */
     public EnumSet<Field> differences(Appearance other) {
         EnumSet<Field> out = EnumSet.noneOf(Field.class);
         if (mode != other.mode) out.add(Field.MODE);

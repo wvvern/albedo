@@ -13,19 +13,17 @@ import dev.albedo.core.texture.ChromaFrames;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 
 /**
- * The Chroma pass on 26.x: a render pass of its own into each mip level of an atlas, with a pipeline that compiles on the
- * render thread from the complete shader text of the mod.
+ * RenderPearl Chroma pass (26.3+): renders into each mip level of an atlas using pipelines compiled on the render thread.
  */
 final class ChromaPass implements ChromaBackend, DeviceChromaTarget.Pipelines {
-    /** The turn of each speed, the pristine atlas and the texels, which the fragment shader reads by the texel it draws. */
     private static final BindGroupLayout LAYOUT = BindGroupLayout.builder()
             .withUniform("AlbedoChroma", UniformType.UNIFORM_BUFFER)
             .withUniform("AlbedoPristine", UniformType.COMBINED_IMAGE_SAMPLER)
             .withUniform("AlbedoTexels", UniformType.COMBINED_IMAGE_SAMPLER)
             .build();
 
-    // One triangle over the whole mip level with no blend and no depth, which compiles on the render thread, because a
-    // compile on a worker thread can stop the JVM on Windows (see ShaderSource.inline).
+    // Full-screen triangle per mip level with no blend or depth. Compiled on the render thread because worker-thread
+    // compilation can crash the JVM on Windows (see ShaderSource.inline).
     private static final PearlPipeline PIPELINE = new PearlPipeline(RenderPipeline.builder()
             .withBindGroupLayout(LAYOUT)
             .withLocation(ModIds.id("pipeline/chroma"))
@@ -36,7 +34,6 @@ final class ChromaPass implements ChromaBackend, DeviceChromaTarget.Pipelines {
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build(), Runnable::run, "Chroma shader", "Chroma is off.");
 
-    /** The mip level that the copy pipeline reads. */
     private static final BindGroupLayout COPY_LAYOUT = BindGroupLayout.builder()
             .withUniform("AlbedoSource", UniformType.COMBINED_IMAGE_SAMPLER)
             .build();

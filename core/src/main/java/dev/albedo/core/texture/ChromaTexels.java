@@ -26,35 +26,24 @@ public final class ChromaTexels {
         return Math.max(1, size >> level);
     }
 
-    /** The GPU memory that the pass adds for one level of an atlas: the texel texture and the pristine copy, 4 bytes for each texel. */
     public static long levelBytes(int width, int height) {
         return 2L * 4 * width * height;
     }
 
-    /** Puts the texels of one level into {@code out} as RGBA8 bytes from its position, and makes {@code out} ready to read. */
     public static void rgba(int[] texels, ByteBuffer out) {
         for (int c : texels) out.put((byte) (c >> 16)).put((byte) (c >> 8)).put((byte) c).put((byte) (c >>> 24));
         out.flip();
     }
 
-    /** Gives the texels of one frame of a sprite; the adapters pass {@code Albedo::chromaTexels}. */
     public interface Source {
-        /**
-         * Puts the texels of one frame of a sprite into {@code out}.
-         *
-         * @param location the sprite name with its folder, as the adapter gave it to {@code Albedo.processTexture}
-         * @return false when the colors of the sprite do not move on the GPU, which leaves {@code out} as it is
-         */
         boolean texels(String location, int w, int h, int[] out);
     }
 
-    /** Puts the texels of the sprites of one atlas into one image of the size of the atlas, for the GPU pass. */
     public static final class Atlas {
         private final int width, height;
         private final Source source;
-        /** The texels of the base level, which the first moving sprite makes, so that an atlas with no moving sprite needs no memory. */
+        // Lazily allocated on the first moving sprite so static atlases use no memory.
         private int[] level;
-        /** The texels of one frame of the last sprite, which the next sprite uses again when it is large enough. */
         private int[] frame = new int[0];
 
         public Atlas(int width, int height, Source source) {
@@ -63,16 +52,6 @@ public final class ChromaTexels {
             this.source = source;
         }
 
-        /**
-         * Adds the texels of a sprite when its colors move on the GPU.
-         *
-         * @param location the sprite name with its folder, as the adapter gave it to {@code Albedo.processTexture}
-         * @param x the left edge of the sprite in the atlas, its border included
-         * @param y the top edge of the sprite in the atlas, its border included
-         * @param w the width of one frame of the sprite
-         * @param h the height of one frame of the sprite
-         * @param border the width of the border of repeated edge pixels around the sprite in the atlas
-         */
         public void sprite(String location, int x, int y, int w, int h, int border) {
             if (w <= 0 || h <= 0) return;
             if (frame.length < w * h) frame = new int[w * h];
@@ -90,12 +69,10 @@ public final class ChromaTexels {
             return width;
         }
 
-        /** Whether a sprite has moving colors, which the pass needs a GPU target for. */
         public boolean moving() {
             return level != null;
         }
 
-        /** The texels of each mip level of an atlas with a moving sprite, from the size of the atlas down to {@code count} levels. */
         public int[][] levels(int count) {
             if (level == null) throw new IllegalStateException("the atlas has no moving sprite");
             int[][] out = new int[count][];
@@ -105,37 +82,28 @@ public final class ChromaTexels {
         }
     }
 
-    /**
-     * One texel: the speed in alpha, the hue as 16 bits in red and green, and the amount in blue.
-     *
-     * @param hueTurns the hue as a part of one turn
-     * @param amount the OKLab chroma to add, from 0 to {@link #MAX_AMOUNT}
-     */
+    /** Packs speed (A), 16-bit hue turn (RG), and OKLab chroma amount (B) into one RGBA8 texel. */
     static int pack(int speed, double hueTurns, double amount) {
         int hue = (int) Math.round((hueTurns - Math.floor(hueTurns)) * 0x10000) & 0xFFFF;
         int bits = (int) Math.round(Math.max(0, Math.min(1, amount / MAX_AMOUNT)) * 255);
         return Math.max(0, Math.min(255, speed)) << 24 | hue << 8 | bits;
     }
 
-    /** The speed of a texel, where 0 means that the pass leaves the pixel as it is. */
     public static int speed(int texel) {
         return texel >>> 24;
     }
 
-    /** The hue of a texel as a part of one turn. */
     public static double hue(int texel) {
         return ((texel >>> 8) & 0xFFFF) / (double) 0x10000;
     }
 
-    /** The OKLab chroma that the pass adds to a texel. */
     public static double amount(int texel) {
         return (texel & 0xFF) / 255.0 * MAX_AMOUNT;
     }
 
     /**
-     * The texels of the next mip level, half as wide and high, because the pass turns each mip level of the atlas on its
-     * own, each with the speed of the first moving texel of its 2 by 2 block and the mean of the hue the four texels add
-     * (a texel of speed 0 adds none), so that the hue matches a mip level of the painted colors.
+     * Downsamples texels 2x2 for the next mip level using vector averaging in OKLab hue space (speed-0 texels contribute
+     * zero chroma) so mip-level Chroma hues stay consistent with downsampled atlas colors.
      */
     public static int[] halve(int[] texels, int w, int h) {
         int nw = Math.max(1, w >> 1), nh = Math.max(1, h >> 1);

@@ -9,11 +9,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 
-/** The whole user configuration, immutable so that each edit produces a new instance. */
 public final class Config {
     /** Key names (see {@link dev.albedo.core.Keys}); "NONE" disables a key. */
     public static final class KeyBinds {
-        /** What a key does, with its JSON key in the config file. */
         public enum Action {
             TOGGLE("toggle"), CYCLE_PROFILE("cycleProfile"), SETTINGS("settings");
 
@@ -36,7 +34,6 @@ public final class Config {
             this.settings = settings;
         }
 
-        /** The key binds with the key name that {@code keyName} gives for each action. */
         public static KeyBinds of(Function<Action, String> keyName) {
             return new KeyBinds(keyName.apply(Action.TOGGLE), keyName.apply(Action.CYCLE_PROFILE), keyName.apply(Action.SETTINGS));
         }
@@ -60,7 +57,6 @@ public final class Config {
         public int hashCode() { return (toggle.hashCode() * 31 + cycleProfile.hashCode()) * 31 + settings.hashCode(); }
     }
 
-    /** Whether the mod is on and which profile is active. */
     public static final class State {
         public final boolean enabled;
         public final String profile;
@@ -113,14 +109,9 @@ public final class Config {
         this.servers = validRules(rules, all);
     }
 
-    /**
-     * Adds each changed built-in profile to {@code all} under a free "-custom" name.
-     *
-     * @return the name of each copy by the built-in name
-     */
     private static Map<String, String> withChangedBuiltInsCopied(Map<String, Profile> all, Map<String, Profile> presets,
                                                                  Collection<Profile> profiles) {
-        // After the user profiles, so that a new name does not take a name that a user profile has.
+        // Run after user profiles are inserted so generated -custom names never collide with them.
         Map<String, String> copies = new LinkedHashMap<String, String>();
         for (Profile p : profiles) {
             if (presets.containsKey(p.name()) && !p.equals(presets.get(p.name()))) {
@@ -132,7 +123,6 @@ public final class Config {
         return copies;
     }
 
-    /** The rules by server, where the last rule of a server wins and a rule for an unknown profile is dropped. */
     private static Map<String, ServerRule> validRules(Collection<ServerRule> rules, Map<String, Profile> profiles) {
         Map<String, ServerRule> byServer = new LinkedHashMap<String, ServerRule>();
         for (ServerRule r : rules) {
@@ -149,7 +139,6 @@ public final class Config {
         return Presets.all().containsKey(name);
     }
 
-    /** The profiles the user made: what the config file stores. */
     public Map<String, Profile> userProfiles() {
         Map<String, Profile> out = new LinkedHashMap<String, Profile>(profiles);
         out.keySet().removeAll(Presets.all().keySet());
@@ -161,7 +150,6 @@ public final class Config {
     public Profile activeProfile() { return profiles.get(activeProfile); }
     public KeyBinds keys() { return keys; }
     public Map<String, Profile> profiles() { return profiles; }
-    /** The server rules by server name, in the order the player added them. */
     public Map<String, ServerRule> servers() { return servers; }
     public State state() { return new State(enabled, activeProfile); }
 
@@ -173,19 +161,17 @@ public final class Config {
         return withState(new State(enabled, name));
     }
 
-    /** The same config with another on or off state and active profile, where an unknown profile selects the first one. */
     public Config withState(State s) {
         return new Config(s.enabled, s.profile, keys, profiles, servers.values());
     }
 
-    /** Replaces the profile with the same name, or appends it. */
     public Config withProfile(Profile p) {
         Map<String, Profile> next = new LinkedHashMap<String, Profile>(profiles);
         next.put(p.name(), p);
         return new Config(enabled, activeProfile, keys, next, servers.values());
     }
 
-    /** The rule for a server address, where the longest matching server name wins, or null when no rule matches. */
+    /** Longest matching server rule for {@code address}, or null. */
     public ServerRule serverRule(String address) {
         String host = ServerRule.host(address);
         if (host.isEmpty()) return null;
@@ -197,7 +183,6 @@ public final class Config {
         return best;
     }
 
-    /** Replaces the rule for the same server, or appends it. */
     public Config withServer(ServerRule rule) {
         Map<String, ServerRule> next = new LinkedHashMap<String, ServerRule>(servers);
         next.put(rule.server(), rule);
@@ -234,13 +219,11 @@ public final class Config {
         return out;
     }
 
-    /** Adds an imported profile under a free name, so it never replaces an existing profile, and selects it. */
     public Config withImportedProfile(Profile p) {
         String name = freeProfileName(normalizeName(p.name()));
         return withProfile(p.renamed(name)).withActiveProfile(name);
     }
 
-    /** Deletes a user profile with its server rules, and does nothing for a built-in profile. */
     public Config withoutProfile(String name) {
         if (isBuiltIn(name)) return this;
         Map<String, Profile> next = new LinkedHashMap<String, Profile>(profiles);
@@ -248,7 +231,6 @@ public final class Config {
         return new Config(enabled, activeProfile, keys, next, servers.values());
     }
 
-    /** The profile after the active one, wrapping around ({@code step} may be negative). */
     public String profileNameAt(int step) {
         List<String> names = new ArrayList<String>(profiles.keySet());
         int i = names.indexOf(activeProfile);

@@ -23,18 +23,13 @@ import java.util.function.Supplier;
 public final class ChromaFrames<A> {
     private static final double BYTES_PER_MIB = 1048576.0;
 
-    /** The port to the core, where the adapters pass {@code ChromaHost.INSTANCE}, so that {@code texture} does not import {@code Albedo}. */
     public interface Host extends ChromaTexels.Source {
-        /** True when the core started and Chroma runs on the GPU. */
         boolean running();
 
-        /** Stops the GPU pass in the core, which then paints the sprites again without Chroma. */
         void stopGpu();
 
-        /** Tells the core that a frame is drawn with the Chroma colors of this clock time. */
         void frameDrawn(double seconds);
 
-        /** {@code Albedo.texturePaints}. */
         int texturePaints();
 
         void info(String message);
@@ -42,55 +37,37 @@ public final class ChromaFrames<A> {
         void warn(String message, Throwable error);
     }
 
-    /** One atlas texture with its pristine copy and its Chroma texels on the GPU. */
+    /** One atlas texture with its pristine copy and Chroma texels on the GPU. */
     public interface Target<T> extends AutoCloseable {
-        /** Whether the atlas still uses the GPU texture of this target, which a resource reload replaces. */
         boolean sameTexture(T atlas);
 
-        /** Sends the Chroma texels of each mip level, as {@link ChromaTexels.Atlas#levels} gives them. */
         void texels(int[][] levels);
 
-        /**
-         * Copies each mip level of the atlas into the pristine copy, then draws the pristine copy with the hue of each
-         * moving texel turned into the atlas.
-         *
-         * @param turns the part of one turn of each speed, from {@code Chroma.turns}
-         */
+        /** Copies each mip level into the pristine backup, then writes hue-shifted pixels into the atlas. */
         void recolor(float[] turns);
 
-        /** Copies the pristine copy back into each mip level of the atlas. */
+        /** Restores the pristine copy back into each mip level of the atlas. */
         void restore();
 
-        /** The bytes of GPU memory of the pristine copy and the texels. */
         long bytes();
 
         @Override
         void close();
     }
 
-    /** The GPU work of the pass on one version. */
     public interface Backend<T> {
-        /**
-         * Compiles the shader of the pass on the render thread when it is not compiled, or gives it to the game again when a
-         * version needs that after a resource reload, which the pass calls in each frame before it draws.
-         *
-         * @return READY, RUNNING while the compile runs, or FAILED
-         */
         ShaderState compile();
 
-        /** The size of the GPU texture of an atlas, or null before the atlas has its texture. */
         Size size(T atlas);
 
         Target<T> create(T atlas, Size size);
 
-        /** An object that changes when the sprites of the atlas change, which makes the texels again. */
+        /** Identity token that changes whenever the atlas sprite layout changes. */
         Object layout(T atlas);
 
-        /** Adds each sprite of an atlas to its texels. */
         void sprites(String atlasName, T atlas, ChromaTexels.Atlas texels);
     }
 
-    /** The width, height and number of mip levels of an atlas texture. */
     public static final class Size {
         public final int width;
         public final int height;
@@ -102,11 +79,6 @@ public final class ChromaFrames<A> {
             this.levels = levels;
         }
 
-        /**
-         * The size of a GL texture with its levels clamped by {@link ChromaTexels#mipLevels}.
-         *
-         * @param maxLevelPlusOne {@code GL_TEXTURE_MAX_LEVEL} of the texture plus 1
-         */
         public static Size clamped(int width, int height, int maxLevelPlusOne) {
             return new Size(width, height, ChromaTexels.mipLevels(width, height, maxLevelPlusOne));
         }
@@ -128,24 +100,17 @@ public final class ChromaFrames<A> {
         }
     }
 
-    /** The state of the frame: the atlases hold the painted colors, some atlases hold the hue, or the pass failed and stays off. */
     private enum Pass { IDLE, RECOLORED, BROKEN }
 
     private final Backend<A> backend;
     private final Host host;
-    /** The GPU target of each atlas with moving texels, by atlas key. */
     private final Map<Object, Target<A>> targets = new HashMap<Object, Target<A>>();
-    /** The {@link Backend#layout} of each atlas when its texels were made, by atlas key. */
     private final Map<Object, Object> layouts = new HashMap<Object, Object>();
-    /** The targets that the pass recolored at the start of a frame, until their atlases get back their painted colors. */
     private final List<Target<A>> recolored = new ArrayList<Target<A>>();
     private final float[] turns = new float[Chroma.TURN_FLOATS];
     private Pass pass = Pass.IDLE;
-    /** The texture paints of the core when the texels were made, so that a change makes them again. */
     private int paints;
-    /** True when the next frame makes the texels of each atlas again, whatever the paints. */
     private boolean texelsStale = true;
-    /** The clock time of the colors of this frame. */
     private double seconds;
 
     public ChromaFrames(Backend<A> backend, Host host) {
@@ -153,12 +118,10 @@ public final class ChromaFrames<A> {
         this.host = host;
     }
 
-    /** Whether the pass adds the hue of the moving sprites, so that the core paints them without the hue. */
     public boolean gpuHue() {
         return pass != Pass.BROKEN && host.running();
     }
 
-    /** True after the pass failed, so that it does not run again in this game. */
     public boolean broken() {
         return pass == Pass.BROKEN;
     }
@@ -167,12 +130,6 @@ public final class ChromaFrames<A> {
         return !targets.isEmpty();
     }
 
-    /**
-     * Draws the colors of this frame into the atlases, before the frame draws anything.
-     *
-     * @param atlases the atlases of the game by key, which the pass reads only while Chroma runs; a target whose key is
-     *     missing closes
-     */
     public void frameStart(Supplier<? extends Map<Object, ? extends A>> atlases) {
         if (pass == Pass.BROKEN) return;
         // The end of the last frame did not run when its render stopped early, so its colors must not go into the pristine copy.

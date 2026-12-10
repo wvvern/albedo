@@ -66,7 +66,6 @@ final class LegacyChromaTarget implements ChromaFrames.Target<TextureMap> {
 
     private static final FloatBuffer TURNS = BufferUtils.createFloatBuffer(Chroma.TURN_FLOATS);
 
-    /** The GL texture of the atlas. */
     private final int live;
     private final ChromaFrames.Size size;
     private final Program program;
@@ -74,7 +73,6 @@ final class LegacyChromaTarget implements ChromaFrames.Target<TextureMap> {
     private final int pristine;
     private final int texels;
 
-    /** Makes the pristine copy and the texels for an atlas of this size, with a compiled program. */
     LegacyChromaTarget(Program program, int live, ChromaFrames.Size size) {
         this.program = program;
         this.framebuffer = program.framebuffer();
