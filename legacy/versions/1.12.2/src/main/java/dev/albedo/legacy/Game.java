@@ -2,7 +2,6 @@ package dev.albedo.legacy;
 
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.multiplayer.WorldClient;
@@ -13,19 +12,12 @@ import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.MobEffects;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.GameType;
-import net.minecraft.world.WorldSettings;
-import net.minecraft.world.WorldType;
 import org.lwjgl.opengl.GL11;
 
 import java.io.File;
-import java.util.List;
 
 /** The game members whose names are different on 1.8.9 and 1.12.2, with the same static methods in each version folder. */
 public final class Game {
@@ -33,10 +25,6 @@ public final class Game {
 
     public static WorldClient world() {
         return Minecraft.getMinecraft().world;
-    }
-
-    public static EntityPlayerSP player() {
-        return Minecraft.getMinecraft().player;
     }
 
     public static FontRenderer font() {
@@ -101,20 +89,5 @@ public final class Game {
         Material material = ActiveRenderInfo.getBlockStateAtEntityViewpoint(mc.world, view, partialTicks).getMaterial();
         if (material == Material.WATER || material == Material.LAVA) return true;
         return view instanceof EntityLivingBase && ((EntityLivingBase) view).isPotionActive(MobEffects.BLINDNESS);
-    }
-
-    /** Opens the save with this name, or makes it as a flat creative world with commands. */
-    public static void openFlatWorld(String name) {
-        WorldSettings settings = new WorldSettings(42L, GameType.CREATIVE, false, false, WorldType.FLAT).enableCommands();
-        Minecraft.getMinecraft().launchIntegratedServer(name, name, settings);
-    }
-
-    public static List<EntityPlayerMP> players(MinecraftServer server) {
-        return server.getPlayerList().getPlayers();
-    }
-
-    public static void mute() {
-        Minecraft mc = Minecraft.getMinecraft();
-        if (mc.gameSettings.getSoundLevel(SoundCategory.MASTER) != 0f) mc.gameSettings.setSoundLevel(SoundCategory.MASTER, 0f);
     }
 }

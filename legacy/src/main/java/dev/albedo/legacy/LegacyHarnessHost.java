@@ -8,6 +8,7 @@ import dev.albedo.core.dev.HarnessLog;
 import dev.albedo.core.dev.Png;
 import dev.albedo.core.shader.GlReadback;
 import dev.albedo.core.sky.SkyDone;
+import dev.albedo.legacy.harness.HarnessGame;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -44,12 +45,12 @@ public final class LegacyHarnessHost implements HarnessHost {
 
     @Override
     public boolean inWorld() {
-        return Game.world() != null && Game.player() != null;
+        return Game.world() != null && HarnessGame.player() != null;
     }
 
     @Override
     public void openWorld(String name) {
-        Game.openFlatWorld(name);
+        HarnessGame.openFlatWorld(name);
     }
 
     @Override
@@ -62,7 +63,7 @@ public final class LegacyHarnessHost implements HarnessHost {
         server.addScheduledTask(new Runnable() {
             @Override
             public void run() {
-                List<EntityPlayerMP> players = Game.players(server);
+                List<EntityPlayerMP> players = HarnessGame.players(server);
                 if (players.isEmpty()) HarnessLog.fail("no player for: " + command);
                 else server.getCommandManager().executeCommand(players.get(0), command);
             }
@@ -223,7 +224,7 @@ public final class LegacyHarnessHost implements HarnessHost {
     @Override
     public void quiet() {
         Minecraft mc = Minecraft.getMinecraft();
-        Game.mute();
+        HarnessGame.mute();
         mc.gameSettings.pauseOnLostFocus = false;
         // The view bobbing of 1.8.9 tilts the camera of a falling player by up to 10 degrees, so that the camera does not look where the harness aims.
         mc.gameSettings.viewBobbing = false;
