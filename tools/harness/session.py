@@ -26,7 +26,7 @@ POLL_SECONDS = 3
 DELETE_TRIES = 15
 # The game saves the world before it exits; 26.x can take 10 s or more.
 EXIT_SECONDS = 30
-# A loader that fails to start leaves the Gradle process running.
+# A loader that fails to start can leave its game process running.
 LOADER_FAILURE = 'Uncaught exception in thread "main"'
 PNG_HEADER_SIZE = 24
 

@@ -15,7 +15,6 @@ class Windows:
         desktop.hidden_desktop()
 
     def game_uses(self, harness: Path) -> bool:
-        # The Gradle process of a dev run names the folder before its game does.
         return any(protocol.names_harness(line, harness) for line in processes.java_command_lines())
 
     def start(self, launch: Launch, harness: Path) -> int:

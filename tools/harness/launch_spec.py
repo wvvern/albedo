@@ -16,6 +16,8 @@ OWN_JVM_ARGUMENTS = ("-Djava.class.path=", protocol.JVM_PROPERTY, "-Xmx", "-Xms"
 FIRST_ARGUMENT_FILE_JAVA = 9
 # The variables of the display and the session never come from the record, but from the hidden desktop (headless.game_environment).
 SESSION_PREFIXES = ("DISPLAY", "WAYLAND_", "XDG_", "SWAYSOCK", "HYPRLAND_", "SDL_", "DBUS_")
+# The variables of the shell that ran Gradle, which say nothing about the game.
+SHELL_VARIABLES = ("PWD", "OLDPWD", "_")
 
 
 @dataclass(frozen=True)
@@ -49,7 +51,11 @@ def read(file: Path) -> Spec:
 
 def added_environment(spec: Spec, base: dict[str, str]) -> dict[str, str]:
     """The variables that the run task added to the environment of the prepare, such as MOD_CLASSES of Forge."""
-    return {name: value for name, value in spec.environment.items() if base.get(name) != value and not name.startswith(SESSION_PREFIXES)}
+    return {
+        name: value
+        for name, value in spec.environment.items()
+        if base.get(name) != value and not name.startswith(SESSION_PREFIXES) and name not in SHELL_VARIABLES
+    }
 
 
 def quote(argument: str) -> str:

@@ -22,7 +22,7 @@ def spec(**changes) -> Spec:
         "main": "net.fabricmc.devlaunchinjector.Main",
         "args": ("--width", "1600", f"--gameDir={PREPARE_RUN}"),
         "cwd": Path(PREPARE_RUN),
-        "environment": {"PATH": "/usr/bin", "MOD_CLASSES": "albedo%%/x", "WAYLAND_DISPLAY": "wayland-9"},
+        "environment": {"PATH": "/usr/bin", "MOD_CLASSES": "albedo%%/x", "WAYLAND_DISPLAY": "wayland-9", "PWD": "/repo/modern"},
     }
     return Spec(**(values | changes))
 

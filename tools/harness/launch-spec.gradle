@@ -5,6 +5,8 @@ def compileLaunchSpec = tasks.register('compileLaunchSpec', JavaCompile) {
     source = rootProject.file('../tools/harness/LaunchSpec.java')
     classpath = files()
     destinationDirectory = layout.buildDirectory.dir('launch-spec')
+    // The Java of the Gradle daemon compiles it, for each game Java.
+    options.release = 8
 }
 
 def specFile = new File(project.property('harnessLaunch') as String, "${project.path.replace(':', '_')}.json")
