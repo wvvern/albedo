@@ -4,9 +4,9 @@ Each jar finds the jar with the same name in the other folder, apart from the mo
 entries that can be different, each with its reason. The exit code is 1 when an entry that is not in that list is different, added or
 removed, or when a jar has no partner.
 
-    gh release download v0.5.1 --repo wvvern/albedo --dir build/v0.5.1
+    git worktree add build/previous v0.8.1 && (cd build/previous && python -m tools build --out ../previous-jars)
     python -m tools build
-    python -m tools compare-jars build/v0.5.1 build/libs
+    python -m tools compare-jars build/previous-jars build/libs
 """
 
 import argparse
