@@ -1,4 +1,4 @@
-package dev.albedo.core.shader;
+package dev.albedo.core.dev;
 
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;

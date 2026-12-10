@@ -3,7 +3,7 @@ package dev.albedo.modern;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.albedo.core.Albedo;
 import dev.albedo.core.Category;
-import dev.albedo.core.HookCounter;
+import dev.albedo.core.DevMode;
 import dev.albedo.core.texture.AtlasPaths;
 import dev.albedo.core.texture.TextureClassifier;
 import dev.albedo.core.texture.TextureStore;
@@ -11,29 +11,17 @@ import net.minecraft.client.Minecraft;
 
 import java.io.File;
 import java.util.Arrays;
-import java.util.List;
 
 /** The adapter that the mixins call: it turns Minecraft types into core calls. */
 public final class ModernHooks {
-    /** The afterSolid method of each sky family runs it. */
-    static final HookCounter AFTER_SOLID = new HookCounter("afterSolid");
-    private static final HookCounter SODIUM_SHADE = new HookCounter("sodiumShade");
-    private static final HookCounter DRY_FOLIAGE = new HookCounter("dryFoliage");
-    private static final HookCounter TINT = new HookCounter("tint");
-    private static final HookCounter SODIUM_TINT = new HookCounter("sodiumTint");
-    private static final HookCounter SODIUM_WATER = new HookCounter("sodiumWater");
-    private static final HookCounter ITEM_ICON = new HookCounter("itemIcon");
-    private static final HookCounter CLOUDS = new HookCounter("clouds");
-    private static final HookCounter FULLBRIGHT = new HookCounter("fullbright");
-    private static final HookCounter SHADOW = new HookCounter("shadow");
+    /** The names of the hooks that can miss their target with no error, which {@link DevMode#hookRan} counts for the harness. */
+    static final String AFTER_SOLID = "afterSolid", SODIUM_SHADE = "sodiumShade", DRY_FOLIAGE = "dryFoliage", TINT = "tint";
+    static final String SODIUM_TINT = "sodiumTint", SODIUM_WATER = "sodiumWater", ITEM_ICON = "itemIcon", CLOUDS = "clouds";
+    static final String FULLBRIGHT = "fullbright", SHADOW = "shadow";
     /** The cape and elytra layers, which run only while a player or a mob with that layer is in view. */
-    private static final HookCounter CAPE = new HookCounter("cape");
-    private static final HookCounter ELYTRA = new HookCounter("elytra");
+    static final String CAPE = "cape", ELYTRA = "elytra";
     /** The flat sky hook, which a loader can skip when it adds an overload of the sky pass method and calls that one. */
-    private static final HookCounter SKY_PASS = new HookCounter("skyPass");
-    /** The counters of the hooks that can miss their target with no error, which the harness command "hooks" logs. */
-    static final List<HookCounter> COUNTERS = Arrays.asList(AFTER_SOLID, TINT, SODIUM_TINT, SODIUM_WATER, SODIUM_SHADE, ITEM_ICON, CLOUDS,
-            DRY_FOLIAGE, FULLBRIGHT, SHADOW, CAPE, ELYTRA, SKY_PASS);
+    static final String SKY_PASS = "skyPass";
 
     private ModernHooks() {}
 
@@ -63,7 +51,7 @@ public final class ModernHooks {
 
     /** Whether an item icon of a screen must draw again in each frame, as an animated item does, because Chroma colors move. */
     public static boolean itemIconMoves() {
-        ITEM_ICON.run();
+        DevMode.hookRan(ITEM_ICON);
         return ChromaAtlases.moving();
     }
 
@@ -127,7 +115,7 @@ public final class ModernHooks {
     }
 
     public static int blockTint(int original) {
-        TINT.run();
+        DevMode.hookRan(TINT);
         return Albedo.currentPolicy().removeTint(Category.BLOCKS) ? -1 : original;
     }
 
@@ -158,13 +146,13 @@ public final class ModernHooks {
     }
 
     private static boolean removeSodiumBlockTint() {
-        SODIUM_TINT.run();
+        DevMode.hookRan(SODIUM_TINT);
         return Albedo.currentPolicy().removeTint(Category.BLOCKS);
     }
 
     /** Sodium: true means the fluid quads of the water get no biome color, because its renderer does not ask BiomeColors. */
     public static boolean removeSodiumWaterTint() {
-        SODIUM_WATER.run();
+        DevMode.hookRan(SODIUM_WATER);
         return removeFluidTint();
     }
 
@@ -183,7 +171,7 @@ public final class ModernHooks {
 
     /** The dry foliage colormap, from 1.21.5. */
     public static void dryFoliageColormap(int[] pixels) {
-        DRY_FOLIAGE.run();
+        DevMode.hookRan(DRY_FOLIAGE);
         colormap("dry_foliage", pixels);
     }
 
@@ -193,36 +181,36 @@ public final class ModernHooks {
 
     /** Shading in the level slice of Sodium 0.9 and later. */
     public static boolean sodiumShading() {
-        SODIUM_SHADE.run();
+        DevMode.hookRan(SODIUM_SHADE);
         return shading();
     }
 
     public static boolean overridesSky() {
-        SKY_PASS.run();
+        DevMode.hookRan(SKY_PASS);
         return Albedo.currentPolicy().overridesSky();
     }
 
     //? if >=1.19 {
     /** Only the brightness option is changed; the mixin wraps every option read in the lightmap code. */
     public static Object gamma(net.minecraft.client.OptionInstance<?> option, Object value) {
-        FULLBRIGHT.run();
+        DevMode.hookRan(FULLBRIGHT);
         return option == Minecraft.getInstance().options.gamma() ? (Object) Albedo.currentPolicy().gamma((Double) value) : value;
     }
 
     public static Object entityShadows(net.minecraft.client.OptionInstance<?> option, Object value) {
-        SHADOW.run();
+        DevMode.hookRan(SHADOW);
         return !Albedo.currentPolicy().shadows() && option == Minecraft.getInstance().options.entityShadows() ? Boolean.FALSE : value;
     }
     //?} else {
     /*// The brightness option as the lightmap code reads its field.
     public static double gamma(double value) {
-        FULLBRIGHT.run();
+        DevMode.hookRan(FULLBRIGHT);
         return Albedo.currentPolicy().gamma(value);
     }
 
     // The "entity shadows" option as the entity renderer reads its field.
     public static boolean entityShadows(boolean value) {
-        SHADOW.run();
+        DevMode.hookRan(SHADOW);
         return value && Albedo.currentPolicy().shadows();
     }
     *///?}
@@ -234,13 +222,13 @@ public final class ModernHooks {
 
     /** Whether the elytra layer skips an entity: a player, while the profile hides player armor. */
     public static boolean hideElytra(boolean player) {
-        ELYTRA.run();
+        DevMode.hookRan(ELYTRA);
         return hideArmor(player);
     }
 
     /** Whether the cape layer skips an entity: a player, while the profile hides player capes. */
     public static boolean hideCape(boolean player) {
-        CAPE.run();
+        DevMode.hookRan(CAPE);
         return player && !Albedo.currentPolicy().playerCape();
     }
 
@@ -266,7 +254,7 @@ public final class ModernHooks {
 
     /** The cloud option that the renderer reads in this frame, which is off while the profile hides the clouds. */
     public static net.minecraft.client.CloudStatus cloudStatus(net.minecraft.client.CloudStatus option) {
-        CLOUDS.run();
+        DevMode.hookRan(CLOUDS);
         return Albedo.currentPolicy().cloudsHidden() ? net.minecraft.client.CloudStatus.OFF : option;
     }
 }

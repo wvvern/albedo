@@ -34,7 +34,6 @@ class ChromaFramesTest {
     private int warnings;
     /** The texture whose recolor throws, or 0. */
     private int failTexture;
-    private final List<long[]> logged = new ArrayList<long[]>();
 
     private final ChromaFrames.Host host = new ChromaFrames.Host() {
         @Override public boolean running() { return running; }
@@ -88,18 +87,6 @@ class ChromaFramesTest {
             return new Target(a.texture);
         }
 
-        @Override public ChromaTiming.GpuTimer timer() {
-            return new ChromaTiming.GpuTimer() {
-                @Override public void begin() {}
-
-                @Override public void end() {}
-
-                @Override public long nanos() { return 0; }
-
-                @Override public void close() {}
-            };
-        }
-
         @Override public Object layout(Atlas a) { return a; }
 
         @Override public void sprites(String atlasName, Atlas a, ChromaTexels.Atlas texels) {
@@ -107,7 +94,7 @@ class ChromaFramesTest {
         }
     };
 
-    private final ChromaFrames<Atlas> frames = new ChromaFrames<Atlas>(backend, host, (rows, bytes, names) -> logged.addAll(rows));
+    private final ChromaFrames<Atlas> frames = new ChromaFrames<Atlas>(backend, host);
 
     ChromaFramesTest() {
         atlases.put("blocks", atlas);
@@ -156,7 +143,7 @@ class ChromaFramesTest {
         frames.frameEnd();
         assertEquals(Collections.singletonList("drawn"), events);
         assertEquals(1, stops);
-        assertFalse(frames.time(3));
+        assertFalse(frames.moving());
     }
 
     @Test
@@ -216,16 +203,5 @@ class ChromaFramesTest {
         events.clear();
         start();
         assertEquals(Arrays.asList("create 1", "texels 1", "recolor 1"), events);
-    }
-
-    @Test
-    void aTimedRunGivesItsRowsAfterTheLastFrame() {
-        assertFalse(frames.time(2));
-        frame();
-        assertTrue(frames.time(2));
-        frame();
-        assertTrue(logged.isEmpty());
-        frame();
-        assertEquals(2, logged.size());
     }
 }

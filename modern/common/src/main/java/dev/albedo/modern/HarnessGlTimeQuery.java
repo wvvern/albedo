@@ -1,7 +1,8 @@
 package dev.albedo.modern;
 
 //? if <1.21.11 {
-/*import org.lwjgl.opengl.GL;
+/*import dev.albedo.core.dev.ChromaTiming;
+import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL33;
@@ -9,9 +10,9 @@ import org.lwjgl.opengl.GLCapabilities;
 
 import java.util.OptionalLong;
 
-// One GL_TIME_ELAPSED query of the raw GL, for the Chroma timer and the GPU time of the harness.
-// LegacyGpuTimer is its twin on 1.8.9.
-final class GlTimeQuery implements ChromaBackend.Timer {
+// One GL_TIME_ELAPSED query of the raw GL for the harness, for the Chroma timer and the GPU time of the sky draws.
+// The legacy HarnessGpuTimer is its twin on 1.8.9.
+final class HarnessGlTimeQuery implements ChromaTiming.GpuTimer {
     private final int query = GL15.glGenQueries();
 
     // True when the GPU has the timer query of OpenGL 3.3 or ARB_timer_query.
@@ -26,7 +27,7 @@ final class GlTimeQuery implements ChromaBackend.Timer {
             for (int i = 0; i < repeat; i++) draw.run();
             return -1;
         }
-        GlTimeQuery query = new GlTimeQuery();
+        HarnessGlTimeQuery query = new HarnessGlTimeQuery();
         query.begin();
         for (int i = 0; i < repeat; i++) draw.run();
         query.end();

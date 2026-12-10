@@ -1,4 +1,4 @@
-package dev.albedo.core.shader;
+package dev.albedo.core.dev;
 
 import org.junit.jupiter.api.Test;
 

@@ -7,7 +7,6 @@ import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.systems.CommandEncoder;
@@ -32,7 +31,6 @@ import java.util.OptionalDouble;
 import com.mojang.blaze3d.GpuFormat;
 import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.pipeline.BindGroupLayout;
-import com.mojang.blaze3d.systems.GpuQueryPool;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import java.util.Optional;
 //?} else {
@@ -49,13 +47,9 @@ import com.mojang.blaze3d.platform.CompareOp;
 //? if >=1.21.11 {
 import com.mojang.blaze3d.textures.GpuSampler;
 //?}
-//? if >=1.21.11 && <26.2 {
-import com.mojang.blaze3d.systems.GpuQuery;
-//?}
 *///?} else {
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
-import com.mojang.renderpearl.api.commands.GpuQueryPool;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
@@ -66,7 +60,6 @@ import java.util.Optional;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.nio.ByteBuffer;
-import java.util.OptionalLong;
 
 // The calls of the GPU device that changed from 1.21.6 to 26.3, for the sky of 1.21.6 to 26.2 and the Chroma pass from 1.21.11.
 final class DeviceApi {
@@ -208,15 +201,6 @@ final class DeviceApi {
         ^///?}
     }
 
-    // A render target of 8 bits for each channel with no depth.
-    static TextureTarget target(String label, int width, int height) {
-        //? if >=26.2 {
-        return new TextureTarget(label, width, height, false, GpuFormat.RGBA8_UNORM);
-        //?} else {
-        /^return new TextureTarget(label, width, height, false);
-        ^///?}
-    }
-
     // Binds a texture to a sampler of the pass with linear filters, with a repeat around the sky and a clamp at its poles.
     static void bindSky(RenderPass pass, String sampler, GpuTextureView view) {
         //? if >=1.21.11 {
@@ -291,72 +275,5 @@ final class DeviceApi {
         *///?}
     }
     //?}
-
-    // A GPU time query, of the timestamps of the device from 26.2, of its time query from 1.21.11 and of the GL before it.
-    static final class Timer {
-        //? if >=26.2 {
-        private final GpuQueryPool pool = RenderSystem.getDevice().createTimestampQueryPool(2);
-
-        private Timer() {
-            RenderSystem.getDevice().createCommandEncoder().writeTimestamp(pool, 0);
-        }
-
-        void end() {
-            RenderSystem.getDevice().createCommandEncoder().writeTimestamp(pool, 1);
-        }
-
-        // The GPU time in nanoseconds, or empty while the GPU does not have it.
-        OptionalLong value() {
-            OptionalLong[] t = pool.getValues(0, 2);
-            if (!t[0].isPresent() || !t[1].isPresent()) return OptionalLong.empty();
-            return OptionalLong.of((long) ((t[1].getAsLong() - t[0].getAsLong()) * RenderSystem.getDevice().getDeviceInfo().timestampPeriod()));
-        }
-
-        void close() {
-            pool.close();
-        }
-        //?} elif >=1.21.11 {
-        /*private final GpuQuery query;
-
-        private Timer() {
-            query = RenderSystem.getDevice().createCommandEncoder().timerQueryBegin();
-        }
-
-        void end() {
-            RenderSystem.getDevice().createCommandEncoder().timerQueryEnd(query);
-        }
-
-        OptionalLong value() {
-            return query.getValue();
-        }
-
-        void close() {
-            query.close();
-        }
-        *///?} else {
-        /*private final GlTimeQuery query = new GlTimeQuery();
-
-        private Timer() {
-            query.begin();
-        }
-
-        void end() {
-            query.end();
-        }
-
-        OptionalLong value() {
-            return query.value();
-        }
-
-        void close() {
-            query.close();
-        }
-        *///?}
-
-        // Starts a time, and throws IllegalStateException when the game allows no second time query now.
-        static Timer begin() {
-            return new Timer();
-        }
-    }
 }
 //?}

@@ -2,7 +2,7 @@ package dev.albedo.legacy;
 
 import dev.albedo.core.Albedo;
 import dev.albedo.core.Category;
-import dev.albedo.core.HookCounter;
+import dev.albedo.core.DevMode;
 import dev.albedo.core.Policy;
 import dev.albedo.core.texture.TextureStore;
 import net.minecraft.client.Minecraft;
@@ -12,27 +12,19 @@ import net.minecraft.client.renderer.texture.SimpleTexture;
 import net.minecraft.util.ResourceLocation;
 
 import java.awt.image.BufferedImage;
-import java.util.Arrays;
-import java.util.List;
 import java.util.Locale;
 
 /** What the mixins call: thin translations from the game types to the core. */
 public final class LegacyHooks {
-    /** LegacySky runs the sky counters. */
-    static final HookCounter AFTER_SOLID = new HookCounter("afterSolid");
-    static final HookCounter BEFORE_CLOUDS = new HookCounter("beforeClouds");
+    /** The names of the hooks that can miss their target with no error, which {@link DevMode#hookRan} counts for the harness. */
+    static final String AFTER_SOLID = "afterSolid", BEFORE_CLOUDS = "beforeClouds", RELOAD_STEP = "reloadStep";
+    static final String TEXTURE_UPLOAD = "textureUpload";
     /** The block tint hook of the light pipeline that draws the blocks: Forge or vanilla. */
-    private static final HookCounter TINT = new HookCounter("tint");
+    static final String TINT = "tint";
     /** The face shade hook of the light pipeline that draws the blocks: Forge or vanilla. */
-    private static final HookCounter SHADE = new HookCounter("shade");
-    private static final HookCounter RELOAD_STEP = new HookCounter("reloadStep");
-    private static final HookCounter TEXTURE_UPLOAD = new HookCounter("textureUpload");
+    static final String SHADE = "shade";
     /** The cape and elytra layers, which run only while a player or a mob with that layer is in view; 1.8.9 has no elytra. */
-    private static final HookCounter CAPE = new HookCounter("cape");
-    private static final HookCounter ELYTRA = new HookCounter("elytra");
-    /** The counters of the hooks that can miss their target with no error, which the harness command "hooks" logs. */
-    static final List<HookCounter> COUNTERS = Arrays.asList(AFTER_SOLID, BEFORE_CLOUDS, TINT, SHADE, RELOAD_STEP, TEXTURE_UPLOAD,
-            CAPE, ELYTRA);
+    static final String CAPE = "cape", ELYTRA = "elytra";
     /** The folder of the texture that SkinManager.loadSkin loads on this thread now ("skins" or "capes"), or null. */
     private static final ThreadLocal<String> LOADING_SKIN = new ThreadLocal<String>();
     /** The host of the last connection to a server, which stays until the next connection. */
@@ -146,13 +138,13 @@ public final class LegacyHooks {
     }
 
     public static void reloadStep() {
-        RELOAD_STEP.run();
+        DevMode.hookRan(RELOAD_STEP);
         ReloadScreen.step();
     }
 
     /** SimpleTexture uploads its image. */
     public static void textureUpload() {
-        TEXTURE_UPLOAD.run();
+        DevMode.hookRan(TEXTURE_UPLOAD);
     }
 
     /** Removes the face shade that every model has from a quad when shading is off, so that a shading change needs no model reload. */
@@ -162,19 +154,19 @@ public final class LegacyHooks {
 
     /** A quad of the vanilla block renderer; Game.addQuad has no counter, because OptiFineRenderPatch also calls it. */
     public static int[] vanillaQuad(int[] vertexData) {
-        SHADE.run();
+        DevMode.hookRan(SHADE);
         return quad(vertexData);
     }
 
     /** The same for Forge's block lighting pipeline: one vertex color, 0..1, before tint and smooth lighting. */
     public static void vertexColor(float[] rgba) {
-        SHADE.run();
+        DevMode.hookRan(SHADE);
         if (!shading()) FaceShade.remove(rgba);
     }
 
     /** The block tint of the Forge and vanilla light pipelines; OptiFineRenderPatch calls blockTint, which has no counter. */
     public static int tintHook(int original) {
-        TINT.run();
+        DevMode.hookRan(TINT);
         return blockTint(original);
     }
 
@@ -225,13 +217,13 @@ public final class LegacyHooks {
 
     /** Whether the elytra layer of 1.12.2 skips an entity: a player, while the profile hides player armor. */
     public static boolean hideElytra(boolean player) {
-        ELYTRA.run();
+        DevMode.hookRan(ELYTRA);
         return hideArmor(player);
     }
 
     /** Whether the cape layer skips a player, while the profile hides player capes. */
     public static boolean hideCape() {
-        CAPE.run();
+        DevMode.hookRan(CAPE);
         return !Albedo.currentPolicy().playerCape();
     }
 

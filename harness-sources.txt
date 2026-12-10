@@ -18,3 +18,4 @@ assets/albedo/shaders/core/sky_equirect.vsh
 assets/albedo/shaders/core/sky_equirect.fsh
 assets/albedo/shaders/core/sky_equirect_classic.vsh
 assets/albedo/shaders/core/sky_equirect_classic.fsh
+assets/albedo/shaders/include/sky_equirect.glsl

@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class UiTest {
     private final RecordingCanvas canvas = new RecordingCanvas(200, 40);
-    private final Ui ui = new Ui(() -> "");
+    private final Ui ui = new Ui(() -> "", ScreenInput.NONE);
     private final TextField field = new TextField(8, TextField.ANY);
 
     @Test

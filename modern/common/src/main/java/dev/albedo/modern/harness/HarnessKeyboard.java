@@ -2,12 +2,19 @@ package dev.albedo.modern.harness;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.albedo.core.Keys;
-import dev.albedo.modern.KeyCodes;
 import dev.albedo.modern.mixin.KeyboardHandlerInvoker;
 import net.minecraft.client.Minecraft;
 
 /** Development-only: keyboard input for the test harness through the window callbacks of the keyboard handler. */
 public final class HarnessKeyboard {
+    //? if >=1.17 {
+    static final int PRESS = InputConstants.PRESS, RELEASE = InputConstants.RELEASE;
+    private static final int MOD_CONTROL = InputConstants.MOD_CONTROL;
+    //?} else {
+    /*static final int PRESS = org.lwjgl.glfw.GLFW.GLFW_PRESS, RELEASE = org.lwjgl.glfw.GLFW.GLFW_RELEASE;
+    private static final int MOD_CONTROL = org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL;
+    *///?}
+
     private HarnessKeyboard() {}
 
     /** Calls the keyboard handler as the key event of the window does, with the codes of the key in this version. */
@@ -15,8 +22,8 @@ public final class HarnessKeyboard {
         KeyboardHandlerInvoker keyboard = (KeyboardHandlerInvoker) Minecraft.getInstance().keyboardHandler;
         long handle = HarnessWindow.handle();
         int code = InputConstants.getKey(key.minecraftName).getValue();
-        int action = down ? KeyCodes.PRESS : KeyCodes.RELEASE;
-        int modifiers = ctrl ? KeyCodes.MOD_CONTROL : 0;
+        int action = down ? PRESS : RELEASE;
+        int modifiers = ctrl ? MOD_CONTROL : 0;
         //? if >=26.3 {
         // The SDL event gives the scancode and the key code of the keyboard layout.
         int keycode = org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyFromScancode(code, (short) 0, false);

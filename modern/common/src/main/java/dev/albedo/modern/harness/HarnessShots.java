@@ -35,8 +35,18 @@ public final class HarnessShots {
 
     private static void pixels(NativeImage image, Harness.FramePixels done) {
         try (NativeImage owned = image) {
-            NativeImagePixels pixels = new NativeImagePixels(owned);
-            done.accept(pixels.width(), pixels.height(), pixels.getAll());
+            done.accept(owned.getWidth(), owned.getHeight(), argb(owned));
         }
+    }
+
+    /** All pixels of an image as ARGB, row by row from the top. */
+    public static int[] argb(NativeImage image) {
+        NativeImagePixels pixels = new NativeImagePixels(image);
+        int w = pixels.width(), h = pixels.height();
+        int[] argb = new int[w * h];
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) argb[y * w + x] = pixels.getArgb(x, y);
+        }
+        return argb;
     }
 }

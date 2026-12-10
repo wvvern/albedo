@@ -1,5 +1,6 @@
 package dev.albedo.core.texture;
 
+import dev.albedo.core.DevMode;
 import dev.albedo.core.config.Chroma;
 import dev.albedo.core.shader.ShaderState;
 import dev.albedo.core.sky.SkyClock;
@@ -82,8 +83,6 @@ public final class ChromaFrames<A> {
 
         Target<T> create(T atlas, Size size);
 
-        ChromaTiming.GpuTimer timer();
-
         /** An object that changes when the sprites of the atlas change, which makes the texels again. */
         Object layout(T atlas);
 
@@ -134,7 +133,6 @@ public final class ChromaFrames<A> {
 
     private final Backend<A> backend;
     private final Host host;
-    private final ChromaTiming timing;
     /** The GPU target of each atlas with moving texels, by atlas key. */
     private final Map<Object, Target<A>> targets = new HashMap<Object, Target<A>>();
     /** The {@link Backend#layout} of each atlas when its texels were made, by atlas key. */
@@ -150,10 +148,9 @@ public final class ChromaFrames<A> {
     /** The clock time of the colors of this frame. */
     private double seconds;
 
-    public ChromaFrames(Backend<A> backend, Host host, ChromaTiming.TimesSink times) {
+    public ChromaFrames(Backend<A> backend, Host host) {
         this.backend = backend;
         this.host = host;
-        this.timing = new ChromaTiming(backend::timer, times);
     }
 
     /** Whether the pass adds the hue of the moving sprites, so that the core paints them without the hue. */
@@ -184,7 +181,7 @@ public final class ChromaFrames<A> {
             close();
             return;
         }
-        long start = System.nanoTime();
+        long start = DevMode.enabled() ? System.nanoTime() : 0;
         try {
             int now = host.texturePaints();
             boolean changed = texelsStale || now != paints;
@@ -205,36 +202,26 @@ public final class ChromaFrames<A> {
             if (!shader.usable()) return;
             seconds = SkyClock.longSeconds();
             Chroma.turns(seconds, turns);
-            timing.frameBegin();
-            timing.begin(ChromaTiming.Part.RECOLOR);
+            if (DevMode.enabled()) DevMode.hooks().chromaRecolorBegin();
             to(Pass.RECOLORED);
             for (Target<A> target : targets.values()) {
                 target.recolor(turns);
                 recolored.add(target);
             }
-            timing.end(ChromaTiming.Part.RECOLOR);
+            if (DevMode.enabled()) DevMode.hooks().chromaRecolorEnd();
         } catch (RuntimeException e) {
             stop(e);
         }
-        timing.recolorCpu(System.nanoTime() - start);
+        if (DevMode.enabled()) DevMode.hooks().chromaRecolorCpu(System.nanoTime() - start);
     }
 
     /** Gives the atlases back their painted colors at the end of a frame, after the harness saw the frame. */
     public void frameEnd() {
         host.frameDrawn(pass == Pass.RECOLORED ? seconds : SkyClock.longSeconds());
-        long start = System.nanoTime();
-        timing.begin(ChromaTiming.Part.RESTORE);
+        long start = DevMode.enabled() ? System.nanoTime() : 0;
+        if (DevMode.enabled()) DevMode.hooks().chromaRestoreBegin();
         restore();
-        timing.end(ChromaTiming.Part.RESTORE);
-        timing.frameEnd(System.nanoTime() - start);
-        if (!timing.collecting()) return;
-        long bytes = 0;
-        StringBuilder names = new StringBuilder();
-        for (Map.Entry<Object, Target<A>> e : targets.entrySet()) {
-            bytes += e.getValue().bytes();
-            names.append(names.length() == 0 ? "" : ", ").append(e.getKey());
-        }
-        timing.collect(bytes, names.toString());
+        if (DevMode.enabled()) DevMode.hooks().chromaRestoreEnd(System.nanoTime() - start, targets);
     }
 
     /** Gives the atlases back their painted colors before Albedo or the game writes new sprites into them in the middle of a frame. */
@@ -248,13 +235,6 @@ public final class ChromaFrames<A> {
         } catch (RuntimeException e) {
             stop(e);
         }
-    }
-
-    /** Measures the next frames for the harness command chromatime, and returns false when the pass does not run. */
-    public boolean time(int frames) {
-        if (targets.isEmpty() || pass == Pass.BROKEN) return false;
-        timing.start(frames);
-        return true;
     }
 
     private void to(Pass next) {

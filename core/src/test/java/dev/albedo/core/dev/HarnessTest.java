@@ -1,10 +1,12 @@
 package dev.albedo.core.dev;
 
-import dev.albedo.core.HookCounter;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.concurrent.atomic.LongAdder;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -25,10 +27,21 @@ class HarnessTest {
     }
 
     @Test
-    void theHooksLineShowsTheRunsOfEachCounter() {
-        HookCounter ran = new HookCounter("afterSolid", true), missed = new HookCounter("tint", true);
-        ran.run();
-        ran.run();
-        assertEquals("hooks: afterSolid=2 tint=0", Harness.hooksLine(Arrays.asList(ran, missed)));
+    void theHooksLineShowsTheRunsOfEachHook() {
+        LongAdder ran = new LongAdder();
+        ran.add(2);
+        String line = HookRuns.line(Arrays.asList("afterSolid", "tint"), Collections.singletonMap("afterSolid", ran));
+        assertEquals("hooks: afterSolid=2 tint=0", line);
+    }
+
+    @Test
+    void theQuadOfASkyDrawCoversTheImageWithTheDirectionsOfTheViewCorners() {
+        float[] whole = new Harness.SkyDraw(null, null, 1, 1, 1, null).quad();
+        assertEquals(6 * 5, whole.length);
+        assertArrayEquals(new float[] {0, 0, 0, 1, 1}, Arrays.copyOfRange(whole, 10, 15), "the third vertex is the bottom right");
+        float[] view = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12};
+        float[] quad = new Harness.SkyDraw(null, null, 1, 1, 1, view).quad();
+        assertArrayEquals(new float[] {7, 8, 9, 1, 1}, Arrays.copyOfRange(quad, 10, 15), "the bottom right takes the third corner");
+        assertArrayEquals(new float[] {10, 11, 12, 1, 0}, Arrays.copyOfRange(quad, 25, 30), "the top right takes the fourth corner");
     }
 }

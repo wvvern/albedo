@@ -3,6 +3,7 @@ package dev.albedo.core.ui;
 import dev.albedo.core.Albedo;
 import dev.albedo.core.Category;
 import dev.albedo.core.CoreFixture;
+import dev.albedo.core.TestClock;
 import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.Config;
 import dev.albedo.core.config.ConfigFixtures;
@@ -10,7 +11,6 @@ import dev.albedo.core.config.SkyDesign;
 import dev.albedo.core.config.SkyLayer;
 import dev.albedo.core.config.SkyMask;
 import dev.albedo.core.config.SkyTurning;
-import dev.albedo.core.sky.SkyClock;
 import dev.albedo.core.sky.SkyPresets;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -145,7 +145,7 @@ class SkyLayersEditorTest {
         assertTrue(middle > 2 * ends, "the card of the aurora looks north: " + middle + " and " + ends);
 
         // The clock stands still, so that only the click on a card gives the large preview a new image.
-        SkyClock.hold(0);
+        TestClock.hold(0);
         try {
             // An image from before the hold is made again once, for the time 0.
             d.render();
@@ -157,7 +157,7 @@ class SkyLayersEditorTest {
             d.click("Apply");
             assertEquals(SkyPresets.DUSK, savedSky(), "the preview does not change the profile");
         } finally {
-            SkyClock.run();
+            TestClock.run();
         }
 
         // A change of the style leaves the gallery, so that Esc closes the screen and is not lost on a hidden page.
@@ -246,18 +246,18 @@ class SkyLayersEditorTest {
         try {
             EditorDriver d = EditorDriver.open(960, 540);
             d.click("Sky");
-            SkyClock.hold(0);
+            TestClock.hold(0);
             CanvasImage start = d.awaitImage("sky.preview", shown -> true);
             assertNotNull(start, "the preview is ready");
             d.render();
             assertSame(start, d.canvas.images.get("sky.preview"), "a held clock makes no new image");
-            SkyClock.hold(30);
+            TestClock.hold(30);
             d.render();
             CanvasImage quarter = d.canvas.images.get("sky.preview");
             assertNotEquals(start.serial(), quarter.serial());
             assertFalse(Arrays.equals(start.argb(), quarter.argb()), "a quarter turn later the preview shows another part of the sky");
         } finally {
-            SkyClock.run();
+            TestClock.run();
         }
     }
 

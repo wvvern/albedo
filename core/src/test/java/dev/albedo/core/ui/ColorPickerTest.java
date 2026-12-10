@@ -8,7 +8,7 @@ class ColorPickerTest {
     /** The picker's top-left corner, with room around it for the knob of the square. */
     private static final int X = 10, Y = 10;
     private final RecordingCanvas canvas = new RecordingCanvas(220, 70);
-    private final Ui ui = new Ui(() -> "");
+    private final Ui ui = new Ui(() -> "", ScreenInput.NONE);
     private final ColorPicker picker = new ColorPicker(ui);
 
     /** One frame of the full picker, 200 wide with a 44 high square, with the pointer at x,y and a click when {@code press}. */

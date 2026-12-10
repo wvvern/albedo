@@ -44,7 +44,7 @@ CI jobs and releases: [RELEASING.md](RELEASING.md).
 
 | Command | What it does |
 |---------|--------------|
-| `build [TARGET...]` | Builds release jars into `build/libs/` (or `--out`), one Gradle run per node, up to 8 at the same time with the output of each in `build/logs/<node>.log`. Waits while a harness of the same checkout runs. CI builds with it. `--harness` builds jars with the test harness in them into `build/harness-libs/`, for `optifine`; never release those. |
+| `build [TARGET...]` | Builds release jars into `build/libs/` (or `--out`), one Gradle run per node, up to 8 at the same time with the output of each in `build/logs/<node>.log`. Waits while a harness of the same checkout runs. CI builds with it. `--harness` builds jars with the test harness in them, in the build folder `build-harness/` of each node, and copies them to `build/harness-libs/`, for `optifine`; never release those. |
 | `lint` | The repository checks that Checkstyle cannot do. |
 | `check-jar JAR...` | Examines release jars (or a folder of them) with no game. |
 | `compare-jars OLD NEW` | Compares built jars with a release, entry by entry; `tools/jar-changes.txt` lists the expected differences. |
@@ -75,7 +75,7 @@ python -m tools harness fabric-26.3 forge-1.8.9 --suite sky-sharp --out build/ru
 python -m tools harness all --suite shots chroma edges --out build/release
 ```
 
-- Each suite of `--suite` on each target runs in its own game, in the game folder `runs/<suite>` of the node, with its output in `<out>/<suite>/<target>`. All of these games run at the same time, as many as the free memory (about 3 GB each) and the hardware threads (1.5 each) hold. A failed run also keeps its `gradle.log` there. Start one command with all targets and suites; do not run them one by one.
+- Each suite of `--suite` on each target runs in its own game, in the game folder `runs/<suite>` of the node, with its output in `<out>/<suite>/<target>`. Before its games, each node runs Gradle once (at most two nodes at the same time) to build the harness and record how each of its games starts; the games then start with `java` from that record, the longest suites first, as many at the same time as the free memory (4 GB each) and the hardware threads (1.5 each) hold, or `--jobs`. A failed run also keeps its `game.log` there. Start one command with all targets and suites; do not run them one by one.
 
 - Suites: `shots` (each profile, mod on and off, hooks, window size, cursor), `sky-sharp` (`skycompare` on the presets), `chroma` with `pastel`, `typing`, `settings-pages`, `gallery` (the images in `modrinth/gallery`), `player-layers` (Player armor and Player cape on players and mobs), `edges` (Outline and Edge Chroma), `item-icons` (the hotbar after a look change), `off-switch` (the On switch, Apply and Done). The `scene-*` suites set up the world and run first.
 - A suite is written for the newest version. `tools/harness/script.py` has the rules that change a line for an older version (the ground level before 1.18, block and entity names), and a suite line that starts with `modern:` or `legacy:` runs only in that build.

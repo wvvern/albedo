@@ -5,6 +5,7 @@ package dev.albedo.modern;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.math.Matrix4f;
 import dev.albedo.core.Albedo;
+import dev.albedo.core.DevMode;
 import dev.albedo.core.sky.SkyDefer;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyMesh;
@@ -135,7 +136,7 @@ public final class FixedSky {
 
     // Draws the sharp sky that waits, after the solid world, only on the pixels that the world left empty.
     private static void afterSolid() {
-        ModernHooks.AFTER_SOLID.run();
+        DevMode.hookRan(ModernHooks.AFTER_SOLID);
         Waiting waiting = DEFER.take();
         if (waiting == null) return;
         drawSharp(waiting);

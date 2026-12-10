@@ -20,6 +20,8 @@ public final class ScriptedInput implements ScreenInput {
     private boolean recorded;
     /** The center of each label that the last recorded frame drew, where a click command finds its label. */
     private Map<String, int[]> lastTexts;
+    /** The text of each text field of the last draw by widget id. */
+    private final Map<String, String> fields = new HashMap<String, String>();
     /** The text of each text field of the last recorded frame by widget id, which an expect command compares. */
     private Map<String, String> lastFields;
     private PointerSource source = PointerSource.REAL;
@@ -57,7 +59,17 @@ public final class ScriptedInput implements ScreenInput {
         recorded = active();
         if (!recorded) return;
         lastTexts = recorder.texts;
-        lastFields = ui.fieldTexts();
+        lastFields = new HashMap<String, String>(fields);
+    }
+
+    @Override
+    public void drawBegin() {
+        fields.clear();
+    }
+
+    @Override
+    public void fieldText(String id, String text) {
+        fields.put(id, text);
     }
 
     private void pointTo(PointerSource source, int[] position) {

@@ -1,11 +1,11 @@
 package dev.albedo.modern;
 
-import dev.albedo.core.HookCounter;
 import dev.albedo.core.Keys;
+import dev.albedo.core.dev.ChromaTiming;
 import dev.albedo.core.dev.Harness;
 import dev.albedo.core.dev.HarnessHost;
 import dev.albedo.core.dev.HarnessLog;
-import dev.albedo.core.sky.SkyDone;
+import dev.albedo.core.dev.SkyDone;
 import dev.albedo.modern.harness.HarnessKeyboard;
 import dev.albedo.modern.harness.HarnessMouse;
 import dev.albedo.modern.harness.HarnessOptions;
@@ -16,6 +16,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.server.IntegratedServer;
 
 import java.lang.reflect.Field;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -73,13 +74,19 @@ public final class ModernHarnessHost implements HarnessHost {
     }
 
     @Override
-    public List<HookCounter> hookCounters() {
-        return ModernHooks.COUNTERS;
+    public List<String> hookNames() {
+        return Arrays.asList(ModernHooks.AFTER_SOLID, ModernHooks.TINT, ModernHooks.SODIUM_TINT, ModernHooks.SODIUM_WATER, ModernHooks.SODIUM_SHADE,
+                ModernHooks.ITEM_ICON, ModernHooks.CLOUDS, ModernHooks.DRY_FOLIAGE, ModernHooks.FULLBRIGHT, ModernHooks.SHADOW, ModernHooks.CAPE,
+                ModernHooks.ELYTRA, ModernHooks.SKY_PASS);
     }
 
     @Override
-    public boolean timeChroma(int frames) {
-        return ChromaAtlases.time(frames);
+    public ChromaTiming.GpuTimer chromaTimer() {
+        //? if device_chroma {
+        return new HarnessChromaTimer();
+        //?} else {
+        /*return new HarnessGlTimeQuery();
+        *///?}
     }
 
     @Override
@@ -138,13 +145,22 @@ public final class ModernHarnessHost implements HarnessHost {
 
     @Override
     public boolean drawSharpSky(Harness.SkyDraw d, SkyDone done) {
-        return ModernSky.drawEquirect(d.sky, d.block, d.width, d.height, d.repeat, d.view, done);
+        //? if gl_fixed {
+        /*return HarnessFixedSharpSky.draw(d, done);
+        *///?}
+        //? if renderpearl {
+        return HarnessSharpSky.draw(d, done);
+        //?} elif device_sky {
+        /*return HarnessPrecompiledSharpSky.draw(d, done);
+        *///?} elif gl_sky {
+        /*return HarnessGlSharpSky.draw(d, done);
+        *///?}
     }
 
     @Override
     public boolean cloudsDrawn() {
-        if (ModernOptions.cloudStatus(Minecraft.getInstance().options) == CloudStatus.OFF) return false;
-        Object renderer = ModernOptions.cloudRenderer();
+        if (HarnessOptions.cloudStatus() == CloudStatus.OFF) return false;
+        Object renderer = HarnessOptions.cloudRenderer();
         return renderer == null || hasCloudCells(renderer);
     }
 

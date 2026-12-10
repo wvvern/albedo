@@ -24,4 +24,10 @@ public interface ScreenInput {
     int y(int mouseY);
 
     void endFrame(Ui ui);
+
+    /** Starts a draw of the screen, which can come twice in a frame, so the text fields of the last draw are those of the frame. */
+    default void drawBegin() {}
+
+    /** The text that a text field of this draw shows, by widget id. */
+    default void fieldText(String id, String text) {}
 }

@@ -6,7 +6,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 /*import org.lwjgl.glfw.GLFW;
 *///?}
 
-/** The codes of the keys, the mouse button and the key actions that the screens and the harness read, from the class that has them in this version. */
+/** The codes of the keys and the mouse button that the screens and the harness read, from the class that has them in this version. */
 public final class KeyCodes {
     private KeyCodes() {}
 
@@ -26,9 +26,6 @@ public final class KeyCodes {
     public static final int KEY_A = InputConstants.KEY_A;
     public static final int KEY_V = InputConstants.KEY_V;
     public static final int MOUSE_BUTTON_LEFT = InputConstants.MOUSE_BUTTON_LEFT;
-    public static final int PRESS = InputConstants.PRESS;
-    public static final int RELEASE = InputConstants.RELEASE;
-    public static final int MOD_CONTROL = InputConstants.MOD_CONTROL;
     //?} else {
     /*public static final int KEY_BACKSPACE = GLFW.GLFW_KEY_BACKSPACE;
     public static final int KEY_DELETE = GLFW.GLFW_KEY_DELETE;
@@ -45,8 +42,5 @@ public final class KeyCodes {
     public static final int KEY_A = GLFW.GLFW_KEY_A;
     public static final int KEY_V = GLFW.GLFW_KEY_V;
     public static final int MOUSE_BUTTON_LEFT = GLFW.GLFW_MOUSE_BUTTON_LEFT;
-    public static final int PRESS = GLFW.GLFW_PRESS;
-    public static final int RELEASE = GLFW.GLFW_RELEASE;
-    public static final int MOD_CONTROL = GLFW.GLFW_MOD_CONTROL;
     *///?}
 }
