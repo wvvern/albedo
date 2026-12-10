@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1
+
+- fix: Leave the last developer test code and shaders out of the jar
+
 ## 0.9.0
 
 - feat: Show the author and links to the Modrinth page, the source code and the issue tracker in the mod list
