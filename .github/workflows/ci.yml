@@ -30,7 +30,9 @@ jobs:
       uploads: ${{ steps.matrix.outputs.uploads }}
       jars: ${{ steps.matrix.outputs.jars }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - id: matrix
         run: python3 -m tools ci-matrix >> "$GITHUB_OUTPUT"
 
@@ -40,15 +42,20 @@ jobs:
     outputs:
       notes: ${{ steps.notes.outputs.notes }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           # The tool chain of core/build.gradle, then MODERN_GRADLE_JAVA of tools/project.py; tools/tests/test_ci_matrix.py checks both.
           java-version: |
             21
             25
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        with:
+          # Fails on a gradle-wrapper.jar that is not one that Gradle published.
+          validate-wrappers: true
       - run: python3 -m tools lint
       - name: Check the tools
         env:
@@ -76,17 +83,21 @@ jobs:
       matrix:
         node: ${{ fromJSON(needs.plan.outputs.nodes) }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           # The tool chain of the node, then the Java that runs Gradle.
           java-version: |
             ${{ matrix.node.java }}
             ${{ matrix.node.gradle_java }}
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
         with:
           cache-read-only: ${{ !matrix.node.cache }}
+          # The build jobs do not wait for check, so each validates the wrapper jars itself.
+          validate-wrappers: true
       - name: Build
         env:
           TARGETS: ${{ matrix.node.targets }}
@@ -97,7 +108,7 @@ jobs:
             -Porg.gradle.java.installations.fromEnv=JAVA_HOME_${JAVA}_X64,JAVA_HOME_${GRADLE_JAVA}_X64
       - name: Examine the jars
         run: python3 -m tools check-jar dist
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jars-${{ matrix.node.mc }}
           path: dist/*.jar
@@ -113,7 +124,7 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
           merge-multiple: true
@@ -121,7 +132,7 @@ jobs:
         env:
           JARS: ${{ needs.plan.outputs.jars }}
         run: test "$(ls dist/*.jar | wc -l)" = "$JARS"
-      - uses: actions/attest-build-provenance@v3
+      - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3.0.0
         with:
           subject-path: dist/*.jar
       - name: Create the GitHub release
@@ -157,7 +168,8 @@ jobs:
       mc: ${{ matrix.upload.mc }}
       modrinth_loaders: ${{ matrix.upload.modrinth_loaders }}
       game_versions: ${{ matrix.upload.game_versions }}
-    secrets: inherit
+    secrets:
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
 
   modrinth-environment:
     name: Modrinth environment
@@ -165,10 +177,12 @@ jobs:
     if: ${{ !cancelled() && needs.modrinth.result != 'skipped' }}
     needs: [modrinth]
     uses: ./.github/workflows/modrinth-environment.yml
-    secrets: inherit
+    secrets:
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
 
   modrinth-page:
     name: Modrinth page
     needs: [release]
     uses: ./.github/workflows/modrinth-page.yml
-    secrets: inherit
+    secrets:
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
