@@ -160,7 +160,6 @@ final class DeviceApi {
         ^///?}
     }
 
-    // The model view matrix of the sky pass of the game.
     static Matrix4fc modelView() {
         //? if >=26.2 {
         return RenderSystem.getModelViewMatrixCopy();
@@ -190,7 +189,6 @@ final class DeviceApi {
         ^///?}
     }
 
-    // Draws vertices from the vertex buffer 0 with the pipeline of the pass.
     static void draw(RenderPass pass, GpuBuffer vertices, int count) {
         //? if >=26.2 {
         pass.setVertexBuffer(0, vertices.slice());
