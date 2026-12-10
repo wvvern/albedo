@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0
+
+- feat: Show the author and links to the Modrinth page, the source code and the issue tracker in the mod list
+- fix: Leave the developer test tools out of the jar, so it holds only the mod
+- fix: Include the license of Albedo in every jar, and keep the license of the bundled Mixin library apart on 1.8.9 and 1.12.2
+
 ## 0.8.1
 
 - fix: Stop the crash on Apply in the settings with Sodium Extra on 1.21.11 and later
