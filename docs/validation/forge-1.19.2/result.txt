@@ -1,4 +1,0 @@
-PASS
-target: forge-1.19.2
-commands: scene-modern.txt, shots.txt
-screenshots: 6

@@ -4,7 +4,12 @@
   "version": "${version}",
   "name": "${mod_name}",
   "description": "${mod_description}",
-  "authors": [],
+  "authors": ["${mod_author}"],
+  "contact": {
+    "homepage": "${mod_homepage}",
+    "sources": "${mod_sources}",
+    "issues": "${mod_sources}/issues"
+  },
   "license": "Apache-2.0",
   "environment": "client",
   "entrypoints": {

@@ -1,4 +1,0 @@
-PASS
-target: forge-1.8.9
-commands: scene-legacy.txt, shots.txt
-screenshots: 6

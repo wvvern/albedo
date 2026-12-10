@@ -109,12 +109,18 @@ val mixins = listOf(rootProject.file("src/main/java"), file("src/main/java"))
     .joinToString(",\n    ") { "\"$it\"" }
 
 tasks.processResources {
+    from(rootProject.file("../LICENSE"))
+    from(shadowImpl.elements.map { jars -> jars.map { zipTree(it) } }) {
+        include("LICENSE.txt")
+        into("META-INF/licenses")
+        rename { "Mixin-LICENSE.txt" }
+    }
     inputs.property("mixins", mixins)
     inputs.property("version", project.version)
     inputs.property("mcversion", mcVersion)
     inputs.property("modid", modid)
     inputs.property("baseGroup", baseGroup)
-    inputs.property("mod_description", modernProperties.getProperty("mod_description"))
+    for (key in listOf("mod_description", "mod_author", "mod_homepage")) inputs.property(key, modernProperties.getProperty(key))
     filesMatching(listOf("mcmod.info", "mixins.$modid.json")) {
         expand(inputs.properties)
     }
@@ -134,6 +140,8 @@ tasks.jar {
 
 tasks.shadowJar {
     destinationDirectory.set(layout.buildDirectory.dir("intermediates"))
+    // processResources files the license of the shaded Mixin runtime apart from the license of the mod.
+    exclude("LICENSE.txt")
     archiveClassifier.set("non-obfuscated-with-deps")
     configurations = listOf(shadowImpl)
 }

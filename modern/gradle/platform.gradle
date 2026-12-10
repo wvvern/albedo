@@ -10,6 +10,9 @@ ext.metadataProperties = [
         mod_name       : rootProject.mod_name,
         version        : project.version,
         mod_description: rootProject.mod_description,
+        mod_author     : rootProject.mod_author,
+        mod_homepage   : rootProject.mod_homepage,
+        mod_sources    : rootProject.mod_sources,
 ]
 ext.expandMetadata = { Map extra, files ->
     def props = project.metadataProperties + extra
@@ -62,6 +65,8 @@ dependencies {
     common(project.unobfuscated ? project(commonNode) : project(path: commonNode, configuration: 'namedElements')) { transitive false }
     shadowBundle project(path: commonNode, configuration: "transformProduction${project.platformName}")
 }
+
+processResources { from(rootProject.file('../LICENSE')) }
 
 jar { archiveClassifier = 'raw' }
 // A jar with the harness in it is for the harness only.
