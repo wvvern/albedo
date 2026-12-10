@@ -283,7 +283,6 @@ final class DeviceApi {
         return RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
     }
 
-    // Binds a texture view with a sampler to a sampler of the pass.
     static void bindTexture(RenderPass pass, String name, GpuTextureView view, GpuSampler sampler) {
         //? if renderpearl {
         pass.setUniform(name, view, sampler);

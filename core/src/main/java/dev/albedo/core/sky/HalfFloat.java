@@ -24,7 +24,6 @@ final class HalfFloat {
         return (short) (((mantissa | 0x800000) + (1 << (shift - 1))) >> shift);
     }
 
-    /** The value of half float bits. */
     static float decode(short bits) {
         int exp = (bits >> 10) & 0x1F, mantissa = bits & 0x3FF;
         float v = exp == 0 ? mantissa / 16777216f : (float) ((1 + mantissa / 1024.0) * Math.pow(2, exp - 15));

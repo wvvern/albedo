@@ -66,7 +66,6 @@ public final class Harness implements DevHooks {
         }
     }
 
-    /** One harness command. */
     private interface Verb {
         Outcome run(Harness harness, Command command);
     }
@@ -256,12 +255,10 @@ public final class Harness implements DevHooks {
         };
     }
 
-    /** A command that applies a change of the stored config. */
     private static Action configVerb(BiFunction<Config, String, Config> change) {
         return (h, arg) -> h.albedo.apply(change.apply(h.albedo.storedConfig(), arg));
     }
 
-    /** A command that applies a change of the active profile. */
     private static Action profileVerb(BiFunction<Profile, String, Profile> change) {
         return configVerb((config, arg) -> config.withProfile(change.apply(config.activeProfile(), arg)));
     }

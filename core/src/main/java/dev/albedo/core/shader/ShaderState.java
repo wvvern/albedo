@@ -21,7 +21,6 @@ public enum ShaderState {
         return allows(next) ? next : this;
     }
 
-    /** True only for READY. */
     public boolean usable() {
         return this == READY;
     }

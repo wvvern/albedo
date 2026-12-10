@@ -185,7 +185,6 @@ public final class SettingsEditor {
         if (otherCategory || next.view != prev.view) skyLayers.reset();
     }
 
-    /** Opens a group of the category, or with -1 goes back to the tab it was opened from. */
     private void openGroup(int index) {
         go(page.withGroup(index));
     }

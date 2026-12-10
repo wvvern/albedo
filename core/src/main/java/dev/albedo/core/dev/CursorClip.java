@@ -20,7 +20,6 @@ final class CursorClip {
     private static final int PROBE_NUMBERS = 8;
     private static final String FAILED = HarnessLog.FAIL_PREFIX + "cursorfree: ";
 
-    /** The cursor clip and the size of the virtual screen. */
     static final class ClipProbe {
         final int clipLeft, clipTop, clipRight, clipBottom, screenWidth, screenHeight;
 

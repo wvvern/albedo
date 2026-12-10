@@ -43,7 +43,6 @@ enum ShaderKind {
         this.path = path;
     }
 
-    /** The shader kind of a layer kind. */
     static ShaderKind of(SkyLayer.Kind kind) {
         ShaderKind k = BY_KIND.get(kind);
         if (k == null) throw new IllegalArgumentException("no shader kind for " + kind);

@@ -4,7 +4,6 @@ import java.util.function.IntFunction;
 
 /** The rows of a list that opens over the page: one ghost button per row, with the selected row lit. */
 final class DropdownRows {
-    /** The height of one row. */
     static final int ROW = 11;
 
     private DropdownRows() {}

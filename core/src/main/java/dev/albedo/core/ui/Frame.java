@@ -20,7 +20,6 @@ final class Frame implements Canvas {
     private int[] ops = new int[STRIDE * 512];
     private int size;
 
-    /** Starts an empty frame for {@code target}. */
     Frame begin(Canvas target) {
         this.target = target;
         texts.clear();

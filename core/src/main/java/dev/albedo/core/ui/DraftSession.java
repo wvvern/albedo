@@ -72,7 +72,6 @@ final class DraftSession {
         preview = Policy.of(c.activeProfile());
     }
 
-    /** Selects a different profile. */
     void switchProfile(Config c) {
         set(c);
         switched.run();

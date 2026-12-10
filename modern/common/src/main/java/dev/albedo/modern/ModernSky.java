@@ -42,7 +42,7 @@ public final class ModernSky {
         *///?}
     }
 
-    /** Draws the sky with the sky shader into an equirectangular PNG for the harness, with the family class. */
+    /** Draws the sky with the sky shader into an equirectangular image for the harness, with the family class. */
     static boolean drawEquirect(SkyImage sky, float[] values, int width, int height, int repeat, float[] view, SkyDone done) {
         //? if gl_fixed {
         /*return FixedSharpSky.drawEquirect(sky, values, width, height, repeat, view, done);
@@ -154,7 +154,6 @@ public final class ModernSky {
         return SkyTurn.at(img.design().turning(), level == null ? 0 : DAY_TIME.at(partialTick()));
     }
 
-    /** The part of a tick from the last tick to this frame. */
     private static float partialTick() {
         //? if >=1.21.2 {
         return Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
@@ -174,7 +173,6 @@ public final class ModernSky {
         *///?}
     }
 
-    /** The camera of the frame. */
     static net.minecraft.client.Camera mainCamera() {
         //? if >=26.2 {
         return Minecraft.getInstance().gameRenderer.mainCamera();

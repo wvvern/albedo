@@ -25,7 +25,6 @@ final class TextField {
 
     boolean allSelected() { return selectAll; }
 
-    /** Selects all text, so that the next edit replaces it. */
     void selectAll() { selectAll = true; }
 
     /** Clears the selection and puts the cursor at the end. */

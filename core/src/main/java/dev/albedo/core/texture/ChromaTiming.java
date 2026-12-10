@@ -23,7 +23,7 @@ public final class ChromaTiming {
         void close();
     }
 
-    /** Takes the times of the measured frames; the adapters pass {@code Harness::logChromaTimes}. */
+    /** Takes the times of the measured frames; the adapters pass {@link dev.albedo.core.DevHooks#chromaTimes}. */
     public interface TimesSink {
         /**
          * @param frames for each frame in nanoseconds: the CPU time of the pass, the GPU time of the recolor and the GPU
@@ -39,7 +39,6 @@ public final class ChromaTiming {
 
     private final Supplier<? extends GpuTimer> timers;
     private final TimesSink sink;
-    /** The frames that the harness still measures. */
     private int timedLeft;
     /** The timers of the measured frames whose GPU times did not come yet, in the order of the frames. */
     private final List<GpuTimer[]> pending = new ArrayList<GpuTimer[]>();
@@ -54,7 +53,6 @@ public final class ChromaTiming {
         this.sink = sink;
     }
 
-    /** Measures the next frames. */
     public void start(int frames) {
         // A measurement that did not end yet gives way to the new one, and its timers close.
         for (GpuTimer[] t : pending) close(t);

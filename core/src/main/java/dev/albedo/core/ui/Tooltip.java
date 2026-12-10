@@ -33,13 +33,11 @@ final class Tooltip {
     /** Keeps the tooltips of this frame inside {@code area}, which must be inside the screen. */
     void bounds(Rect area) { bounds = area; }
 
-    /** Asks for {@code text} beside {@code widget} in this frame, after the delay. */
     void tip(Rect widget, String text) {
         wanted = text;
         control = widget;
     }
 
-    /** Asks for {@code text} beside {@code widget} in this frame, with no delay. */
     void tipNow(Rect widget, String text) {
         tip(widget, text);
         now = true;

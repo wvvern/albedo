@@ -133,7 +133,6 @@ public final class SkyGenerator {
         return planeKey(m.layer(), m.mode());
     }
 
-    /** The key of the light or dark mask plane of a layer. */
     private static int planeKey(int layerId, SkyMask.Mode mode) {
         return layerId * 2 + (mode == SkyMask.Mode.DARK ? 1 : 0);
     }

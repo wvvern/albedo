@@ -36,3 +36,29 @@ dev/albedo/*/*Hooks*.class The hook counters moved package and the mouse grab ch
 dev/albedo/*/*Platform*.class Platform has no harness host.
 dev/albedo/*/*Chroma*.class The chroma timings go to DevHooks.
 dev/albedo/*/*Sky*.class The sky draws of the harness take a SkyDone and save no image; the hook counters moved package.
+dev/albedo/legacy/Game.class The calls that only the harness makes moved to the harness.
+dev/albedo/core/config/ConfigCodec*.class Only the line numbers changed: filler comments went.
+dev/albedo/core/ServerVisit*.class Only the line numbers changed: filler comments went.
+dev/albedo/core/shader/ShaderState**.class Only the line numbers changed: filler comments went.
+dev/albedo/core/shader/ShaderState*.class Only the line numbers changed: filler comments went.
+dev/albedo/core/sky/HalfFloat*.class Only the line numbers changed: filler comments went.
+dev/albedo/core/sky/ShaderKind*.class Only the line numbers changed: filler comments went.
+dev/albedo/core/texture/Layout*.class Only the line numbers changed: filler comments went.
+dev/albedo/core/texture/PixelTransformer**.class Only the line numbers changed: filler comments went.
+dev/albedo/core/texture/PixelTransformer*.class Only the line numbers changed: filler comments went.
+dev/albedo/core/texture/Sheets**.class Only the line numbers changed: filler comments went.
+dev/albedo/core/ui/ColorPicker**.class Only the line numbers changed: filler comments went.
+dev/albedo/core/ui/ColorPicker*.class Only the line numbers changed: filler comments went.
+dev/albedo/core/ui/DraftSession*.class Only the line numbers changed: filler comments went.
+dev/albedo/core/ui/DropdownRows*.class Only the line numbers changed: filler comments went.
+dev/albedo/core/ui/Frame*.class Only the line numbers changed: filler comments went.
+dev/albedo/core/ui/TextField**.class Only the line numbers changed: filler comments went.
+dev/albedo/core/ui/TextField*.class Only the line numbers changed: filler comments went.
+dev/albedo/core/ui/Tooltip*.class Only the line numbers changed: filler comments went.
+dev/albedo/core/ui/Ui**.class Only the line numbers changed: filler comments went.
+dev/albedo/core/ui/Ui*.class Only the line numbers changed: filler comments went.
+dev/albedo/legacy/AsmCalls*.class Only the line numbers changed: filler comments went.
+dev/albedo/legacy/LegacyGlProgram*.class Only the line numbers changed: filler comments went.
+dev/albedo/modern/DeviceApi**.class Only the line numbers changed: filler comments went.
+dev/albedo/modern/DeviceApi*.class Only the line numbers changed: filler comments went.
+dev/albedo/modern/SpriteAccess*.class Only the line numbers changed: filler comments went.

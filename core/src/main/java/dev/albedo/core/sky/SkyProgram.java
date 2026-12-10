@@ -24,14 +24,12 @@ public final class SkyProgram {
         BAKED
     }
 
-    /** The largest number of term images of one design. */
     public static final int MAX_TERMS = 4;
     /**
      * The largest number of term and field images of one design, where a field image holds the smooth noise of a cloud or
      * fractal layer at the half size of the bake, so that the sky shader reads it in place of most noise octaves.
      */
     public static final int MAX_SLOTS = 6;
-    /** The vec4 values of each layer. */
     public static final int LAYER_VEC4S = 10;
     /** The float index of the layer count in the header. */
     static final int LAYER_COUNT = 0;
@@ -47,7 +45,6 @@ public final class SkyProgram {
     public static final int LAYERS = WORLD + 3 * 4;
     /** The float index of the first horizon color. */
     public static final int RING = LAYERS + SkyDesign.MAX_LAYERS * LAYER_VEC4S * 4;
-    /** The number of floats in the block. */
     public static final int FLOATS = RING + SkyImage.RING * 4;
     /** The time of a still sky, in which the layers that move draw nothing, as in the CPU bake. */
     public static final float STILL = -1f;
@@ -78,7 +75,6 @@ public final class SkyProgram {
             return from;
         }
 
-        /** The number of floats of this part. */
         public int length() {
             return to - from;
         }
@@ -152,8 +148,6 @@ public final class SkyProgram {
     }
 
     /**
-     * The program of a design.
-     *
      * @param ring the linear {r, g, b} of each horizon sector, from the bake
      */
     static SkyProgram of(SkyDesign design, float[] ring) {

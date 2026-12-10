@@ -89,7 +89,6 @@ public final class Albedo {
     /** The host of the server the player is on, or null in single player and the menus. */
     public String server() { return visit.host(); }
 
-    /** Recomputes the config in effect and its policy after a change to the config or the visit. */
     private void update() {
         effective = visit.effective(config);
         policy = Policy.of(effective);
@@ -241,7 +240,6 @@ public final class Albedo {
         dev.tick();
     }
 
-    /** Logs the textures changed and the size of the downloaded textures, each when it changed. */
     private void logSummary() {
         int transformed = transformedSinceSummary.getAndSet(0);
         if (transformed > 0) {

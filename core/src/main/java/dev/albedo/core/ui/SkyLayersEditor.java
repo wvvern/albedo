@@ -53,7 +53,6 @@ final class SkyLayersEditor {
         SkyPage withSource(SkyPreviewSource s) { return new SkyPage(screen, layerId, tab, s, null); }
     }
 
-    /** The height of one control row. */
     static final int ROW = 16;
     /** A window lower than this shows no preview on a layer page, which has many rows. */
     private static final int LAYER_PREVIEW_MIN_H = 280;

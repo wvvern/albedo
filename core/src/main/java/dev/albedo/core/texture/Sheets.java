@@ -106,7 +106,6 @@ final class Sheets {
         return b.build("minecraft:textures/entity/explosion.png");
     }
 
-    /** Collects the tiles of one sheet in cells of a grid. */
     private static final class Builder {
         private final Category category;
         private final int cols;

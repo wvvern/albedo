@@ -112,7 +112,6 @@ public final class ChromaFrames<A> {
             return new Size(width, height, ChromaTexels.mipLevels(width, height, maxLevelPlusOne));
         }
 
-        /** True when the texture has texels. */
         public boolean present() {
             return width > 0 && height > 0;
         }
@@ -167,7 +166,6 @@ public final class ChromaFrames<A> {
         return pass == Pass.BROKEN;
     }
 
-    /** True while the pass moves the colors of some atlas. */
     public boolean moving() {
         return !targets.isEmpty();
     }
@@ -259,12 +257,10 @@ public final class ChromaFrames<A> {
         return true;
     }
 
-    /** A move to the next pass, where BROKEN stays. */
     private void to(Pass next) {
         if (pass != Pass.BROKEN) pass = next;
     }
 
-    /** Closes the target and forgets the layout of each atlas that is not in {@code live}. */
     private void drop(Map<Object, ? extends A> live) {
         for (Iterator<Map.Entry<Object, Target<A>>> it = targets.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<Object, Target<A>> e = it.next();
@@ -275,7 +271,6 @@ public final class ChromaFrames<A> {
         layouts.keySet().retainAll(live.keySet());
     }
 
-    /** Makes the texels of an atlas from its sprites, and keeps a GPU target only for an atlas with moving texels. */
     private void build(Object id, A atlas) {
         Target<A> old = targets.remove(id);
         try {
@@ -286,7 +281,6 @@ public final class ChromaFrames<A> {
         }
     }
 
-    /** Makes the texels of an atlas and puts its target, the old one when it fits, in place for an atlas with moving texels. */
     private void buildTarget(Object id, A atlas, Target<A> old) {
         layouts.put(id, backend.layout(atlas));
         Size size = backend.size(atlas);
@@ -310,7 +304,6 @@ public final class ChromaFrames<A> {
         target.texels(levels);
     }
 
-    /** Stops the pass for this game after an error, and lets the core paint the sprites again without Chroma. */
     private void stop(RuntimeException e) {
         to(Pass.BROKEN);
         host.warn("Cannot move the Chroma colors on the GPU. Chroma is off.", e);

@@ -11,7 +11,6 @@ import java.io.IOException;
 
 /** A GL program from one classic shader file that compiles on its first use, the LWJGL 2 twin of the modern GlProgram. */
 class LegacyGlProgram {
-    /** The length of the buffer that takes the info log of the GL. */
     private static final int INFO_LOG_LENGTH = 32768;
 
     private final String name;

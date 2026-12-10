@@ -56,7 +56,6 @@ def kill(pid: int) -> None:
 
 
 def kill_java(wanted: Callable[[str], bool]) -> None:
-    """Stops each Java process whose command line is a wanted one."""
     for pid, command_line in java_processes():
         if wanted(command_line):
             kill(pid)

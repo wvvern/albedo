@@ -13,7 +13,6 @@ import java.util.Set;
  * each layer blends over the result of the lower layers with its opacity times its mask.
  */
 public final class SkyLayer {
-    /** The largest id of a layer. */
     public static final int MAX_ID = 99999;
     /** The opacity of a new layer, in percent. */
     public static final int FULL_OPACITY = 100;

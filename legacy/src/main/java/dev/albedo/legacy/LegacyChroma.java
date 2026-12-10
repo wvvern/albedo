@@ -68,7 +68,6 @@ public final class LegacyChroma {
         return atlas == null ? Collections.<Object, TextureMap>emptyMap() : Collections.<Object, TextureMap>singletonMap(BLOCK_ATLAS, atlas);
     }
 
-    /** The GL work of the pass on the block atlas. */
     private static final class Backend implements ChromaFrames.Backend<TextureMap> {
         private LegacyChromaTarget.Program program;
 

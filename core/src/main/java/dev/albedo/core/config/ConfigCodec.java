@@ -301,7 +301,6 @@ public final class ConfigCodec {
         return m;
     }
 
-    /** Writes every field that differs from {@code base}. */
     private static void encodeAppearance(Map<String, Object> m, Appearance a, Appearance base) {
         if (a.mode() != base.mode()) m.put("mode", a.mode().key());
         if (a.color() != base.color()) m.put("color", Colors.format(a.color()));
