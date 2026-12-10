@@ -7,6 +7,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.zip.CRC32;
 import java.util.zip.DeflaterOutputStream;
 
@@ -17,10 +19,18 @@ public final class Png {
 
     private Png() {}
 
-    /** Writes the file, or logs a harness failure and returns false. */
+    /**
+     * Writes the file, or logs a harness failure and returns false. The file appears whole or not at all, because the game can
+     * quit while a screenshot thread still writes.
+     */
     public static boolean save(int[] argb, int width, int height, File png) {
-        try (OutputStream out = new FileOutputStream(png)) {
-            out.write(encode(argb, width, height));
+        File part = new File(png.getPath() + ".part");
+        try {
+            byte[] bytes = encode(argb, width, height);
+            try (OutputStream out = new FileOutputStream(part)) {
+                out.write(bytes);
+            }
+            Files.move(part.toPath(), png.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             return true;
         } catch (IOException e) {
             HarnessLog.fail("cannot save " + png + ": " + e);

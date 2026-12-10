@@ -27,6 +27,9 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.IntBuffer;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /** Development-only: what the test harness needs from the game (see {@link Harness}). */
 public final class LegacyHarnessHost implements HarnessHost {
@@ -35,6 +38,9 @@ public final class LegacyHarnessHost implements HarnessHost {
     /** Parts of the lParam of a Windows key message: repeat count 1, the extended key, the bits of a key that goes up, the scancode. */
     private static final long REPEAT_ONE = 1L, EXTENDED_KEY = 1L << 24, KEY_UP_BITS = 3L << 30;
     private static final int SCANCODE_SHIFT = 16;
+    /** Writes screenshots off the render thread, one at a time; quit waits for it so that no screenshot is cut off. */
+    private static final ExecutorService SCREENSHOTS = Executors.newSingleThreadExecutor(r -> new Thread(r, "albedo-screenshot"));
+    private static final int SCREENSHOT_WAIT_SECONDS = 30;
 
     @Override
     public boolean inWorld() {
@@ -69,12 +75,9 @@ public final class LegacyHarnessHost implements HarnessHost {
         Minecraft mc = Minecraft.getMinecraft();
         final int w = mc.displayWidth, h = mc.displayHeight;
         final IntBuffer pixels = readFrame(w, h);
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                if (Png.save(GlReadback.argbTopDown(pixels, w, h), w, h, png)) HarnessLog.log("saved " + png.getName());
-            }
-        }, "albedo-screenshot").start();
+        SCREENSHOTS.execute(() -> {
+            if (Png.save(GlReadback.argbTopDown(pixels, w, h), w, h, png)) HarnessLog.log("saved " + png.getName());
+        });
     }
 
     @Override
@@ -208,6 +211,12 @@ public final class LegacyHarnessHost implements HarnessHost {
 
     @Override
     public void quit() {
+        SCREENSHOTS.shutdown();
+        try {
+            if (!SCREENSHOTS.awaitTermination(SCREENSHOT_WAIT_SECONDS, TimeUnit.SECONDS)) HarnessLog.fail("screenshots still writing at quit");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
         Minecraft.getMinecraft().shutdown();
     }
 
