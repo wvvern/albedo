@@ -93,7 +93,7 @@ def game_log_failures(evidence: Evidence, expected: Expectations) -> list[str]:
     if expected.loader.on_quilt and not re.search(r"with Quilt Loader \d", game):
         failures.append("the game log does not have the Quilt Loader version line")
     # The mod table of Quilt Loader names the file of each mod; the release jar of the node is in the mods folder of the run.
-    if expected.loader.release_jar and not re.search(rf"<mods>\\{project.ARCHIVE}-fabric-\S+\.jar", game):
+    if expected.loader.release_jar and not re.search(rf"<mods>[\\/]{project.ARCHIVE}-fabric-\S+\.jar", game):
         failures.append("the mod table of the game log does not have the release jar of Albedo")
     if "Albedo ready" not in game:
         failures.append("the game log does not have 'Albedo ready'")
