@@ -15,7 +15,6 @@ import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.server.IntegratedServer;
 
-import java.io.File;
 import java.lang.reflect.Field;
 import java.util.List;
 
@@ -56,11 +55,6 @@ public final class ModernHarnessHost implements HarnessHost {
         //?} else {
         /*server.execute(() -> server.getCommands().performCommand(server.createCommandSourceStack(), command));
         *///?}
-    }
-
-    @Override
-    public void screenshot(File png) {
-        HarnessShots.take(png);
     }
 
     @Override

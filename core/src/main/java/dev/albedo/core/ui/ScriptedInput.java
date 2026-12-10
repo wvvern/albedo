@@ -34,13 +34,13 @@ public final class ScriptedInput implements ScreenInput {
 
     @Override
     public boolean active() {
-        return port != null && port.waiting() || source != PointerSource.REAL;
+        return port.waiting() || source != PointerSource.REAL;
     }
 
     /** Runs the next command and returns the canvas to draw this frame on. */
     @Override
     public Canvas beginFrame(Canvas canvas, Ui ui) {
-        release = recorded && port != null && run(port.poll(), ui);
+        release = recorded && run(port.poll(), ui);
         recorder = new Recorder(canvas);
         return recorder;
     }

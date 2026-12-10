@@ -23,6 +23,8 @@ NEWEST_MIXIN_LEVEL = 21
 # The major version of a class file is its Java version plus this.
 CLASS_VERSION_OFFSET = 44
 HARNESS_SOURCES = project.ROOT / "harness-sources.txt"
+# Every class of the harness uses this package; a release class names it only in the dotted form that DevMode loads by name.
+HARNESS_PACKAGE = b"dev/albedo/core/dev/"
 
 
 class Jar:
@@ -107,7 +109,12 @@ def harness_class(patterns: Iterable[str]) -> re.Pattern[str]:
     """The class files compiled from the source patterns: a folder pattern ("dir/**") or a source file with its inner classes."""
     parts = []
     for pattern in patterns:
-        if pattern.endswith("/**"):
+        folder = pattern.endswith("/**")
+        fixed = pattern.removesuffix("/**") if folder else pattern
+        # Gradle reads any Ant pattern; a wildcard elsewhere would match no class here, so the check would pass a leaked class.
+        if "*" in fixed or "?" in fixed:
+            raise ToolError(f"{pattern} in {HARNESS_SOURCES.name}: use a folder with /** or one source file")
+        if folder:
             parts.append(re.escape(pattern[:-2]) + ".*")
         else:
             parts.append(re.escape(pattern.removesuffix(".java")) + r"(\$.*)?\.class")
@@ -121,10 +128,15 @@ def harness_classes() -> re.Pattern[str]:
 
 
 def no_harness(subject: Subject) -> Iterator[str]:
-    """No release jar has a class of the test harness."""
+    """No release jar has a class of the test harness, or a class that names the harness package, which harness-sources.txt missed."""
     found = sorted(name for name in subject.jar.names if harness_classes().fullmatch(name))
     if found:
         yield f"the jar has {len(found)} files of the test harness, such as {found[0]}"
+    users = sorted(
+        name for name in subject.jar.names if name.endswith(".class") and name not in found and HARNESS_PACKAGE in subject.jar.zip.read(name)
+    )
+    if users:
+        yield f"{users[0]} names the harness package, so harness-sources.txt misses it"
 
 
 def class_versions(subject: Subject) -> Iterator[str]:

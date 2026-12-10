@@ -1,5 +1,5 @@
-# The source files of the test harness, as Ant patterns from a Java source root.
-# Release builds leave them out; a Gradle run with -Pharness, -PharnessPrepare or -PharnessJar compiles them in.
+# The source files of the test harness, from a Java source root: a folder with /** or one source file (tools/jar_check.py takes no other wildcard).
+# Release builds leave them out; a harness run (-Pharness) or a harness jar (-PharnessJar) compiles them in.
 # Read by modern/gradle/node.gradle, legacy/version.gradle.kts and tools/jar_check.py.
 dev/albedo/core/dev/**
 dev/albedo/core/ui/ScriptedInput.java

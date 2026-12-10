@@ -23,8 +23,8 @@ LEGACY_DAEMON_JVM = "legacy/gradle/gradle-daemon-jvm.properties"
 NODE_LISTS = {"fabric": "nodes", "forge": "forgeNodes", "neoforge": "neoforgeNodes"}
 ARCHIVE = "albedo"
 JAR_GLOB = f"{ARCHIVE}-*.jar"
-# The classifier of a jar with the test harness in it (modern/gradle/platform.gradle, legacy/version.gradle.kts).
-HARNESS_SUFFIX = "-harness"
+# The build folder of the jars with the test harness in them (modern/gradle/platform.gradle, legacy/version.gradle.kts).
+HARNESS_LIBS = "harness-libs"
 JAR_NAME = re.compile(rf"{ARCHIVE}-(?P<loader>[a-z]+)-(?P<version>.+)\+(?P<minecraft>[^+]+)\.jar")
 # The Java that runs the modern Gradle build, which is not the Java of a node. The legacy one is in LEGACY_DAEMON_JVM.
 MODERN_GRADLE_JAVA = 25
@@ -96,12 +96,12 @@ class Target:
     def run_task(self) -> str:
         return f":{self.node}:runClientDev" if self.legacy else f":{self.loader}:{self.node}:runClient"
 
-    def jar_name(self, mod_version: str, harness: bool = False) -> str:
-        """The release jar, or with harness the jar of a Gradle run with -PharnessJar, which has the test harness in it."""
-        return f"{ARCHIVE}-{self.loader}-{mod_version}+{self.minecraft}{HARNESS_SUFFIX if harness else ''}.jar"
+    def jar_name(self, mod_version: str) -> str:
+        return f"{ARCHIVE}-{self.loader}-{mod_version}+{self.minecraft}.jar"
 
     def jar(self, mod_version: str, harness: bool = False) -> Path:
-        return self.project_dir / "build" / "libs" / self.jar_name(mod_version, harness)
+        """The release jar, or with harness the jar of a Gradle run with -PharnessJar, which has the test harness in it."""
+        return self.project_dir / "build" / (HARNESS_LIBS if harness else "libs") / self.jar_name(mod_version)
 
     def at_least(self, minecraft: str) -> bool:
         return version_key(self.minecraft) >= version_key(minecraft)

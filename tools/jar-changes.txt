@@ -11,54 +11,33 @@ mcmod.info The mod version, the author and the links of the mod.
 LICENSE Each jar has the license of the mod.
 LICENSE.txt The license of the shaded Mixin runtime moved to META-INF/licenses.
 META-INF/licenses/Mixin-LICENSE.txt The license of the shaded Mixin runtime.
-dev/albedo/core/dev/* The test harness is not in release jars.
-dev/albedo/core/ui/ScriptPort.class The test harness is not in release jars.
-dev/albedo/core/ui/ScriptedInput*.class The test harness is not in release jars.
-dev/albedo/modern/harness/* The test harness is not in release jars.
-dev/albedo/modern/ModernHarnessHost*.class The test harness is not in release jars.
-dev/albedo/legacy/LegacyHarnessHost*.class The test harness is not in release jars.
-dev/albedo/modern/mixin/KeyboardHandlerInvoker.class The test harness is not in release jars.
-dev/albedo/modern/mixin/MouseHandlerInvoker.class The test harness is not in release jars.
-dev/albedo/modern/mixin/MouseGrabMixin.class The test harness is not in release jars.
-dev/albedo/legacy/mixin/MouseGrabMixin.class The test harness is not in release jars.
-dev/albedo/core/HarnessHost.class The port to the harness moved into the harness.
-dev/albedo/core/DevHooks*.class New: what the game sees of the harness, nothing in a release jar.
-dev/albedo/core/DevMode.class New: loads the harness only when -Dalbedo.harness is set.
+dev/albedo/core/HarnessHost.class The port to the harness moved into the harness, which is not in release jars.
+dev/albedo/core/DevHooks.class New: what the game sees of the harness; DevHooks.NONE in a release jar.
+dev/albedo/core/DevHooks$1.class New: DevHooks.NONE.
+dev/albedo/core/DevMode.class New: loads the harness only when -Dalbedo.harness is set and the build has it.
 dev/albedo/core/HookCounter.class HookCounter moved out of the harness package.
 dev/albedo/core/shader/GlReadback.class GlReadback moved out of the harness package.
-dev/albedo/core/sky/SkyDone.class The callback of a sky draw moved out of the harness.
-dev/albedo/core/ui/ScreenInput*.class New: the input of the settings screen that is not the mouse.
-dev/albedo/core/Albedo*.class Albedo calls the harness through DevHooks.
+dev/albedo/core/sky/SkyDone.class New: the callback of the sky draw of the harness, which moved out of the harness.
+dev/albedo/core/ui/ScreenInput.class New: the input of the settings screen that is not the mouse.
+dev/albedo/core/ui/ScreenInput$1.class New: ScreenInput.NONE.
+dev/albedo/core/Albedo.class Albedo calls the harness through DevMode.
 dev/albedo/core/Platform.class Platform has no harness host.
-dev/albedo/core/ui/SettingsEditor*.class The settings screen takes a ScreenInput.
-dev/albedo/core/texture/Chroma*.class The chroma timings go to DevHooks.
-dev/albedo/*/*Hooks*.class The hook counters moved package and the mouse grab check moved into the harness.
-dev/albedo/*/*Platform*.class Platform has no harness host.
-dev/albedo/*/*Chroma*.class The chroma timings go to DevHooks.
-dev/albedo/*/*Sky*.class The sky draws of the harness take a SkyDone and save no image; the hook counters moved package.
+dev/albedo/core/ui/SettingsEditor.class The settings screen takes a ScreenInput.
 dev/albedo/legacy/Game.class The calls that only the harness makes moved to the harness.
-dev/albedo/core/config/ConfigCodec*.class Only the line numbers changed: filler comments went.
-dev/albedo/core/ServerVisit*.class Only the line numbers changed: filler comments went.
-dev/albedo/core/shader/ShaderState**.class Only the line numbers changed: filler comments went.
-dev/albedo/core/shader/ShaderState*.class Only the line numbers changed: filler comments went.
-dev/albedo/core/sky/HalfFloat*.class Only the line numbers changed: filler comments went.
-dev/albedo/core/sky/ShaderKind*.class Only the line numbers changed: filler comments went.
-dev/albedo/core/texture/Layout*.class Only the line numbers changed: filler comments went.
-dev/albedo/core/texture/PixelTransformer**.class Only the line numbers changed: filler comments went.
-dev/albedo/core/texture/PixelTransformer*.class Only the line numbers changed: filler comments went.
-dev/albedo/core/texture/Sheets**.class Only the line numbers changed: filler comments went.
-dev/albedo/core/ui/ColorPicker**.class Only the line numbers changed: filler comments went.
-dev/albedo/core/ui/ColorPicker*.class Only the line numbers changed: filler comments went.
-dev/albedo/core/ui/DraftSession*.class Only the line numbers changed: filler comments went.
-dev/albedo/core/ui/DropdownRows*.class Only the line numbers changed: filler comments went.
-dev/albedo/core/ui/Frame*.class Only the line numbers changed: filler comments went.
-dev/albedo/core/ui/TextField**.class Only the line numbers changed: filler comments went.
-dev/albedo/core/ui/TextField*.class Only the line numbers changed: filler comments went.
-dev/albedo/core/ui/Tooltip*.class Only the line numbers changed: filler comments went.
-dev/albedo/core/ui/Ui**.class Only the line numbers changed: filler comments went.
-dev/albedo/core/ui/Ui*.class Only the line numbers changed: filler comments went.
-dev/albedo/legacy/AsmCalls*.class Only the line numbers changed: filler comments went.
-dev/albedo/legacy/LegacyGlProgram*.class Only the line numbers changed: filler comments went.
-dev/albedo/modern/DeviceApi**.class Only the line numbers changed: filler comments went.
-dev/albedo/modern/DeviceApi*.class Only the line numbers changed: filler comments went.
-dev/albedo/modern/SpriteAccess*.class Only the line numbers changed: filler comments went.
+dev/albedo/legacy/LegacyPlatform.class Platform has no harness host.
+dev/albedo/modern/ModernPlatform.class Platform has no harness host.
+dev/albedo/legacy/LegacyChroma.class The chroma timings go to DevHooks.
+dev/albedo/modern/ChromaAtlases.class The chroma timings go to DevHooks.
+dev/albedo/legacy/LegacyHooks.class The hook counters moved package and the mouse grab check moved into the harness.
+dev/albedo/modern/ModernHooks.class The hook counters moved package and the mouse grab check moved into the harness.
+dev/albedo/legacy/LegacySharpSky.class The sky draw of the harness takes a SkyDone and saves no image.
+dev/albedo/modern/ModernSky.class The sky draw of the harness takes a SkyDone and saves no image.
+dev/albedo/modern/SharpSky.class The sky draw of the harness takes a SkyDone and saves no image.
+dev/albedo/modern/FixedSharpSky.class The sky draw of the harness takes a SkyDone and saves no image.
+dev/albedo/modern/GlSharpSky.class The sky draw of the harness takes a SkyDone and saves no image.
+dev/albedo/modern/PrecompiledSharpSky.class The sky draw of the harness takes a SkyDone and saves no image.
+dev/albedo/legacy/LegacySky.class The hook counters moved package.
+dev/albedo/modern/FixedSky.class The hook counters moved package.
+dev/albedo/modern/GlSky.class The hook counters moved package.
+dev/albedo/modern/PearlSky.class The hook counters moved package.
+dev/albedo/modern/PrecompiledSky.class The hook counters moved package.

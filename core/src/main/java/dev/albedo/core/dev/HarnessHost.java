@@ -4,7 +4,6 @@ import dev.albedo.core.HookCounter;
 import dev.albedo.core.Keys;
 import dev.albedo.core.sky.SkyDone;
 
-import java.io.File;
 import java.util.List;
 
 /** The port from the development harness to the game; implemented next to each version's adapter. */
@@ -17,9 +16,6 @@ public interface HarnessHost {
     void openWorld(String name);
 
     void runCommand(String command);
-
-    /** Writes the next rendered frame to {@code png}, then calls {@link HarnessLog#log}. */
-    void screenshot(File png);
 
     void setHudVisible(boolean visible);
 

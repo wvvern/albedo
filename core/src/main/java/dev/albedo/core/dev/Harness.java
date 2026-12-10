@@ -32,6 +32,9 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiFunction;
 
 /**
@@ -86,6 +89,8 @@ public final class Harness implements DevHooks {
 
     /** The commands by verb; a toggle key that is not a verb sets that toggle of the active profile. */
     private static final Map<String, Verb> VERBS = verbs();
+    /** How long quit waits for screenshots that are still being written. */
+    private static final long QUIT_WAIT_NANOS = 30_000_000_000L;
 
     private final File dir;
     private final Albedo albedo;
@@ -96,6 +101,15 @@ public final class Harness implements DevHooks {
     private final RealClick realClick = new RealClick();
     private final UiScript ui = new UiScript(realClick);
     private final HarnessSkyChecks sky;
+    /** Writes screenshots off the render thread, one at a time, so that frames in a row stay one frame apart. */
+    private final ExecutorService shots = Executors.newSingleThreadExecutor(r -> {
+        Thread thread = new Thread(r, "albedo-screenshot");
+        thread.setDaemon(true);
+        return thread;
+    });
+    /** Screenshots asked for and not yet written; quit waits for them, so that no screenshot of a suite is lost. */
+    private final AtomicInteger shotsPending = new AtomicInteger();
+    private long quitDeadline;
     private String lastStatus = "";
     /** The keys that {@code keydown} holds until {@code keyup}. */
     private final Set<Keys.Key> held = new HashSet<Keys.Key>();
@@ -157,9 +171,8 @@ public final class Harness implements DevHooks {
     }
 
     /** Called reflectively by {@link DevMode} when {@code -Dalbedo.harness=<dir>} is set. */
-    public static Harness start(Albedo albedo) {
-        String path = System.getProperty("albedo.harness");
-        File dir = new File(path).getAbsoluteFile();
+    public static Harness start(Albedo albedo, File folder) {
+        File dir = folder.getAbsoluteFile();
         dir.mkdirs();
         HarnessLog.open(dir);
         albedo.platform().info("Test harness enabled in " + dir);
@@ -239,8 +252,11 @@ public final class Harness implements DevHooks {
         put(v, "expect", Harness::expectScreen);
         put(v, "hud", (h, arg) -> h.host.setHudVisible(arg.equals("on")));
         put(v, "reload", (h, arg) -> h.platform.reloadResources());
-        put(v, "screenshot", (h, arg) -> h.host.screenshot(new File(h.dir, arg.endsWith(".png") ? arg : arg + ".png")));
-        put(v, "quit", (h, arg) -> h.host.quit());
+        put(v, "screenshot", (h, arg) -> h.screenshot(arg.endsWith(".png") ? arg : arg + ".png"));
+        v.put("quit", (h, command) -> {
+            command.tries(Integer.MAX_VALUE);
+            return h.quit();
+        });
         return Collections.unmodifiableMap(v);
     }
 
@@ -398,7 +414,32 @@ public final class Harness implements DevHooks {
         String name = queue.nextFrame();
         if (name == null) return;
         HarnessLog.log(String.format(Locale.ROOT, "frame %s at %.5f s", name, seconds));
-        host.screenshot(new File(dir, name));
+        screenshot(name);
+    }
+
+    /** Reads the frame now and writes it to {@code <dir>/<name>} on the screenshot thread. */
+    private void screenshot(String name) {
+        File png = new File(dir, name);
+        shotsPending.incrementAndGet();
+        host.framePixels((w, h, argb) -> shots.execute(() -> {
+            try {
+                if (Png.save(argb, w, h, false, png)) HarnessLog.log("saved " + name);
+            } finally {
+                shotsPending.decrementAndGet();
+            }
+        }));
+    }
+
+    /** Quits once every screenshot is written; it tries again each tick and gives up after {@link #QUIT_WAIT_NANOS}. */
+    private Outcome quit() {
+        long now = System.nanoTime();
+        if (quitDeadline == 0) quitDeadline = now + QUIT_WAIT_NANOS;
+        if (shotsPending.get() > 0) {
+            if (now - quitDeadline < 0) return Outcome.RETRY;
+            HarnessLog.fail(shotsPending.get() + " screenshots still writing at quit");
+        }
+        host.quit();
+        return Outcome.DONE;
     }
 
     /** Holds the clock of the moving sky layers still at a time in seconds ({@code skyclock 12.5}), or lets it run ({@code skyclock run}). */

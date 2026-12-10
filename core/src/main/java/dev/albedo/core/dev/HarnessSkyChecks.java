@@ -50,7 +50,7 @@ final class HarnessSkyChecks {
         SkyImage cpu = compareCpu;
         Harness.SkyDraw draw = new Harness.SkyDraw(cpu, cpu.program().block(), COMPARE_W, COMPARE_H, 1, null);
         return started(host.drawSharpSky(draw, reporting((gpu, nanos) -> {
-            Png.save(gpu, COMPARE_W, COMPARE_H, new File(dir, "sky-gpu.png"));
+            Png.save(gpu, COMPARE_W, COMPARE_H, true, new File(dir, "sky-gpu.png"));
             double[] d = HarnessImages.oklabDifference(cpu.argb(), gpu);
             HarnessLog.log(String.format(Locale.ROOT, "skycompare %dx%d: mean %.4f, 99%% %.4f, max %.4f: %s", COMPARE_W, COMPARE_H,
                     d[0], d[1], d[2], d[0] < COMPARE_LIMIT ? "same" : "DIFFERENT"));

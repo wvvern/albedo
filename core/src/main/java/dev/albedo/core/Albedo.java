@@ -31,7 +31,6 @@ public final class Albedo {
     private final Platform platform;
     private final ConfigFile file;
     private final HotKeys hotKeys = new HotKeys();
-    private final DevHooks dev;
     /** The config as the file stores it. */
     private volatile Config config;
     /** The config with the state of the current server, which {@link #update} keeps in step with its inputs. */
@@ -54,7 +53,7 @@ public final class Albedo {
     private Albedo(Platform platform) {
         this.platform = platform;
         this.file = new ConfigFile(platform);
-        this.dev = DevMode.install(this);
+        DevMode.install(this);
         this.skyBaker = new SkyBaker(SKY_WIDTH, SKY_HEIGHT, e -> platform.warn("Cannot make the custom sky", e));
     }
 
@@ -207,7 +206,7 @@ public final class Albedo {
      * @param seconds the clock time that the Chroma colors of this frame have
      */
     public void frameDrawn(double seconds) {
-        dev.frame(seconds);
+        DevMode.hooks().frame(seconds);
     }
 
     /** Ids seen in a category in name order, each with its original average color, for the client thread. */
@@ -237,7 +236,7 @@ public final class Albedo {
             }
         }
         if (stale) refresh(policy);
-        dev.tick();
+        DevMode.hooks().tick();
     }
 
     private void logSummary() {

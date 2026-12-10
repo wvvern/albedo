@@ -6,7 +6,7 @@ Albedo is ports and adapters. The core holds almost all the code and no Minecraf
 |--------|----------|
 | `core/` | Plain Java 8. Config, `Policy`, texture classification and pixel math, the custom sky (bake and shaders), the settings screen (`ui/`) and the test harness (`dev/`). Compiled into every jar, except the harness (below). Unit tests. |
 | `modern/` | 1.16.5 to 26.3 on Fabric, NeoForge and Forge (up to 1.20.4), Mojang names, Stonecutter. `common/` has the adapter, the mixins and the harness shims (`harness/`, called only from `ModernHarnessHost`); the loader folders have only the entrypoint and the config button. |
-| `legacy/` | 1.8.9 and 1.12.2 on Forge, MCP names. Shared code in `legacy/src`; per version, `legacy/versions/<mc>/` holds `Game` (static wrappers for renamed game members), `SpriteUpload` and the mixins whose targets changed. |
+| `legacy/` | 1.8.9 and 1.12.2 on Forge, MCP names. Shared code in `legacy/src`; per version, `legacy/versions/<mc>/` holds `Game` (static wrappers for renamed game members), `SpriteUpload`, the mixins whose targets changed and `harness/HarnessGame` (the renamed game members that only the harness calls). |
 
 No single toolchain builds both 1.8.9 Forge and 26.x, so there are two Gradle builds. Both compile `core/src`.
 
@@ -14,9 +14,9 @@ No single toolchain builds both 1.8.9 Forge and 26.x, so there are two Gradle bu
 
 - The core makes every decision: config, groups, matching, colors, pixel math, presets, keys, config reload. `Policy` holds all render decisions for one config snapshot.
 - `Platform` is the port to the game (config folder, log, resource reload, chunk rebuild, repaint upload, messages, keys, clipboard, settings screen).
-- The test harness is not in release jars. `harness-sources.txt` lists its files; release builds leave them out, and a Gradle run with `-Pharness`, `-PharnessPrepare` or `-PharnessJar` compiles them in (that jar gets the classifier `harness`). `python -m tools check-jar` fails a jar with any of them. So no other code may name a harness class: dependencies go from the harness to the mod only.
+- The test harness is not in release jars. `harness-sources.txt` lists its files; release builds leave them out, and a harness run (`-Pharness`) or a harness jar (`-PharnessJar`, written to `build/harness-libs`) compiles them in. `python -m tools check-jar` fails a jar with any of them. So no other code may name a harness class: dependencies go from the harness to the mod only.
 - `DevHooks` is what the game sees of the harness (`tick`, `frame`, `screenInput`, `chromaTimes`); `DevMode` loads `dev/Harness` by name when `-Dalbedo.harness` is set and keeps `DevHooks.NONE` otherwise or when the class is missing.
-- `dev/HarnessHost` is the port from `dev/Harness` to the game (worlds, input, screenshots, sky draws, hook counters). `ModernHarnessHost` and `LegacyHarnessHost` implement it; `Harness` makes the one that this build has.
+- `dev/HarnessHost` is the port from `dev/Harness` to the game (worlds, input, frame pixels, sky draws, hook counters); the harness writes the screenshots itself. `ModernHarnessHost` and `LegacyHarnessHost` implement it; `Harness` makes the one that this build has.
 - `ui/Canvas` is the port for drawing (`fill`, `text`, `image`, sizes). The settings screen is an immediate-mode UI in core; each version's screen class only forwards draws and input.
 - `ui/ScreenInput` is how the settings screen takes input that is not the mouse; `ScreenInput.NONE` in a release jar. The harness gives `ui/ScriptedInput`, which reads `ui` commands through `ui/ScriptPort`.
 - `texture/ChromaTexels.Source` gives the Chroma texels of a sprite to `ChromaTexels.Atlas`. The adapters pass `Albedo::chromaTexels`, so `texture` does not import `Albedo`.

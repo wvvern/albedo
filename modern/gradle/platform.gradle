@@ -69,19 +69,21 @@ dependencies {
 processResources { from(rootProject.file('../LICENSE')) }
 
 jar { archiveClassifier = 'raw' }
-// A jar with the harness in it is for the harness only.
-def releaseClassifier = project.includeHarness ? 'harness' : ''
+// A jar with the harness in it goes to its own folder, so that build/libs holds only release jars.
+def jarFolder = project.includeHarness ? layout.buildDirectory.dir('harness-libs') : layout.buildDirectory.dir('libs')
 
 tasks.named('shadowJar') {
     configurations = [project.configurations.shadowBundle]
     mergeServiceFiles()
-    archiveClassifier = project.unobfuscated ? releaseClassifier : 'dev-shadow'
+    archiveClassifier = project.unobfuscated ? '' : 'dev-shadow'
+    if (project.unobfuscated) destinationDirectory = jarFolder
 }
 if (!project.unobfuscated) {
     tasks.named('remapJar') {
         inputFile.set(tasks.named('shadowJar').flatMap { it.archiveFile })
         dependsOn 'shadowJar'
-        archiveClassifier = releaseClassifier
+        archiveClassifier = ''
+        destinationDirectory = jarFolder
     }
 }
 ext.releaseJarTask = tasks.named(project.unobfuscated ? 'shadowJar' : 'remapJar')

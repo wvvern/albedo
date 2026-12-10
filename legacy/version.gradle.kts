@@ -23,8 +23,8 @@ java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(8))
 }
 
-// Release jars leave out the test harness (harness-sources.txt); a Gradle run for the harness compiles it in.
-val includeHarness = listOf("harness", "harnessPrepare", "harnessJar").any { project.hasProperty(it) }
+// Release jars leave out the test harness (harness-sources.txt); a harness run (-Pharness) or jar (-PharnessJar) compiles it in.
+val includeHarness = listOf("harness", "harnessJar").any { project.hasProperty(it) }
 val harnessSources = rootProject.file("../harness-sources.txt").readLines().filter { it.isNotEmpty() && !it.startsWith("#") }
 
 sourceSets.main {
@@ -127,8 +127,9 @@ tasks.processResources {
 }
 
 val remapJar by tasks.named<net.fabricmc.loom.task.RemapJarTask>("remapJar") {
-    // A jar with the harness in it is for the harness only.
-    archiveClassifier.set(if (includeHarness) "harness" else "")
+    archiveClassifier.set("")
+    // A jar with the harness in it goes to its own folder, so that build/libs holds only release jars.
+    if (includeHarness) destinationDirectory.set(layout.buildDirectory.dir("harness-libs"))
     from(tasks.shadowJar)
     input.set(tasks.shadowJar.get().archiveFile)
 }

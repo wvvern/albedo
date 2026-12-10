@@ -120,7 +120,7 @@ class JudgeTest(unittest.TestCase):
             ["the game log does not have the Quilt Loader version line", "the mod table of the game log does not have the release jar of Albedo"],
             judge(GOOD, replace(EXPECTED, loader=Loader.QUILT)),
         )
-        for path in ("<mods>\\albedo-fabric-0.6.2+26.3.jar", "<mods>/albedo-fabric-0.6.2+26.3-harness.jar"):
+        for path in ("<mods>\\albedo-fabric-0.6.2+26.3.jar", "<mods>/albedo-fabric-0.6.2+26.3.jar"):
             game = GOOD.game_log + f"Loading Minecraft 26.3 with Quilt Loader 0.30.2\n| albedo | {path} |\n"
             self.assertEqual([], judge(replace(GOOD, game_log=game), replace(EXPECTED, loader=Loader.QUILT)), path)
         quilt_dev_game = replace(GOOD, game_log=GOOD.game_log + "with Quilt Loader 0.30.2\n")

@@ -5,7 +5,6 @@ import dev.albedo.core.Keys;
 import dev.albedo.core.dev.Harness;
 import dev.albedo.core.dev.HarnessHost;
 import dev.albedo.core.dev.HarnessLog;
-import dev.albedo.core.dev.Png;
 import dev.albedo.core.shader.GlReadback;
 import dev.albedo.core.sky.SkyDone;
 import dev.albedo.legacy.harness.HarnessGame;
@@ -23,14 +22,10 @@ import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
-import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.IntBuffer;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 
 /** Development-only: what the test harness needs from the game (see {@link Harness}). */
 public final class LegacyHarnessHost implements HarnessHost {
@@ -39,9 +34,6 @@ public final class LegacyHarnessHost implements HarnessHost {
     /** Parts of the lParam of a Windows key message: repeat count 1, the extended key, the bits of a key that goes up, the scancode. */
     private static final long REPEAT_ONE = 1L, EXTENDED_KEY = 1L << 24, KEY_UP_BITS = 3L << 30;
     private static final int SCANCODE_SHIFT = 16;
-    /** Writes screenshots off the render thread, one at a time; quit waits for it so that no screenshot is cut off. */
-    private static final ExecutorService SCREENSHOTS = Executors.newSingleThreadExecutor(r -> new Thread(r, "albedo-screenshot"));
-    private static final int SCREENSHOT_WAIT_SECONDS = 30;
 
     @Override
     public boolean inWorld() {
@@ -67,17 +59,6 @@ public final class LegacyHarnessHost implements HarnessHost {
                 if (players.isEmpty()) HarnessLog.fail("no player for: " + command);
                 else server.getCommandManager().executeCommand(players.get(0), command);
             }
-        });
-    }
-
-    /** Reads the last frame now and writes the PNG on a thread of its own, so that screenshots of frames in a row stay one frame apart. */
-    @Override
-    public void screenshot(final File png) {
-        Minecraft mc = Minecraft.getMinecraft();
-        final int w = mc.displayWidth, h = mc.displayHeight;
-        final IntBuffer pixels = readFrame(w, h);
-        SCREENSHOTS.execute(() -> {
-            if (Png.save(GlReadback.argbTopDown(pixels, w, h), w, h, png)) HarnessLog.log("saved " + png.getName());
         });
     }
 
@@ -212,12 +193,6 @@ public final class LegacyHarnessHost implements HarnessHost {
 
     @Override
     public void quit() {
-        SCREENSHOTS.shutdown();
-        try {
-            if (!SCREENSHOTS.awaitTermination(SCREENSHOT_WAIT_SECONDS, TimeUnit.SECONDS)) HarnessLog.fail("screenshots still writing at quit");
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
         Minecraft.getMinecraft().shutdown();
     }
 
