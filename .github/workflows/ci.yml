@@ -56,6 +56,8 @@ jobs:
         with:
           # Fails on a gradle-wrapper.jar that is not one that Gradle published.
           validate-wrappers: true
+      - name: Read Maven Central from its mirror
+        run: install -D .github/gradle/maven-central-mirror.gradle ~/.gradle/init.d/maven-central-mirror.gradle
       - run: python3 -m tools lint
       - name: Check the tools
         env:
@@ -98,6 +100,8 @@ jobs:
           cache-read-only: ${{ !matrix.node.cache }}
           # The build jobs do not wait for check, so each validates the wrapper jars itself.
           validate-wrappers: true
+      - name: Read Maven Central from its mirror
+        run: install -D .github/gradle/maven-central-mirror.gradle ~/.gradle/init.d/maven-central-mirror.gradle
       - name: Build
         env:
           TARGETS: ${{ matrix.node.targets }}
