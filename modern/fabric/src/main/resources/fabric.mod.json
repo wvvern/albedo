@@ -11,6 +11,7 @@
     "issues": "${mod_sources}/issues"
   },
   "license": "Apache-2.0",
+  "icon": "assets/albedo/icon.png",
   "environment": "client",
   "entrypoints": {
     "client": ["dev.albedo.fabric.AlbedoFabric"],

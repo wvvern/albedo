@@ -1,59 +1,58 @@
 # Albedo
 
-![An alien planet, the minimal profile with the Galaxy sky, and quake-black](https://raw.githubusercontent.com/wvvern/albedo/master/modrinth/header.png)
+![Alien planet scene, minimal profile with Galaxy sky, and quake-black](https://raw.githubusercontent.com/wvvern/albedo/master/modrinth/header.png)
 
-Albedo is a client-side mod that lets you paint blocks, fluids, the sky, mobs and the rest of the world in any color. Give each part one flat color, or recolor its textures and keep their detail.
+Albedo is a client-side mod for recoloring blocks, fluids, mobs, skies, and the rest of the world. Flatten textures to solid colors for a clean look, or tint them while keeping their original detail.
 
-Textures are changed as they load, so modded blocks and resource packs work too.
+Because textures are processed as they load, modded blocks and resource packs work out of the box.
 
 ## Features
 
-### Paint the world
+### World & Textures
 
-- **Profiles:** start from `quake-white`, `quake-black`, `minimal` or `pastel`, or make your own. Export and import them as files.
-- **Looks:** give each category (blocks, fluids, mobs, players, particles, sky and more) a flat color, a recolor, its average color, gray, or hide it.
-- **Effects:** Bevel shades block edges, Outline draws a line around the shape of each block and item, and Chroma cycles colors through every hue, on the whole texture or only on its edge.
-- **Groups:** give a set of textures their own look, for example dirt, grass and gravel in one color.
+- **Profiles:** Start from built-in presets (`quake-white`, `quake-black`, `minimal`, `pastel`) or create your own. Import and export profiles as JSON.
+- **Categories:** Style blocks, fluids, items, mobs, players, particles, weather, and more independently: solid color, recolor, average color, grayscale, or hidden.
+- **Effects:** Add block edge bevels, shape outlines on blocks and items, or animated rainbow chroma across full textures or edges.
+- **Groups:** Match specific textures with glob patterns (e.g. `dirt`, `grass_block*`) to give them their own look.
 
-### Build your sky
+### Custom Skies
 
-- **Layers:** stack gradients, glows, clouds, stars, galaxies, deep fields, meteors and auroras, with filters such as blur and bloom.
-- **Presets:** pick Dusk, Nebula, Galaxy, Meteors, Aurora or Trails from a gallery that shows an image of each.
-- **Stars:** real star colors from blue-white to orange, with a soft glow, fine spikes and twinkle.
-- **Motion:** the sky turns around a pole like the real night sky, with optional star trails.
-- **Sharp:** drawn per pixel on the GPU, so it stays sharp at any zoom.
+- **Layered editor:** Stack gradients, horizon glows, clouds, stars, galaxies, deep fields, meteors, and auroras with post-processing filters like blur and bloom.
+- **Presets:** Visual preset gallery with Dusk, Nebula, Galaxy, Meteors, Aurora, and Trails.
+- **Stars & motion:** Realistic star colors, diffraction spikes, twinkle, axial sky rotation, and optional star trails.
+- **GPU-rendered:** Evaluated per pixel on the GPU so skies stay crisp at any FOV or zoom.
 
-### Control
+### Controls & Per-Server Profiles
 
-- **Servers:** give each server its own profile, or turn the mod off there.
-- **World options:** fullbright, shading, foliage, entity shadows, player armor and player capes.
-- **Keys:** F9 opens the settings, F6 turns the mod on or off, F7 switches profile.
+- **Per-server rules:** Automatically switch profiles or disable Albedo on specific servers.
+- **World toggles:** Fullbright, shading, foliage visibility, entity shadows, player armor, and player capes.
+- **Keybinds:** `F9` opens settings, `F6` toggles Albedo, `F7` cycles profiles.
 
-## Versions
+## Supported Versions
 
 | Loader   | Minecraft |
 |----------|-----------|
-| Fabric   | 1.16.5, 1.17.1, 1.18.2, 1.19 to 1.20.1, 1.20.3 to 1.21.11, 26.1 to 26.3 |
-| Quilt    | 1.16.5, 1.17.1, 1.18.2, 1.19 to 1.20.1, 1.20.3 to 1.21.11 |
-| NeoForge | 1.20.4, 1.20.6, 1.21, 1.21.1, 1.21.3, 1.21.4, 1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1.2, 26.2, 26.3 |
+| Fabric   | 1.16.5, 1.17.1, 1.18.2, 1.19-1.20.1, 1.20.3-1.21.11, 26.1-26.3 |
+| Quilt    | 1.16.5, 1.17.1, 1.18.2, 1.19-1.20.1, 1.20.3-1.21.11 |
+| NeoForge | 1.20.4, 1.20.6, 1.21, 1.21.1, 1.21.3-1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1.2, 26.2, 26.3 |
 | Forge    | 1.8.9, 1.12.2, 1.16.5, 1.17.1, 1.18.2, 1.19.2, 1.19.4, 1.20.1, 1.20.4 |
 
-Each version has its own file. The Fabric file also works on Quilt. Fabric API is not needed.
+Fabric API is not required. On Quilt, use the Fabric jar.
 
 ## Compatibility
 
-- **Sodium, Embeddium and Rubidium:** everything works. Tested with Sodium on most Fabric versions and with Embeddium or Rubidium on most Forge versions.
-- **OptiFine:** supported on 1.8.9 only. Turn on the OptiFine Sky setting to see the custom sky. With an OptiFine shader pack, the sky stays vanilla.
-- **Iris:** everything works with shaders off. Many shader packs draw their own sky, light and shadows.
-- **Vulkan:** works on 26.2 and later.
+- **Sodium, Embeddium, Rubidium:** Fully supported.
+- **Vulkan (26.2+):** Supported alongside OpenGL.
+- **OptiFine (1.8.9):** Supported. Enable OptiFine's Sky option to see custom skies; with OptiFine shaders active, the sky stays vanilla. OptiFine on newer versions is unsupported.
+- **Iris:** Works with shaders off. With shaders active, shader packs generally override the sky and lighting.
 
-## Known limits
+## Known Limitations
 
-- On 1.21.2 and later, clouds can only be hidden, not colored.
-- Hidden foliage also hides the item of that plant.
+- On 1.21.2 and newer, clouds can only be hidden rather than recolored.
+- Hiding foliage also hides the inventory icons for those plants.
 
-## Source and license
+## Source & License
 
-Source code and issues on [GitHub](https://github.com/wvvern/albedo). Apache License 2.0.
+Source code and issue tracker on [GitHub](https://github.com/wvvern/albedo). Licensed under Apache 2.0.
 
 Not affiliated with the 2017 Albedo colored-lighting mod by elucent.

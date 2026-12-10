@@ -12,17 +12,12 @@ import dev.albedo.core.config.Transform;
 import java.util.EnumMap;
 import java.util.Map;
 
-/** The words and tooltips of the settings screen. */
 final class Labels {
     private Labels() {}
 
     private static final class Words {
         final String name, members, example, description;
 
-        /**
-         * @param members what a group's patterns name, the label of its input ("Blocks", "Particles")
-         * @param example a name to type in the group input
-         */
         Words(String name, String members, String example, String description) {
             this.name = name;
             this.members = members;
@@ -34,16 +29,16 @@ final class Labels {
     private static final Map<Category, Words> WORDS = new EnumMap<Category, Words>(Category.class);
 
     static {
-        WORDS.put(Category.BLOCKS, new Words("Blocks", "Blocks", "dirt", "Terrain: stone, grass, leaves, glass..."));
+        WORDS.put(Category.BLOCKS, new Words("Blocks", "Blocks", "dirt", "Terrain blocks: stone, grass, leaves, glass..."));
         WORDS.put(Category.FLUIDS, new Words("Fluids", "Fluids", "water", "Water and lava"));
         WORDS.put(Category.BLOCK_ENTITIES, new Words("Block entities", "Textures", "chest", "Chests, beds, bells, decorated pots"));
         WORDS.put(Category.DECORATIONS, new Words("Decorations", "Textures", "banner", "Signs, banners, paintings, maps, item frames"));
         WORDS.put(Category.ITEMS, new Words("Items", "Items", "diamond_sword", "Item icons and held items"));
         WORDS.put(Category.ENTITIES, new Words("Mobs and entities", "Mobs", "creeper", "Mobs, projectiles, armor"));
-        WORDS.put(Category.PLAYERS, new Words("Players", "Skins", "steve", "Player skins, capes and elytra, also downloaded ones"));
+        WORDS.put(Category.PLAYERS, new Words("Players", "Skins", "steve", "Player skins, capes, and elytra (including downloaded skins)"));
         WORDS.put(Category.PARTICLES, new Words("Particles", "Particles", "flame", "Smoke, flames, hits, splashes"));
-        WORDS.put(Category.BLOCK_BREAKING, new Words("Mining cracks", "Stages", "destroy_stage", "The cracks on a block while you mine it"));
-        WORDS.put(Category.SKY, new Words("Sky", "Textures", "sun", "One sky color, or your own sky from layers"));
+        WORDS.put(Category.BLOCK_BREAKING, new Words("Mining cracks", "Stages", "destroy_stage", "Block breaking crack overlays"));
+        WORDS.put(Category.SKY, new Words("Sky", "Textures", "sun", "Solid sky color or layered custom sky"));
         WORDS.put(Category.CLOUDS, new Words("Clouds", "Textures", "clouds", "Clouds"));
         WORDS.put(Category.WEATHER, new Words("Weather", "Textures", "rain", "Rain and snow"));
     }
@@ -74,13 +69,13 @@ final class Labels {
 
     static String modeTip(Appearance.Mode m) {
         switch (m) {
-            case ORIGINAL: return "Do not change";
-            case SOLID: return "One flat color";
-            case RECOLOR: return "Change the color and keep the detail";
-            case AVERAGE: return "Each texture changes to its average color";
-            case GRAYSCALE: return "Keep the detail and remove the color";
-            case LAYERS: return "Make your own sky from layers: gradients, stars, nebulas and filters";
-            default: return "Do not show";
+            case ORIGINAL: return "Keep vanilla textures";
+            case SOLID: return "Flatten to a single solid color";
+            case RECOLOR: return "Tint textures while keeping their detail";
+            case AVERAGE: return "Replace each texture with its average color";
+            case GRAYSCALE: return "Desaturate textures to grayscale";
+            case LAYERS: return "Build a custom sky from gradients, stars, nebulae, and filters";
+            default: return "Hide completely";
         }
     }
 
@@ -108,24 +103,23 @@ final class Labels {
 
     static String kindTip(SkyLayer.Kind k) {
         switch (k) {
-            case GRADIENT: return "Two colors from the horizon to the top of the sky";
-            case GLOW: return "A band of light along the horizon, as at sunset";
-            case NOISE: return "Soft clouds of two colors";
-            case FRACTAL: return "Thin bright lines of gas, as in a nebula";
-            case GALAXY: return "A spiral galaxy with dust and two jets from its black hole";
-            case STARS: return "Small points of light";
-            case DEEP_FIELD: return "Far galaxies all over the sky, and a cloud of stars across it";
-            case METEORS: return "Shooting stars that move across the sky. Only Sharp render shows them, not the preview. "
-                    + "Blur, Pixelate, Crystallize and Swirl above them hide them.";
-            case AURORA: return "Curtains of northern light that move slowly";
-            case BLUR: return "Makes the layers below soft";
-            case CRYSTALLIZE: return "Breaks the layers below into crystal cells";
-            case PIXELATE: return "Breaks the layers below into square cells";
-            case POSTERIZE: return "Gives the layers below fewer color steps";
-            case HUE_SHIFT: return "Changes the colors of the layers below";
-            case BLOOM: return "Makes the light parts of the layers below glow";
-            case SWIRL: return "Turns the layers below around a point";
-            default: return "Makes the layers below darker away from a point";
+            case GRADIENT: return "Vertical color gradient from horizon to zenith";
+            case GLOW: return "Soft glow band along the horizon";
+            case NOISE: return "Soft two-tone clouds";
+            case FRACTAL: return "Filaments and wisps of glowing gas";
+            case GALAXY: return "Spiral galaxy with dust lanes and polar jets";
+            case STARS: return "Starfield with realistic color temperatures";
+            case DEEP_FIELD: return "Distant galaxies and dense star clouds";
+            case METEORS: return "Shooting stars across the sky (Sharp render only; hidden by Blur, Pixelate, Crystallize, or Swirl above)";
+            case AURORA: return "Slowly drifting curtains of northern lights";
+            case BLUR: return "Soften layers underneath";
+            case CRYSTALLIZE: return "Facet layers underneath into crystal cells";
+            case PIXELATE: return "Quantize layers underneath into square pixels";
+            case POSTERIZE: return "Reduce color bands in layers underneath";
+            case HUE_SHIFT: return "Rotate hues of layers underneath";
+            case BLOOM: return "Add glow to bright areas underneath";
+            case SWIRL: return "Twist layers underneath around a point";
+            default: return "Darken layers underneath away from a point";
         }
     }
 
@@ -213,15 +207,14 @@ final class Labels {
         }
     }
 
-    /** One short sentence with no period for the card of a {@link dev.albedo.core.sky.SkyPresets.Preset} key. */
     static String presetDescription(String key) {
         switch (key) {
-            case "dusk": return "An orange sunset with the first stars";
-            case "nebula": return "Pink and violet clouds that slowly pulse";
-            case "galaxy": return "A galaxy with two blue jets over the stars";
-            case "meteors": return "A shower of shooting stars on a clear night";
-            case "aurora": return "Green northern lights over a starry night";
-            case "trails": return "Stars that turn and draw long arcs";
+            case "dusk": return "Warm sunset glow with early stars";
+            case "nebula": return "Slowly pulsing pink and violet clouds";
+            case "galaxy": return "Spiral galaxy with blue jets over deep space";
+            case "meteors": return "Meteor shower across a clear night sky";
+            case "aurora": return "Green northern lights over a starry sky";
+            case "trails": return "Rotating night sky with long star arcs";
             default: throw new IllegalArgumentException("no preset " + key);
         }
     }
@@ -305,48 +298,40 @@ final class Labels {
         s.append(name).append(' ').append(percent).append('%');
     }
 
-    /** The first effect under the Effects heading, which shows only where the GPU pass moves the colors. */
     static final String CHROMA_LABEL = "Chroma";
-    static final String CHROMA_TIP = "Chroma: each kind of texture gets its own rainbow color, and the colors go around at the Speed below.";
-    /** The Chroma options, which show under Chroma only while it is on, with short labels that fit the second indent. */
+    static final String CHROMA_TIP = "Cycle textures smoothly across rainbow hues at the configured speed.";
     static final String[] CHROMA_LABELS = {"Speed", "Vivid", "Bright"};
     static final String[] CHROMA_TIPS = {
-        "Speed: how fast the colors go around. 0 stops them.",
-        "Vivid (saturation): how strong the colors are.",
-        "Bright (brightness): how light the colors are."};
+        "Cycle speed. Set to 0 for static colors.",
+        "Color saturation.",
+        "Color brightness."};
     static final String EDGE_LABEL = "Edge";
-    static final String EDGE_TIP = "Edge: Chroma colors only the line around each block or item, in a ring of hues.";
-    /** The effects after Chroma in the order they apply: blocks and fluids have both, items only Outline. */
+    static final String EDGE_TIP = "Apply chroma only along block and item outlines.";
     static final String[] EFFECT_LABELS = {"Bevel", "Outline"};
     static final String[] EFFECT_TIPS = {
-        "Bevel: a soft shade inside the edges of each block, so that blocks of one color stay easy to tell apart.",
-        "Outline: a line around the shape of each block or item."};
+        "Subtle edge shading so solid-colored blocks stay distinct.",
+        "Outline around each block or item silhouette."};
     static final String[] RECOLOR_LABELS = {"Detail", "Colors", "Light"};
     static final String[] RECOLOR_TIPS = {
-        "Detail: how much of the light and dark pattern stays. 0%: one flat color. 100%: all of it.",
-        "Colors: how much of the original color differences stays. Strong specks, such as ores, always keep their color.",
-        "Light: 0% gives the lightness of the color. 100% keeps the lightness of each texture, so dark blocks stay dark."};
+        "Preserve original texture contrast (0% = flat, 100% = full detail).",
+        "Preserve original hue variation (ores and accents stay distinct).",
+        "0% uses the target lightness; 100% preserves each texture's lightness."};
 
     static final String TURNING = "Turning";
-    static final String TURNING_TIP = "Turning: the full sky turns around the pole, as the real night sky does. "
-            + "0% stops it. 100% gives the full Speed. The preview turns in real time.";
+    static final String TURNING_TIP = "Rotate the sky around the celestial pole (0% stops rotation).";
     static final String TURNING_SPEED = "Speed";
-    static final String TURNING_SPEED_TIP = "Speed: the number of turns in one Minecraft day (20 minutes) at a Turning of 100%. "
-            + "1x turns at the speed of the sun and moon. With Pole height 0 and Pole 0, the sky also turns on their path.";
+    static final String TURNING_SPEED_TIP = "Full rotations per Minecraft day (20 minutes) at 100%. 1x matches sun and moon speed.";
     static final String TURNING_FOLLOW = "Follow time";
-    static final String TURNING_FOLLOW_TIP = "On: the sky turns with the time of the world, as the sun and moon do, and stops when "
-            + "the daylight cycle stops. At midnight, the sky is as you made it. Off: the sky turns at a steady speed in real time.";
+    static final String TURNING_FOLLOW_TIP = "Sync sky rotation with world time instead of running continuously in real time.";
     static final String POLE_HEIGHT = "Pole height";
-    static final String POLE_HEIGHT_TIP = "Pole height: the angle of the pole above the horizon. 0 is on the horizon, 90 is the top "
-            + "of the sky. Set Full sphere on, so that the part below the horizon also has layers when it comes up.";
+    static final String POLE_HEIGHT_TIP = "Angle of the rotation pole above the horizon (0 = horizon, 90 = zenith).";
     static final String DIRECTION = "Direction";
     static final String POLE = "Pole";
-    static final String POLE_TIP = "Pole: the compass direction of the pole. 0 is north, 90 is east.";
+    static final String POLE_TIP = "Compass heading of the rotation pole (0 = north, 90 = east).";
     static final String TRAILS = "Trails";
-    static final String TRAILS_TIP = "Trails: each bright star draws an arc behind it, as in a long photo of the night sky. "
-            + "The value is the length of the arc in degrees. 0 stops the trails.";
+    static final String TRAILS_TIP = "Arc length in degrees for star trails (0 disables trails).";
     static final String TRAIL_LIGHT = "Trail light";
-    static final String TRAIL_LIGHT_TIP = "Trail light: how bright the star trails are.";
+    static final String TRAIL_LIGHT_TIP = "Brightness of star trails.";
 
     /** The turning of a sky, such as "Turning 50%", or "Off". */
     static String turning(SkyTurning t) {
@@ -393,12 +378,12 @@ final class Labels {
 
     static String explain(Toggle t) {
         switch (t) {
-            case FULLBRIGHT: return "Full light in all areas. No dark caves or night.";
-            case SHADING: return "Smooth lighting and darker block sides.";
-            case FOLIAGE: return "Grass, flowers, ferns and vines. Off hides them.";
-            case ARMOR: return "Armor and elytra worn by players. Off hides them.";
-            case CAPE: return "Capes worn by players. Off hides them.";
-            default: return "The round shadows below mobs and players.";
+            case FULLBRIGHT: return "Maximum brightness everywhere, removing darkness in caves and at night.";
+            case SHADING: return "Smooth lighting and directional block face shading.";
+            case FOLIAGE: return "Show or hide grass, flowers, ferns, and vines.";
+            case ARMOR: return "Show or hide armor and elytra worn by players.";
+            case CAPE: return "Show or hide capes worn by players.";
+            default: return "Circular drop shadows beneath mobs and players.";
         }
     }
 }
