@@ -40,7 +40,7 @@ GAME_HEAP = "3G"
 GAME_BYTES = 4 * 1024**3
 # The hardware threads for each game, which it also gets as its processor count (-XX:ActiveProcessorCount), so that its chunk builders
 # and other pools fit its share.
-THREADS_PER_GAME = 1.5
+THREADS_PER_GAME = 1.0
 # The prepares that run at the same time, each in a Gradle daemon with the heap of org.gradle.jvmargs (6 GB in modern/gradle.properties)
 # that later prepares reuse.
 PREPARES = 2

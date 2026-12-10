@@ -146,3 +146,21 @@ class LinuxDisplaysTest(unittest.TestCase):
         self.assertEqual((first, second), (11, 12))
         stop.assert_called_once_with(sways[0])
         self.assertEqual(list(system.displays), [12])
+
+    def test_the_sway_of_a_game_that_ended_stops_at_once(self):
+        modules = mock.patch.dict(sys.modules, {"psutil": mock.MagicMock()})
+        modules.start()
+        self.addCleanup(modules.stop)
+        from tools.harness.linux import Linux
+
+        game, sway = mock.Mock(pid=11), mock.Mock(name="sway-11")
+        game.poll.side_effect = [None, 0, 0]
+        with (
+            mock.patch.object(headless, "check"),
+            mock.patch.object(headless, "start_hidden", return_value=(game, sway)),
+            mock.patch.object(headless, "stop") as stop,
+        ):
+            system = Linux()
+            pid = system.start(mock.Mock(), Path("h"))
+            self.assertEqual([True, False, False], [system.alive(pid) for _ in range(3)])
+        stop.assert_called_once_with(sway)

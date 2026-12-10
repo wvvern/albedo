@@ -37,7 +37,14 @@ class Linux:
 
     def alive(self, pid: int) -> bool:
         process = self.started.get(pid)
-        return process.poll() is None if process else processes.alive(pid)
+        if process is None:
+            return processes.alive(pid)
+        if process.poll() is None:
+            return True
+        # Each game has its own sway, and the Wayland sockets of a user end at wayland-32, so a run of many games needs them back.
+        if pid in self.displays:
+            headless.stop(self.displays.pop(pid))
+        return False
 
     def stop(self, pid: int, harness: Path) -> None:
         processes.kill_java(lambda command_line: protocol.names_harness(command_line, harness))
