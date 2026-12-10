@@ -1,6 +1,6 @@
-"""Repository checks that Checkstyle cannot do (docs/CODING_STANDARDS.md). CI runs them.
+"""Repository checks beyond Checkstyle (see docs/development.md).
 
-Each check is a function from the tracked files to its problems, in CHECKS.
+Each entry in CHECKS takes a Tree of tracked files and yields Problem instances.
 """
 
 import argparse
@@ -27,21 +27,21 @@ INJECTORS = (
     "WrapWithCondition",
 )
 STRING_LITERAL = re.compile(r'"[^"]*"')
-# The start of a line in an inactive Stonecutter branch is the start of a block comment.
+# Inactive Stonecutter branches prefix lines with /* or *.
 LINE_START = re.compile(r"^[ \t]*(/[*^])?[ \t]*")
-# An annotation can have its package, where the import would be unused in the other Stonecutter branch.
+# Annotations may be fully qualified when an import would be unused in another branch.
 INJECTOR = re.compile(rf"@(?:[\w.]+\.)?({'|'.join(INJECTORS)})\(")
 STONECUTTER_MARKER = re.compile(r"([*^]/)?//\?")
 HANDLER_NAME = re.compile(r"albedo\$[A-Za-z0-9_]*[ \t]*\(")
 CONDITION = re.compile(r"//\?.*(if|elif) ")
 VERSION = re.compile(r"[0-9]+\.[0-9]+(\.[0-9]+)?")
-BOUNDARY_TABLE = "docs/ARCHITECTURE.md"
+BOUNDARY_TABLE = "docs/architecture.md"
 NODE_PROPERTIES = project.node_properties_file("*")
 
 
 @dataclass(frozen=True)
 class Tree:
-    """The tracked files of a repository."""
+    """Tracked files in a repository checkout."""
 
     root: Path
     files: tuple[str, ...]
@@ -52,7 +52,7 @@ class Tree:
         return cls(root, tuple(name for name in listing.decode("utf-8").split("\0") if (root / name).is_file()))
 
     def text(self, file: str) -> str:
-        # A byte that is not UTF-8 is a problem of text_hygiene, and no reason for the other checks to stop.
+        # Invalid UTF-8 is reported by text_hygiene; decode with replacement so other checks still run.
         return (self.root / file).read_text(encoding="utf-8", errors="replace")
 
     def lines(self, file: str) -> list[str]:
@@ -63,10 +63,10 @@ class Tree:
 
 
 def text_hygiene(tree: Tree) -> Iterator[Problem]:
-    """Text files are ASCII, with spaces, no space at the end of a line and a newline at the end of the file."""
+    """Ensure text files are ASCII, space-indented, free of trailing spaces, and newline-terminated."""
     for file in tree.files:
         data = (tree.root / file).read_bytes()
-        # The test of git for a binary file.
+        # Match git's binary file heuristic.
         if not data or b"\0" in data[:8000]:
             continue
         crlf = file.endswith(".bat")
@@ -82,18 +82,18 @@ def text_hygiene(tree: Tree) -> Iterator[Problem]:
 
 
 class Scan(Enum):
-    """The state of unprefixed_handlers on a line."""
+    """Parser state while scanning for mixin handler signatures."""
 
-    IDLE = auto()  # No injector annotation is open.
-    ANNOTATION = auto()  # In the parentheses of an annotation.
-    HEADER = auto()  # After the annotations, before the handler header.
+    IDLE = auto()  # Outside an injector annotation.
+    ANNOTATION = auto()  # Inside annotation parentheses.
+    HEADER = auto()  # Past annotations, awaiting the method header.
 
 
 def unprefixed_handlers(lines: Iterable[str]) -> Iterator[int]:
-    """The line numbers of the mixin handlers whose names do not start with albedo$, also in inactive Stonecutter branches.
+    """Yield 1-based line numbers of mixin handlers missing the albedo$ prefix, including inactive Stonecutter branches.
 
-    After an injector annotation, the rest of it, other annotations, blank lines and Stonecutter markers are skipped; the next line is the
-    handler header. So the handler name must be on the header line, and the annotation must not share a line with the header.
+    Skips multi-line annotations, additional annotations, blank lines, and Stonecutter markers after an injector
+    annotation; the next code line must declare the handler name.
     """
     state = Scan.IDLE
     depth = 0
@@ -107,7 +107,7 @@ def unprefixed_handlers(lines: Iterable[str]) -> Iterator[int]:
 
 
 def scan_step(state: Scan, depth: int, text: str, code: str) -> tuple[Scan, int]:
-    """The next state of unprefixed_handlers and the open parenthesis count of the annotation."""
+    """Advance the handler scanner state and open-parenthesis depth for one line."""
     opened = code.count("(") - code.count(")")
     if state is Scan.ANNOTATION:
         depth += opened
@@ -127,15 +127,14 @@ def mixin_handler_names(tree: Tree) -> Iterator[Problem]:
 
 
 def stonecutter_active_version(tree: Tree) -> Iterator[Problem]:
-    """A different active version changes the comment state of each version branch in src/."""
+    """Ensure stonecutter.active matches vcsVersion so committed branch comments stay consistent."""
     wanted = f"stonecutter.active '{project.vcs_version(tree.text(project.SETTINGS))}'"
     if wanted not in tree.lines(project.STONECUTTER):
         yield Problem(project.STONECUTTER, f"the active version must be the vcsVersion of {project.SETTINGS}: {wanted}")
 
 
 def condition_versions(tree: Tree) -> Iterator[Problem]:
-    """Each version in a Stonecutter condition is a boundary in the table of docs/ARCHITECTURE.md, so that no condition has a version that
-    nobody examined."""
+    """Ensure every version in a Stonecutter condition is listed in the boundary table of docs/architecture.md."""
     table = tree.text(BOUNDARY_TABLE)
     reported = set()
     for file in tree.files:
@@ -152,7 +151,7 @@ def condition_versions(tree: Tree) -> Iterator[Problem]:
 
 
 def node_files(tree: Tree) -> Iterator[Problem]:
-    """The node folders agree with the lists of modern/settings.gradle."""
+    """Ensure modern/versions folders and loader properties match modern/settings.gradle."""
     loader_lists = project.modern_node_lists(tree.text(project.SETTINGS))
     nodes = loader_lists.pop("fabric")
     folders = {Path(file).parent.name for file in tree.matching(NODE_PROPERTIES)}
@@ -168,7 +167,7 @@ def node_files(tree: Tree) -> Iterator[Problem]:
 
 
 def modrinth_versions(tree: Tree) -> Iterator[Problem]:
-    """The game versions that a node lists on Modrinth are in the range of its Fabric jar, which is the widest range of the node."""
+    """Ensure Modrinth game versions stay within each node's minecraft_range_fabric bounds."""
     for file in tree.matching(NODE_PROPERTIES):
         properties = project.parse_properties(tree.text(file))
         lower, upper = (project.version_key(bound.lstrip("<>=")) for bound in properties["minecraft_range_fabric"].split())
