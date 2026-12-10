@@ -64,17 +64,19 @@ dependencies {
 }
 
 jar { archiveClassifier = 'raw' }
+// A jar with the harness in it is for the harness only.
+def releaseClassifier = project.includeHarness ? 'harness' : ''
 
 tasks.named('shadowJar') {
     configurations = [project.configurations.shadowBundle]
     mergeServiceFiles()
-    archiveClassifier = project.unobfuscated ? '' : 'dev-shadow'
+    archiveClassifier = project.unobfuscated ? releaseClassifier : 'dev-shadow'
 }
 if (!project.unobfuscated) {
     tasks.named('remapJar') {
         inputFile.set(tasks.named('shadowJar').flatMap { it.archiveFile })
         dependsOn 'shadowJar'
-        archiveClassifier = ''
+        archiveClassifier = releaseClassifier
     }
 }
 ext.releaseJarTask = tasks.named(project.unobfuscated ? 'shadowJar' : 'remapJar')

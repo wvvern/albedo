@@ -1,15 +1,16 @@
-"""Examines release jars with no game: the mixin lists, the Java level and the loader metadata of the target of each jar.
+"""Examines release jars with no game: no test harness, the mixin lists, the Java level and the loader metadata of each jar.
 
 Each check is a function from a jar and its target to messages, in MODERN_CHECKS and LEGACY_CHECKS.
 """
 
 import argparse
 import json
+import re
 import tomllib
 import zipfile
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
-from functools import cached_property
+from functools import cache, cached_property
 from pathlib import Path
 from typing import IO, Any
 
@@ -21,6 +22,7 @@ from tools.report import Problem, ToolError
 NEWEST_MIXIN_LEVEL = 21
 # The major version of a class file is its Java version plus this.
 CLASS_VERSION_OFFSET = 44
+HARNESS_SOURCES = project.ROOT / "harness-sources.txt"
 
 
 class Jar:
@@ -101,6 +103,30 @@ def no_dev_mixin(subject: Subject) -> Iterator[str]:
         yield "the jar has the mixin of the dev run"
 
 
+def harness_class(patterns: Iterable[str]) -> re.Pattern[str]:
+    """The class files compiled from the source patterns: a folder pattern ("dir/**") or a source file with its inner classes."""
+    parts = []
+    for pattern in patterns:
+        if pattern.endswith("/**"):
+            parts.append(re.escape(pattern[:-2]) + ".*")
+        else:
+            parts.append(re.escape(pattern.removesuffix(".java")) + r"(\$.*)?\.class")
+    return re.compile("|".join(parts))
+
+
+@cache
+def harness_classes() -> re.Pattern[str]:
+    lines = HARNESS_SOURCES.read_text(encoding="utf-8").splitlines()
+    return harness_class(line for line in lines if line and not line.startswith("#"))
+
+
+def no_harness(subject: Subject) -> Iterator[str]:
+    """No release jar has a class of the test harness."""
+    found = sorted(name for name in subject.jar.names if harness_classes().fullmatch(name))
+    if found:
+        yield f"the jar has {len(found)} files of the test harness, such as {found[0]}"
+
+
 def class_versions(subject: Subject) -> Iterator[str]:
     wanted = subject.target.java + CLASS_VERSION_OFFSET
     for name in sorted(subject.jar.names):
@@ -155,8 +181,8 @@ def legacy_mixins(subject: Subject) -> Iterator[str]:
 
 
 Check = Callable[[Subject], Iterable[str]]
-MODERN_CHECKS: tuple[Check, ...] = (common_mixins, forge_mixins, no_dev_mixin, class_versions, loader_metadata)
-LEGACY_CHECKS: tuple[Check, ...] = (legacy_metadata, legacy_mixins, class_versions)
+MODERN_CHECKS: tuple[Check, ...] = (no_harness, common_mixins, forge_mixins, no_dev_mixin, class_versions, loader_metadata)
+LEGACY_CHECKS: tuple[Check, ...] = (no_harness, legacy_metadata, legacy_mixins, class_versions)
 
 
 def examine(subject: Subject) -> list[str]:

@@ -23,9 +23,14 @@ java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(8))
 }
 
+// Release jars leave out the test harness (harness-sources.txt); a Gradle run for the harness compiles it in.
+val includeHarness = listOf("harness", "harnessPrepare", "harnessJar").any { project.hasProperty(it) }
+val harnessSources = rootProject.file("../harness-sources.txt").readLines().filter { it.isNotEmpty() && !it.startsWith("#") }
+
 sourceSets.main {
     java.srcDir(rootProject.file("src/main/java"))
     java.srcDir(rootProject.file("../core/src/main/java"))
+    if (!includeHarness) java.exclude(harnessSources)
     resources.srcDir(rootProject.file("src/main/resources"))
     // The core resources (the sky shaders) go into the jar next to the core classes.
     resources.srcDir(rootProject.file("../core/src/main/resources"))
@@ -92,8 +97,13 @@ tasks.withType(org.gradle.jvm.tasks.Jar::class) {
 }
 
 // The client mixins are the classes of the mixin package in the shared source and in the source of this version, in ASCII order.
-val mixins = listOf(rootProject.file("src/main/java/dev/albedo/legacy/mixin"), file("src/main/java/dev/albedo/legacy/mixin"))
-    .flatMap { dir -> dir.listFiles { f -> f.name.endsWith(".java") }?.toList() ?: emptyList() }
+val mixins = listOf(rootProject.file("src/main/java"), file("src/main/java"))
+    .flatMap { root ->
+        fileTree(root) {
+            include("dev/albedo/legacy/mixin/*.java")
+            if (!includeHarness) exclude(harnessSources)
+        }.files
+    }
     .map { it.name.removeSuffix(".java") }
     .sorted()
     .joinToString(",\n    ") { "\"$it\"" }
@@ -111,7 +121,8 @@ tasks.processResources {
 }
 
 val remapJar by tasks.named<net.fabricmc.loom.task.RemapJarTask>("remapJar") {
-    archiveClassifier.set("")
+    // A jar with the harness in it is for the harness only.
+    archiveClassifier.set(if (includeHarness) "harness" else "")
     from(tasks.shadowJar)
     input.set(tasks.shadowJar.get().archiveFile)
 }

@@ -1,7 +1,8 @@
-package dev.albedo.core;
+package dev.albedo.core.dev;
 
-import dev.albedo.core.dev.Harness;
-import dev.albedo.core.dev.HookCounter;
+import dev.albedo.core.HookCounter;
+import dev.albedo.core.Keys;
+import dev.albedo.core.sky.SkyDone;
 
 import java.io.File;
 import java.util.List;
@@ -17,7 +18,7 @@ public interface HarnessHost {
 
     void runCommand(String command);
 
-    /** Writes the next rendered frame to {@code png}, then calls {@link dev.albedo.core.dev.HarnessLog#log}. */
+    /** Writes the next rendered frame to {@code png}, then calls {@link HarnessLog#log}. */
     void screenshot(File png);
 
     void setHudVisible(boolean visible);
@@ -66,7 +67,7 @@ public interface HarnessHost {
      *
      * @return false while the shader compiles, or when this version or GPU has no sharp sky
      */
-    boolean drawSharpSky(Harness.SkyDraw draw, Harness.SkyDone done);
+    boolean drawSharpSky(Harness.SkyDraw draw, SkyDone done);
 
     /**
      * Measures the GPU and CPU time of the GPU pass of Chroma in each of the next frames, then logs the times, the

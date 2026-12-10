@@ -1,10 +1,11 @@
 package dev.albedo.modern;
 
-import dev.albedo.core.HarnessHost;
+import dev.albedo.core.HookCounter;
 import dev.albedo.core.Keys;
 import dev.albedo.core.dev.Harness;
+import dev.albedo.core.dev.HarnessHost;
 import dev.albedo.core.dev.HarnessLog;
-import dev.albedo.core.dev.HookCounter;
+import dev.albedo.core.sky.SkyDone;
 import dev.albedo.modern.harness.HarnessKeyboard;
 import dev.albedo.modern.harness.HarnessMouse;
 import dev.albedo.modern.harness.HarnessOptions;
@@ -22,7 +23,7 @@ import java.util.List;
  * Development-only: what the test harness needs from the game (see {@link Harness}), where the classes of the package
  * {@code harness} hold the parts that change the most between versions.
  */
-final class ModernHarnessHost implements HarnessHost {
+public final class ModernHarnessHost implements HarnessHost {
     @Override
     public boolean inWorld() {
         Minecraft mc = Minecraft.getInstance();
@@ -142,8 +143,8 @@ final class ModernHarnessHost implements HarnessHost {
     }
 
     @Override
-    public boolean drawSharpSky(Harness.SkyDraw d, Harness.SkyDone done) {
-        return ModernSky.drawEquirect(d.sky, d.block, d.width, d.height, d.repeat, d.view, d.png, done);
+    public boolean drawSharpSky(Harness.SkyDraw d, SkyDone done) {
+        return ModernSky.drawEquirect(d.sky, d.block, d.width, d.height, d.repeat, d.view, done);
     }
 
     @Override

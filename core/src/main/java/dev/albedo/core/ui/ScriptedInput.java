@@ -8,7 +8,7 @@ import java.util.Map;
  * handler, turn the wheel over a label, compare the text of a field, or move the
  * pointer off; keys and typing go through the game's own keyboard path instead (see {@code Harness}).
  */
-final class ScriptedInput {
+public final class ScriptedInput implements ScreenInput {
     /** Where the pointer of the screen comes from: the real mouse, a scripted label, or off the screen. */
     private enum PointerSource { REAL, LABEL, PARKED }
 
@@ -28,27 +28,30 @@ final class ScriptedInput {
     private Recorder recorder;
     private boolean release;
 
-    ScriptedInput(ScriptPort port) {
+    public ScriptedInput(ScriptPort port) {
         this.port = port;
     }
 
-    boolean active() {
+    @Override
+    public boolean active() {
         return port != null && port.waiting() || source != PointerSource.REAL;
     }
 
     /** Runs the next command and returns the canvas to draw this frame on. */
-    Canvas beginFrame(Canvas canvas, Ui ui) {
+    @Override
+    public Canvas beginFrame(Canvas canvas, Ui ui) {
         release = recorded && port != null && run(port.poll(), ui);
         recorder = new Recorder(canvas);
         return recorder;
     }
 
-    int x(int mouseX) { return source == PointerSource.REAL ? mouseX : position[0]; }
+    @Override public int x(int mouseX) { return source == PointerSource.REAL ? mouseX : position[0]; }
 
-    int y(int mouseY) { return source == PointerSource.REAL ? mouseY : position[1]; }
+    @Override public int y(int mouseY) { return source == PointerSource.REAL ? mouseY : position[1]; }
 
     /** A scripted click is one frame long: the button goes up after the frame that took it. */
-    void endFrame(Ui ui) {
+    @Override
+    public void endFrame(Ui ui) {
         if (release) ui.mouseReleased();
         // Frames that are not recorded can move the labels, so the next command waits for a recorded frame.
         recorded = active();

@@ -4,8 +4,8 @@ Albedo is ports and adapters. The core holds almost all the code and no Minecraf
 
 | Module | Contents |
 |--------|----------|
-| `core/` | Plain Java 8. Config, `Policy`, texture classification and pixel math, the custom sky (bake and shaders), the settings screen (`ui/`) and the test harness (`dev/Harness`). Compiled into every jar. Unit tests. |
-| `modern/` | 1.16.5 to 26.3 on Fabric, NeoForge and Forge (up to 1.20.4), Mojang names, Stonecutter. `common/` has the adapter, the mixins and the development-only harness shims (`harness/`, called only from `ModernHarnessHost`); the loader folders have only the entrypoint and the config button. |
+| `core/` | Plain Java 8. Config, `Policy`, texture classification and pixel math, the custom sky (bake and shaders), the settings screen (`ui/`) and the test harness (`dev/`). Compiled into every jar, except the harness (below). Unit tests. |
+| `modern/` | 1.16.5 to 26.3 on Fabric, NeoForge and Forge (up to 1.20.4), Mojang names, Stonecutter. `common/` has the adapter, the mixins and the harness shims (`harness/`, called only from `ModernHarnessHost`); the loader folders have only the entrypoint and the config button. |
 | `legacy/` | 1.8.9 and 1.12.2 on Forge, MCP names. Shared code in `legacy/src`; per version, `legacy/versions/<mc>/` holds `Game` (static wrappers for renamed game members), `SpriteUpload` and the mixins whose targets changed. |
 
 No single toolchain builds both 1.8.9 Forge and 26.x, so there are two Gradle builds. Both compile `core/src`.
@@ -13,10 +13,12 @@ No single toolchain builds both 1.8.9 Forge and 26.x, so there are two Gradle bu
 ## Ports and adapters
 
 - The core makes every decision: config, groups, matching, colors, pixel math, presets, keys, config reload. `Policy` holds all render decisions for one config snapshot.
-- `Platform` is the port to the game (config folder, log, resource reload, chunk rebuild, repaint upload, messages, keys, clipboard, settings screen, harness host).
-- `HarnessHost` is the port from `dev/Harness` to the game (worlds, input, screenshots, sky draws, hook counters). It is in the root package, so `Platform` imports nothing from `dev`. `root -> dev` stays: `Albedo` makes the `Harness`, and `HarnessHost` names the harness value types (`Harness.SkyDraw`, `HookCounter`). The cycle goes only when the adapter bootstrap makes the `Harness`.
+- `Platform` is the port to the game (config folder, log, resource reload, chunk rebuild, repaint upload, messages, keys, clipboard, settings screen).
+- The test harness is not in release jars. `harness-sources.txt` lists its files; release builds leave them out, and a Gradle run with `-Pharness`, `-PharnessPrepare` or `-PharnessJar` compiles them in (that jar gets the classifier `harness`). `python -m tools check-jar` fails a jar with any of them. So no other code may name a harness class: dependencies go from the harness to the mod only.
+- `DevHooks` is what the game sees of the harness (`tick`, `frame`, `screenInput`, `chromaTimes`); `DevMode` loads `dev/Harness` by name when `-Dalbedo.harness` is set and keeps `DevHooks.NONE` otherwise or when the class is missing.
+- `dev/HarnessHost` is the port from `dev/Harness` to the game (worlds, input, screenshots, sky draws, hook counters). `ModernHarnessHost` and `LegacyHarnessHost` implement it; `Harness` makes the one that this build has.
 - `ui/Canvas` is the port for drawing (`fill`, `text`, `image`, sizes). The settings screen is an immediate-mode UI in core; each version's screen class only forwards draws and input.
-- `ui/ScriptPort` is the port from the settings screen to the harness (`ui` commands, their log lines, `realclick`). `dev/Harness` gives it through `Albedo.scriptPort`; it is null with no harness. So `ui` imports nothing from `dev`. `Albedo` is the composition root: it makes the `Harness`, so `root -> dev` stays.
+- `ui/ScreenInput` is how the settings screen takes input that is not the mouse; `ScreenInput.NONE` in a release jar. The harness gives `ui/ScriptedInput`, which reads `ui` commands through `ui/ScriptPort`.
 - `texture/ChromaTexels.Source` gives the Chroma texels of a sprite to `ChromaTexels.Atlas`. The adapters pass `Albedo::chromaTexels`, so `texture` does not import `Albedo`.
 - `texture/ChromaFrames.Host` is the port from the Chroma schedule to the core. The adapters pass `ChromaHost.INSTANCE`, so `texture` does not import `Albedo`.
 - Each adapter (`ModernPlatform`, `LegacyPlatform`) implements the ports, wraps pixels in a `PixelBuffer`, and its mixins call `ModernHooks` or `LegacyHooks`.
@@ -88,7 +90,7 @@ Albedo does not own the block shader (vanilla, Sodium, Iris, OptiFine, the 1.8.9
 - `texture/ChromaFrames` holds the frame schedule of every family: restore first, the rebuild of the texels, the broken latch and the timing. Each adapter gives a `ChromaFrames.Backend` for the GPU work.
 - The adapter pass (`ChromaAtlases` with `ChromaPass` on 26.3 and `PrecompiledChromaPass` 1.21.11 to 26.2, which share `DeviceChromaTarget`, `GlChromaPass` 1.17.1 to 1.21.10, `FixedChromaPass` 1.16.5, `LegacyChroma` with `LegacyChromaTarget` 1.8.9) copies each mip level to a pristine copy at frame start and draws the hue over it (`chroma.fsh`, `include/chroma.glsl`); at frame end it copies the pristine copy back. Speed 0 texels are discarded.
 - The hue comes from `Chroma.turns` on `SkyClock.longSeconds()` in double precision. An ordered 16 x 16 dither below one 8-bit step keeps slow hues moving smoothly.
-- `texture/ChromaTiming` measures the pass for the harness command `chromatime` on each family. It gives the times to a sink (`Harness::logChromaTimes`), so `texture` does not import `dev`.
+- `texture/ChromaTiming` measures the pass for the harness command `chromatime` on each family. It gives the times to a sink (`DevHooks.chromaTimes`), so `texture` does not import `dev`.
 - Memory cost is twice the atlas with mips (42.6 MiB for a 2048 x 2048 block atlas).
 
 Traps:

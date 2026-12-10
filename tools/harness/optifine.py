@@ -1,4 +1,4 @@
-"""Runs the release jar of the 1.8.9 build in a production Forge client, with or without OptiFine, on a hidden desktop.
+"""Runs the 1.8.9 jar with the test harness in a production Forge client, with or without OptiFine, on a hidden desktop.
 
 OptiFine patches the obfuscated game classes, so it does not run in the dev client, which has MCP names. This command starts the game
 as the launcher does: launchwrapper, the Forge universal jar and the obfuscated 1.8.9 jar. The game runs offline, with no login.
@@ -7,7 +7,7 @@ Before you start:
 1. Install Minecraft 1.8.9 and Forge 1.8.9 one time with the official launcher. The command reads the versions and libraries folders
    of %APPDATA%/.minecraft (~/.minecraft on Linux), and also finds libraries in the Gradle cache of legacy/.
 2. Put an OptiFine 1.8.9 jar (for example HD U M6 pre2) in legacy/build/optifine/. Get it from optifine.net.
-3. Run: python -m tools build forge-1.8.9
+3. Run: python -m tools build forge-1.8.9 --harness
 
 All variants run at the same time, each in its own game folder legacy/build/optifine/game-<variant>.
 Screenshots and logs go to <out>/<variant>/. The variants are OptiFine settings:
@@ -124,9 +124,9 @@ def main(arguments: list[str]) -> int:
     system = host.system()
     java = parsed.java or find_java_8()
     target = project.find_target(f"forge-{MINECRAFT}")
-    release = target.jar(project.mod_version())
+    release = target.jar(project.mod_version(), harness=True)
     if not release.is_file():
-        raise ToolError(f"no {release.name}; run: python -m tools build {target.name}")
+        raise ToolError(f"no {release.name}; run: python -m tools build {target.name} --harness")
     with ThreadPoolExecutor(max_workers=len(parsed.variants)) as pool:
         passed = list(pool.map(lambda variant: run_job(variant, target, release, options, java, system), parsed.variants))
     failed = [variant for variant, ok in zip(parsed.variants, passed, strict=True) if not ok]

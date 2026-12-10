@@ -3,11 +3,10 @@ package dev.albedo.modern;
 //? if gl_fixed {
 /*import com.mojang.blaze3d.platform.GlStateManager;
 import dev.albedo.core.Albedo;
-import dev.albedo.core.dev.GlReadback;
-import dev.albedo.core.dev.Harness;
-import dev.albedo.core.dev.HarnessLog;
+import dev.albedo.core.shader.GlReadback;
 import dev.albedo.core.shader.ShaderSource;
 import dev.albedo.core.sky.SkyClock;
+import dev.albedo.core.sky.SkyDone;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyLayerSteps;
 import dev.albedo.core.sky.SkyMesh;
@@ -22,13 +21,9 @@ import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GLCapabilities;
 
-import java.awt.image.BufferedImage;
-import java.io.File;
-import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
-import javax.imageio.ImageIO;
 
 // Draws the custom sky with the sky shader for each screen pixel on the fixed function versions, so that it is sharp at each
 // resolution and field of view, with a GL program of its own: GLSL 1.30 with OpenGL 3.0, else GLSL 1.20 with EXT_gpu_shader4,
@@ -196,7 +191,7 @@ final class FixedSharpSky {
 
     // Draws the program and the term images of a sky repeat times into an image of this size, then gives the pixels and the
     // GPU time of one draw, and returns false when the shader cannot compile.
-    static boolean drawEquirect(SkyImage sky, float[] values, int width, int height, int repeat, float[] view, File png, Harness.SkyDone done) {
+    static boolean drawEquirect(SkyImage sky, float[] values, int width, int height, int repeat, float[] view, SkyDone done) {
         if (!GL.getCapabilities().OpenGL30) return false;
         Program equirect = EQUIRECT.get(sky.program().shaderSteps());
         if (!equirect.ready()) return false;
@@ -220,7 +215,6 @@ final class FixedSharpSky {
         target.close();
         GlStateManager._deleteTexture(texture);
         saved.restore();
-        if (png != null) save(argb, width, height, png);
         done.accept(argb, nanos);
         return true;
     }
@@ -258,17 +252,6 @@ final class FixedSharpSky {
         GL11.glPixelStorei(GL11.GL_PACK_SKIP_PIXELS, 0);
         GL11.glReadPixels(0, 0, width, height, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, pixels);
         return GlReadback.argbTopDown(pixels, width, height);
-    }
-
-    // Writes pixels from the top row down into a PNG file.
-    private static void save(int[] argb, int width, int height, File png) {
-        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-        image.setRGB(0, 0, width, height, argb, 0, width);
-        try {
-            ImageIO.write(image, "png", png);
-        } catch (IOException e) {
-            HarnessLog.fail("cannot save " + png + ": " + e);
-        }
     }
 }
 *///?}

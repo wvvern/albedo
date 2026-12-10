@@ -2,9 +2,8 @@ package dev.albedo.legacy;
 
 import dev.albedo.core.Albedo;
 import dev.albedo.core.Category;
+import dev.albedo.core.HookCounter;
 import dev.albedo.core.Policy;
-import dev.albedo.core.dev.Harness;
-import dev.albedo.core.dev.HookCounter;
 import dev.albedo.core.texture.TextureStore;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ThreadDownloadImageData;
@@ -28,13 +27,11 @@ public final class LegacyHooks {
     private static final HookCounter SHADE = new HookCounter("shade");
     private static final HookCounter RELOAD_STEP = new HookCounter("reloadStep");
     private static final HookCounter TEXTURE_UPLOAD = new HookCounter("textureUpload");
-    /** The skipped LWJGL calls of the mouse grab and release, which only a harness game skips. */
-    private static final HookCounter MOUSE_GRAB = new HookCounter("mouseGrab");
     /** The cape and elytra layers, which run only while a player or a mob with that layer is in view; 1.8.9 has no elytra. */
     private static final HookCounter CAPE = new HookCounter("cape");
     private static final HookCounter ELYTRA = new HookCounter("elytra");
     /** The counters of the hooks that can miss their target with no error, which the harness command "hooks" logs. */
-    static final List<HookCounter> COUNTERS = Arrays.asList(AFTER_SOLID, BEFORE_CLOUDS, TINT, SHADE, RELOAD_STEP, TEXTURE_UPLOAD, MOUSE_GRAB,
+    static final List<HookCounter> COUNTERS = Arrays.asList(AFTER_SOLID, BEFORE_CLOUDS, TINT, SHADE, RELOAD_STEP, TEXTURE_UPLOAD,
             CAPE, ELYTRA);
     /** The folder of the texture that SkinManager.loadSkin loads on this thread now ("skins" or "capes"), or null. */
     private static final ThreadLocal<String> LOADING_SKIN = new ThreadLocal<String>();
@@ -42,11 +39,6 @@ public final class LegacyHooks {
     private static volatile String connectedHost;
 
     private LegacyHooks() {}
-
-    /** Whether the LWJGL calls of the mouse grab and release must not run, which is so only with the test harness. */
-    public static boolean skipMouseGrab() {
-        return Harness.skip(MOUSE_GRAB);
-    }
 
     public static void connecting(String host) {
         connectedHost = host;

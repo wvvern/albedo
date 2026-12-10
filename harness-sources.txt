@@ -1,0 +1,13 @@
+# The source files of the test harness, as Ant patterns from a Java source root.
+# Release builds leave them out; a Gradle run with -Pharness, -PharnessPrepare or -PharnessJar compiles them in.
+# Read by modern/gradle/node.gradle, legacy/version.gradle.kts and tools/jar_check.py.
+dev/albedo/core/dev/**
+dev/albedo/core/ui/ScriptedInput.java
+dev/albedo/core/ui/ScriptPort.java
+dev/albedo/modern/harness/**
+dev/albedo/modern/ModernHarnessHost.java
+dev/albedo/modern/mixin/KeyboardHandlerInvoker.java
+dev/albedo/modern/mixin/MouseGrabMixin.java
+dev/albedo/modern/mixin/MouseHandlerInvoker.java
+dev/albedo/legacy/LegacyHarnessHost.java
+dev/albedo/legacy/mixin/MouseGrabMixin.java

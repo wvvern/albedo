@@ -10,9 +10,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import dev.albedo.core.dev.Harness;
-import dev.albedo.core.dev.HarnessLog;
 import dev.albedo.core.sky.SkyClock;
+import dev.albedo.core.sky.SkyDone;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyLayerSteps;
 import dev.albedo.core.sky.SkyMesh;
@@ -28,8 +27,6 @@ import com.mojang.blaze3d.GpuFormat;
 /^import com.mojang.blaze3d.textures.TextureFormat;
 ^///?}
 
-import java.io.File;
-import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.HashMap;
 import java.util.Map;
@@ -187,9 +184,9 @@ final class PrecompiledSharpSky {
     }
 
     // Draws the program and the term images of a sky repeat times into an image of this size, the equirectangular image when view is
-    // null, then gives the pixels and the GPU time of one draw, and returns false when the shader cannot compile; values is the block
-    // for the draw and png may be null.
-    static boolean drawEquirect(SkyImage sky, float[] values, int width, int height, int repeat, float[] view, File png, Harness.SkyDone done) {
+    // null, then gives the pixels and the GPU time of one draw, and returns false when the shader cannot compile;
+    // values is the block for the draw.
+    static boolean drawEquirect(SkyImage sky, float[] values, int width, int height, int repeat, float[] view, SkyDone done) {
         Precompiled equirect = EQUIRECT.computeIfAbsent(sky.program().shaderSteps(),
                 steps -> pipeline(pipelines++, SkyLayerSteps.EQUIRECT, SkyLayerSteps.EQUIRECT, steps));
         if (!equirect.ready()) return false;
@@ -198,7 +195,7 @@ final class PrecompiledSharpSky {
             try {
                 res.timer = DeviceApi.Timer.begin();
             } catch (IllegalStateException e) {
-                HarnessLog.fail("the GPU timer is in use: " + e.getMessage());
+                done.fail("the GPU timer is in use: " + e.getMessage());
             }
             for (int i = 0; i < repeat; i++) {
                 try (RenderPass pass = DeviceApi.pass("Albedo sky compare", res.target.getColorTextureView())) {
@@ -216,13 +213,6 @@ final class PrecompiledSharpSky {
         DeviceApi.Timer query = res.timer;
         Screenshot.takeScreenshot(res.target, image -> {
             int[] argb = new NativeImagePixels(image).getAll();
-            if (png != null) {
-                try {
-                    image.writeToFile(png);
-                } catch (IOException e) {
-                    HarnessLog.fail("cannot save " + png + ": " + e);
-                }
-            }
             image.close();
             OptionalLong t = query == null ? OptionalLong.empty() : query.value();
             // The screenshot can come back before the GPU has the time, as on NeoForge, so the GL then waits for the draws to end.

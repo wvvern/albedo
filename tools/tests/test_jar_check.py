@@ -4,7 +4,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from tools.jar_check import Jar, Subject, examine, examine_file
+from tools.jar_check import Jar, Subject, examine, examine_file, harness_class
 from tools.project import Target
 from tools.tests.fixtures import FABRIC_1_18_2 as FABRIC
 from tools.tests.fixtures import FABRIC_26_3, FORGE_1_20_1, temp_dir
@@ -94,6 +94,18 @@ class ModernJarTest(unittest.TestCase):
     def test_the_mixin_of_the_dev_run_fails(self):
         entries = fabric_jar({"dev/albedo/forge/dev/TransformationMixin.class": class_file(17)})
         self.assertEqual(["the jar has the mixin of the dev run"], examine(subject(FABRIC, entries)))
+
+    def test_a_class_of_the_harness_fails(self):
+        entries = fabric_jar({"dev/albedo/core/dev/Harness.class": class_file(17), "dev/albedo/modern/mixin/MouseGrabMixin.class": class_file(17)})
+        entries["albedo.mixins.json"] = mixins(["AMixin", "BAccessor", "MouseGrabMixin"], "JAVA_17")
+        self.assertEqual(["the jar has 2 files of the test harness, such as dev/albedo/core/dev/Harness.class"], examine(subject(FABRIC, entries)))
+
+    def test_a_source_pattern_matches_its_classes_and_no_others(self):
+        pattern = harness_class(["dev/a/dev/**", "dev/a/ui/Script.java"])
+        for name in ("dev/a/dev/X.class", "dev/a/dev/x/Y$1.class", "dev/a/ui/Script.class", "dev/a/ui/Script$Recorder.class"):
+            self.assertTrue(pattern.fullmatch(name), name)
+        for name in ("dev/a/developer/X.class", "dev/a/ui/ScriptPort.class", "dev/a/ui/Scripts.class"):
+            self.assertFalse(pattern.fullmatch(name), name)
 
     def forge_jar(self) -> dict[str, str | bytes]:
         entries = fabric_jar()

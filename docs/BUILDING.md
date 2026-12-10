@@ -44,7 +44,7 @@ CI jobs and releases: [RELEASING.md](RELEASING.md).
 
 | Command | What it does |
 |---------|--------------|
-| `build [TARGET...]` | Builds release jars into `build/libs/` (or `--out`), one Gradle run per node, up to 8 at the same time with the output of each in `build/logs/<node>.log`. Waits while a harness of the same checkout runs. CI builds with it. |
+| `build [TARGET...]` | Builds release jars into `build/libs/` (or `--out`), one Gradle run per node, up to 8 at the same time with the output of each in `build/logs/<node>.log`. Waits while a harness of the same checkout runs. CI builds with it. `--harness` builds `-harness` jars with the test harness in them, for `optifine`; never release those. |
 | `lint` | The repository checks that Checkstyle cannot do. |
 | `check-jar JAR...` | Examines release jars (or a folder of them) with no game. |
 | `compare-jars OLD NEW` | Compares built jars with a release, entry by entry; `tools/jar-changes.txt` lists the expected differences. |
@@ -83,5 +83,5 @@ python -m tools harness all --suite shots chroma edges --out build/release
 - Each target gets a `result.txt`: `PASS` or `FAIL` on the first line, then the reasons. Reasons are log lines starting with `!` (including `! unknown command` and `! no such control`), a screenshot that is not 1600 x 900, a `skycompare` without `same`, or a missing hook; `tools/harness/verdict.py` has all of them. The exit code is 1 if any target fails.
 - `hooks` logs each optional hook's counter, for example `hooks: afterSolid=1807 tint=100562`. The command adds it before `quit` and fails a target where a required counter is 0.
 - The harness folder of a run, with the game log and the harness log, is `%TEMP%\albedo-harness\<checkout folder>\<target>` (`/tmp/albedo-harness-<user id>/...` on Linux, with the log of the headless sway of each game in `sway-<process id>-<number>.log`). A run stops at the start when a game already uses that folder.
-- The harness never grabs the mouse: a grab clips the cursor for the whole window station, including the visible desktop. `MouseGrabMixin` skips the grab while `-Dalbedo.harness` is set, and `cursorfree` checks the clip. A watch process (`tools/harness/watchdog.py`) frees a clip left by a killed game. On Linux a grab stays in the headless Xwayland, so there is no watch and `cursorfree` logs `skipped`.
+- The harness never grabs the mouse: a grab clips the cursor for the whole window station, including the visible desktop. `MouseGrabMixin` (a harness file) skips the grab while `-Dalbedo.harness` is set, and `cursorfree` checks the clip. A watch process (`tools/harness/watchdog.py`) frees a clip left by a killed game. On Linux a grab stays in the headless Xwayland, so there is no watch and `cursorfree` logs `skipped`.
 - Commands: `sky <preset>`, `waitsky` (waits for the bake of the custom sky, because a fixed `wait` is too short when many games run), `skycompare`, `skytime [w h]`, `skyclock <s>|run`, `effects`, `chromatime`, `ui click <label>`, `type <text>`, `key <name>`, `hooks`, `quit`. `Harness.java` has the full list. A `ui` command needs a short `wait` after it before a screenshot.

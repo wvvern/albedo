@@ -1,11 +1,10 @@
 package dev.albedo.legacy;
 
 import dev.albedo.core.Albedo;
-import dev.albedo.core.dev.GlReadback;
-import dev.albedo.core.dev.Harness;
-import dev.albedo.core.dev.HarnessLog;
+import dev.albedo.core.shader.GlReadback;
 import dev.albedo.core.shader.ShaderSource;
 import dev.albedo.core.sky.SkyClock;
+import dev.albedo.core.sky.SkyDone;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyLayerSteps;
 import dev.albedo.core.sky.SkyMesh;
@@ -23,13 +22,9 @@ import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GLContext;
 
-import java.awt.image.BufferedImage;
-import java.io.File;
-import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
-import javax.imageio.ImageIO;
 
 /**
  * Draws the custom sky with the sky shader for each screen pixel on 1.8.9 and 1.12.2, so that it is sharp at each resolution and
@@ -208,10 +203,9 @@ final class LegacySharpSky {
      *
      * @param values the block of the program of the sky for this draw
      * @param view the sky directions of the corners of a camera view, or null for the equirectangular image
-     * @param png a file for the image, or null
      * @return false when the shader cannot compile
      */
-    static boolean drawEquirect(SkyImage sky, float[] values, int width, int height, int repeat, float[] view, File png, Harness.SkyDone done) {
+    static boolean drawEquirect(SkyImage sky, float[] values, int width, int height, int repeat, float[] view, SkyDone done) {
         Program equirect = EQUIRECT.get(sky.program().shaderSteps());
         if (!equirect.ready() || !OpenGlHelper.framebufferSupported) return false;
         LegacyOffscreen target = LegacyOffscreen.open(width, height);
@@ -230,7 +224,6 @@ final class LegacySharpSky {
         target.close();
         GlStateManager.deleteTexture(texture);
         int[] argb = GlReadback.argbTopDown(pixels, width, height);
-        if (png != null) save(argb, width, height, png);
         done.accept(argb, nanos);
         return true;
     }
@@ -244,15 +237,5 @@ final class LegacySharpSky {
         long nanos = LegacyGpuTimer.supported() ? timer.waitNanos() / repeat : -1;
         timer.close();
         return nanos;
-    }
-
-    private static void save(int[] argb, int width, int height, File png) {
-        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-        image.setRGB(0, 0, width, height, argb, 0, width);
-        try {
-            ImageIO.write(image, "png", png);
-        } catch (IOException e) {
-            HarnessLog.fail("cannot save " + png + ": " + e);
-        }
     }
 }

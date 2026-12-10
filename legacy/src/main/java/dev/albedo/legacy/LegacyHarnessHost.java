@@ -1,11 +1,13 @@
 package dev.albedo.legacy;
 
-import dev.albedo.core.HarnessHost;
+import dev.albedo.core.HookCounter;
 import dev.albedo.core.Keys;
-import dev.albedo.core.dev.GlReadback;
 import dev.albedo.core.dev.Harness;
+import dev.albedo.core.dev.HarnessHost;
 import dev.albedo.core.dev.HarnessLog;
-import dev.albedo.core.dev.HookCounter;
+import dev.albedo.core.dev.Png;
+import dev.albedo.core.shader.GlReadback;
+import dev.albedo.core.sky.SkyDone;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -20,17 +22,14 @@ import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
-import java.awt.image.BufferedImage;
 import java.io.File;
-import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.IntBuffer;
-import javax.imageio.ImageIO;
 import java.util.List;
 
 /** Development-only: what the test harness needs from the game (see {@link Harness}). */
-final class LegacyHarnessHost implements HarnessHost {
+public final class LegacyHarnessHost implements HarnessHost {
     /** The Windows virtual key of a typed character that has no key of its own. */
     private static final int VK_PACKET = 0xE7;
     /** Parts of the lParam of a Windows key message: repeat count 1, the extended key, the bits of a key that goes up, the scancode. */
@@ -73,14 +72,7 @@ final class LegacyHarnessHost implements HarnessHost {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                BufferedImage image = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
-                image.setRGB(0, 0, w, h, GlReadback.argbTopDown(pixels, w, h), 0, w);
-                try {
-                    ImageIO.write(image, "png", png);
-                    HarnessLog.log("saved " + png.getName());
-                } catch (IOException e) {
-                    HarnessLog.fail("screenshot failed: " + png.getName() + ": " + e);
-                }
+                if (Png.save(GlReadback.argbTopDown(pixels, w, h), w, h, png)) HarnessLog.log("saved " + png.getName());
             }
         }, "albedo-screenshot").start();
     }
@@ -234,8 +226,8 @@ final class LegacyHarnessHost implements HarnessHost {
     }
 
     @Override
-    public boolean drawSharpSky(Harness.SkyDraw d, Harness.SkyDone done) {
-        return LegacySharpSky.drawEquirect(d.sky, d.block, d.width, d.height, d.repeat, d.view, d.png, done);
+    public boolean drawSharpSky(Harness.SkyDraw d, SkyDone done) {
+        return LegacySharpSky.drawEquirect(d.sky, d.block, d.width, d.height, d.repeat, d.view, done);
     }
 
     @Override

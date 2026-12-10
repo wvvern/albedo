@@ -2,7 +2,7 @@ package dev.albedo.legacy;
 
 import dev.albedo.core.Albedo;
 import dev.albedo.core.ChromaHost;
-import dev.albedo.core.dev.Harness;
+import dev.albedo.core.DevMode;
 import dev.albedo.core.shader.ShaderState;
 import dev.albedo.core.texture.ChromaFrames;
 import dev.albedo.core.texture.ChromaTexels;
@@ -24,7 +24,7 @@ public final class LegacyChroma {
     private static final String BLOCK_ATLAS = "the block atlas";
 
     private static final ChromaFrames<TextureMap> FRAMES = new ChromaFrames<TextureMap>(new Backend(), ChromaHost.INSTANCE,
-            Harness::logChromaTimes);
+            (frames, bytes, atlases) -> DevMode.hooks().chromaTimes(frames, bytes, atlases));
     /** The OptiFine Multitexture setting of the last frame, with which the blocks draw from a texture of each sprite. */
     private static boolean lastMultiTexture;
 
