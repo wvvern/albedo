@@ -21,6 +21,9 @@ on:
       game_versions:
         type: string
         required: true
+    secrets:
+      MODRINTH_TOKEN:
+        required: true
   workflow_dispatch:
     inputs:
       tag:

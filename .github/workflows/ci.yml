@@ -96,6 +96,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
         with:
           cache-read-only: ${{ !matrix.node.cache }}
+          # The build jobs do not wait for check, so each validates the wrapper jars itself.
+          validate-wrappers: true
       - name: Build
         env:
           TARGETS: ${{ matrix.node.targets }}
@@ -166,7 +168,8 @@ jobs:
       mc: ${{ matrix.upload.mc }}
       modrinth_loaders: ${{ matrix.upload.modrinth_loaders }}
       game_versions: ${{ matrix.upload.game_versions }}
-    secrets: inherit
+    secrets:
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
 
   modrinth-environment:
     name: Modrinth environment
@@ -174,10 +177,12 @@ jobs:
     if: ${{ !cancelled() && needs.modrinth.result != 'skipped' }}
     needs: [modrinth]
     uses: ./.github/workflows/modrinth-environment.yml
-    secrets: inherit
+    secrets:
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
 
   modrinth-page:
     name: Modrinth page
     needs: [release]
     uses: ./.github/workflows/modrinth-page.yml
-    secrets: inherit
+    secrets:
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}

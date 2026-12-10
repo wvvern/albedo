@@ -5,6 +5,9 @@ name: Modrinth page
 # The token needs the Modrinth scope "Write projects".
 on:
   workflow_call:
+    secrets:
+      MODRINTH_TOKEN:
+        required: true
   workflow_dispatch:
 
 permissions:

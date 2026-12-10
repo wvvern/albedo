@@ -5,6 +5,9 @@ name: Modrinth environment
 
 on:
   workflow_call:
+    secrets:
+      MODRINTH_TOKEN:
+        required: true
   workflow_dispatch:
 
 permissions:
