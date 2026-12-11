@@ -1,4 +1,4 @@
-# Albedo
+# <img src="docs/icon.png" alt="" width="38" height="40" align="absmiddle"> Albedo
 
 [![CI](https://github.com/wvvern/albedo/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/wvvern/albedo/actions/workflows/ci.yml)
 [![Modrinth version](https://img.shields.io/modrinth/v/albedo?logo=modrinth&label=modrinth)](https://modrinth.com/mod/albedo)
