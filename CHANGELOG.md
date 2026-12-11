@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- feat: Update mod icon to 64x64 pixel art with chroma edges
+
 ## 1.0.0
 
 First stable release.
