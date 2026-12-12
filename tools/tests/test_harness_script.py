@@ -83,6 +83,11 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual([old], compose([old], LEGACY_1_8_9))
         self.assertEqual(["run particle iconcrack 0.5 5 1.5 0.3 0.3 0.3 0 300 normal @a 332"], compose([old], LEGACY_1_12_2))
 
+    def test_1_12_names_the_wither_by_its_id_and_has_a_purple_boss_bar(self):
+        lines = ["run summon WitherBoss 0.5 5 -2 {NoAI:1}", "color shown #EC00B8"]
+        self.assertEqual(lines, compose(lines, LEGACY_1_8_9))
+        self.assertEqual(["run summon minecraft:wither 0.5 5 -2 {NoAI:1}", "color shown #7B00EC"], compose(lines, LEGACY_1_12_2))
+
     def test_1_8_has_no_elytra(self):
         lines = ["run replaceitem entity @p slot.armor.chest minecraft:elytra", "keepframe", "framechanged elytra"]
         self.assertEqual(["keepframe"], compose(lines, LEGACY_1_8_9))

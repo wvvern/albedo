@@ -52,6 +52,10 @@ Adapters intercept data at stable boundaries rather than inside renderer interna
 | Hidden clouds | `Options.getCloudsType`; 26.x `getCloudStatus` | Clouds texture |
 | Item and block bits | `SingleQuadParticle.Layer.textureAtlasLocation` (1.21.9+), `ParticleRenderType.renderType` (1.21.4-1.21.8), `ParticleRenderType.TERRAIN_SHEET.begin`; counter `particleBits` | `EffectRenderer.renderParticles`, 1.12.2 `ParticleManager.renderParticles` |
 | Particle color | `SingleQuadParticle.extract`, before 1.21.9 `render` (`ParticleTintMixin`); counter `particleTint` | `EntityFX.renderParticle`, 1.12.2 `Particle.renderParticle`, and the particles that draw their own quad (`OwnQuadParticleMixin`); counter `particleTint` |
+| Titles | `Hud.extractTitle` (before 26.2 `Gui`, before 26.1 `renderTitle`); before 1.20.5 the title read in `Gui.render`, and `renderTitle` in the HUD class of Forge and NeoForge; counter `titles` | `GuiIngameForge.renderTitle` |
+| Action bar | `Hud.extractOverlayMessage` (before 26.2 `Gui`, before 26.1 `renderOverlayMessage`); before 1.20.5 the message read in `Gui.render`, and `renderRecordOverlay` in the HUD class of Forge and NeoForge; counter `actionBar` | `GuiIngameForge.renderRecordOverlay` |
+| Boss bars | `BossHealthOverlay.extractRenderState` (before 26.1 `render`); counter `bossBars` | `GuiBossOverlay.renderBossHealth`; 1.8.9 `GuiIngame.renderBossHealth` |
+| Scoreboard | `Hud.displayScoreboardSidebar` (before 26.2 `Gui`); counter `scoreboard` | `renderObjective` read in `GuiIngameForge.renderGameOverlay` |
 | Tick | `Minecraft.tick` | `Minecraft.runTick` |
 
 Notes:
@@ -63,7 +67,9 @@ Notes:
   - Sodium 0.6+ and Embeddium 1.0 (1.21.1+): `SodiumTintMixin` on `colorizeQuad`, `tintQuad`, or `getVertexColors`, depending on version.
   - The first two generations use plain Mixin rather than MixinExtras because Forge lacks MixinExtras before 1.20.5.
 - Foliage has no dedicated render hook: texture hooks make plant textures transparent. `core/texture/Foliage` matches plants by texture name, so modded plants with unrecognized names remain visible.
-- Optional (`require = 0`) hooks fail silently when a target shifts. Each optional hook calls `DevMode.hookRan(name)`, and the harness `hooks` check fails if any expected counter is zero.
+- The four server text hooks stop only the drawing, so the game still counts times down, and a switch turned back on shows what still runs. On 1.8.9 the drawing itself counts the boss bar down, and the End boss music plays until that count is 0, so the hook cancels after the count.
+- All action bar messages share one text field, and the game does not keep who wrote it. The switch hides all of them except messages of Albedo, which `Albedo.isOwnMessage` knows by their start.
+- Optional (`require = 0`) hooks fail silently when a target shifts. Each optional hook calls `DevMode.hookRan(name)`, and the harness `hooks` check fails if any expected counter is zero. Mixin 0.7.11 on legacy stops the game for a missing method even with `require = 0`, which covers only the `@At` target there.
 - 1.12.2 decodes sprite pixels in `loadSpriteFrames` instead of `loadSprite`, so its hook redirects `TextureUtil.readBufferedImage` there and passes the full strip to core just like 1.8.9. Repaints slice the strip into frames at the same point and call `generateMipmaps`.
 - Forge 1.16.5 has an optional lighting pipeline (`experimentalForgeLightPipelineEnabled` in `forge-client.toml`, off by default) that bypasses both `BlockColors.getColor` and `ClientLevel.getShade`. `ForgeBlockInfoMixin` and `ForgeLightUtilMixin` handle it via `albedo.forge.mixins.json` in Forge jars before 1.19.
 
@@ -71,7 +77,7 @@ Notes:
 
 Every settings change (UI, keybinding, harness, or config file) goes through `Albedo.apply`, which saves the config, builds a new `Policy`, and calls `Albedo.refresh`:
 
-1. Sky, fog, fullbright, shadows, player armor, player capes, and clouds read the current `Policy` each frame.
+1. Sky, fog, fullbright, shadows, player armor, player capes, server text, and clouds read the current `Policy` each frame.
 2. `TextureStore.repaint` repaints every retained texture whose appearance changed from its cached original.
 3. `Platform.finishRepaint` uploads the repainted textures.
 4. If tints or shading changed (`Policy.sameMeshes`), `Platform.rebuildChunks` rebuilds chunk meshes.
@@ -213,7 +219,7 @@ Every version literal used in a Stonecutter condition must appear in the boundar
 | `1.20` | `GuiGraphics` |
 | `1.20.2` | `mouseScrolled` with 4 numbers; `Screen.render` draws the background |
 | `1.20.3` | `renderSectionLayer` with a `PoseStack` |
-| `1.20.5` | `renderSectionLayer` with two matrices; MixinExtras on all loaders |
+| `1.20.5` | `renderSectionLayer` with two matrices; `Gui.renderTitle` and `renderOverlayMessage`; MixinExtras on all loaders |
 | `1.21` | `MeshData`, `ResourceLocation.fromNamespaceAndPath`, `DeltaTracker` |
 | `1.21.2` | `SkyRenderer`, frame graph, `CloudRenderer`, static `computeFogColor` |
 | `1.21.4` | `TextureContents.load`, `ReloadableTexture`; no `SimpleTexture.doLoad` or `HttpTexture` |
@@ -223,7 +229,7 @@ Every version literal used in a Stonecutter condition must appear in the boundar
 | `1.21.10` | `writeToTexture` with a `ByteBuffer`; `grabOrReleaseMouse` takes a `Window` |
 | `1.21.11` | `Identifier`, `GpuSampler`, render pass into mip levels above 0, padded atlas sprites |
 | `26.1` | Render state extraction, `CardinalLighting`, new pipeline builder states |
-| `26.2` | `Gui.screen()`, `GpuFormat`, `GpuQueryPool`, reversed depth buffer |
+| `26.2` | `Gui.screen()`, `Hud`, `GpuFormat`, `GpuQueryPool`, reversed depth buffer |
 | `26.3` | `com.mojang.renderpearl.api`, `executeSolid`, SDL window and input |
 
 ## Compat mods in dev runs

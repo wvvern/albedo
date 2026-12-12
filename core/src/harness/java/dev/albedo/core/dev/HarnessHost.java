@@ -17,6 +17,11 @@ public interface HarnessHost {
 
     void setHudVisible(boolean visible);
 
+    /** Shows an aqua message of the server above the hotbar. */
+    default void overlay(String text) {
+        runCommand("title @p actionbar {\"text\":\"" + text + "\",\"color\":\"aqua\"}");
+    }
+
     void closeScreen();
 
     /**

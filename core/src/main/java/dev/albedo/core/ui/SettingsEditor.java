@@ -11,6 +11,7 @@ import dev.albedo.core.config.Toggle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.IntUnaryOperator;
 
 /** The settings screen of all versions, which edits a draft config that Apply and Done give to {@link Albedo#apply}. */
 public final class SettingsEditor {
@@ -203,7 +204,7 @@ public final class SettingsEditor {
         }
         ry += 5;
         ui.fill(x + 4, ry - 3, w - 8, 1, Ui.BORDER);
-        if (sidebarRow("world", x, ry, w, pitch - 1, "World", "Fullbright, shading, foliage, shadows, armor and capes",
+        if (sidebarRow("world", x, ry, w, pitch - 1, "World", "Switches for light, plants, shadows, players and the text of servers",
                 page.view == View.WORLD, true)) {
             go(page.to(View.WORLD));
         }
@@ -281,20 +282,27 @@ public final class SettingsEditor {
     }
 
     private void worldPage(int x, int y, int w, int h) {
-        int cy = y + ui.title(x, y, w, "World", "These settings apply to all categories") + 3;
+        int top = ui.title(x, y, w, "World", "These switches do not belong to a category") + 3;
+        Rect area = new Rect(x, y + top, w, h - top);
         // Each row shows its explanation when all rows fit with it; otherwise the explanation is the tooltip only.
-        int need = 0;
-        for (Toggle t : Toggle.values()) need += 18 + ui.paragraphHeight(Labels.explain(t), w - 12) + 4;
-        boolean full = need <= y + h - cy;
+        List<Column.Item> rows = worldRows(true);
+        Column.draw(ui, "look", area, Column.height(rows, w) <= area.h ? rows : worldRows(false));
+    }
+
+    private List<Column.Item> worldRows(boolean full) {
+        List<Column.Item> rows = new ArrayList<Column.Item>();
         for (Toggle t : Toggle.values()) {
             String explain = Labels.explain(t);
-            int rh = full ? 18 + ui.paragraphHeight(explain, w - 12) : 16;
-            ui.round(x, cy, w, rh, Ui.PANEL);
-            boolean on = session.profile().is(t);
-            if (ui.toggleRow(t.key, x + 2, cy + 2, w - 4, Labels.toggle(t), on, explain) != on) session.setProfile(session.profile().with(t, !on));
-            if (full) ui.paragraph(explain, x + 6, cy + 15, w - 12, Ui.MUTED);
-            cy += rh + 4;
+            IntUnaryOperator height = w -> RowList.PANEL_ROW + (full ? ui.paragraphHeight(explain, w - 12) + 2 : 0);
+            rows.add(Column.of(height, (x, y, w) -> {
+                ui.round(x, y, w, height.applyAsInt(w) - 2, Ui.PANEL);
+                boolean on = session.profile().is(t);
+                if (ui.toggleRow(t.key, x + 2, y + 1, w - 4, Labels.toggle(t), on, explain) != on) session.setProfile(session.profile().with(t, !on));
+                if (full) ui.paragraph(explain, x + 6, y + 14, w - 12, Ui.MUTED);
+                return false;
+            }));
         }
+        return rows;
     }
 
     private void footer(int x, int y, int w) {

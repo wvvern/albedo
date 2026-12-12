@@ -29,7 +29,7 @@ public interface Platform {
     /** Rebuilds the chunk meshes, which hold block tints and lighting, on the client thread. */
     void rebuildChunks();
 
-    /** Shows a short message to the player in the action bar, on the client thread. */
+    /** Shows a short message to the player above the hotbar, also while the profile hides the action bar, on the client thread. */
     void showMessage(String message);
 
     boolean isKeyDown(Keys.Key key);

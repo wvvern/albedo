@@ -1,0 +1,93 @@
+# The text that servers put on the screen: each part has its own color, and its switch hides that part only, at once.
+# Magenta is the title, gold the subtitle, aqua the action bar, pink the boss bar and red the scores of the scoreboard.
+# python -m tools harness fabric-26.3 forge-1.8.9 --suite server-text --out build/server-text
+wait 60
+hud on
+profile minimal
+# The first switch copies the built-in profile, which shows a message of Albedo above the hotbar.
+titles off
+titles on
+# A wither despawns in peaceful.
+legacy: run difficulty easy
+modern: run bossbar add albedo:boss "Boss"
+modern: run bossbar set albedo:boss color pink
+modern: run bossbar set albedo:boss value 100
+modern: run bossbar set albedo:boss players @a
+legacy: run summon WitherBoss 0.5 5 -2 {NoAI:1}
+run scoreboard objectives add albedo dummy
+run scoreboard objectives setdisplay sidebar albedo
+run scoreboard players set @p albedo 88888
+run title @p times 0 12000 0
+run title @p subtitle {"text":"SUBTITLE","color":"gold"}
+run title @p title {"text":"TITLE","color":"light_purple"}
+overlay ACTION BAR
+wait 20
+color shown #FF55FF
+color shown #FFAA00
+color shown #55FFFF
+color shown #EC00B8
+color shown #FF5555
+screenshot t01-all
+titles off
+wait 5
+color hidden #FF55FF
+color hidden #FFAA00
+color shown #55FFFF
+color shown #EC00B8
+color shown #FF5555
+screenshot t02-no-titles
+titles on
+actionBar off
+overlay ACTION BAR
+wait 5
+color shown #FF55FF
+color hidden #55FFFF
+screenshot t03-no-action-bar
+# The name of the held item is not text of the server.
+modern: run item replace entity @p hotbar.0 with minecraft:diamond
+legacy: run replaceitem entity @p slot.hotbar.0 minecraft:diamond
+wait 10
+screenshot t04-item-name
+actionBar on
+bossBars off
+wait 5
+color hidden #EC00B8
+color shown #FF5555
+screenshot t05-no-boss-bars
+bossBars on
+scoreboard off
+wait 5
+color shown #EC00B8
+color hidden #FF5555
+screenshot t06-no-scoreboard
+titles off
+actionBar off
+bossBars off
+wait 5
+color hidden #FF55FF
+color hidden #EC00B8
+screenshot t07-none
+# With the mod off everything shows again, and what still runs was not lost.
+mod off
+overlay ACTION BAR
+wait 5
+color shown #FF55FF
+color shown #55FFFF
+color shown #EC00B8
+color shown #FF5555
+# The message of Albedo shows although the action bar is hidden.
+mod on
+wait 5
+color hidden #FF55FF
+color hidden #55FFFF
+screenshot t08-albedo-message
+settings open
+wait 20
+ui click World
+wait 10
+ui pointer off
+wait 10
+screenshot t09-settings
+settings close
+legacy: run difficulty peaceful
+quit

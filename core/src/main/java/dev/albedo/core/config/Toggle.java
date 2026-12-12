@@ -1,6 +1,6 @@
 package dev.albedo.core.config;
 
-/** World-wide on/off switches of a profile. */
+/** World-wide on/off switches of a profile, where the default of each is what the game does without the mod. */
 public enum Toggle {
     /** Light everything as if at noon, which the game reads each frame. */
     FULLBRIGHT("fullbright", false),
@@ -13,7 +13,15 @@ public enum Toggle {
     /** The armor and elytra that players wear, which the game reads each frame. */
     ARMOR("armor", true),
     /** The capes that players wear, which the game reads each frame. */
-    CAPE("cape", true);
+    CAPE("cape", true),
+    /** The title and subtitle of a server, which the game reads each frame, as all the text below. */
+    TITLES("titles", true),
+    /** The message line above the hotbar, without the name of the held item. */
+    ACTION_BAR("actionBar", true),
+    /** The boss bars at the top of the screen. */
+    BOSS_BARS("bossBars", true),
+    /** The scoreboard at the right edge of the screen. */
+    SCOREBOARD("scoreboard", true);
 
     public final String key;
     public final boolean defaultOn;

@@ -1,5 +1,6 @@
 package dev.albedo.legacy.mixin;
 
+import dev.albedo.core.config.Toggle;
 import dev.albedo.legacy.LegacyHooks;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.layers.LayerCape;
@@ -15,6 +16,6 @@ public abstract class CapeMixin {
     @Inject(method = "doRenderLayer(Lnet/minecraft/client/entity/AbstractClientPlayer;FFFFFFF)V", at = @At("HEAD"), cancellable = true)
     private void albedo$cape(AbstractClientPlayer player, float limbSwing, float limbSwingAmount, float partialTicks, float age, float yaw,
             float pitch, float scale, CallbackInfo ci) {
-        if (LegacyHooks.hideCape()) ci.cancel();
+        if (LegacyHooks.hides(Toggle.CAPE)) ci.cancel();
     }
 }

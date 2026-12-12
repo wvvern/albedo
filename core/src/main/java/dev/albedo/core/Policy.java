@@ -51,7 +51,7 @@ public final class Policy {
     }
 
     public boolean sameMeshes(Policy other) {
-        return shading() == other.shading() && removeTint(Category.BLOCKS) == other.removeTint(Category.BLOCKS)
+        return shows(Toggle.SHADING) == other.shows(Toggle.SHADING) && removeTint(Category.BLOCKS) == other.removeTint(Category.BLOCKS)
                 && removeTint(Category.FLUIDS) == other.removeTint(Category.FLUIDS);
     }
 
@@ -149,19 +149,8 @@ public final class Policy {
         return profile != null && profile.is(Toggle.FULLBRIGHT) ? FULLBRIGHT_GAMMA : setting;
     }
 
-    public boolean shading() {
-        return profile == null || profile.is(Toggle.SHADING);
-    }
-
-    public boolean shadows() {
-        return profile == null || profile.is(Toggle.SHADOWS);
-    }
-
-    public boolean playerArmor() {
-        return profile == null || profile.is(Toggle.ARMOR);
-    }
-
-    public boolean playerCape() {
-        return profile == null || profile.is(Toggle.CAPE);
+    /** The state of a switch, which with the mod off is what the game does itself. */
+    public boolean shows(Toggle t) {
+        return profile == null ? t.defaultOn : profile.is(t);
     }
 }

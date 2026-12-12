@@ -1,6 +1,7 @@
 package dev.albedo.legacy;
 
 import dev.albedo.core.Keys;
+import dev.albedo.core.config.Toggle;
 import dev.albedo.core.dev.ChromaTiming;
 import dev.albedo.core.dev.GlReadback;
 import dev.albedo.core.dev.Harness;
@@ -80,6 +81,12 @@ public final class LegacyHarnessHost implements HarnessHost {
     @Override
     public void setHudVisible(boolean visible) {
         Minecraft.getMinecraft().gameSettings.hideGUI = !visible;
+    }
+
+    /** 1.8.9 has no command for the line above the hotbar, so the text goes where its packet puts it. */
+    @Override
+    public void overlay(String text) {
+        Game.showMessage("\u00A7b" + text);
     }
 
     @Override
@@ -216,8 +223,8 @@ public final class LegacyHarnessHost implements HarnessHost {
     @Override
     public List<String> hookNames() {
         return Arrays.asList(LegacyHooks.AFTER_SOLID, LegacyHooks.BEFORE_CLOUDS, LegacyHooks.TINT, LegacyHooks.SHADE, LegacyHooks.RELOAD_STEP,
-                LegacyHooks.TEXTURE_UPLOAD, LegacyHooks.CAPE, LegacyHooks.ELYTRA, LegacyHooks.PARTICLE_BITS,
-                LegacyHooks.PARTICLE_TINT);
+                LegacyHooks.TEXTURE_UPLOAD, LegacyHooks.ELYTRA, LegacyHooks.PARTICLE_BITS, LegacyHooks.PARTICLE_TINT, Toggle.CAPE.key,
+                Toggle.TITLES.key, Toggle.ACTION_BAR.key, Toggle.BOSS_BARS.key, Toggle.SCOREBOARD.key);
     }
 
     /** Reads the clouds texture back from the GPU, because a hidden look makes all of its pixels transparent. */

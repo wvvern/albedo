@@ -46,7 +46,7 @@ class PolicyTest {
         assertTrue(p.appearanceFor(TextureClassifier.classify("minecraft:block/diamond_ore")).isOriginal());
         assertTrue(p.removeTint(Category.BLOCKS));
         assertEquals(Policy.FULLBRIGHT_GAMMA, p.gamma(0.5), 0.0);
-        assertTrue(p.shadows(), "toggles not mentioned keep their defaults");
+        assertTrue(p.shows(Toggle.SHADOWS), "toggles not mentioned keep their defaults");
         assertTrue(p.overridesSky());
         assertArrayEquals(new float[]{0f, 0f, 0f}, p.skyRgb(), 0f);
         assertEquals(0.5, Policy.of(Config.defaults().withActiveProfile("minimal")).gamma(0.5), 0.0);
@@ -56,6 +56,11 @@ class PolicyTest {
         assertTrue(p.appearanceFor(TextureClassifier.classify("minecraft:textures/entity/zombie/zombie.png")).isOriginal());
 
         assertEquals(c, ConfigCodec.decode(ConfigCodec.encode(c)));
+    }
+
+    @Test
+    void withTheModOffEachSwitchIsAsTheGameHasIt() {
+        for (Toggle t : Toggle.values()) assertEquals(t != Toggle.FULLBRIGHT, Policy.DISABLED.shows(t), t.key);
     }
 
     @Test
@@ -80,7 +85,7 @@ class PolicyTest {
         Policy p = Policy.of(c);
         assertTrue(p.sameMeshes(Policy.of(c.withProfile(profile.with(Toggle.FULLBRIGHT, false)))));
         assertTrue(p.sameMeshes(Policy.of(c.withProfile(profile.with(Category.ITEMS, profile.get(Category.ITEMS).withRemoveTint(true))))));
-        assertFalse(p.sameMeshes(Policy.of(c.withProfile(profile.with(Toggle.SHADING, !p.shading())))));
+        assertFalse(p.sameMeshes(Policy.of(c.withProfile(profile.with(Toggle.SHADING, !p.shows(Toggle.SHADING))))));
         for (Category tinted : new Category[]{Category.BLOCKS, Category.FLUIDS}) {
             CategorySettings flipped = profile.get(tinted).withRemoveTint(!p.removeTint(tinted));
             assertFalse(p.sameMeshes(Policy.of(c.withProfile(profile.with(tinted, flipped)))), tinted.name());
@@ -99,7 +104,7 @@ class PolicyTest {
         }
         Policy shown = Policy.of(Config.defaults().withActiveProfile("minimal"));
         assertEquals(Appearance.Mode.AVERAGE, shown.appearanceFor(TextureClassifier.classify("minecraft:block/poppy")).mode());
-        assertTrue(shown.shading());
+        assertTrue(shown.shows(Toggle.SHADING));
     }
 
     @Test

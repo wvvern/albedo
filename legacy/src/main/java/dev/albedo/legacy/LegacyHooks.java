@@ -3,6 +3,7 @@ package dev.albedo.legacy;
 import dev.albedo.core.Albedo;
 import dev.albedo.core.Category;
 import dev.albedo.core.DevMode;
+import dev.albedo.core.config.Toggle;
 import dev.albedo.core.texture.ParticleTints;
 import dev.albedo.core.texture.TextureStore;
 import net.minecraft.client.Minecraft;
@@ -24,8 +25,8 @@ public final class LegacyHooks {
     static final String TINT = "tint";
     /** The face shade hook of the light pipeline that draws the blocks: Forge or vanilla. */
     static final String SHADE = "shade";
-    /** The cape and elytra layers, which run only while a player or a mob with that layer is in view; 1.8.9 has no elytra. */
-    static final String CAPE = "cape", ELYTRA = "elytra";
+    /** The elytra layer, which runs only while a player or a mob with that layer is in view; 1.8.9 has no elytra. */
+    static final String ELYTRA = "elytra";
     /** The textures of the particles, which the game binds only while a particle is in view. */
     static final String PARTICLE_BITS = "particleBits";
     /** The color of a particle, which runs only while one is in view. */
@@ -225,29 +226,34 @@ public final class LegacyHooks {
         if (source != null) LegacyBits.TINTS.begin(Albedo.currentPolicy(), particle, source, r, g, b);
     }
 
+    /** Twin of modern {@code ModernHooks.hides}. */
+    public static boolean hides(Toggle t) {
+        DevMode.hookRan(t.key);
+        return !Albedo.currentPolicy().shows(t);
+    }
+
+    /** Whether the line above the hotbar stays empty. */
+    public static boolean hidesActionBar(String text) {
+        return hides(Toggle.ACTION_BAR) && !Albedo.isOwnMessage(text);
+    }
+
     public static boolean shading() {
-        return Albedo.currentPolicy().shading();
+        return Albedo.currentPolicy().shows(Toggle.SHADING);
     }
 
     public static boolean shadows() {
-        return Albedo.currentPolicy().shadows();
+        return Albedo.currentPolicy().shows(Toggle.SHADOWS);
     }
 
     /** Whether the armor layer skips an entity: a player, while the profile hides player armor. */
     public static boolean hideArmor(boolean player) {
-        return player && !Albedo.currentPolicy().playerArmor();
+        return player && !Albedo.currentPolicy().shows(Toggle.ARMOR);
     }
 
     /** Whether the elytra layer of 1.12.2 skips an entity: a player, while the profile hides player armor. */
     public static boolean hideElytra(boolean player) {
         DevMode.hookRan(ELYTRA);
         return hideArmor(player);
-    }
-
-    /** Whether the cape layer skips a player, while the profile hides player capes. */
-    public static boolean hideCape() {
-        DevMode.hookRan(CAPE);
-        return !Albedo.currentPolicy().playerCape();
     }
 
     public static boolean overridesSky() {

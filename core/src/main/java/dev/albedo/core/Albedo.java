@@ -24,6 +24,7 @@ import java.util.function.Supplier;
 public final class Albedo {
     public static final String MOD_ID = "albedo";
     public static final String NAME = "Albedo";
+    private static final String MESSAGE_PREFIX = NAME + ": ";
     private static final int SLOW_TICK_INTERVAL = 20;
     private static final int SKY_WIDTH = 2048, SKY_HEIGHT = 1024;
     private static final int COLORMAP_SIZE = 256;
@@ -207,7 +208,7 @@ public final class Albedo {
             if (file.changedOnDisk()) {
                 Policy before = policy;
                 if (reload()) {
-                    platform.showMessage(NAME + ": config reloaded");
+                    showMessage("config reloaded");
                     refresh(before);
                 }
             }
@@ -226,6 +227,15 @@ public final class Albedo {
             loggedDownloadedBytes = downloaded;
             platform.info("Keeps " + (downloaded + 1023) / 1024 + " KiB of downloaded skins, capes and elytra");
         }
+    }
+
+    private void showMessage(String text) {
+        platform.showMessage(MESSAGE_PREFIX + text);
+    }
+
+    /** Whether Albedo wrote the line above the hotbar, which shows even while the profile hides the action bar, because it answers the player. */
+    public static boolean isOwnMessage(String text) {
+        return text != null && text.startsWith(MESSAGE_PREFIX); // other mods clear the line with null
     }
 
     public void toggle() {
@@ -248,7 +258,7 @@ public final class Albedo {
         setConfig(saved);
         if (effective.equals(before) && saved.equals(previous)) return RefreshResult.painted(0, false, 0);
         file.save(saved);
-        if (!effective.state().equals(before.state())) platform.showMessage(NAME + ": " + effective.state());
+        if (!effective.state().equals(before.state())) showMessage(effective.state().toString());
         return refresh(old);
     }
 
@@ -262,7 +272,7 @@ public final class Albedo {
         Config.State after = effective.state();
         if (after.equals(before)) return;
         // On leave there is no player to show a message to.
-        if (now != null) platform.showMessage(NAME + ": " + after + " on " + now);
+        if (now != null) showMessage(after + " on " + now);
         else platform.info("Left the server, " + after);
         refresh(old);
     }
@@ -312,7 +322,7 @@ public final class Albedo {
             return true;
         } catch (IOException | RuntimeException e) {
             file.warnInvalid(e);
-            platform.showMessage(NAME + ": config error - " + e.getMessage());
+            showMessage("config error - " + e.getMessage());
             return false;
         }
     }

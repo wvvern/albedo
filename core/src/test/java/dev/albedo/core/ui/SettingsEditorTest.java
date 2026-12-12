@@ -552,16 +552,33 @@ class SettingsEditorTest {
     void eachWorldSwitchFlipsItsToggle() {
         EditorDriver d = open();
         d.click("World");
-        for (String label : new String[]{"Fullbright", "Shading", "Foliage", "Entity shadows", "Player armor", "Player cape"}) d.click(label);
+        for (Toggle t : Toggle.values()) d.click(Labels.toggle(t));
         d.click("Done");
-        Profile p = albedo.config().activeProfile();
-        // quake presets start with fullbright, shading, shadows, armor and capes on and foliage hidden; each click flips one
-        assertFalse(p.is(Toggle.FULLBRIGHT));
-        assertFalse(p.is(Toggle.SHADING));
-        assertTrue(p.is(Toggle.FOLIAGE));
-        assertFalse(p.is(Toggle.SHADOWS));
-        assertFalse(p.is(Toggle.ARMOR));
-        assertFalse(p.is(Toggle.CAPE));
+        // quake presets start with every switch on except foliage; each click flips one
+        for (Toggle t : Toggle.values()) assertEquals(t == Toggle.FOLIAGE, albedo.config().activeProfile().is(t), t.key);
+    }
+
+    @Test
+    void theWorldPageReachesEachSwitchAtEverySizeAndExplainsThemWhereTheyFit() {
+        for (int[] size : new int[][]{{320, 200}, {320, 240}, {427, 240}, {533, 300}, {640, 360}, {960, 540}}) {
+            String where = " at " + size[0] + "x" + size[1];
+            EditorDriver d = EditorDriver.open(size[0], size[1], Integer.MAX_VALUE); // tooltips may cover the footer
+            d.click("World");
+            int[] first = d.find("Fullbright");
+            int left = first[0] - d.canvas.textWidth("Fullbright") / 2;
+            Set<String> seen = new HashSet<String>(d.labels());
+            for (Toggle t : Toggle.values()) {
+                boolean shown = d.canvas.texts.containsKey(Labels.toggle(t));
+                assertTrue(shown || size[1] < 240, t.key + " shows without scrolling" + where + ": " + d.labels());
+                assertEquals(size[1] >= 360, d.canvas.texts.containsKey(Labels.explain(t)), t.key + " is explained" + where);
+            }
+            for (int i = 0; i < Toggle.values().length; i++) {
+                d.assertAboveFooter(left);
+                d.scrollAt(first[0], first[1]);
+                seen.addAll(d.labels());
+            }
+            for (Toggle t : Toggle.values()) assertTrue(seen.contains(Labels.toggle(t)), t.key + " shows while scrolling" + where + ": " + seen);
+        }
     }
 
     @Test

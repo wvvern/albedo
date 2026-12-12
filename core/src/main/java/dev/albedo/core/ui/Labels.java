@@ -376,6 +376,10 @@ final class Labels {
             case FOLIAGE: return "Foliage";
             case ARMOR: return "Player armor";
             case CAPE: return "Player cape";
+            case TITLES: return "Titles";
+            case ACTION_BAR: return "Action bar";
+            case BOSS_BARS: return "Boss bars";
+            case SCOREBOARD: return "Scoreboard";
             default: return "Entity shadows";
         }
     }
@@ -387,6 +391,10 @@ final class Labels {
             case FOLIAGE: return "Show or hide grass, flowers, ferns, and vines.";
             case ARMOR: return "Show or hide armor and elytra worn by players.";
             case CAPE: return "Show or hide capes worn by players.";
+            case TITLES: return "Show or hide the big text in the middle of the screen.";
+            case ACTION_BAR: return "Show or hide the messages above the hotbar. Item names stay.";
+            case BOSS_BARS: return "Show or hide the bars at the top of the screen.";
+            case SCOREBOARD: return "Show or hide the list at the right edge of the screen.";
             default: return "Circular drop shadows beneath mobs and players.";
         }
     }

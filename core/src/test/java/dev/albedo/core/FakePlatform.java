@@ -2,7 +2,7 @@ package dev.albedo.core;
 
 import java.io.File;
 
-/** A platform with no game: it counts reloads, rebuilds and uploads, and keeps the server and the clipboard in fields. */
+/** A platform with no game: it counts reloads, rebuilds and uploads, and keeps the server, the last message and the clipboard in fields. */
 public final class FakePlatform implements Platform {
     private static final String CLIPBOARD = "#123456";
 
@@ -10,6 +10,7 @@ public final class FakePlatform implements Platform {
     public int reloads, rebuilds, uploads;
     public boolean flushFails;
     public String server;
+    public String message;
     public String clipboard = CLIPBOARD;
 
     public FakePlatform(File dir) {
@@ -35,7 +36,7 @@ public final class FakePlatform implements Platform {
     @Override public void reloadResources() { reloads++; }
     @Override public boolean finishRepaint() { return !flushFails; }
     @Override public void rebuildChunks() { rebuilds++; }
-    @Override public void showMessage(String message) {}
+    @Override public void showMessage(String message) { this.message = message; }
     @Override public boolean isKeyDown(Keys.Key key) { return false; }
     @Override public void openSettings() {}
     @Override public String clipboard() { return clipboard; }

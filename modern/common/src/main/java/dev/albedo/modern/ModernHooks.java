@@ -4,12 +4,15 @@ import com.mojang.blaze3d.platform.NativeImage;
 import dev.albedo.core.Albedo;
 import dev.albedo.core.Category;
 import dev.albedo.core.DevMode;
+import dev.albedo.core.config.Toggle;
 import dev.albedo.core.texture.AtlasPaths;
 import dev.albedo.core.texture.ParticleTints;
 import dev.albedo.core.texture.TextureClassifier;
 import dev.albedo.core.texture.TextureStore;
+import dev.albedo.modern.mixin.HudAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.network.chat.Component;
 
 import java.io.File;
 import java.util.Arrays;
@@ -20,8 +23,8 @@ public final class ModernHooks {
     static final String AFTER_SOLID = "afterSolid", SODIUM_SHADE = "sodiumShade", DRY_FOLIAGE = "dryFoliage", TINT = "tint";
     static final String SODIUM_TINT = "sodiumTint", SODIUM_WATER = "sodiumWater", ITEM_ICON = "itemIcon", CLOUDS = "clouds";
     static final String FULLBRIGHT = "fullbright", SHADOW = "shadow";
-    /** The cape and elytra layers, which run only while a player or a mob with that layer is in view. */
-    static final String CAPE = "cape", ELYTRA = "elytra";
+    /** The elytra layer, which runs only while a player or a mob with that layer is in view. */
+    static final String ELYTRA = "elytra";
     /** The flat sky hook, which a loader can skip when it adds an overload of the sky pass method and calls that one. */
     static final String SKY_PASS = "skyPass";
     /** The atlas texture of the item and block bits, which the game asks for only while such a particle is in view. */
@@ -195,8 +198,20 @@ public final class ModernHooks {
         if (sprite != null) ParticleBits.TINTS.begin(Albedo.currentPolicy(), particle, sprite, r, g, b);
     }
 
+    /** Whether the profile hides the part of the game behind a switch; the key of the switch is also the name of the hook that asks. */
+    public static boolean hides(Toggle t) {
+        DevMode.hookRan(t.key);
+        return !Albedo.currentPolicy().shows(t);
+    }
+
+    /** Whether the line above the hotbar stays empty. */
+    public static boolean hidesActionBar(HudAccessor hud) {
+        Component text = hud.albedo$actionBar();
+        return hides(Toggle.ACTION_BAR) && text != null && !Albedo.isOwnMessage(text.getString());
+    }
+
     public static boolean shading() {
-        return Albedo.currentPolicy().shading();
+        return Albedo.currentPolicy().shows(Toggle.SHADING);
     }
 
     /** Shading in the level slice of Sodium 0.9 and later. */
@@ -219,7 +234,7 @@ public final class ModernHooks {
 
     public static Object entityShadows(net.minecraft.client.OptionInstance<?> option, Object value) {
         DevMode.hookRan(SHADOW);
-        return !Albedo.currentPolicy().shadows() && option == Minecraft.getInstance().options.entityShadows() ? Boolean.FALSE : value;
+        return !Albedo.currentPolicy().shows(Toggle.SHADOWS) && option == Minecraft.getInstance().options.entityShadows() ? Boolean.FALSE : value;
     }
     //?} else {
     /*// The brightness option as the lightmap code reads its field.
@@ -231,13 +246,13 @@ public final class ModernHooks {
     // The "entity shadows" option as the entity renderer reads its field.
     public static boolean entityShadows(boolean value) {
         DevMode.hookRan(SHADOW);
-        return value && Albedo.currentPolicy().shadows();
+        return value && Albedo.currentPolicy().shows(Toggle.SHADOWS);
     }
     *///?}
 
     /** Whether the armor layer skips an entity: a player, while the profile hides player armor. */
     public static boolean hideArmor(boolean player) {
-        return player && !Albedo.currentPolicy().playerArmor();
+        return player && !Albedo.currentPolicy().shows(Toggle.ARMOR);
     }
 
     /** Whether the elytra layer skips an entity: a player, while the profile hides player armor. */
@@ -248,8 +263,7 @@ public final class ModernHooks {
 
     /** Whether the cape layer skips an entity: a player, while the profile hides player capes. */
     public static boolean hideCape(boolean player) {
-        DevMode.hookRan(CAPE);
-        return player && !Albedo.currentPolicy().playerCape();
+        return hides(Toggle.CAPE) && player;
     }
 
     public static boolean hideArmor(net.minecraft.world.entity.EntityType<?> type) {

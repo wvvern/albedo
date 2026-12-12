@@ -25,12 +25,23 @@ class AlbedoRefreshTest {
     }
 
     @Test
+    void aMessageOfAlbedoIsNotTakenForTextOfTheServer() {
+        albedo.toggle();
+        assertTrue(Albedo.isOwnMessage(p.message), p.message);
+        assertFalse(Albedo.isOwnMessage("Albedo captured point B"));
+        assertFalse(Albedo.isOwnMessage(null));
+    }
+
+    @Test
     void settingsChangesRepaintInsteadOfReloading() {
         Config c = albedo.config();
 
-        // Fullbright and the sky color are read each frame: nothing to repaint.
-        RefreshResult r = albedo.apply(c.withProfile(c.activeProfile().with(Toggle.FULLBRIGHT, false)));
-        assertEquals(RefreshResult.Outcome.UNCHANGED, r.outcome);
+        // Fullbright, the text of servers and the sky color are read each frame: nothing to repaint.
+        RefreshResult r = null;
+        for (Toggle t : new Toggle[]{Toggle.FULLBRIGHT, Toggle.TITLES, Toggle.ACTION_BAR, Toggle.BOSS_BARS, Toggle.SCOREBOARD}) {
+            r = albedo.apply(albedo.config().withProfile(albedo.config().activeProfile().with(t, false)));
+            assertEquals(RefreshResult.Outcome.UNCHANGED, r.outcome, t.key);
+        }
         assertEquals(0, p.uploads + p.reloads + p.rebuilds);
 
         // A new group repaints its blocks only.

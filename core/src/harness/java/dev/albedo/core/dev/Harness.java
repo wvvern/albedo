@@ -285,6 +285,7 @@ public final class Harness implements DevHooks {
         put(v, "keyup", (h, arg) -> h.key(arg, false));
         put(v, "expect", Harness::expectScreen);
         put(v, "hud", (h, arg) -> h.host.setHudVisible(arg.equals("on")));
+        put(v, "overlay", (h, arg) -> h.host.overlay(arg));
         put(v, "reload", (h, arg) -> h.platform.reloadResources());
         put(v, "screenshot", (h, arg) -> h.screenshot(arg.endsWith(".png") ? arg : arg + ".png"));
         v.put("quit", (h, command) -> {

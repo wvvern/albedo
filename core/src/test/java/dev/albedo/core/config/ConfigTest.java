@@ -64,32 +64,27 @@ class ConfigTest {
         assertTrue(old.activeProfile().is(Toggle.FULLBRIGHT));
     }
 
-    /** True when the policy draws the player part that {@code toggle} switches. */
-    private static boolean shows(Policy policy, Toggle toggle) {
-        return toggle == Toggle.ARMOR ? policy.playerArmor() : policy.playerCape();
-    }
-
     @ParameterizedTest
-    @EnumSource(value = Toggle.class, names = {"ARMOR", "CAPE"})
-    void playerToggle(Toggle toggle) {
-        // A file from before the toggle has no key for it, so the part stays shown, in every built-in profile too.
+    @EnumSource(value = Toggle.class, names = {"ARMOR", "CAPE", "TITLES", "ACTION_BAR", "BOSS_BARS", "SCOREBOARD"})
+    void aSwitchThatOnlyHidesIsOnByDefault(Toggle toggle) {
+        // A file from before the toggle has no key for it, so its part stays shown, in every built-in profile too.
         Config old = ConfigCodec.decode("{ \"activeProfile\": \"Mine\", \"profiles\": { \"Mine\": { \"shadows\": false } } }");
         assertTrue(old.activeProfile().is(toggle));
-        assertTrue(shows(Policy.of(old), toggle));
+        assertTrue(Policy.of(old).shows(toggle));
         for (Profile p : Config.defaults().profiles().values()) assertTrue(p.is(toggle), p.name());
         assertFalse(ConfigCodec.encode(old).contains("\"" + toggle.key + "\""), "a default toggle is not written");
 
         Config hidden = old.withProfile(old.activeProfile().with(toggle, false));
-        assertFalse(shows(Policy.of(hidden), toggle));
+        assertFalse(Policy.of(hidden).shows(toggle));
         assertTrue(ConfigCodec.encode(hidden).contains("\"" + toggle.key + "\": false"));
         Config again = ConfigCodec.decode(ConfigCodec.encode(hidden));
         assertEquals(hidden, again);
         assertFalse(again.activeProfile().is(toggle));
         assertFalse(again.activeProfile().is(Toggle.SHADOWS), "the other toggles keep their values");
 
-        assertTrue(shows(Policy.of(hidden.withEnabled(false)), toggle), "with the mod off, the part shows");
-        assertTrue(shows(Policy.DISABLED, toggle));
+        assertTrue(Policy.of(hidden.withEnabled(false)).shows(toggle), "with the mod off, the part shows");
         assertTrue(Policy.of(old).sameTextures(Policy.of(hidden)), "the toggle does not change textures");
+        assertTrue(Policy.of(old).sameMeshes(Policy.of(hidden)), "the toggle does not change chunks");
         assertSame(toggle, Toggle.byKey(toggle.key));
     }
 
@@ -97,8 +92,8 @@ class ConfigTest {
     void armorAndCapeHaveTheirOwnToggles() {
         Config old = ConfigCodec.decode("{ \"activeProfile\": \"Mine\", \"profiles\": { \"Mine\": { \"armor\": false } } }");
         Config hidden = old.withProfile(old.activeProfile().with(Toggle.CAPE, false));
-        assertFalse(Policy.of(hidden).playerArmor(), "armor keeps its own value");
-        assertTrue(Policy.of(old.withProfile(old.activeProfile().with(Toggle.ARMOR, true))).playerCape(), "armor does not hide capes");
+        assertFalse(Policy.of(hidden).shows(Toggle.ARMOR), "armor keeps its own value");
+        assertTrue(Policy.of(old.withProfile(old.activeProfile().with(Toggle.ARMOR, true))).shows(Toggle.CAPE), "armor does not hide capes");
     }
 
     @Test

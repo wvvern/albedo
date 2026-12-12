@@ -59,6 +59,11 @@ def entity_id(name: str) -> str:
     return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
 
 
+def wither_of_1_12(line: str) -> str:
+    """1.12.2 renamed the wither and draws its boss bar in purple."""
+    return line.replace("WitherBoss", "Wither").replace("#EC00B8", "#7B00EC")
+
+
 def without_elytra(line: str) -> str | None:
     return None if "elytra" in line else line
 
@@ -104,6 +109,7 @@ def particle_arguments_of_1_12(line: str) -> str:
 
 RULES = (
     Rule(lambda target: target.legacy, legacy_click),
+    Rule(lambda target: target.legacy and target.at_least("1.12"), wither_of_1_12),
     Rule(lambda target: target.legacy and target.at_least("1.12"), entity_ids_of_1_12),
     Rule(lambda target: target.legacy and target.at_least("1.12"), particle_arguments_of_1_12),
     Rule(lambda target: target.legacy and not target.at_least("1.9"), without_elytra),
