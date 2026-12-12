@@ -54,6 +54,8 @@ final class HarnessQueue {
     private final Deque<Command> commands = new ArrayDeque<Command>();
     private Phase phase = Phase.RUN;
     private int ticksLeft;
+    /** Whether the game drew a frame since the wait began. After a long frame it runs several ticks in a row and draws none between them. */
+    private boolean drawn;
     private int burstLeft;
     private String burstName;
     private int burstIndex;
@@ -69,11 +71,12 @@ final class HarnessQueue {
         return phase;
     }
 
-    /** Holds the next commands back for this many ticks, where a count below 0 holds them back for good. */
+    /** Holds the next commands back for this many ticks and one frame at least, where a count below 0 holds them back for good. */
     void waitTicks(int ticks) {
         if (ticks == 0) return;
         phase = Phase.WAIT_TICKS;
         ticksLeft = ticks;
+        drawn = false;
     }
 
     void waitWorld() {
@@ -90,8 +93,9 @@ final class HarnessQueue {
         burstIndex = 0;
     }
 
-    /** @return the file name of the next screenshot of the burst, or null when no burst runs */
+    /** Takes note of a drawn frame. @return the file name of the next screenshot of the burst, or null when no burst runs */
     String nextFrame() {
+        drawn = true;
         if (phase != Phase.BURST) return null;
         String name = String.format(Locale.ROOT, "%s-%02d.png", burstName, burstIndex++);
         if (--burstLeft == 0) phase = Phase.RUN;
@@ -106,7 +110,8 @@ final class HarnessQueue {
                 phase = Phase.RUN;
                 break;
             case WAIT_TICKS:
-                if (ticksLeft > 0 && --ticksLeft == 0) phase = Phase.RUN;
+                if (ticksLeft > 0) ticksLeft--;
+                if (ticksLeft == 0 && drawn) phase = Phase.RUN;
                 return;
             case BURST:
                 return;

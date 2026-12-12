@@ -61,8 +61,12 @@ class HarnessQueueTest {
         return f.isFile() ? Files.readAllLines(f.toPath(), StandardCharsets.UTF_8) : Collections.<String>emptyList();
     }
 
+    /** Runs ticks that each draw a frame, where a frame in a burst is for the test to draw. */
     private void ticks(int count) {
-        for (int i = 0; i < count; i++) queue.advance(runner);
+        for (int i = 0; i < count; i++) {
+            queue.advance(runner);
+            if (queue.phase() == Phase.WAIT_TICKS) queue.nextFrame();
+        }
     }
 
     @Test
@@ -83,6 +87,16 @@ class HarnessQueueTest {
         ticks(1);
         assertEquals(Arrays.asList("wait 2", "a"), runner.ran);
         assertEquals(Phase.RUN, queue.phase());
+    }
+
+    @Test
+    void waitHoldsTheNextCommandsUntilAFrameIsDrawn() {
+        queue.addAll(Arrays.asList("wait 2", "a"));
+        for (int i = 0; i < 9; i++) queue.advance(runner);
+        assertEquals(Collections.singletonList("wait 2"), runner.ran, "ticks in a row with no frame");
+        queue.nextFrame();
+        ticks(2);
+        assertEquals(Arrays.asList("wait 2", "a"), runner.ran);
     }
 
     @Test

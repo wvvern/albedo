@@ -333,11 +333,12 @@ public final class Harness implements DevHooks {
 
     /** Logs whether the next frame has pixels of a color: {@code color shown|hidden #RRGGBB}. */
     private void color(String[] args) {
-        if (args.length != 2 || !args[0].matches("shown|hidden") || !args[1].matches("#[0-9A-Fa-f]{6}")) {
-            throw new IllegalArgumentException("color shown|hidden #RRGGBB");
+        if (args.length < 2 || args.length > 3 || !args[0].matches("shown|hidden") || !args[1].matches("#[0-9A-Fa-f]{6}")) {
+            throw new IllegalArgumentException("color shown|hidden #RRGGBB [step]");
         }
+        int step = args.length == 3 ? Integer.parseInt(args[2]) : COLOR_STEP;
         int rgb = Integer.parseInt(args[1].substring(1), 16);
-        host.framePixels((w, h, argb) -> HarnessLog.log(colorLine(args[1], HarnessImages.near(argb, rgb, COLOR_STEP), args[0])));
+        host.framePixels((w, h, argb) -> HarnessLog.log(colorLine(args[1], HarnessImages.near(argb, rgb, step), args[0])));
     }
 
     /** The log line of {@code color}, which starts with "!" when the frame does not have the color as the command expects. */

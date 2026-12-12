@@ -1,7 +1,10 @@
 # Player name tags off hides the aqua name and the green score of a player, and no other name. Gold is an armor stand (a
 # hologram), red a pig, blue a mannequin (1.21.9 and later). The player on the right sneaks, so its name is faint: compare the shots.
 # python -m tools harness fabric-26.3 forge-1.8.9 --suite name-tags --out build/name-tags
-wait 60
+# 26.3 draws the names darker than their color, so the color checks allow a step of 48. 1.8.9 shows the name of a mob only
+# under the crosshair, so the checks of the pig are for modern.
+# The chat of the scene goes.
+wait 200
 # The game hides the names with the HUD.
 hud on
 profile minimal
@@ -25,29 +28,29 @@ legacy: run summon Pig -2.5 4 1.5 {NoAI:1,CustomName:"&cMOB",CustomNameVisible:1
 player Dummy
 player Sneaker sneaking
 wait 40
-color shown #55FFFF
-color shown #55FF55
-color shown #FFAA00
-color shown #FF5555
-color shown #5555FF
+color shown #55FFFF 48
+color shown #55FF55 48
+color shown #FFAA00 48
+modern: color shown #FF5555 48
+color shown #5555FF 48
 screenshot n01-all
 nameTags off
 wait 5
-color hidden #55FFFF
-color hidden #55FF55
-color shown #FFAA00
-color shown #FF5555
-color shown #5555FF
+color hidden #55FFFF 48
+color hidden #55FF55 48
+color shown #FFAA00 48
+modern: color shown #FF5555 48
+color shown #5555FF 48
 screenshot n02-no-player-names
 mod off
 wait 5
-color shown #55FFFF
+color shown #55FFFF 48
 mod on
 wait 5
-color hidden #55FFFF
+color hidden #55FFFF 48
 nameTags on
 wait 5
-color shown #55FFFF
-color shown #55FF55
+color shown #55FFFF 48
+color shown #55FF55 48
 screenshot n03-again
 quit

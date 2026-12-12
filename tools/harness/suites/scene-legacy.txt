@@ -4,6 +4,8 @@ world AlbedoTest
 waitworld
 wait 100
 hud off
+# The answers to commands would cover the text above the hotbar.
+run gamerule sendCommandFeedback false
 run time set 6000
 run weather clear
 run gamerule doMobSpawning false

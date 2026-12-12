@@ -1,7 +1,8 @@
 # The text that servers put on the screen: each part has its own color, and its switch hides that part only, at once.
 # Magenta is the title, gold the subtitle, aqua the action bar, pink the boss bar and red the scores of the scoreboard.
 # python -m tools harness fabric-26.3 forge-1.8.9 --suite server-text --out build/server-text
-wait 60
+# The chat of the scene goes.
+wait 200
 hud on
 profile minimal
 # The first switch copies the built-in profile, which shows a message of Albedo above the hotbar.
