@@ -5,6 +5,7 @@ import dev.albedo.core.config.SkyTurning;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -24,85 +25,80 @@ final class MotionSection {
         this.section = new Section(ui, ID, relayout);
     }
 
-    /** The height of the section: its heading, and when it is open the Turning row and, while the sky turns, its options. */
-    int height(SkyDesign design) {
-        return section.isOpen() ? Ui.H + 2 + SkyLayersEditor.ROW * rows(design) + Ui.GAP : Ui.H + Ui.GAP;
-    }
-
-    /** The rows under the open heading: Turning, and its options while the sky turns. */
-    private static int rows(SkyDesign design) {
-        return design.turning().turns() ? 1 + TURNING_OPTIONS.length : 1;
-    }
-
     /**
      * The heading, and under it when it is open the Turning slider with its options indented under it while the sky turns,
-     * which returns the y below the section.
+     * one item for each row, so that a short window scrolls to each.
      */
-    int draw(int x, int y, int w, int bottom, SkyDesign design, Consumer<SkyDesign> set) {
-        int row = SkyLayersEditor.ROW, gap = Ui.GAP;
+    List<Column.Item> items(SkyDesign design, Consumer<SkyDesign> set) {
+        int row = SkyLayersEditor.ROW;
         SkyTurning t = design.turning();
-        boolean wasOpen = section.isOpen();
-        if (y + Ui.H > bottom) return y; // a very short window has no room for the section
-        section.header(x, y, w, "Motion", Labels.turning(t), (wasOpen ? "Hide" : "Show") + " the turning of the sky");
-        if (!wasOpen) return y + Ui.H + gap;
-        int top = y + Ui.H + 2, count = rows(design);
-        int h = Math.max(0, Math.min(count * row, bottom - top));
-        int labelW = Math.max(ui.width(Labels.TURNING) + Form.INDENT, ui.widest(Arrays.asList(TURNING_OPTIONS)) + 2 * Form.INDENT);
-        // A short window scrolls the rows, with room for the scroll bar.
-        Form form = new Form(ui, x, count * row > h ? w - 6 : w, labelW + 8), turning = form.indented(), options = turning.indented();
-        List<RowList.Line> rows = new ArrayList<RowList.Line>();
-        rows.add(ry -> {
-            int amount = turning.slider("sky.turning", ry, Labels.TURNING, Labels.TURNING_TIP, t.amount());
-            if (amount != t.amount()) set.accept(design.withTurning(t.withAmount(amount)));
-        });
-        if (t.turns()) rows.addAll(options(options, design, set));
-        if (h < row) return top;
-        RowList.draw(ui, "sky.motion.rows", x, top, w, h, rows.size(), row, (r, rx, ry, rw, rh) -> {
-            form.guide(ry, row);
-            if (r > 0) turning.guide(ry, row);
-            rows.get(r).draw(ry);
-            return false;
-        });
-        return top + h + gap;
+        boolean open = section.isOpen();
+        int labelW = Math.max(ui.width(Labels.TURNING) + Form.INDENT, ui.widest(Arrays.asList(TURNING_OPTIONS)) + 2 * Form.INDENT) + 8;
+        List<Column.Item> items = new ArrayList<Column.Item>();
+        items.add(Column.of(Ui.H + (open ? 2 : Ui.GAP), (x, y, w) ->
+                section.header(x, y, w, "Motion", Labels.turning(t), (open ? "Hide" : "Show") + " the turning of the sky")));
+        if (!open) return items;
+        List<TurningRow> options = t.turns() ? options(design, set) : Collections.<TurningRow>emptyList();
+        for (int i = 0; i <= options.size(); i++) {
+            int index = i;
+            items.add(Column.of(i == options.size() ? row + Ui.GAP : row, (x, y, w) -> {
+                Form form = new Form(ui, x, w, labelW), turning = form.indented();
+                form.guide(y, row);
+                if (index > 0) {
+                    turning.guide(y, row);
+                    options.get(index - 1).draw(turning.indented(), y);
+                    return false;
+                }
+                int amount = turning.slider("sky.turning", y, Labels.TURNING, Labels.TURNING_TIP, t.amount());
+                if (amount == t.amount()) return false;
+                set.accept(design.withTurning(t.withAmount(amount)));
+                return (amount > 0) != t.turns(); // the options show or hide under it
+            }));
+        }
+        return items;
+    }
+
+    private interface TurningRow {
+        void draw(Form form, int y);
     }
 
     /** The rows of the options of a sky that turns, indented under the Turning slider. */
-    private List<RowList.Line> options(Form options, SkyDesign design, Consumer<SkyDesign> set) {
+    private List<TurningRow> options(SkyDesign design, Consumer<SkyDesign> set) {
         SkyTurning t = design.turning();
         Consumer<SkyTurning> put = next -> set.accept(design.withTurning(next));
-        List<RowList.Line> rows = new ArrayList<RowList.Line>();
-        rows.add(y -> {
+        List<TurningRow> rows = new ArrayList<TurningRow>();
+        rows.add((options, y) -> {
             int speed = options.range("sky.turning.speed", y, Labels.TURNING_SPEED, Labels.TURNING_SPEED_TIP, t.speed(), 1,
                     SkyTurning.MAX_SPEED, "x");
             if (speed != t.speed()) put.accept(t.withSpeed(speed));
         });
-        rows.add(y -> {
+        rows.add((options, y) -> {
             boolean follow = t.clock() == SkyTurning.Clock.WORLD;
             if (options.toggle("sky.turning.follow", y, Labels.TURNING_FOLLOW, Labels.TURNING_FOLLOW_TIP, follow) != follow) {
                 put.accept(t.withClock(follow ? SkyTurning.Clock.REAL : SkyTurning.Clock.WORLD));
             }
         });
-        rows.add(y -> {
+        rows.add((options, y) -> {
             int height = options.range("sky.turning.height", y, Labels.POLE_HEIGHT, Labels.POLE_HEIGHT_TIP, t.poleHeight(), 0,
                     SkyTurning.MAX_POLE_HEIGHT, "");
             if (height != t.poleHeight()) put.accept(t.withPoleHeight(height));
         });
-        rows.add(y -> {
+        rows.add((options, y) -> {
             options.label(y, Ui.H, Labels.DIRECTION, null);
             SkyTurning.Direction d = ui.choice("sky.turning.direction", options.lx(), y, options.cw(), SkyTurning.Direction.values(),
                     t.direction(), Labels::direction, Labels::directionTip);
             if (d != t.direction()) put.accept(t.withDirection(d));
         });
-        rows.add(y -> {
+        rows.add((options, y) -> {
             int pole = options.range("sky.turning.pole", y, Labels.POLE, Labels.POLE_TIP, t.pole(), 0, SkyTurning.MAX_POLE, "");
             if (pole != t.pole()) put.accept(t.withPole(pole));
         });
-        rows.add(y -> {
+        rows.add((options, y) -> {
             int trails = options.range("sky.turning.trails", y, Labels.TRAILS, Labels.TRAILS_TIP, t.trails(), 0, SkyTurning.MAX_TRAILS,
                     "");
             if (trails != t.trails()) put.accept(t.withTrails(trails));
         });
-        rows.add(y -> {
+        rows.add((options, y) -> {
             int light = options.slider("sky.turning.light", y, Labels.TRAIL_LIGHT, Labels.TRAIL_LIGHT_TIP, t.trailLight());
             if (light != t.trailLight()) put.accept(t.withTrailLight(light));
         });

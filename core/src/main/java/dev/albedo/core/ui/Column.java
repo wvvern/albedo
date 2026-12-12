@@ -69,6 +69,11 @@ final class Column {
         return y;
     }
 
+    /** The height of all the items at width {@code w}. */
+    static int height(List<Item> items, int w) {
+        return sum(heights(items, w), 0);
+    }
+
     private static int[] heights(List<Item> items, int w) {
         int[] out = new int[items.size()];
         for (int i = 0; i < out.length; i++) out[i] = items.get(i).height(w);

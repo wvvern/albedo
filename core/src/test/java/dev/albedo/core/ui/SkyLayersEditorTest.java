@@ -291,6 +291,57 @@ class SkyLayersEditorTest {
     }
 
     @Test
+    void aShortWindowScrollsToEachLayer() {
+        for (int[] size : new int[][]{{320, 200}, {320, 240}, {427, 240}}) {
+            for (boolean motion : new boolean[]{false, true}) {
+                albedo.apply(withSky(SkyPresets.DUSK.withTurning(SkyTurning.STILL.withAmount(50))));
+                EditorDriver d = EditorDriver.open(size[0], size[1]);
+                d.click("Sky");
+                int[] at = d.find("Show sun, moon and stars");
+                assertNotNull(at, size[0] + "x" + size[1] + ": " + d.labels());
+                if (motion) {
+                    for (int i = 0; i < 9 && d.find("Motion") == null; i++) d.scrollAt(at[0], at[1]);
+                    d.click("Motion");
+                }
+                for (int i = 0; i < 20; i++) d.scrollAt(at[0], at[1]);
+                assertNotNull(d.find("Gradient 1"), "the lowest layer at " + size[0] + "x" + size[1] + ": " + d.labels());
+                d.click("Gradient 1");
+                assertNotNull(d.find("Place"), "its page opens: " + d.labels());
+            }
+        }
+    }
+
+    @Test
+    void theLayerListKeepsItsPlaceWhileALayerIsOpen() {
+        for (int[] size : new int[][]{{320, 200}, {320, 240}, {427, 240}}) {
+            String at = size[0] + "x" + size[1];
+            albedo.apply(withSky(SkyPresets.DUSK.withTurning(SkyTurning.STILL.withAmount(50))));
+            EditorDriver d = EditorDriver.open(size[0], size[1]);
+            d.click("Sky");
+            int[] list = d.find("Show sun, moon and stars");
+            for (int i = 0; i < 9 && d.find("Motion") == null; i++) d.scrollAt(list[0], list[1]);
+            d.click("Motion");
+            for (int i = 0; i < 20; i++) d.scrollAt(list[0], list[1]);
+            int[] lowest = d.find("Gradient 1");
+            d.click("Gradient 1");
+            for (int i = 0; i < 5; i++) d.scrollAt(list[0], list[1]);
+            d.key(UiKey.ESCAPE);
+            assertArrayEquals(lowest, d.find("Gradient 1"), at + ": " + d.labels());
+
+            d.click("Gradient 1");
+            d.click("Blocks");
+            d.click("Sky");
+            assertArrayEquals(list, d.find("Show sun, moon and stars"), "a new visit starts at the top, " + at);
+
+            for (int i = 0; i < 20; i++) d.scrollAt(list[0], list[1]);
+            d.click("+ Add layer");
+            d.click("Stars");
+            d.key(UiKey.ESCAPE);
+            assertArrayEquals(list, d.find("Show sun, moon and stars"), "the new layer is at the top, " + at);
+        }
+    }
+
+    @Test
     void oneClickGoesFromOneColorOfALayerToTheNextAndEscKeepsThePage() {
         EditorDriver d = openLayer(SkyPresets.DUSK, "Gradient 1");
         d.click("#F08A4B");

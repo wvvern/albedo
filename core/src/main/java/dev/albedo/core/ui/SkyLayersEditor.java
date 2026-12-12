@@ -45,7 +45,10 @@ final class SkyLayersEditor {
     }
 
     static final int ROW = 16;
+    private static final int SWITCH_H = 14;
     private static final int LAYER_PREVIEW_MIN_H = 280;
+    /** The scroll position of the layer list, which stays while a page of a layer is open. */
+    private static final String LIST = "sky.list";
     private static final String SKIES = "Skies";
 
     private final Ui ui;
@@ -85,6 +88,7 @@ final class SkyLayersEditor {
 
     void reset() {
         page = SkyPage.LIST;
+        ui.resetScroll(LIST);
     }
 
     void draw(int x, int y, int w, int bottom, int screenH, SkyDesign design, Consumer<SkyDesign> set) {
@@ -110,7 +114,8 @@ final class SkyLayersEditor {
 
     private void listScreen(int x, int y, int w, int bottom, SkyDesign design, Consumer<SkyDesign> set) {
         int cy = y;
-        if (bottom - y >= SkyPreview.height(w) + 3 * ROW + 40 + motion.height(design)) {
+        List<Column.Item> motionRows = motion.items(design, set);
+        if (bottom - y >= SkyPreview.height(w) + 3 * ROW + 40 + Column.height(motionRows, w)) {
             cy += preview.draw(x, y, w, design, -1, SkyPreviewSource.RESULT) + Ui.GAP;
         }
         String addLabel = "+ Add layer";
@@ -146,17 +151,31 @@ final class SkyLayersEditor {
                             + "Set it off to keep the spikes fixed to the sky.", screen,
                             design.withSpikes(screen ? SkyDesign.Spikes.SKY : SkyDesign.Spikes.SCREEN))
                     : new Switch("sky.spikes", "Screen spikes", "Only the sharp render can keep the star spikes fixed to the screen.", false, null)};
-        cy = switches(x, cy, w, switches, set) + 2;
-        cy = motion.draw(x, cy, w, bottom, design, set);
-        List<SkyLayer> layers = design.layers();
-        if (layers.isEmpty()) {
-            ui.paragraph("No layers. The sky is black. Add a layer or click " + SKIES + ".", x, cy + 2, w, Ui.FAINT);
-            return;
+        // One column, so that a short window scrolls past the switches to the layers.
+        List<Column.Item> items = new ArrayList<Column.Item>();
+        int columns = w >= 300 ? 2 : 1;
+        for (int i = 0; i < switches.length; i += columns) {
+            int first = i;
+            items.add(Column.of(SWITCH_H + (first + columns >= switches.length ? 2 : 0), (rx, ry, rw) -> {
+                int cw = (rw - Ui.GAP * (columns - 1)) / columns;
+                for (int c = 0; c < columns && first + c < switches.length; c++) toggle(switches[first + c], rx + c * (cw + Ui.GAP), ry, cw, set);
+                return false;
+            }));
         }
-        if (bottom - cy < ROW) return; // the open Motion section takes the room of the list
+        items.addAll(motionRows);
         // The top layer first, as it is drawn over the others.
-        RowList.draw(ui, "sky.rows", x, cy, w, bottom - cy, layers.size(), ROW,
-                (r, rx, ry, rw, rh) -> layerRow(rx, ry, rw, design, layers.size() - 1 - r, set));
+        for (int i = design.layers().size() - 1; i >= 0; i--) {
+            int index = i;
+            items.add(Column.of(ROW, (rx, ry, rw) -> layerRow(rx, ry, rw, design, index, set)));
+        }
+        if (design.layers().isEmpty()) {
+            String none = "No layers. The sky is black. Add a layer or click " + SKIES + ".";
+            items.add(Column.of(rw -> ui.paragraphHeight(none, rw) + 2, (rx, ry, rw) -> {
+                ui.paragraph(none, rx, ry + 2, rw, Ui.FAINT);
+                return false;
+            }));
+        }
+        Column.draw(ui, LIST, new Rect(x, cy, w, bottom - cy), items);
     }
 
     private static final class Switch {
@@ -173,15 +192,9 @@ final class SkyLayersEditor {
         }
     }
 
-    private int switches(int x, int y, int w, Switch[] switches, Consumer<SkyDesign> set) {
-        int columns = w >= 300 ? 2 : 1, cw = (w - Ui.GAP * (columns - 1)) / columns, rowH = 14;
-        for (int i = 0; i < switches.length; i++) {
-            Switch s = switches[i];
-            int sx = x + i % columns * (cw + Ui.GAP), sy = y + i / columns * rowH;
-            if (s.flipped == null) ui.lockedToggleRow(sx - 4, sy, cw + 4, s.label, s.on, s.tip);
-            else if (ui.toggleRow(s.id, sx - 4, sy, cw + 4, s.label, s.on, s.tip) != s.on) set.accept(s.flipped);
-        }
-        return y + (switches.length + columns - 1) / columns * rowH;
+    private void toggle(Switch s, int x, int y, int w, Consumer<SkyDesign> set) {
+        if (s.flipped == null) ui.lockedToggleRow(x - 4, y, w + 4, s.label, s.on, s.tip);
+        else if (ui.toggleRow(s.id, x - 4, y, w + 4, s.label, s.on, s.tip) != s.on) set.accept(s.flipped);
     }
 
     /** One row of the layer list, which returns true when a click changed the list or the page. */
@@ -245,6 +258,7 @@ final class SkyLayersEditor {
         if (ui.button("sky.use", x + w - uw, y, uw, Ui.H, use, Ui.Style.PRIMARY, chosen != null,
                 chosen == null ? "Click a sky first" : "Replace all layers with the " + Labels.presetName(chosen.key()) + " sky")) {
             set.accept(started(chosen, design));
+            ui.resetScroll(LIST);
             go(SkyPage.LIST);
             return;
         }
@@ -282,6 +296,7 @@ final class SkyLayersEditor {
                 if (ui.button("sky.kind." + k.key(), bx, ry, bw, Ui.H, label, Ui.Style.NORMAL, !design.isFull(), Labels.kindTip(k))) {
                     int id = design.nextId();
                     set.accept(design.withAdded(k));
+                    ui.resetScroll(LIST); // the new layer is at the top
                     go(page.layer(id));
                     return true;
                 }
