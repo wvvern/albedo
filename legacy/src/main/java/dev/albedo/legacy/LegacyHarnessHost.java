@@ -1,5 +1,6 @@
 package dev.albedo.legacy;
 
+import com.mojang.authlib.GameProfile;
 import dev.albedo.core.Keys;
 import dev.albedo.core.config.Toggle;
 import dev.albedo.core.dev.ChromaTiming;
@@ -10,6 +11,7 @@ import dev.albedo.core.dev.HarnessLog;
 import dev.albedo.core.dev.SkyDone;
 import dev.albedo.legacy.harness.HarnessGame;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.EntityOtherPlayerMP;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.texture.ITextureObject;
@@ -28,6 +30,7 @@ import java.lang.reflect.Method;
 import java.nio.IntBuffer;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 
 /** Development-only: what the test harness needs from the game (see {@link Harness}). */
 public final class LegacyHarnessHost implements HarnessHost {
@@ -47,6 +50,7 @@ public final class LegacyHarnessHost implements HarnessHost {
         HarnessGame.openFlatWorld(name);
     }
 
+    /** Runs a command where {@code &} starts a color code, because the names of these versions take no JSON. */
     @Override
     public void runCommand(String command) {
         MinecraftServer server = Minecraft.getMinecraft().getIntegratedServer();
@@ -57,8 +61,16 @@ public final class LegacyHarnessHost implements HarnessHost {
         server.addScheduledTask(() -> {
             List<EntityPlayerMP> players = HarnessGame.players(server);
             if (players.isEmpty()) HarnessLog.fail("no player for: " + command);
-            else server.getCommandManager().executeCommand(players.get(0), command);
+            else server.getCommandManager().executeCommand(players.get(0), command.replace('&', '\u00A7'));
         });
+    }
+
+    @Override
+    public void addPlayer(String name, boolean sneaking) {
+        EntityOtherPlayerMP player = new EntityOtherPlayerMP(Game.world(), new GameProfile(UUID.randomUUID(), name));
+        player.setPosition(sneaking ? 2 : 0.5, HarnessGame.player().posY, 1.5);
+        player.setSneaking(sneaking);
+        Game.world().addEntityToWorld(sneaking ? SNEAKING_PLAYER_ID : PLAYER_ID, player);
     }
 
     @Override
@@ -223,8 +235,8 @@ public final class LegacyHarnessHost implements HarnessHost {
     @Override
     public List<String> hookNames() {
         return Arrays.asList(LegacyHooks.AFTER_SOLID, LegacyHooks.BEFORE_CLOUDS, LegacyHooks.TINT, LegacyHooks.SHADE, LegacyHooks.RELOAD_STEP,
-                LegacyHooks.TEXTURE_UPLOAD, LegacyHooks.ELYTRA, LegacyHooks.PARTICLE_BITS, LegacyHooks.PARTICLE_TINT, Toggle.CAPE.key,
-                Toggle.TITLES.key, Toggle.ACTION_BAR.key, Toggle.BOSS_BARS.key, Toggle.SCOREBOARD.key);
+                LegacyHooks.TEXTURE_UPLOAD, LegacyHooks.ELYTRA, LegacyHooks.HEAD_SLOT, LegacyHooks.PARTICLE_BITS, LegacyHooks.PARTICLE_TINT,
+                Toggle.CAPE.key, Toggle.NAME_TAGS.key, Toggle.TITLES.key, Toggle.ACTION_BAR.key, Toggle.BOSS_BARS.key, Toggle.SCOREBOARD.key);
     }
 
     /** Reads the clouds texture back from the GPU, because a hidden look makes all of its pixels transparent. */

@@ -6,6 +6,9 @@ import java.util.List;
 
 /** The port from the development harness to the game; implemented next to each version's adapter. */
 public interface HarnessHost {
+    /** The entity ids of {@link #addPlayer}, far above the ids that the server gives. */
+    int PLAYER_ID = 1_000_000, SNEAKING_PLAYER_ID = 1_000_001;
+
     boolean inWorld();
 
     /** Whether the game still shows its loading screen, where no command runs, because the models can be missing. */
@@ -14,6 +17,9 @@ public interface HarnessHost {
     void openWorld(String name);
 
     void runCommand(String command);
+
+    /** Adds a player that only the client has, in front of the place where the scene puts the camera, and a sneaking one to the right of it. */
+    void addPlayer(String name, boolean sneaking);
 
     void setHudVisible(boolean visible);
 

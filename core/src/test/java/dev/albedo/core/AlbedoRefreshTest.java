@@ -38,7 +38,7 @@ class AlbedoRefreshTest {
 
         // Fullbright, the text of servers and the sky color are read each frame: nothing to repaint.
         RefreshResult r = null;
-        for (Toggle t : new Toggle[]{Toggle.FULLBRIGHT, Toggle.TITLES, Toggle.ACTION_BAR, Toggle.BOSS_BARS, Toggle.SCOREBOARD}) {
+        for (Toggle t : new Toggle[]{Toggle.FULLBRIGHT, Toggle.NAME_TAGS, Toggle.TITLES, Toggle.ACTION_BAR, Toggle.BOSS_BARS, Toggle.SCOREBOARD}) {
             r = albedo.apply(albedo.config().withProfile(albedo.config().activeProfile().with(t, false)));
             assertEquals(RefreshResult.Outcome.UNCHANGED, r.outcome, t.key);
         }

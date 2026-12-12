@@ -1,5 +1,5 @@
-# Player armor off hides the armor and the elytra of players, Player cape off hides their capes. The armor stand (left in the
-# front view) and the zombie (right) keep theirs. Run it after the scene:
+# Player armor off hides the armor, the elytra and the head block of players, Player cape off hides their capes. The armor
+# stand (left in the front view) and the zombie (right) keep theirs. Run it after the scene:
 # python -m tools harness fabric-26.3 --suite player-layers --out build/cape
 # The dev player has no cape, so the cape shots show no change; the hooks line shows that the cape layer ran (cape=N).
 # 1.8.9 has no elytra, so the lines that name it do not run there.
@@ -70,6 +70,22 @@ screenshot p08-front-elytra
 armor off
 wait 10
 screenshot p09-front-elytra-hidden
+armor on
+# A block in the head slot goes with the armor of the player, and the zombie keeps its block. The player wears nothing else here.
+# The minimal profile keeps the coal black in front of a bright world, so the check sees it go.
+profile minimal
+run clear @p
+modern: run item replace entity @p armor.head with minecraft:coal_block
+modern: run item replace entity @e[type=zombie] armor.head with minecraft:red_stained_glass
+legacy: run replaceitem entity @p slot.armor.head minecraft:coal_block
+legacy: run replaceitem entity @e[type=Zombie] slot.armor.head minecraft:stained_glass 1 14
+wait 20
+screenshot p10-front-head-block
+keepframe
+armor off
+wait 10
+framechanged head-block
+screenshot p11-front-head-block-hidden
 armor on
 run difficulty peaceful
 quit

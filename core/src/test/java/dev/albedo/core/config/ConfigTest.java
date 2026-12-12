@@ -65,7 +65,7 @@ class ConfigTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = Toggle.class, names = {"ARMOR", "CAPE", "TITLES", "ACTION_BAR", "BOSS_BARS", "SCOREBOARD"})
+    @EnumSource(value = Toggle.class, names = {"ARMOR", "CAPE", "NAME_TAGS", "TITLES", "ACTION_BAR", "BOSS_BARS", "SCOREBOARD"})
     void aSwitchThatOnlyHidesIsOnByDefault(Toggle toggle) {
         // A file from before the toggle has no key for it, so its part stays shown, in every built-in profile too.
         Config old = ConfigCodec.decode("{ \"activeProfile\": \"Mine\", \"profiles\": { \"Mine\": { \"shadows\": false } } }");

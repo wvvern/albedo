@@ -107,6 +107,21 @@ def particle_arguments_of_1_12(line: str) -> str:
     return re.sub(r"^(run particle [a-z]+)_(\d+) (.*)$", r"\1 \3 normal @a \2", line)
 
 
+def old_below_name_slot(line: str) -> str:
+    """Pre-1.20.2 names the display slot belowName."""
+    return line.replace("setdisplay below_name", "setdisplay belowName")
+
+
+def old_custom_name(line: str) -> str:
+    """Pre-1.21.5 takes the custom name of an entity as JSON in a string."""
+    return re.sub(r"CustomName:(\{[^}]*\})", r"CustomName:'\1'", line)
+
+
+def without_mannequin(line: str) -> str | None:
+    """Pre-1.21.9 has no mannequin, whose name is the only blue text."""
+    return None if "mannequin" in line or "#5555FF" in line else line
+
+
 RULES = (
     Rule(lambda target: target.legacy, legacy_click),
     Rule(lambda target: target.legacy and target.at_least("1.12"), wither_of_1_12),
@@ -118,6 +133,9 @@ RULES = (
     Rule(lambda target: not target.legacy and not target.at_least("1.18"), tp_from_player),
     Rule(lambda target: not target.legacy and not target.at_least("1.20.5"), old_particle_options),
     Rule(lambda target: not target.legacy and not target.at_least("1.17"), old_replaceitem),
+    Rule(lambda target: not target.legacy and not target.at_least("1.20.2"), old_below_name_slot),
+    Rule(lambda target: not target.legacy and not target.at_least("1.21.5"), old_custom_name),
+    Rule(lambda target: not target.at_least("1.21.9"), without_mannequin),
 )
 
 

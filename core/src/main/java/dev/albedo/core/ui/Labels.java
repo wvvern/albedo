@@ -376,6 +376,7 @@ final class Labels {
             case FOLIAGE: return "Foliage";
             case ARMOR: return "Player armor";
             case CAPE: return "Player cape";
+            case NAME_TAGS: return "Player name tags";
             case TITLES: return "Titles";
             case ACTION_BAR: return "Action bar";
             case BOSS_BARS: return "Boss bars";
@@ -389,8 +390,9 @@ final class Labels {
             case FULLBRIGHT: return "Maximum brightness everywhere, removing darkness in caves and at night.";
             case SHADING: return "Smooth lighting and directional block face shading.";
             case FOLIAGE: return "Show or hide grass, flowers, ferns, and vines.";
-            case ARMOR: return "Show or hide armor and elytra worn by players.";
+            case ARMOR: return "Show or hide armor, elytra, and blocks or items on players' heads.";
             case CAPE: return "Show or hide capes worn by players.";
+            case NAME_TAGS: return "Show or hide the names and scores above players.";
             case TITLES: return "Show or hide the big text in the middle of the screen.";
             case ACTION_BAR: return "Show or hide the messages above the hotbar. Item names stay.";
             case BOSS_BARS: return "Show or hide the bars at the top of the screen.";

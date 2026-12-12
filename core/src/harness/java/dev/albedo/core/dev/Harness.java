@@ -250,6 +250,7 @@ public final class Harness implements DevHooks {
         put(v, "world", (h, arg) -> h.host.openWorld(arg));
         put(v, "waitworld", (h, arg) -> h.queue.waitWorld());
         put(v, "run", (h, arg) -> h.host.runCommand(arg));
+        put(v, "player", (h, arg) -> h.host.addPlayer(arg.split(" ")[0], arg.endsWith(" sneaking")));
         put(v, "wait", (h, arg) -> h.queue.waitTicks(Integer.parseInt(arg)));
         put(v, "mod", configVerb((config, arg) -> config.withEnabled(arg.equals("on"))));
         put(v, "profile", configVerb((config, arg) -> config.withActiveProfile(arg).withEnabled(true)));

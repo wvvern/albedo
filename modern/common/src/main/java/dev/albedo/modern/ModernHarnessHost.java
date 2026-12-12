@@ -1,5 +1,6 @@
 package dev.albedo.modern;
 
+import com.mojang.authlib.GameProfile;
 import dev.albedo.core.Keys;
 import dev.albedo.core.config.Toggle;
 import dev.albedo.core.dev.ChromaTiming;
@@ -14,11 +15,14 @@ import dev.albedo.modern.harness.HarnessShots;
 import dev.albedo.modern.harness.HarnessWorlds;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.server.IntegratedServer;
 
 import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Development-only: what the test harness needs from the game (see {@link Harness}), where the classes of the package
@@ -60,6 +64,25 @@ public final class ModernHarnessHost implements HarnessHost {
     }
 
     @Override
+    public void addPlayer(String name, boolean sneaking) {
+        ClientLevel level = Minecraft.getInstance().level;
+        GameProfile profile = new GameProfile(UUID.randomUUID(), name);
+        //? if >=1.19 && <1.19.3 {
+        /*RemotePlayer player = new RemotePlayer(level, profile, null);
+        *///?} else {
+        RemotePlayer player = new RemotePlayer(level, profile);
+        //?}
+        player.setId(sneaking ? SNEAKING_PLAYER_ID : PLAYER_ID);
+        player.setPos(sneaking ? 2 : 0.5, Minecraft.getInstance().player.getY(), 1.5);
+        player.setShiftKeyDown(sneaking);
+        //? if >=1.20.2 {
+        level.addEntity(player);
+        //?} else {
+        /*level.addPlayer(player.getId(), player);
+        *///?}
+    }
+
+    @Override
     public void framePixels(Harness.FramePixels done) {
         HarnessShots.pixels(done);
     }
@@ -78,8 +101,8 @@ public final class ModernHarnessHost implements HarnessHost {
     public List<String> hookNames() {
         return Arrays.asList(ModernHooks.AFTER_SOLID, ModernHooks.TINT, ModernHooks.SODIUM_TINT, ModernHooks.SODIUM_WATER, ModernHooks.SODIUM_SHADE,
                 ModernHooks.ITEM_ICON, ModernHooks.CLOUDS, ModernHooks.DRY_FOLIAGE, ModernHooks.FULLBRIGHT, ModernHooks.SHADOW, ModernHooks.ELYTRA,
-                ModernHooks.SKY_PASS, ModernHooks.PARTICLE_BITS, ModernHooks.PARTICLE_TINT, Toggle.CAPE.key, Toggle.TITLES.key,
-                Toggle.ACTION_BAR.key, Toggle.BOSS_BARS.key, Toggle.SCOREBOARD.key);
+                ModernHooks.HEAD_SLOT, ModernHooks.SKY_PASS, ModernHooks.PARTICLE_BITS, ModernHooks.PARTICLE_TINT, Toggle.CAPE.key,
+                Toggle.NAME_TAGS.key, Toggle.TITLES.key, Toggle.ACTION_BAR.key, Toggle.BOSS_BARS.key, Toggle.SCOREBOARD.key);
     }
 
     @Override

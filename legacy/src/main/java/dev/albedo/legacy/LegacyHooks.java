@@ -27,6 +27,8 @@ public final class LegacyHooks {
     static final String SHADE = "shade";
     /** The elytra layer, which runs only while a player or a mob with that layer is in view; 1.8.9 has no elytra. */
     static final String ELYTRA = "elytra";
+    /** The layer of blocks, skulls and other items in the head slot, which runs only while a player or a mob with that layer is in view. */
+    static final String HEAD_SLOT = "headSlot";
     /** The textures of the particles, which the game binds only while a particle is in view. */
     static final String PARTICLE_BITS = "particleBits";
     /** The color of a particle, which runs only while one is in view. */
@@ -253,6 +255,12 @@ public final class LegacyHooks {
     /** Whether the elytra layer of 1.12.2 skips an entity: a player, while the profile hides player armor. */
     public static boolean hideElytra(boolean player) {
         DevMode.hookRan(ELYTRA);
+        return hideArmor(player);
+    }
+
+    /** Whether the layer of blocks and items on the head skips an entity: a player, while the profile hides player armor. */
+    public static boolean hideHeadSlot(boolean player) {
+        DevMode.hookRan(HEAD_SLOT);
         return hideArmor(player);
     }
 

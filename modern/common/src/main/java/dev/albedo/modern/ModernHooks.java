@@ -25,6 +25,8 @@ public final class ModernHooks {
     static final String FULLBRIGHT = "fullbright", SHADOW = "shadow";
     /** The elytra layer, which runs only while a player or a mob with that layer is in view. */
     static final String ELYTRA = "elytra";
+    /** The layer of blocks, skulls and other items in the head slot, which runs only while a player or a mob with that layer is in view. */
+    static final String HEAD_SLOT = "headSlot";
     /** The flat sky hook, which a loader can skip when it adds an overload of the sky pass method and calls that one. */
     static final String SKY_PASS = "skyPass";
     /** The atlas texture of the item and block bits, which the game asks for only while such a particle is in view. */
@@ -261,6 +263,12 @@ public final class ModernHooks {
         return hideArmor(player);
     }
 
+    /** Whether the layer of blocks and items on the head skips an entity: a player, while the profile hides player armor. */
+    public static boolean hideHeadSlot(boolean player) {
+        DevMode.hookRan(HEAD_SLOT);
+        return hideArmor(player);
+    }
+
     /** Whether the cape layer skips an entity: a player, while the profile hides player capes. */
     public static boolean hideCape(boolean player) {
         return hides(Toggle.CAPE) && player;
@@ -272,6 +280,10 @@ public final class ModernHooks {
 
     public static boolean hideElytra(net.minecraft.world.entity.EntityType<?> type) {
         return hideElytra(isPlayer(type));
+    }
+
+    public static boolean hideHeadSlot(net.minecraft.world.entity.EntityType<?> type) {
+        return hideHeadSlot(isPlayer(type));
     }
 
     public static boolean hideCape(net.minecraft.world.entity.EntityType<?> type) {

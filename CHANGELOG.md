@@ -3,6 +3,8 @@
 ## Unreleased
 
 - feat: Add World switches that hide the text servers put on your screen: titles, the action bar, boss bars, and the scoreboard. The action bar switch also hides the game's own messages there, such as jukebox and dismount hints
+- feat: Add a Player name tags switch that hides the names and scores above players. Holograms and the names of mobs stay; server NPCs that are player entities lose their own tag
+- feat: Player armor also hides blocks, heads, banners, and other items that players wear on their head, such as the glass some servers put there
 - feat: Add an Item and block bits switch on the Particles page, so snowball hits, food crumbs, and block breaking bits use the Particles look while items and blocks keep their own
 - feat: Add one color picker for every color setting, which opens over the page with a saturation and brightness square, a hue strip, and exact 0-255 boxes for red, green, blue, and opacity
 - feat: List items and blocks in the Particles search, and find particle textures by the name of the particle, such as smoke or redstone

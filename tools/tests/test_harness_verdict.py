@@ -128,6 +128,12 @@ class RequiredHooksTest(unittest.TestCase):
         self.assertEqual(verdict.RENDERER_MOD_HOOKS, verdict.required_hooks(FABRIC_26_3, renderer_mod=True))
         self.assertEqual(verdict.LEGACY_HOOKS, verdict.required_hooks(LEGACY_1_8_9, renderer_mod=True))
 
+    def test_the_hooks_of_players_are_required_only_in_their_suites(self):
+        for target in (FABRIC_26_3, LEGACY_1_8_9):
+            hooks = verdict.required_hooks(target, renderer_mod=False)
+            self.assertEqual((*hooks, "headSlot"), verdict.required_hooks(target, renderer_mod=False, suites=["player-layers"]))
+            self.assertEqual((*hooks, "nameTags"), verdict.required_hooks(target, renderer_mod=False, suites=["name-tags"]))
+
     def test_a_dead_particle_hook_fails_the_suite_with_particles(self):
         for target, renderer_mod in ((FABRIC_26_3, False), (FABRIC_26_3, True), (LEGACY_1_8_9, False)):
             hooks = verdict.required_hooks(target, renderer_mod, ["scene-modern", "bits"])

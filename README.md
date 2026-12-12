@@ -30,7 +30,7 @@ Because textures are processed as they load, modded blocks and resource packs wo
 ### Controls & Per-Server Profiles
 
 - **Per-server rules:** Automatically switch profiles or disable Albedo on specific servers.
-- **World toggles:** Fullbright, smooth/directional shading, foliage visibility, entity shadows, player armor, and player capes.
+- **World toggles:** Fullbright, smooth/directional shading, foliage visibility, entity shadows, player armor (with elytra and any block or item worn on the head), player capes, and player name tags.
 - **Server text:** Hide titles, the action bar, boss bars, or the scoreboard, each with its own switch. The action bar switch also hides the game's own messages there, such as jukebox and dismount hints.
 - **Keybinds:** `F9` opens settings, `F6` toggles Albedo, `F7` cycles profiles.
 

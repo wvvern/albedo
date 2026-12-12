@@ -93,6 +93,20 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual(["keepframe"], compose(lines, LEGACY_1_8_9))
         self.assertEqual(lines, compose(lines, LEGACY_1_12_2))
 
+    def test_names_take_the_syntax_of_the_version(self):
+        lines = ["run scoreboard objectives setdisplay below_name hp", 'run summon pig 1 70 1 {CustomName:{"text":"MOB"},CustomNameVisible:1b}']
+        self.assertEqual(lines, compose(lines, NEWEST))
+        self.assertEqual(
+            ["run scoreboard objectives setdisplay belowName hp", """run summon pig 1 70 1 {CustomName:'{"text":"MOB"}',CustomNameVisible:1b}"""],
+            compose(lines, FABRIC_1_20_1),
+        )
+
+    def test_old_versions_have_no_mannequin(self):
+        lines = ["run summon mannequin 4 -60 0.5", "color shown #5555FF", "color shown #FF5555"]
+        self.assertEqual(lines, compose(lines, NEWEST))
+        for target in (FABRIC_1_20_1, LEGACY_1_8_9):
+            self.assertEqual(["color shown #FF5555"], compose(lines, target))
+
 
 class SuiteFilesTest(unittest.TestCase):
     def test_each_target_has_a_scene(self):

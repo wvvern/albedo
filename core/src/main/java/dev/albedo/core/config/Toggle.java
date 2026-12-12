@@ -10,10 +10,12 @@ public enum Toggle {
     FOLIAGE("foliage", true),
     /** The round shadows under mobs and players, which the game reads each frame. */
     SHADOWS("shadows", true),
-    /** The armor and elytra that players wear, which the game reads each frame. */
+    /** The armor and elytra that players wear and everything in their head slot, which the game reads each frame. */
     ARMOR("armor", true),
     /** The capes that players wear, which the game reads each frame. */
     CAPE("cape", true),
+    /** The names above players with the score below them, which the game reads each frame. */
+    NAME_TAGS("nameTags", true),
     /** The title and subtitle of a server, which the game reads each frame, as all the text below. */
     TITLES("titles", true),
     /** The message line above the hotbar, without the name of the held item. */

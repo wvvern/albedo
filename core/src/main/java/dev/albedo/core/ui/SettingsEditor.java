@@ -24,6 +24,8 @@ public final class SettingsEditor {
         for (Category c : CATEGORIES) NAMES.add(Labels.name(c));
     }
     private static final int MAX_W = 620, MAX_H = 380;
+    /** A row of the World page: the 12 pixels of a switch and a gap of 2, so that all of them show at 320x240. */
+    private static final int WORLD_ROW = 14;
 
     private enum Tab { LOOK, GROUPS, TEXTURES }
 
@@ -293,12 +295,12 @@ public final class SettingsEditor {
         List<Column.Item> rows = new ArrayList<Column.Item>();
         for (Toggle t : Toggle.values()) {
             String explain = Labels.explain(t);
-            IntUnaryOperator height = w -> RowList.PANEL_ROW + (full ? ui.paragraphHeight(explain, w - 12) + 2 : 0);
+            IntUnaryOperator height = w -> WORLD_ROW + (full ? ui.paragraphHeight(explain, w - 12) + 1 : 0);
             rows.add(Column.of(height, (x, y, w) -> {
                 ui.round(x, y, w, height.applyAsInt(w) - 2, Ui.PANEL);
                 boolean on = session.profile().is(t);
-                if (ui.toggleRow(t.key, x + 2, y + 1, w - 4, Labels.toggle(t), on, explain) != on) session.setProfile(session.profile().with(t, !on));
-                if (full) ui.paragraph(explain, x + 6, y + 14, w - 12, Ui.MUTED);
+                if (ui.toggleRow(t.key, x + 2, y, w - 4, Labels.toggle(t), on, explain) != on) session.setProfile(session.profile().with(t, !on));
+                if (full) ui.paragraph(explain, x + 6, y + 12, w - 12, Ui.MUTED);
                 return false;
             }));
         }

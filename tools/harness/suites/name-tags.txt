@@ -1,0 +1,53 @@
+# Player name tags off hides the aqua name and the green score of a player, and no other name. Gold is an armor stand (a
+# hologram), red a pig, blue a mannequin (1.21.9 and later). The player on the right sneaks, so its name is faint: compare the shots.
+# python -m tools harness fabric-26.3 forge-1.8.9 --suite name-tags --out build/name-tags
+wait 60
+# The game hides the names with the HUD.
+hud on
+profile minimal
+fullbright on
+modern: run team add albedo
+modern: run team modify albedo color aqua
+modern: run team join albedo Dummy
+modern: run scoreboard objectives add hp dummy {"text":"HP","color":"green"}
+modern: run scoreboard objectives setdisplay below_name hp
+legacy: run scoreboard teams add albedo
+legacy: run scoreboard teams option albedo color aqua
+legacy: run scoreboard teams join albedo Dummy
+legacy: run scoreboard objectives add hp dummy &aHPHPHP
+legacy: run scoreboard objectives setdisplay belowName hp
+run scoreboard players set Dummy hp 20
+modern: run summon armor_stand -1.5 -60 1.5 {CustomName:{"text":"HOLOGRAM","color":"gold"},CustomNameVisible:1b}
+modern: run summon pig -2.5 -60 1.5 {NoAI:1b,CustomName:{"text":"MOB","color":"red"},CustomNameVisible:1b}
+modern: run summon mannequin 4.2 -60 0.5 {immovable:1b,CustomName:{"text":"MANNEQUIN","color":"blue"},CustomNameVisible:1b}
+legacy: run summon ArmorStand -1.5 4 1.5 {CustomName:"&6HOLOGRAM",CustomNameVisible:1}
+legacy: run summon Pig -2.5 4 1.5 {NoAI:1,CustomName:"&cMOB",CustomNameVisible:1}
+player Dummy
+player Sneaker sneaking
+wait 40
+color shown #55FFFF
+color shown #55FF55
+color shown #FFAA00
+color shown #FF5555
+color shown #5555FF
+screenshot n01-all
+nameTags off
+wait 5
+color hidden #55FFFF
+color hidden #55FF55
+color shown #FFAA00
+color shown #FF5555
+color shown #5555FF
+screenshot n02-no-player-names
+mod off
+wait 5
+color shown #55FFFF
+mod on
+wait 5
+color hidden #55FFFF
+nameTags on
+wait 5
+color shown #55FFFF
+color shown #55FF55
+screenshot n03-again
+quit
