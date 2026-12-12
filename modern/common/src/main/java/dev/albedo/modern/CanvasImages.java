@@ -60,7 +60,11 @@ final class CanvasImages {
     }
 
     void close() {
-        for (String key : textures.keySet()) Minecraft.getInstance().getTextureManager().release(id(key));
+        for (Map.Entry<String, DynamicTexture> e : textures.entrySet()) {
+            // TextureManager.release keeps the texture before 1.20 and later deletes its GL name a second time.
+            TextureUploads.unregister(id(e.getKey()));
+            e.getValue().close();
+        }
         textures.clear();
         serials.clear();
     }
