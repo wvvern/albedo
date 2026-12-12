@@ -146,6 +146,8 @@ tasks.shadowJar {
     destinationDirectory.set(layout.buildDirectory.dir("intermediates"))
     // processResources files the license of the shaded Mixin runtime apart from the license of the mod.
     exclude("LICENSE.txt")
+    // The annotation processor of Mixin works only while a mod compiles.
+    exclude("org/spongepowered/tools/obfuscation/**", "META-INF/services/javax.annotation.processing.Processor", "META-INF/services/org.spongepowered.tools.*")
     archiveClassifier.set("non-obfuscated-with-deps")
     configurations = listOf(shadowImpl)
 }
