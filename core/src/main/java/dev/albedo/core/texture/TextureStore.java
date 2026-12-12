@@ -308,6 +308,12 @@ public final class TextureStore {
         return now.gpuHue && now.looks != null && entry.layout.chromaTexels(now.looks, entry.original, w, h, out);
     }
 
+    /** A copy of the original pixels of a texture, or null when the store does not keep it. */
+    PixelBuffer.Heap original(String name) {
+        Entry entry = entries.get(name);
+        return entry == null ? null : entry.original.copy();
+    }
+
     public synchronized void forget(String name) {
         Entry e = entries.get(name);
         if (e != null) forget(name, e);

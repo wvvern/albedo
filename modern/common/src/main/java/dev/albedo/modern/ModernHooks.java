@@ -22,6 +22,8 @@ public final class ModernHooks {
     static final String CAPE = "cape", ELYTRA = "elytra";
     /** The flat sky hook, which a loader can skip when it adds an overload of the sky pass method and calls that one. */
     static final String SKY_PASS = "skyPass";
+    /** The atlas texture of the item and block bits, which the game asks for only while such a particle is in view. */
+    static final String PARTICLE_BITS = "particleBits";
 
     private ModernHooks() {}
 
@@ -41,6 +43,7 @@ public final class ModernHooks {
     }
 
     public static void frameStart() {
+        ParticleBits.frameStart();
         ChromaAtlases.frameStart();
         ModernSky.frameStart();
     }
@@ -173,6 +176,12 @@ public final class ModernHooks {
     public static void dryFoliageColormap(int[] pixels) {
         DevMode.hookRan(DRY_FOLIAGE);
         colormap("dry_foliage", pixels);
+    }
+
+    /** The location of the texture for particles that draw from an atlas, which is a copy in the look of the particles for item and block bits. */
+    public static <T> T particleTexture(T atlas) {
+        DevMode.hookRan(PARTICLE_BITS);
+        return ParticleBits.texture(atlas);
     }
 
     public static boolean shading() {

@@ -74,6 +74,15 @@ class ComposeTest(unittest.TestCase):
             compose(lines, LEGACY_1_12_2),
         )
 
+    def test_a_particle_takes_its_item_in_the_syntax_of_the_version(self):
+        line = 'run particle item{item:"minecraft:snowball"} 0.5 -59 1.5 0.3 0.3 0.3 0 300'
+        self.assertEqual([line], compose([line], NEWEST))
+        self.assertEqual(["run particle item minecraft:snowball 0.5 -59 1.5 0.3 0.3 0.3 0 300"], compose([line], FABRIC_1_20_1))
+        self.assertEqual(["run particle item minecraft:snowball 0.5 5 1.5 0.3 0.3 0.3 0 300"], compose([line], FABRIC_1_16_5))
+        old = "run particle iconcrack_332 0.5 5 1.5 0.3 0.3 0.3 0 300"
+        self.assertEqual([old], compose([old], LEGACY_1_8_9))
+        self.assertEqual(["run particle iconcrack 0.5 5 1.5 0.3 0.3 0.3 0 300 normal @a 332"], compose([old], LEGACY_1_12_2))
+
     def test_1_8_has_no_elytra(self):
         lines = ["run replaceitem entity @p slot.armor.chest minecraft:elytra", "keepframe", "framechanged elytra"]
         self.assertEqual(["keepframe"], compose(lines, LEGACY_1_8_9))

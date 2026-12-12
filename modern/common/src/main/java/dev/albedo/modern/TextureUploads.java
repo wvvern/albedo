@@ -167,6 +167,14 @@ final class TextureUploads {
         return ((TextureManagerAccessor) Minecraft.getInstance().getTextureManager()).albedo$byPath().get(location);
     }
 
+    /**
+     * Takes a texture of Albedo out of the texture manager without closing it: TextureManager.release keeps the closed texture
+     * before 1.20, whose GL name a later texture can have when the manager closes it again.
+     */
+    static void unregister(Object location) {
+        ((TextureManagerAccessor) Minecraft.getInstance().getTextureManager()).albedo$byPath().remove(location);
+    }
+
     static void write(PixelBuffer pixels, NativeImage image) {
         //? if >=1.21.11 {
         if (pixels instanceof PixelBuffer.Heap heap && image.format() == NativeImage.Format.RGBA && image.getWidth() == heap.width()

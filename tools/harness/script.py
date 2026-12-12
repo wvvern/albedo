@@ -15,7 +15,7 @@ from tools.report import ToolError
 
 SUITES = Path(__file__).with_name("suites")
 BUILD_PREFIX = re.compile(r"^(modern|legacy):\s*")
-HEIGHT_WORDS = {"fill": (3, 6), "setblock": (3,), "tp": (4,), "summon": (4,)}
+HEIGHT_WORDS = {"fill": (3, 6), "setblock": (3,), "tp": (4,), "summon": (4,), "particle": (4,)}
 OLD_GROUND_OFFSET = 64
 
 
@@ -92,13 +92,25 @@ def old_replaceitem(line: str) -> str:
     return re.sub(r"^run item replace entity (\S+) (\S+) with ", r"run replaceitem entity \1 \2 ", line)
 
 
+def old_particle_options(line: str) -> str:
+    """Pre-1.20.5 takes the item or block of a particle as a word after its name."""
+    return re.sub(r"^(run particle \w+)\{\w+:\"([^\"]+)\"\}", r"\1 \2", line)
+
+
+def particle_arguments_of_1_12(line: str) -> str:
+    """1.12.2 takes the item or block id of a particle last, after the mode and the players."""
+    return re.sub(r"^(run particle [a-z]+)_(\d+) (.*)$", r"\1 \3 normal @a \2", line)
+
+
 RULES = (
     Rule(lambda target: target.legacy, legacy_click),
     Rule(lambda target: target.legacy and target.at_least("1.12"), entity_ids_of_1_12),
+    Rule(lambda target: target.legacy and target.at_least("1.12"), particle_arguments_of_1_12),
     Rule(lambda target: target.legacy and not target.at_least("1.9"), without_elytra),
     Rule(lambda target: not target.legacy and not target.at_least("1.20.3"), old_grass_name),
     Rule(lambda target: not target.legacy and not target.at_least("1.18"), move_scene_up),
     Rule(lambda target: not target.legacy and not target.at_least("1.18"), tp_from_player),
+    Rule(lambda target: not target.legacy and not target.at_least("1.20.5"), old_particle_options),
     Rule(lambda target: not target.legacy and not target.at_least("1.17"), old_replaceitem),
 )
 

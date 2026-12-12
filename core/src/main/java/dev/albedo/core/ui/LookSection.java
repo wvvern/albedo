@@ -97,6 +97,15 @@ final class LookSection {
                 return true; // the hint under the switch depends on it
             }));
         }
+        if (category == Category.PARTICLES) {
+            items.add(Column.of(SWITCH_ROW_H, (x, y, w) -> {
+                boolean bits = ui.toggleRow("itemBits", x - 4, y, w + 4, "Item and block bits", cs.itemBits(),
+                        "Snowball hits, food crumbs and block breaking bits also use this look and its groups");
+                if (bits == cs.itemBits()) return false;
+                session.setCategory(cs.withItemBits(bits));
+                return false;
+            }));
+        }
         if (category == Category.SKY && cs.appearance().mode() == Appearance.Mode.SOLID) {
             items.add(note("This also sets the fog to the sky color."));
         }

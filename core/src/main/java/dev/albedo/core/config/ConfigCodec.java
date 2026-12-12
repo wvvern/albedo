@@ -51,6 +51,7 @@ public final class ConfigCodec {
             Arrays.stream(Config.KeyBinds.Action.values()).map(a -> a.key).collect(Collectors.toList()));
     private static final List<String> CATEGORY_KEYS = plus(LOOK_KEYS, "removeTint", "onlyGroups", "groups");
     private static final List<String> SKY_CATEGORY_KEYS = plus(CATEGORY_KEYS, SkyCodec.KEYS.toArray(new String[0]));
+    private static final List<String> PARTICLE_CATEGORY_KEYS = plus(CATEGORY_KEYS, "itemBits");
     private static final List<String> GROUP_KEYS = plus(LOOK_KEYS, "name", "match");
     private static final String PROFILE_FILE = "albedoProfile";
     private static final int PROFILE_FILE_VERSION = 1;
@@ -137,9 +138,13 @@ public final class ConfigCodec {
             Category c = Category.byKey(e.getKey());
             if (c == null) throw new IllegalArgumentException("profile '" + name + "': unknown setting '" + e.getKey() + "'");
             String where = name + "." + e.getKey();
-            cats.put(c, decodeCategory(c, where, object(e.getValue(), where, c == Category.SKY ? SKY_CATEGORY_KEYS : CATEGORY_KEYS)));
+            cats.put(c, decodeCategory(c, where, object(e.getValue(), where, categoryKeys(c))));
         }
         return new Profile(name, cats, on);
+    }
+
+    private static List<String> categoryKeys(Category c) {
+        return c == Category.SKY ? SKY_CATEGORY_KEYS : c == Category.PARTICLES ? PARTICLE_CATEGORY_KEYS : CATEGORY_KEYS;
     }
 
     private static CategorySettings decodeCategory(Category category, String where, Map<String, Object> map) {
@@ -156,7 +161,8 @@ public final class ConfigCodec {
             }
         }
         SkyDesign sky = category == Category.SKY ? SkyCodec.decode(where, map, appearance.mode() == Appearance.Mode.LAYERS) : SkyDesign.NONE;
-        return new CategorySettings(appearance, bool(map, "removeTint", false), onlyGroups, rules, sky);
+        return new CategorySettings(appearance, bool(map, "removeTint", false), onlyGroups, rules, sky)
+                .withItemBits(bool(map, "itemBits", false));
     }
 
     private static Rule decodeGroup(Category category, String at, Map<String, Object> map, Appearance categoryLook, boolean onlyGroups) {
@@ -259,6 +265,7 @@ public final class ConfigCodec {
             if (layers) SkyCodec.encode(m, cs.sky());
             if (cs.removeTint()) m.put("removeTint", true);
             if (cs.onlyGroups()) m.put("onlyGroups", true);
+            if (cs.itemBits()) m.put("itemBits", true);
             if (!cs.rules().isEmpty()) {
                 List<Object> rules = new ArrayList<Object>();
                 for (Rule r : cs.rules()) rules.add(encodeGroup(r, written, effects));

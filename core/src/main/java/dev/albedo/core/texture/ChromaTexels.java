@@ -57,12 +57,7 @@ public final class ChromaTexels {
             if (frame.length < w * h) frame = new int[w * h];
             if (!source.texels(location, w, h, frame)) return;
             if (level == null) level = new int[width * height];
-            for (int dy = 0; dy < h + 2 * border && y + dy < height; dy++) {
-                int row = Math.max(0, Math.min(h - 1, dy - border)) * w, at = (y + dy) * width + x;
-                for (int dx = 0; dx < w + 2 * border && x + dx < width; dx++) {
-                    level[at + dx] = frame[row + Math.max(0, Math.min(w - 1, dx - border))];
-                }
-            }
+            place(frame, w, h, border, level, width, height, x, y);
         }
 
         public int width() {
@@ -79,6 +74,16 @@ public final class ChromaTexels {
             out[0] = level;
             for (int i = 1; i < count; i++) out[i] = halve(out[i - 1], levelSize(width, i - 1), levelSize(height, i - 1));
             return out;
+        }
+    }
+
+    /** Copies a frame of {@code w} by {@code h} pixels into an atlas at {@code x}, {@code y}, with its edge pixels repeated into the border. */
+    static void place(int[] frame, int w, int h, int border, int[] atlas, int width, int height, int x, int y) {
+        for (int dy = 0; dy < h + 2 * border && y + dy < height; dy++) {
+            int row = Math.max(0, Math.min(h - 1, dy - border)) * w, at = (y + dy) * width + x;
+            for (int dx = 0; dx < w + 2 * border && x + dx < width; dx++) {
+                atlas[at + dx] = frame[row + Math.max(0, Math.min(w - 1, dx - border))];
+            }
         }
     }
 

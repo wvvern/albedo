@@ -19,6 +19,17 @@ final class HarnessImages {
         return out;
     }
 
+    /** The number of pixels whose color channels are all at most {@code step} 8-bit steps from those of {@code rgb}. */
+    static int near(int[] argb, int rgb, int step) {
+        int n = 0;
+        for (int p : argb) {
+            boolean near = true;
+            for (int shift = 0; shift <= 16; shift += 8) near &= Math.abs(((p >> shift) & 0xFF) - ((rgb >> shift) & 0xFF)) <= step;
+            if (near) n++;
+        }
+        return n;
+    }
+
     /**
      * The mean difference of the color channels of two frames of the same size in 8-bit steps, and the part of the pixels
      * that have a channel more than {@code farStep} steps off.

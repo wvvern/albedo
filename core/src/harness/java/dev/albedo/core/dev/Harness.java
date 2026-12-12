@@ -103,6 +103,8 @@ public final class Harness implements DevHooks {
 
     /** The smallest mean difference of a channel in 8-bit steps at which {@code framechanged} says that the frame changed. */
     static final double FRAME_CHANGE_LIMIT = 8.0;
+    /** {@code color} counts the pixels this near to the color in 8-bit steps, and the color shows from this many pixels. */
+    private static final int COLOR_STEP = 12, COLOR_PIXELS = 100;
     private static final Keys.Key LEFT_CONTROL = Keys.byName("LEFT_CONTROL"), RIGHT_CONTROL = Keys.byName("RIGHT_CONTROL");
 
     /** The commands by verb; a toggle key that is not a verb sets that toggle of the active profile. */
@@ -254,6 +256,7 @@ public final class Harness implements DevHooks {
         put(v, "profilejson", configVerb(HarnessConfigCommands::withProfileJson));
         put(v, "effects", profileVerb((profile, arg) -> HarnessConfigCommands.withEffects(profile, arg.split("\\s+"))));
         put(v, "look", profileVerb((profile, arg) -> HarnessConfigCommands.withLook(profile, arg.split("\\s+"))));
+        put(v, "itembits", profileVerb(HarnessConfigCommands::withItemBits));
         put(v, "sky", profileVerb(HarnessConfigCommands::withSky));
         put(v, "skyadd", profileVerb(HarnessConfigCommands::withSkyLayer));
         put(v, "skyrender", profileVerb(HarnessConfigCommands::withSkyRender));
@@ -268,6 +271,7 @@ public final class Harness implements DevHooks {
         put(v, "hooks", (h, arg) -> HarnessLog.log(HookRuns.line(h.hookNames())));
         put(v, "fov", (h, arg) -> h.host.setFov(Integer.parseInt(arg)));
         put(v, "clouds", (h, arg) -> HarnessLog.log(cloudsLine(h.host.cloudsDrawn(), arg)));
+        put(v, "color", (h, arg) -> h.color(arg.split("\\s+")));
         put(v, "keepframe", (h, arg) -> h.keepFrame());
         put(v, "framechanged", Harness::frameChanged);
         put(v, "settings", Harness::settings);
@@ -323,6 +327,22 @@ public final class Harness implements DevHooks {
         if (!expected.equals("shown") && !expected.equals("hidden")) throw new IllegalArgumentException("clouds shown|hidden");
         String now = drawn ? "shown" : "hidden";
         return now.equals(expected) ? "clouds " + now : HarnessLog.FAIL_PREFIX + "clouds " + now + ", expected " + expected;
+    }
+
+    /** Logs whether the next frame has pixels of a color: {@code color shown|hidden #RRGGBB}. */
+    private void color(String[] args) {
+        if (args.length != 2 || !args[0].matches("shown|hidden") || !args[1].matches("#[0-9A-Fa-f]{6}")) {
+            throw new IllegalArgumentException("color shown|hidden #RRGGBB");
+        }
+        int rgb = Integer.parseInt(args[1].substring(1), 16);
+        host.framePixels((w, h, argb) -> HarnessLog.log(colorLine(args[1], HarnessImages.near(argb, rgb, COLOR_STEP), args[0])));
+    }
+
+    /** The log line of {@code color}, which starts with "!" when the frame does not have the color as the command expects. */
+    static String colorLine(String color, int pixels, String expected) {
+        String now = pixels >= COLOR_PIXELS ? "shown" : "hidden";
+        String line = "color " + color + " " + now + " (" + pixels + " pixels)";
+        return now.equals(expected) ? line : HarnessLog.FAIL_PREFIX + line + ", expected " + expected;
     }
 
     private void settings(String arg) {

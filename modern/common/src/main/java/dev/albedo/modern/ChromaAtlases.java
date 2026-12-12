@@ -39,6 +39,11 @@ final class ChromaAtlases {
         return FRAMES.gpuHue();
     }
 
+    /** The size of the texture of an atlas, or null when it is not there yet. */
+    static ChromaFrames.Size size(TextureAtlas atlas) {
+        return BACKEND.size(atlas);
+    }
+
     /** True while the pass moves the colors of some atlas, so that the screens draw their item icons again in each frame. */
     static boolean moving() {
         return FRAMES.moving();

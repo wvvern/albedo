@@ -94,6 +94,11 @@ public final class Layout {
         return Sheets.sheetOf(tile);
     }
 
+    /** This texture as a particle with the same id, so that the look and the groups of the particles apply to it. */
+    Layout asParticle() {
+        return new Layout(new TextureKey(Category.PARTICLES, key.id()), connected, false);
+    }
+
     TextureKey key() { return key; }
 
     List<Tile> tiles() { return tiles; }

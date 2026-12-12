@@ -57,6 +57,21 @@ class SettingsEditorTest {
     }
 
     @Test
+    void theParticlesPageHasTheSwitchForItemBits() {
+        EditorDriver d = open();
+        assertNull(d.find("Item and block bits"), "only particles have it");
+        d.click("Particles");
+        d.click("Item and block bits");
+        d.click("Done");
+        assertTrue(albedo.config().activeProfile().get(Category.PARTICLES).itemBits());
+        d = open();
+        d.click("Particles");
+        d.click("Item and block bits");
+        d.click("Done");
+        assertFalse(albedo.config().activeProfile().get(Category.PARTICLES).itemBits());
+    }
+
+    @Test
     void aClickOnTheOnTextTurnsAlbedoOff() throws Exception {
         EditorDriver d = open();
         d.click("On");

@@ -7,6 +7,7 @@ import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.ServerRule;
 import dev.albedo.core.sky.SkyBaker;
 import dev.albedo.core.sky.SkyImage;
+import dev.albedo.core.texture.BitAtlases;
 import dev.albedo.core.texture.Layout;
 import dev.albedo.core.texture.TextureStore;
 
@@ -15,6 +16,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 
 public final class Albedo {
     public static final String MOD_ID = "albedo";
@@ -151,6 +153,12 @@ public final class Albedo {
     public static boolean chromaTexels(String location, int w, int h, int[] out) {
         Albedo albedo = instance;
         return albedo != null && albedo.store.chromaTexels(location, w, h, out);
+    }
+
+    /** Keeps the particle atlases of an adapter up to date, on the render thread before the frame draws anything. */
+    public static <A> void updateBits(BitAtlases<A> bits, Supplier<? extends Map<Object, ? extends A>> atlases) {
+        Albedo albedo = instance;
+        if (albedo != null) bits.update(albedo.policy, albedo.store, atlases, albedo.platform::warn);
     }
 
     public void chromaGpu(boolean running) {

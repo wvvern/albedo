@@ -35,6 +35,12 @@ final class HarnessConfigCommands {
         return profile.with(category, settings.withAppearance(Appearance.solid(0xFF000000 | Integer.parseInt(args[2].substring(1), 16))));
     }
 
+    /** Turns the item and block bits of the particles {@code on} or {@code off}. */
+    static Profile withItemBits(Profile profile, String arg) {
+        if (!arg.equals("on") && !arg.equals("off")) throw new IllegalArgumentException("itembits on|off");
+        return profile.with(Category.PARTICLES, profile.get(Category.PARTICLES).withItemBits(arg.equals("on")));
+    }
+
     /**
      * Sets the effects of a category's look from
      * {@code <category> [bevel N] [outline N] [chroma N] [speed N] [saturation N] [brightness N] [edge N]}, where a

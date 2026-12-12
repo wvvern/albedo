@@ -111,6 +111,16 @@ public final class Policy {
         return profile != null && profile.get(c).removeTint();
     }
 
+    /** Whether some bits of items and blocks (snowball hits, crumbs, block breaking) take a look of the particles. */
+    public boolean recolorsItemBits() {
+        if (profile == null) return false;
+        CategorySettings s = profile.get(Category.PARTICLES);
+        if (!s.itemBits()) return false;
+        if (!s.lookOf(null).isOriginal()) return true;
+        for (Rule r : s.rules()) if (!s.lookOf(r).isOriginal()) return true;
+        return false;
+    }
+
     public boolean overridesSky() {
         return skyStyle() == SkyStyle.FLAT;
     }

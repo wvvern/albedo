@@ -50,6 +50,7 @@ Adapters intercept data at stable boundaries rather than inside renderer interna
 | Sky and fog color | `LevelRenderer` sky pass, `FogRenderer` (before 1.21.2 `setupColor` via `SetupColorFogMixin`; 1.21.2-1.21.5 static `computeFogColor` via `StaticFogMixin`); `ModernFog` | `RenderGlobal.renderSky`, `EntityRenderer.updateFogColor` (`LegacyHooks.fogRgb`) |
 | Custom sky | `SkyRenderer` from 1.21.2 (`GlSkyLayersMixin` to 1.21.5, `SkyLayersMixin` from 1.21.6); 1.17-1.21.1 `LevelRenderer.renderSky` (`GlRenderSkyMixin`); 1.16.5 `LevelRenderer.renderSky` (`FixedSkyMixin`) | `RenderGlobal.renderSky` (`LegacySkyPatch`) |
 | Hidden clouds | `Options.getCloudsType`; 26.x `getCloudStatus` | Clouds texture |
+| Item and block bits | `SingleQuadParticle.Layer.textureAtlasLocation` (1.21.9+), `ParticleRenderType.renderType` (1.21.4-1.21.8), `ParticleRenderType.TERRAIN_SHEET.begin`; counter `particleBits` | `EffectRenderer.renderParticles`, 1.12.2 `ParticleManager.renderParticles` |
 | Tick | `Minecraft.tick` | `Minecraft.runTick` |
 
 Notes:
@@ -108,6 +109,16 @@ Traps:
 - On 1.21.5-1.21.10, device render passes only target mip 0 and cannot treat the atlas as a render target, so these versions use `GlChromaPass` on the underlying GL texture name (unwrapping NeoForge's validation wrapper via `getRealTexture`).
 - On 1.8.9, the pass pushes and pops GL attributes while its own FBO is bound: OptiFine Fast Render runs without a framebuffer, where `GL_BACK` is invalid for an FBO.
 - On shader compile or GPU failure, `ChromaFrames` logs one warning and calls `Albedo.chromaGpu(false)`, repainting affected sprites without Chroma.
+
+## Item and block bits
+
+Snowball hits, food crumbs, and block breaking bits are particles that sample the item or block atlas, so repainting their sprite would also repaint the item or block. With `CategorySettings.itemBits` on (particles only, `itemBits` in the config, off by default), `texture/BitAtlases` keeps a second copy of each such atlas with the same layout and every sprite in the Particles look, and the particle renderer binds the copy (`ParticleBits`, `LegacyBits`).
+
+- Particle groups match bits by item or block name (`snowball`, `stone`). Sprites that the Particles look leaves alone get their own item or block look in the copy.
+- The copy rebuilds at frame start only when looks change (`Policy.sameTextures`) or a reload replaces the sprites. Before 1.19.3 and on legacy a reload refills the same sprite map, so the first sprite other than the missing-texture sprite (which lives as long as the map) identifies the layout. Turning the switch or Albedo off frees the copy. On 1.8.9 the texture manager keeps the pixels of the last copy in memory until the next one.
+- The copy has no mip levels, shows the first frame of animated sprites, and paints moving Chroma as still colors because the GPU pass does not reach it.
+- The game still multiplies particle colors: block breaking bits are darkened to 60% and get the biome color unless Remove biome tint is on.
+- Never free a texture of Albedo with `TextureManager.release`: before 1.20 the manager keeps the released texture and closes it again later, when its GL name can belong to another texture. `TextureUploads.unregister` removes the entry first.
 
 ## Custom sky
 

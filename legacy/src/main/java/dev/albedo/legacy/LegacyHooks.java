@@ -24,6 +24,8 @@ public final class LegacyHooks {
     static final String SHADE = "shade";
     /** The cape and elytra layers, which run only while a player or a mob with that layer is in view; 1.8.9 has no elytra. */
     static final String CAPE = "cape", ELYTRA = "elytra";
+    /** The textures of the particles, which the game binds only while a particle is in view. */
+    static final String PARTICLE_BITS = "particleBits";
     /** The folder of the texture that SkinManager.loadSkin loads on this thread now ("skins" or "capes"), or null. */
     private static final ThreadLocal<String> LOADING_SKIN = new ThreadLocal<String>();
     /** The host of the last connection to a server, which stays until the next connection. */
@@ -51,6 +53,7 @@ public final class LegacyHooks {
 
     /** Twin of modern {@code ModernHooks.frameStart}. */
     public static void frameStart(float partialTicks) {
+        LegacyBits.frameStart();
         LegacyChroma.frameStart();
         LegacySky.frameStart(partialTicks);
     }
@@ -198,6 +201,12 @@ public final class LegacyHooks {
 
     public static float gamma(float setting) {
         return (float) Albedo.currentPolicy().gamma(setting);
+    }
+
+    /** Twin of modern {@code ModernHooks.particleTexture}. */
+    public static ResourceLocation particleTexture(ResourceLocation texture) {
+        DevMode.hookRan(PARTICLE_BITS);
+        return LegacyBits.texture(texture);
     }
 
     public static boolean shading() {

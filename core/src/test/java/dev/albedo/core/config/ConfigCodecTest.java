@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -56,6 +57,17 @@ class ConfigCodecTest {
         assertEquals("x.blocks: 'detail': use a whole number from 0 to 100", assertThrows(IllegalArgumentException.class,
                 () -> ConfigCodec.decode("{ \"profiles\": { \"x\": { \"blocks\": { \"mode\": \"recolor\", \"detail\": 2.5 } } } }"))
                 .getMessage());
+    }
+
+    @Test
+    void onlyParticlesHaveTheSwitchForItemBits() {
+        Config c = ConfigFixtures.with(Category.PARTICLES, CategorySettings.UNTOUCHED.withItemBits(true));
+        String json = ConfigCodec.encode(c);
+        assertTrue(json.contains("\"itemBits\": true"), json);
+        assertEquals(c, ConfigCodec.decode(json));
+        assertFalse(ConfigCodec.encode(Config.defaults()).contains("itemBits"), "off is not written");
+        assertThrows(IllegalArgumentException.class,
+                () -> ConfigCodec.decode("{ \"profiles\": { \"mine\": { \"items\": { \"itemBits\": true } } } }"));
     }
 
     @Test

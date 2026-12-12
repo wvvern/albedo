@@ -216,7 +216,7 @@ public final class LegacyHarnessHost implements HarnessHost {
     @Override
     public List<String> hookNames() {
         return Arrays.asList(LegacyHooks.AFTER_SOLID, LegacyHooks.BEFORE_CLOUDS, LegacyHooks.TINT, LegacyHooks.SHADE, LegacyHooks.RELOAD_STEP,
-                LegacyHooks.TEXTURE_UPLOAD, LegacyHooks.CAPE, LegacyHooks.ELYTRA);
+                LegacyHooks.TEXTURE_UPLOAD, LegacyHooks.CAPE, LegacyHooks.ELYTRA, LegacyHooks.PARTICLE_BITS);
     }
 
     /** Reads the clouds texture back from the GPU, because a hidden look makes all of its pixels transparent. */

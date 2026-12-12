@@ -18,6 +18,7 @@ FRAMES = "frames"
 RESULTS = (
     ("skycompare", re.compile(r"^skycompare .*: same$"), "results with 'same'"),
     ("framechanged", re.compile(r"^framechanged "), "results"),
+    ("color", re.compile(r"^color "), "results"),
 )
 
 
