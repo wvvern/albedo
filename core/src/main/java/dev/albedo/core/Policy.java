@@ -6,6 +6,7 @@ import dev.albedo.core.config.Config;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.Rule;
 import dev.albedo.core.config.SkyDesign;
+import dev.albedo.core.config.Teams;
 import dev.albedo.core.config.Toggle;
 import dev.albedo.core.texture.Foliage;
 import dev.albedo.core.texture.Layout;
@@ -55,12 +56,14 @@ public final class Policy {
                 && removeTint(Category.FLUIDS) == other.removeTint(Category.FLUIDS);
     }
 
-    // Strip non-texture sky settings so sky layer edits do not trigger texture repaints.
+    // Strip the settings that change no texture of the game, so that their edits do not trigger texture repaints.
     private static Map<Category, CategorySettings> textureLooks(Profile p) {
         Map<Category, CategorySettings> out = new EnumMap<Category, CategorySettings>(Category.class);
         out.putAll(p.configured());
         CategorySettings sky = out.get(Category.SKY);
         if (sky != null) out.put(Category.SKY, sky.withSky(sky.sky().texturesOnly()));
+        // The team looks are in copies of the textures.
+        out.put(Category.PLAYERS, p.get(Category.PLAYERS).withTeams(Teams.OFF));
         return out;
     }
 
@@ -119,6 +122,11 @@ public final class Policy {
         if (!s.lookOf(null).isOriginal()) return true;
         for (Rule r : s.rules()) if (!s.lookOf(r).isOriginal()) return true;
         return false;
+    }
+
+    /** The looks of players by team color, which {@link Teams#isOn} turns on. */
+    public Teams teams() {
+        return profile == null ? Teams.OFF : profile.get(Category.PLAYERS).teams();
     }
 
     public boolean overridesSky() {

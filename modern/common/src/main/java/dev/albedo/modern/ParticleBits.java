@@ -10,7 +10,6 @@ import dev.albedo.core.texture.ChromaFrames;
 import dev.albedo.core.texture.ParticleTints;
 import dev.albedo.core.texture.TextureKey;
 import dev.albedo.modern.mixin.TextureAtlasAccessor;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -78,8 +77,6 @@ final class ParticleBits {
     }
 
     private static final class Backend implements BitAtlases.Backend<TextureAtlas> {
-        private final Map<Object, DynamicTexture> textures = new HashMap<>();
-
         @Override
         public ChromaFrames.Size size(TextureAtlas atlas) {
             return sprites(atlas).isEmpty() ? null : ChromaAtlases.size(atlas);
@@ -112,22 +109,16 @@ final class ParticleBits {
 
         @Override
         public void upload(Object id, int width, int height, int[] argb) {
-            DynamicTexture texture = textures.get(id);
+            PixelBuffer.Heap pixels = new PixelBuffer.Heap(width, height, argb);
+            DynamicTexture texture = (DynamicTexture) TextureUploads.registered(COPIES.get(id));
             if (texture == null || texture.getPixels().getWidth() != width || texture.getPixels().getHeight() != height) {
                 drop(id);
-                NativeImage pixels = new NativeImage(width, height, false);
-                //? if >=1.21.5 {
-                texture = new DynamicTexture(() -> "Albedo particle bits", pixels);
-                //?} else {
-                /*texture = new DynamicTexture(pixels);
-                *///?}
-                textures.put(id, texture);
-                Minecraft.getInstance().getTextureManager().register(ModIds.id(path(id)), texture);
-                COPIES.put(id, ModIds.id(path(id)));
+                COPIES.put(id, TextureUploads.register(path(id), pixels));
                 TINTS.clear();
+            } else {
+                TextureUploads.write(pixels, texture.getPixels());
+                texture.upload();
             }
-            TextureUploads.write(new PixelBuffer.Heap(width, height, argb), texture.getPixels());
-            texture.upload();
         }
 
         private static String path(Object id) {
@@ -138,12 +129,9 @@ final class ParticleBits {
         @Override
         public void drop(Object id) {
             Object copy = COPIES.remove(id);
-            if (copy != null) {
-                TextureUploads.unregister(copy);
-                TINTS.clear();
-            }
-            DynamicTexture texture = textures.remove(id);
-            if (texture != null) texture.close();
+            if (copy == null) return;
+            TextureUploads.close(copy);
+            TINTS.clear();
         }
     }
 }

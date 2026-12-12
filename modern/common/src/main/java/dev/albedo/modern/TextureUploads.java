@@ -8,6 +8,7 @@ import dev.albedo.modern.mixin.TextureManagerAccessor;
 import dev.albedo.modern.mixin.TextureUploadInvoker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import org.lwjgl.system.MemoryUtil;
@@ -165,6 +166,26 @@ final class TextureUploads {
     /** The texture registered at {@code location} now, or null, without making one as TextureManager.getTexture does. */
     static AbstractTexture registered(Object location) {
         return ((TextureManagerAccessor) Minecraft.getInstance().getTextureManager()).albedo$byPath().get(location);
+    }
+
+    /** Makes a texture of Albedo with these pixels, and returns its location, which {@link #close} takes. */
+    static Object register(String path, PixelBuffer.Heap pixels) {
+        NativeImage image = new NativeImage(pixels.width(), pixels.height(), false);
+        write(pixels, image);
+        // The constructor uploads the image.
+        //? if >=1.21.5 {
+        DynamicTexture texture = new DynamicTexture(() -> "Albedo " + path, image);
+        //?} else {
+        /*DynamicTexture texture = new DynamicTexture(image);
+        *///?}
+        Minecraft.getInstance().getTextureManager().register(ModIds.id(path), texture);
+        return ModIds.id(path);
+    }
+
+    static void close(Object location) {
+        DynamicTexture texture = (DynamicTexture) registered(location);
+        unregister(location);
+        if (texture != null) texture.close();
     }
 
     /**

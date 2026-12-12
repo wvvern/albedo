@@ -33,6 +33,8 @@ public final class LegacyHooks {
     static final String PARTICLE_BITS = "particleBits";
     /** The color of a particle, which runs only while one is in view. */
     static final String PARTICLE_TINT = "particleTint";
+    /** The skin, the armor, elytra and cape, and the leather dye of a player that draws with team copies. */
+    static final String TEAM_SKIN = "teamSkin", TEAM_ARMOR = "teamArmor", TEAM_DYE = "teamDye";
     /** The folder of the texture that SkinManager.loadSkin loads on this thread now ("skins" or "capes"), or null. */
     private static final ThreadLocal<String> LOADING_SKIN = new ThreadLocal<String>();
     /** The host of the last connection to a server, which stays until the next connection. */
@@ -61,6 +63,7 @@ public final class LegacyHooks {
     /** Twin of modern {@code ModernHooks.frameStart}. */
     public static void frameStart(float partialTicks) {
         LegacyBits.frameStart();
+        LegacyTeams.frameStart();
         LegacyChroma.frameStart();
         LegacySky.frameStart(partialTicks);
     }

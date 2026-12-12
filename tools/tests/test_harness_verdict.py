@@ -138,6 +138,7 @@ class RequiredHooksTest(unittest.TestCase):
         for target, renderer_mod in ((FABRIC_26_3, False), (FABRIC_26_3, True), (LEGACY_1_8_9, False)):
             hooks = verdict.required_hooks(target, renderer_mod, ["scene-modern", "bits"])
             self.assertEqual((*verdict.required_hooks(target, renderer_mod, ["scene-modern", "shots"]), "particleTint"), hooks)
+            self.assertTrue({"teamSkin", "teamArmor", "teamDye"} <= set(verdict.required_hooks(target, renderer_mod, ["teams"])))
         expected = replace(EXPECTED, hooks=verdict.required_hooks(FABRIC_26_3, renderer_mod=False, suites=["bits"]))
         failures = judge(GOOD, expected)
         self.assertEqual(1, len(failures), failures)

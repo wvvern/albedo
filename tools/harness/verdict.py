@@ -17,7 +17,12 @@ MODERN_HOOKS = ("afterSolid", "tint", "fullbright", "shadow", "skyPass", "mouseG
 # Renderer mods replace vanilla terrain rendering, so sodiumTint runs instead of tint/afterSolid.
 RENDERER_MOD_HOOKS = ("fullbright", "shadow", "skyPass", "sodiumTint", "mouseGrab")
 # Hooks that run only in what these suites draw. The mixin is optional, so nothing else reports that it is dead.
-SUITE_HOOKS = {"bits": ("particleTint",), "name-tags": ("nameTags",), "player-layers": ("headSlot",)}
+SUITE_HOOKS = {
+    "bits": ("particleTint",),
+    "name-tags": ("nameTags",),
+    "player-layers": ("headSlot",),
+    "teams": ("teamSkin", "teamArmor", "teamDye"),
+}
 
 
 @dataclass(frozen=True)

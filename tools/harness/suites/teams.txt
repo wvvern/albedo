@@ -1,0 +1,151 @@
+# Team colors: the player takes the color of the scoreboard team on skin and armor, at once after a change of the team.
+# Magenta is the red team, mint the blue team and lime the gold team, and no other texture of the scene has these colors.
+# The camera looks down at the player from behind, because the light changes the color of all faces but the upper ones.
+# The dev player has no cape, so no line checks one.
+# python -m tools harness fabric-26.3 forge-1.8.9 --suite teams --out build/teams
+wait 60
+modern: run tp @p 0.5 -60 4.5 180 40
+legacy: run tp @p 0.5 4 4.5 180 40
+modern: run team add red
+modern: run team modify red color red
+modern: run team add blue
+modern: run team modify blue color blue
+legacy: run scoreboard teams add red
+legacy: run scoreboard teams option red color red
+legacy: run scoreboard teams add blue
+legacy: run scoreboard teams option blue color blue
+profilejson {"albedoProfile":1,"name":"teams","profile":{"players":{"teams":{"on":true,"mode":"solid","colors":{"red":"#FF00AA","blue":"#00FFAA","gold":"#AAFF00"}}}}}
+fullbright on
+key F5
+wait 40
+# No team: the normal look.
+color hidden #FF00AA
+color hidden #00FFAA
+screenshot m01-no-team
+modern: run team join red @p
+legacy: run scoreboard teams join red @p
+wait 20
+color shown #FF00AA
+screenshot m02-red
+modern: run team join blue @p
+legacy: run scoreboard teams join blue @p
+wait 20
+color hidden #FF00AA
+color shown #00FFAA
+screenshot m03-blue
+# A team that colors names only with its prefix.
+modern: run team add gold
+modern: run team modify gold prefix {"text":"[G] ","color":"gold"}
+modern: run team join gold @p
+modern: wait 20
+modern: color shown #AAFF00
+modern: color hidden #00FFAA
+modern: screenshot m04-prefix
+modern: run team join blue @p
+mod off
+wait 10
+color hidden #00FFAA
+mod on
+wait 20
+color shown #00FFAA
+# A resource reload loads the textures of players again.
+reload
+wait 200
+color shown #00FFAA
+# The skin of the first-person arm, which the game draws only with the HUD and an empty hand. The light changes a dark color by
+# less than the color check allows, so that it finds the color on the sides of the arm, and of the elytra below.
+profilejson {"albedoProfile":1,"name":"teams","profile":{"players":{"teams":{"on":true,"mode":"solid","colors":{"blue":"#1E001E"}}}}}
+fullbright on
+run clear @p
+hud on
+key F5
+key F5
+wait 20
+color shown #1E001E
+screenshot m05-arm
+mod off
+wait 10
+color hidden #1E001E
+mod on
+hud off
+key F5
+# Enemies: a player of another team in front of this one, who is on their own side.
+modern: run team join red Dummy
+legacy: run scoreboard teams join red Dummy
+player Dummy
+profilejson {"albedoProfile":1,"name":"teams","profile":{"players":{"teams":{"on":true,"mode":"solid","who":"enemies","colors":{"red":"#FF00AA","blue":"#00FFAA"}}}}}
+fullbright on
+wait 40
+color shown #FF00AA
+color hidden #00FFAA
+screenshot m06-enemies
+# Only armor, which no player wears. A zombie and an armor stand wear iron in the look of its group, also next to players who
+# draw in a team look. They come after Dummy, so that they draw after it where the game keeps the order. A zombie despawns in
+# peaceful.
+run difficulty easy
+modern: run summon zombie -1 -60 2 {NoAI:1b,IsBaby:0b}
+modern: run summon armor_stand 2 -60 2
+modern: run item replace entity @e[type=zombie] armor.head with minecraft:iron_helmet
+modern: run item replace entity @e[type=zombie] armor.chest with minecraft:iron_chestplate
+modern: run item replace entity @e[type=armor_stand] armor.head with minecraft:iron_helmet
+modern: run item replace entity @e[type=armor_stand] armor.chest with minecraft:iron_chestplate
+legacy: run summon Zombie -1 4 2 {NoAI:1,IsBaby:0}
+legacy: run summon ArmorStand 2 4 2
+legacy: run replaceitem entity @e[type=Zombie] slot.armor.head minecraft:iron_helmet
+legacy: run replaceitem entity @e[type=Zombie] slot.armor.chest minecraft:iron_chestplate
+legacy: run replaceitem entity @e[type=ArmorStand] slot.armor.head minecraft:iron_helmet
+legacy: run replaceitem entity @e[type=ArmorStand] slot.armor.chest minecraft:iron_chestplate
+profilejson {"albedoProfile":1,"name":"teams","profile":{"players":{"teams":{"on":true,"mode":"solid","parts":["armor"],"colors":{"red":"#FF00AA","blue":"#00FFAA"}}},"entities":{"groups":[{"name":"Armor","match":["*armor/*","*equipment/humanoid*"],"mode":"solid","color":"#7700FF"}]}}}
+fullbright on
+wait 40
+color shown #7700FF
+color hidden #FF00AA
+color hidden #00FFAA
+screenshot m07-mobs
+# The same armor on the player.
+modern: run item replace entity @p armor.chest with minecraft:iron_chestplate
+legacy: run replaceitem entity @p slot.armor.chest minecraft:iron_chestplate
+wait 40
+color shown #00FFAA
+color shown #7700FF
+color hidden #FF00AA
+screenshot m08-same-armor
+modern: run kill @e[type=zombie]
+modern: run kill @e[type=armor_stand]
+legacy: run kill @e[type=Zombie]
+legacy: run kill @e[type=ArmorStand]
+run difficulty peaceful
+run clear @p
+profilejson {"albedoProfile":1,"name":"teams","profile":{"players":{"teams":{"on":true,"mode":"solid","parts":["armor"],"colors":{"red":"#FF00AA","blue":"#00FFAA"}}}}}
+fullbright on
+wait 40
+# Leather shows the color of the team and not the color of its dye on top of it.
+color hidden #00FFAA
+modern: run item replace entity @p armor.chest with minecraft:leather_chestplate
+legacy: run replaceitem entity @p slot.armor.chest minecraft:leather_chestplate
+wait 40
+color shown #00FFAA
+screenshot m09-leather
+run clear @p
+profilejson {"albedoProfile":1,"name":"teams","profile":{"players":{"teams":{"on":true,"mode":"solid","parts":["armor"],"colors":{"blue":"#1E001E"}}}}}
+fullbright on
+wait 20
+modern: color hidden #1E001E
+modern: run item replace entity @p armor.chest with minecraft:elytra
+legacy: run replaceitem entity @p slot.armor.chest minecraft:elytra
+wait 20
+modern: color shown #1E001E
+modern: screenshot m10-elytra
+# 1.8.9 has no elytra, so legacy has no color check here.
+legacy: screenshot m10-elytra
+settings open
+wait 20
+ui click Players
+wait 10
+ui click Teams
+wait 10
+ui pointer off
+wait 10
+screenshot m11-settings
+settings close
+quit

@@ -52,6 +52,7 @@ public final class ConfigCodec {
     private static final List<String> CATEGORY_KEYS = plus(LOOK_KEYS, "removeTint", "onlyGroups", "groups");
     private static final List<String> SKY_CATEGORY_KEYS = plus(CATEGORY_KEYS, SkyCodec.KEYS.toArray(new String[0]));
     private static final List<String> PARTICLE_CATEGORY_KEYS = plus(CATEGORY_KEYS, "itemBits");
+    private static final List<String> PLAYER_CATEGORY_KEYS = plus(CATEGORY_KEYS, TeamsCodec.KEY);
     private static final List<String> GROUP_KEYS = plus(LOOK_KEYS, "name", "match");
     private static final String PROFILE_FILE = "albedoProfile";
     private static final int PROFILE_FILE_VERSION = 1;
@@ -144,7 +145,12 @@ public final class ConfigCodec {
     }
 
     private static List<String> categoryKeys(Category c) {
-        return c == Category.SKY ? SKY_CATEGORY_KEYS : c == Category.PARTICLES ? PARTICLE_CATEGORY_KEYS : CATEGORY_KEYS;
+        switch (c) {
+            case SKY: return SKY_CATEGORY_KEYS;
+            case PARTICLES: return PARTICLE_CATEGORY_KEYS;
+            case PLAYERS: return PLAYER_CATEGORY_KEYS;
+            default: return CATEGORY_KEYS;
+        }
     }
 
     private static CategorySettings decodeCategory(Category category, String where, Map<String, Object> map) {
@@ -162,7 +168,8 @@ public final class ConfigCodec {
         }
         SkyDesign sky = category == Category.SKY ? SkyCodec.decode(where, map, appearance.mode() == Appearance.Mode.LAYERS) : SkyDesign.NONE;
         return new CategorySettings(appearance, bool(map, "removeTint", false), onlyGroups, rules, sky)
-                .withItemBits(bool(map, "itemBits", false));
+                .withItemBits(bool(map, "itemBits", false))
+                .withTeams(missing(map, TeamsCodec.KEY) ? Teams.OFF : TeamsCodec.decode(where + "." + TeamsCodec.KEY, map.get(TeamsCodec.KEY)));
     }
 
     private static Rule decodeGroup(Category category, String at, Map<String, Object> map, Appearance categoryLook, boolean onlyGroups) {
@@ -185,7 +192,7 @@ public final class ConfigCodec {
         return new Rule(str(map, "name", ""), patterns, look, own);
     }
 
-    private static Appearance decodeAppearance(Category category, String where, Map<String, Object> map, Appearance parent) {
+    static Appearance decodeAppearance(Category category, String where, Map<String, Object> map, Appearance parent) {
         try {
             Appearance.Mode mode = choice(map, "mode", parent.mode());
             if (!category.supportedModes().contains(mode)) {
@@ -266,6 +273,7 @@ public final class ConfigCodec {
             if (cs.removeTint()) m.put("removeTint", true);
             if (cs.onlyGroups()) m.put("onlyGroups", true);
             if (cs.itemBits()) m.put("itemBits", true);
+            if (!cs.teams().equals(Teams.OFF)) m.put(TeamsCodec.KEY, TeamsCodec.encode(cs.teams()));
             if (!cs.rules().isEmpty()) {
                 List<Object> rules = new ArrayList<Object>();
                 for (Rule r : cs.rules()) rules.add(encodeGroup(r, written, effects));
@@ -291,7 +299,7 @@ public final class ConfigCodec {
         return m;
     }
 
-    private static void encodeAppearance(Map<String, Object> m, Appearance a, Appearance base) {
+    static void encodeAppearance(Map<String, Object> m, Appearance a, Appearance base) {
         if (a.mode() != base.mode()) m.put("mode", a.mode().key());
         if (a.color() != base.color()) m.put("color", Colors.format(a.color()));
         if (a.alpha() != base.alpha()) m.put("alpha", a.alpha().key());

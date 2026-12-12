@@ -12,7 +12,8 @@ final class ColorPicker {
             0xFF43A047, 0xFF00ACC1, 0xFF1E88E5, 0xFF8E24AA,
     };
     private static final int OPAQUE = 0xFF000000;
-    private static final int BUTTON_W = 84, W = 256, H = 84, PAD = 4, SQUARE_W = 84, SQUARE_H = 46, HEX_W = 62, BOX_W = 26;
+    static final int BUTTON_W = 84;
+    private static final int W = 256, H = 84, PAD = 4, SQUARE_W = 84, SQUARE_H = 46, HEX_W = 62, BOX_W = 26;
     private static final String[] CHANNELS = {"Red", "Green", "Blue", "Opacity"};
     private static final int[] SHIFTS = {16, 8, 0, 24};
     /** The widget id of a text field of the popover, before its index: the hex input is 0 and the channels follow. */

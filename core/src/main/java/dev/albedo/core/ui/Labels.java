@@ -6,6 +6,8 @@ import dev.albedo.core.config.SkyDesign;
 import dev.albedo.core.config.SkyLayer;
 import dev.albedo.core.config.SkyMask;
 import dev.albedo.core.config.SkyTurning;
+import dev.albedo.core.config.TeamColor;
+import dev.albedo.core.config.Teams;
 import dev.albedo.core.config.Toggle;
 import dev.albedo.core.config.Transform;
 
@@ -367,6 +369,50 @@ final class Labels {
             case ROLL: return "Roll: turns the layer around its center.";
             default: return "Size: 100% is the normal size.";
         }
+    }
+
+    static String team(TeamColor c) {
+        String words = c.key().replace('_', ' ');
+        return Character.toUpperCase(words.charAt(0)) + words.substring(1);
+    }
+
+    static String who(Teams.Who w) {
+        switch (w) {
+            case OTHERS: return "Not me";
+            case ENEMIES: return "Enemies";
+            default: return "All";
+        }
+    }
+
+    static String whoTip(Teams.Who w) {
+        switch (w) {
+            case OTHERS: return "Every player but you";
+            case ENEMIES: return "Players whose team color is not your team color";
+            default: return "Every player, you too";
+        }
+    }
+
+    static String part(Teams.Part p) {
+        switch (p) {
+            case SKIN: return "Skin";
+            case ARMOR: return "Armor";
+            default: return "Cape";
+        }
+    }
+
+    static String partTip(Teams.Part p) {
+        switch (p) {
+            case SKIN: return "Team look on skins";
+            case ARMOR: return "Team look on armor and elytra";
+            default: return "Team look on capes, and on elytra that show the cape";
+        }
+    }
+
+    /** The team filter in short, such as "Enemies, no cape". */
+    static String teamFilter(Teams t) {
+        StringBuilder s = new StringBuilder(who(t.who()));
+        for (Teams.Part p : Teams.Part.values()) if (!t.has(p)) s.append(", no ").append(p.key());
+        return s.toString();
     }
 
     static String toggle(Toggle t) {

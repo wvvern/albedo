@@ -5,6 +5,7 @@ import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.Policy;
 import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.Chroma;
+import dev.albedo.core.config.Teams;
 
 import java.util.Collections;
 import java.util.EnumSet;
@@ -76,6 +77,8 @@ public final class TextureStore {
         final Map<TextureKey, Integer> averages;
         /** True for a skin, cape or elytra that the game downloads, which a resource reload cannot change. */
         final boolean downloaded;
+        /** The part of a player that the texture covers, or null. */
+        final Teams.Part part;
         /** One reference, so that a reader sees the looks and the GPU hue of one paint. */
         private volatile Painted painted;
 
@@ -85,6 +88,7 @@ public final class TextureStore {
             this.upload = upload;
             this.averages = layout.averages(original);
             this.downloaded = downloaded;
+            this.part = TextureClassifier.partOf(layout.key());
             this.painted = new Painted(applied, upload.gpuHue());
         }
 
@@ -98,6 +102,12 @@ public final class TextureStore {
 
         void markDirty() {
             painted = new Painted(null, painted.gpuHue);
+        }
+
+        /** Whether the look of the texture itself hides it now. */
+        boolean hidden() {
+            List<Appearance> looks = painted.looks;
+            return looks != null && looks.get(0).mode() == Appearance.Mode.HIDDEN;
         }
 
         boolean stale(boolean gpuHueNow) {
@@ -308,9 +318,14 @@ public final class TextureStore {
         return now.gpuHue && now.looks != null && entry.layout.chromaTexels(now.looks, entry.original, w, h, out);
     }
 
+    /** What the store keeps of a texture, or null; a new load of the texture makes a new entry. */
+    Entry entry(String name) {
+        return entries.get(name);
+    }
+
     /** A copy of the original pixels of a texture, or null when the store does not keep it. */
     PixelBuffer.Heap original(String name) {
-        Entry entry = entries.get(name);
+        Entry entry = entry(name);
         return entry == null ? null : entry.original.copy();
     }
 

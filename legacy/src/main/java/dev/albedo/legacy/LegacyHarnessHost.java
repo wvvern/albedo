@@ -236,6 +236,7 @@ public final class LegacyHarnessHost implements HarnessHost {
     public List<String> hookNames() {
         return Arrays.asList(LegacyHooks.AFTER_SOLID, LegacyHooks.BEFORE_CLOUDS, LegacyHooks.TINT, LegacyHooks.SHADE, LegacyHooks.RELOAD_STEP,
                 LegacyHooks.TEXTURE_UPLOAD, LegacyHooks.ELYTRA, LegacyHooks.HEAD_SLOT, LegacyHooks.PARTICLE_BITS, LegacyHooks.PARTICLE_TINT,
+                LegacyHooks.TEAM_SKIN, LegacyHooks.TEAM_ARMOR, LegacyHooks.TEAM_DYE,
                 Toggle.CAPE.key, Toggle.NAME_TAGS.key, Toggle.TITLES.key, Toggle.ACTION_BAR.key, Toggle.BOSS_BARS.key, Toggle.SCOREBOARD.key);
     }
 

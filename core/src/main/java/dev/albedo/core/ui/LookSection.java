@@ -12,6 +12,7 @@ import dev.albedo.core.texture.PixelTransformer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Consumer;
 
 final class LookSection {
     private static final String[] ROW_LABELS = {"Style", "Color", "Shape", "Scope", "Recolor"};
@@ -112,7 +113,7 @@ final class LookSection {
         return items;
     }
 
-    private Column.Item note(String text) {
+    Column.Item note(String text) {
         return Column.of(w -> ui.paragraphHeight(text, w) + Ui.GAP, (x, y, w) -> {
             ui.paragraph(text, x, y, w, Ui.FAINT);
             return false;
@@ -134,7 +135,7 @@ final class LookSection {
         boolean recolor = m == Appearance.Mode.RECOLOR;
         boolean withEffects = target.changesPixels() && (albedo.chromaCanMove(category) || category.hasOutline());
         if (m == Appearance.Mode.SOLID || recolor) items.add(colorItem(cs, index, target, recolor));
-        if (recolor) items.add(recolorItem(cs, index, target));
+        if (recolor) items.add(recolorItem(target, a -> session.setLook(cs, index, a)));
         if (usesShape) items.add(shapeItem(cs, index, target));
         if (withEffects) items.addAll(effectsSection(category, cs, index, target));
         // Last, so that a short window keeps the Effects heading in view.
@@ -195,12 +196,12 @@ final class LookSection {
         });
     }
 
-    private Column.Item recolorItem(CategorySettings cs, int index, Appearance target) {
+    Column.Item recolorItem(Appearance target, Consumer<Appearance> set) {
         return Column.of(Form.slidersHeight(Labels.RECOLOR_LABELS.length), (x, y, iw) -> {
             int[] v = {target.detail(), target.keepColors(), target.keepLight()};
             form(x, iw).sliders("recolor", Labels.RECOLOR_LABELS, Labels.RECOLOR_TIPS, v, y);
             Appearance next = target.withRecolor(v[0], v[1], v[2]);
-            if (!next.equals(target)) session.setLook(cs, index, next);
+            if (!next.equals(target)) set.accept(next);
             return false;
         });
     }

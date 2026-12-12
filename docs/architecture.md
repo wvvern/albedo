@@ -49,6 +49,9 @@ Adapters intercept data at stable boundaries rather than inside renderer interna
 | Player head slot (Player armor) | `CustomHeadLayer.submit` (before 1.21.9 `render`), which draws blocks, skulls, and items that are not armor; player checked as for armor; counter `headSlot` | `LayerCustomHead.doRenderLayer` |
 | Player cape | `CapeLayer.submit` (players and mannequins distinguished by entity type), before 1.21.9 `render` (players only); counter `cape` | `LayerCape.doRenderLayer` |
 | Player name tags | `LivingEntityRenderer.shouldShowName` (players, not mannequins); counter `nameTags` | `RendererLivingEntity.canRenderName`, 1.12.2 `RenderLivingBase.canRenderName` |
+| Team skin, cape, downloaded elytra | `AbstractClientPlayer.getSkin` (before 1.20.2 its three texture getters); counter `teamSkin` | `TextureManager.bindTexture` while `RenderPlayer` draws a player or the arm; counters `teamSkin`, `teamArmor` |
+| Team armor, other elytra | `RenderTypes.armorCutoutNoCull` (26.3 also its `Glint` form, before 1.21.11 in `RenderType`) inside the two layers above; counter `teamArmor` | Same as the row above |
+| Team leather | `EquipmentLayerRenderer.getColorForLayer`; before 1.21.2 `DyedItemColor.getOrDefault`; before 1.20.5 the dye read in `HumanoidArmorLayer.renderArmorPiece`; counter `teamDye` | The dye read in `LayerArmorBase`; counter `teamDye` |
 | Sky and fog color | `LevelRenderer` sky pass, `FogRenderer` (before 1.21.2 `setupColor` via `SetupColorFogMixin`; 1.21.2-1.21.5 static `computeFogColor` via `StaticFogMixin`); `ModernFog` | `RenderGlobal.renderSky`, `EntityRenderer.updateFogColor` (`LegacyHooks.fogRgb`) |
 | Custom sky | `SkyRenderer` from 1.21.2 (`GlSkyLayersMixin` to 1.21.5, `SkyLayersMixin` from 1.21.6); 1.17-1.21.1 `LevelRenderer.renderSky` (`GlRenderSkyMixin`); 1.16.5 `LevelRenderer.renderSky` (`FixedSkyMixin`) | `RenderGlobal.renderSky` (`LegacySkyPatch`) |
 | Hidden clouds | `Options.getCloudsType`; 26.x `getCloudStatus` | Clouds texture |
@@ -80,7 +83,7 @@ Notes:
 
 Every settings change (UI, keybinding, harness, or config file) goes through `Albedo.apply`, which saves the config, builds a new `Policy`, and calls `Albedo.refresh`:
 
-1. Sky, fog, fullbright, shadows, player armor, player capes, player name tags, server text, and clouds read the current `Policy` each frame.
+1. Sky, fog, fullbright, shadows, player armor, player capes, player name tags, team looks, server text, and clouds read the current `Policy` each frame.
 2. `TextureStore.repaint` repaints every retained texture whose appearance changed from its cached original.
 3. `Platform.finishRepaint` uploads the repainted textures.
 4. If tints or shading changed (`Policy.sameMeshes`), `Platform.rebuildChunks` rebuilds chunk meshes.
@@ -91,7 +94,7 @@ Invariants and traps:
 - A resource reload replaces sprite and texture instances. Each upload verifies the current texture object matches the one captured at load time; if not, upload returns `false` and the store drops the stale entry.
 - `TextureStore` keys entries by name because some textures (such as OptiFine connected textures) share keys.
 - Downloaded skins are excluded from the memory budget, and a failed skin upload does not trigger a resource reload since reloading cannot re-fetch them.
-- Editing the custom sky does not repaint textures (`Policy.sameTextures`).
+- Editing the custom sky or the team colors does not repaint textures (`Policy.sameTextures`).
 - Starting in 1.21.6, screens render item icons from a cached item atlas that rebuilds only when GUI scale changes. After repaints, `TextureUploads.flush` resets the cached scale to `0` so icons redraw on the next frame.
 - Never read `Policy` inside a resource reload listener (such as `CloudRenderer.prepare`), because settings changes do not reload resources.
 - On 1.8.9, `rebuildChunks` calls `markBlockRangeForRenderUpdate` instead of `loadRenderers`; with Patcher, Essential, or OptiFine L5, `loadRenderers` can leave chunks blank.
@@ -129,6 +132,23 @@ Snowball hits, food crumbs, and block breaking bits are particles that sample th
 - The copy has no mip levels, shows the first frame of animated sprites, and paints moving Chroma as still colors because the GPU pass does not reach it.
 - Bits of blocks have a color of their own (60% and the biome color), which the next section removes while the bits have the Particles look.
 - Never free a texture of Albedo with `TextureManager.release`: before 1.20 the manager keeps the released texture and closes it again later, when its GL name can belong to another texture. `TextureUploads.unregister` removes the entry first.
+
+## Team colors
+
+With `CategorySettings.teams` on (players only, `teams` in the config, off by default), a player whose team has a color draws with copies of the same textures in that color. `config/Teams` holds one look for all teams (Recolor or Color), a color for each `TeamColor`, and the filter; `Teams.shown` decides whether a player gets a team look.
+
+- `TeamColor.of` is the only rule for the color of a team: the color field of the team, which colors names from 1.13 on (white is a color, reset is none), else the last color code of the prefix with no reset after it. Legacy passes no field, because the field colors no name there. Server NPCs (UUID version 2) have no team color. Lobbies color names by rank, and nothing in the packets tells a rank from a team.
+- Enemies are players with another color than yours, never another team object, because servers make one team for each player to sort the player list.
+- Copies, not a tint: Recolor is not a product of colors, and the layers of 1.8.9 reset the GL color. A copy belongs to a texture and a team color, not to a player, so a team change picks another copy and paints nothing.
+- `texture/TeamTextures` decides when copies are made and freed, in `Albedo.updateTeams`: about 2 ms of paints a frame and at least one, at most 64 MiB, and a copy goes 10 to 20 seconds after its last draw, when the settings change its look or leave its part out, and when Albedo goes off. A hook only borrows a copy for one draw, and draws the texture of the game while there is none.
+- Modern calls `updateTeams` at frame end: from 26.1 `GameRenderer.extract` puts the copies into render states before `frameStart`. Legacy calls it at frame start.
+- Locations are numbered slots that later copies use again, because the game caches render types by location and 1.8.9 keeps the entry of a deleted texture.
+- The dye of leather must be white on a copy. Modern asks for the dye of a layer before its texture, so `texture/TeamDyes` gives a layer its copy and a white dye only when it had a copy in the draw before. Its key is the layer object and not its value, because the leather layers of a chestplate and of leggings are equal.
+- The hooks that set the player who draws have priority 2000: Mixin puts them after the hooks of other mods at the same place, so that a mod which cancels the draw leaves no player set. The dye redirects have 500, so that the redirect of another mod replaces them without a conflict.
+- The hooks swap textures only, so hurt flash, glowing, transparency, and what is invisible stay as they are. A texture that its own look hides stays hidden.
+- An elytra that shows the cape of its player is the cape texture, so it follows the Cape switch of the filter, and a team that hides its name tags still has its color.
+- With an OptiFine shader pack, a skin whose own look changes loses its team look until the game loads it again, because the store forgets a downloaded texture that cannot be uploaded.
+- Not changed: armor trims (one atlas for all), heads and the player list, mannequins, armor of mods with their own renderer, and textures that the store does not keep.
 
 ## Particle colors
 
@@ -220,12 +240,12 @@ Every version literal used in a Stonecutter condition must appear in the boundar
 | `1.19` | `OptionInstance`, `Component.literal`, `ConfigScreenHandler` |
 | `1.19.3` | `SpriteContents`, `SpriteLoader`; JOML replaces `com.mojang.math` |
 | `1.20` | `GuiGraphics` |
-| `1.20.2` | `mouseScrolled` with 4 numbers; `Screen.render` draws the background |
+| `1.20.2` | `mouseScrolled` with 4 numbers; `Screen.render` draws the background; `PlayerSkin` |
 | `1.20.3` | `renderSectionLayer` with a `PoseStack` |
-| `1.20.5` | `renderSectionLayer` with two matrices; `Gui.renderTitle` and `renderOverlayMessage`; MixinExtras on all loaders |
+| `1.20.5` | `renderSectionLayer` with two matrices; `Gui.renderTitle` and `renderOverlayMessage`; MixinExtras on all loaders; `DyedItemColor` |
 | `1.21` | `MeshData`, `ResourceLocation.fromNamespaceAndPath`, `DeltaTracker` |
-| `1.21.2` | `SkyRenderer`, frame graph, `CloudRenderer`, static `computeFogColor` |
-| `1.21.4` | `TextureContents.load`, `ReloadableTexture`; no `SimpleTexture.doLoad` or `HttpTexture` |
+| `1.21.2` | `SkyRenderer`, frame graph, `CloudRenderer`, static `computeFogColor`, `EquipmentLayerRenderer` |
+| `1.21.4` | `TextureContents.load`, `ReloadableTexture`; no `SimpleTexture.doLoad` or `HttpTexture`; `EquipmentClientInfo` |
 | `1.21.5` | `GpuDevice`, `RenderPass`, `RenderPipeline`; no `VertexBuffer` |
 | `1.21.6` | `GpuTextureView`, `fog.FogRenderer`, `Lighting.setupFor`, uniform buffers |
 | `1.21.9` | Input event objects (`KeyEvent`, `MouseButtonEvent`), `extractShadow` |

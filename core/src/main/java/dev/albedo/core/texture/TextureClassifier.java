@@ -1,6 +1,7 @@
 package dev.albedo.core.texture;
 
 import dev.albedo.core.Category;
+import dev.albedo.core.config.Teams;
 
 import java.util.Locale;
 
@@ -11,6 +12,8 @@ import java.util.Locale;
 public final class TextureClassifier {
     /** The folders of the textures that the game downloads for players, as in "minecraft:skins/<hash>". */
     private static final String[] DOWNLOADED_FOLDERS = {"skins", "capes", "elytra"};
+
+    private static final String[] ARMOR = {"elytra", "armor/", "equipment/humanoid", "equipment/wings"};
 
     private static final String[] BLOCK_ENTITY_FOLDERS = {
             // entity/shulker/ is deliberately absent: the same texture is used by the shulker mob.
@@ -39,6 +42,17 @@ public final class TextureClassifier {
      */
     public static boolean isPlayerSkin(TextureKey key) {
         return key.category() == Category.PLAYERS && !key.id().equals("minecraft:capes") && !key.id().equals("minecraft:elytra");
+    }
+
+    /** The part of a player that a texture covers, or null for a texture that players do not wear. */
+    static Teams.Part partOf(TextureKey key) {
+        String name = key.id().substring(key.id().indexOf(':') + 1);
+        if (isPlayerSkin(key)) return Teams.Part.SKIN;
+        if (key.category() != Category.PLAYERS && key.category() != Category.ENTITIES) return null;
+        if (name.equals("capes")) return Teams.Part.CAPE;
+        // The elytra, the armor folder up to 1.21.1 and its two folders since then.
+        for (String armor : ARMOR) if (name.startsWith(armor)) return Teams.Part.ARMOR;
+        return null;
     }
 
     /** Whether a texture is one piece of a connected texture (OptiFine, MCPatcher or Continuity), which Bevel and Outline leave alone. */

@@ -6,10 +6,13 @@ import dev.albedo.core.config.Config;
 import dev.albedo.core.config.ConfigCodec;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.ServerRule;
+import dev.albedo.core.config.TeamColor;
+import dev.albedo.core.config.Teams;
 import dev.albedo.core.sky.SkyBaker;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.texture.BitAtlases;
 import dev.albedo.core.texture.Layout;
+import dev.albedo.core.texture.TeamTextures;
 import dev.albedo.core.texture.TextureStore;
 
 import java.io.File;
@@ -163,6 +166,23 @@ public final class Albedo {
     public static <A> void updateBits(BitAtlases<A> bits, Supplier<? extends Map<Object, ? extends A>> atlases) {
         Albedo albedo = instance;
         if (albedo != null) bits.update(albedo.policy, albedo.store, atlases, albedo.platform::warn);
+    }
+
+    /** Keeps the team copies of an adapter up to date, on the render thread before the frame draws anything. */
+    public static void updateTeams(TeamTextures<?> copies) {
+        Albedo albedo = instance;
+        if (albedo != null) copies.update(albedo.policy.teams(), System.currentTimeMillis(), albedo.platform::warn);
+    }
+
+    /**
+     * The texture to draw in place of one that a player wears, only for this draw, or null to draw the texture of the game.
+     *
+     * @param location the name that {@link #processTexture} got for the texture, where any other texture gives null
+     * @param team the result of {@link Teams#shown} for the player
+     */
+    public static <T> T teamTexture(TeamTextures<T> copies, String location, TeamColor team) {
+        Albedo albedo = instance;
+        return team == null || albedo == null ? null : copies.get(albedo.store, location, team);
     }
 
     public void chromaGpu(boolean running) {

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import dev.albedo.core.Albedo;
 import dev.albedo.core.Category;
 import dev.albedo.core.DevMode;
+import dev.albedo.core.config.TeamColor;
 import dev.albedo.core.config.Toggle;
 import dev.albedo.core.texture.AtlasPaths;
 import dev.albedo.core.texture.ParticleTints;
@@ -11,8 +12,16 @@ import dev.albedo.core.texture.TextureClassifier;
 import dev.albedo.core.texture.TextureStore;
 import dev.albedo.modern.mixin.HudAccessor;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
+//? if >=1.21.9 {
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.core.ClientAsset;
+import net.minecraft.world.entity.player.PlayerSkin;
+//?} elif >=1.20.2 {
+/*import net.minecraft.client.resources.PlayerSkin;
+*///?}
 
 import java.io.File;
 import java.util.Arrays;
@@ -33,6 +42,8 @@ public final class ModernHooks {
     static final String PARTICLE_BITS = "particleBits";
     /** The color of a particle, which runs only while one is in view. */
     static final String PARTICLE_TINT = "particleTint";
+    /** The skin and cape, the armor and elytra, and the leather dye of a player with a team look. */
+    static final String TEAM_SKIN = "teamSkin", TEAM_ARMOR = "teamArmor", TEAM_DYE = "teamDye";
 
     private ModernHooks() {}
 
@@ -59,6 +70,7 @@ public final class ModernHooks {
 
     public static void frameEnd() {
         ParticleBits.frameEnd();
+        TeamLooks.frameEnd();
         ChromaAtlases.frameEnd();
     }
 
@@ -288,6 +300,71 @@ public final class ModernHooks {
 
     public static boolean hideCape(net.minecraft.world.entity.EntityType<?> type) {
         return hideCape(isPlayer(type));
+    }
+
+    //? if >=1.20.2 {
+    /** The skin that a player draws with, where the textures with a team copy are the copies. */
+    public static PlayerSkin teamSkin(AbstractClientPlayer player, PlayerSkin skin) {
+        TeamColor team = TeamLooks.shown(player);
+        if (team == null) return skin;
+        DevMode.hookRan(TEAM_SKIN);
+        //? if >=1.21.9 {
+        return new PlayerSkin(teamAsset(skin.body(), team), teamAsset(skin.cape(), team), teamAsset(skin.elytra(), team),
+                skin.model(), skin.secure());
+        //?} else {
+        /*return new PlayerSkin(TeamLooks.texture(skin.texture(), team), skin.textureUrl(), TeamLooks.texture(skin.capeTexture(), team),
+                TeamLooks.texture(skin.elytraTexture(), team), skin.model(), skin.secure());
+        *///?}
+    }
+    //?} else {
+    /*// One of the textures that a player draws with, or its team copy.
+    public static <T> T teamSkin(AbstractClientPlayer player, T location) {
+        TeamColor team = TeamLooks.shown(player);
+        if (team == null) return location;
+        DevMode.hookRan(TEAM_SKIN);
+        return TeamLooks.texture(location, team);
+    }
+    *///?}
+
+    //? if >=1.21.9 {
+    private static ClientAsset.Texture teamAsset(ClientAsset.Texture texture, TeamColor team) {
+        if (texture == null) return null;
+        var copy = TeamLooks.texture(texture.texturePath(), team);
+        return copy == texture.texturePath() ? texture : new ClientAsset.ResourceTexture(copy, copy);
+    }
+    //?}
+
+    /** The entity whose armor or elytra draws next, from 1.21.2 its render state, or null at the end of the draw. */
+    public static void wear(Object drawn) {
+        //? if >=1.21.9 {
+        Object entity = drawn instanceof AvatarRenderState state ? entity(state.id) : null;
+        //?} elif >=1.21.2 {
+        /*Object entity = drawn instanceof net.minecraft.client.renderer.entity.state.PlayerRenderState state ? entity(state.id) : null;
+        *///?} else {
+        /*Object entity = drawn;
+        *///?}
+        TeamLooks.wear(entity instanceof AbstractClientPlayer ? (AbstractClientPlayer) entity : null);
+    }
+
+    //? if >=1.21.2 {
+    private static Object entity(int id) {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.level == null ? null : mc.level.getEntity(id);
+    }
+    //?}
+
+    /** The texture that a piece of armor or the elytra draws with. */
+    public static <T> T armorTexture(T location) {
+        if (!TeamLooks.worn()) return location;
+        DevMode.hookRan(TEAM_ARMOR);
+        return TeamLooks.armor(location);
+    }
+
+    /** The dye of a layer of armor, which {@link dev.albedo.core.texture.TeamDyes#dye} explains. */
+    public static int armorDye(Object layer, int color) {
+        if (!TeamLooks.worn()) return color;
+        DevMode.hookRan(TEAM_DYE);
+        return TeamLooks.dye(layer, color);
     }
 
     private static boolean isPlayer(net.minecraft.world.entity.EntityType<?> type) {

@@ -17,6 +17,7 @@ Because textures are processed as they load, modded blocks and resource packs wo
 - **Profiles:** Start from built-in presets (`quake-white`, `quake-black`, `minimal`, `pastel`) or create your own. Profiles can be imported and exported as JSON.
 - **Categories:** Style blocks, fluids, items, mobs, players, particles, weather, and more independently: solid color, recolor, average color, grayscale, or hidden.
 - **Item and block bits:** Let snowball hits, food crumbs, and block breaking bits follow the Particles look with one switch.
+- **Team colors:** Give players the color of their team, with your own color for each team and a filter for enemies, parts, and colors. Lobbies that color names by rank show those colors too; turn single colors off, or use a per-server rule.
 - **Effects:** Add subtle block edge bevels, shape outlines on blocks and items, or animated rainbow chroma across full textures or edges.
 - **Groups:** Match specific textures with glob patterns (e.g. `dirt`, `grass_block*`) to give them their own look.
 

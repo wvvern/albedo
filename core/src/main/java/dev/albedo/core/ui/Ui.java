@@ -507,12 +507,19 @@ final class Ui {
         return out;
     }
 
+    /** Whether {@link #tabs} shows these labels whole. */
+    boolean tabsFit(String[] labels, int w) {
+        int need = 8 * (labels.length - 1);
+        for (String l : labels) need += width(l);
+        return need <= w;
+    }
+
     /** Page tabs, which look different from {@link #segmented} because tabs change the page and segments change a value. */
     int tabs(String id, int x, int y, int w, String[] labels, int selected, String[] tips) {
         int n = labels.length, total = 0;
         for (String l : labels) total += width(l);
         int gap = Math.max(8, Math.min(14, (w - total) / Math.max(1, n)));
-        boolean fits = total + gap * n <= w;
+        boolean fits = tabsFit(labels, w);
         fill(x, y + H - 1, w, 1, BORDER);
         int result = selected, tx = x;
         for (int i = 0; i < n; i++) {

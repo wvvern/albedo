@@ -17,7 +17,10 @@ import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.MobEffects;
+import net.minecraft.scoreboard.ScorePlayerTeam;
+import net.minecraft.scoreboard.Team;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import org.lwjgl.opengl.GL11;
@@ -26,10 +29,22 @@ import java.io.File;
 
 /** The game members whose names are different on 1.8.9 and 1.12.2, with the same static methods in each version folder. */
 public final class Game {
+    /** The method of LayerArmorBase that draws one piece of armor. */
+    public static final String ARMOR_LAYER = "renderArmorLayer";
+
     private Game() {}
 
     public static WorldClient world() {
         return Minecraft.getMinecraft().world;
+    }
+
+    static EntityPlayer player() {
+        return Minecraft.getMinecraft().player;
+    }
+
+    /** The text before the name of each player of a team. */
+    static String prefix(Team team) {
+        return ((ScorePlayerTeam) team).getPrefix();
     }
 
     public static FontRenderer font() {

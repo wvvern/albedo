@@ -9,6 +9,7 @@ import dev.albedo.core.config.Config;
 import dev.albedo.core.config.Toggle;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.IntUnaryOperator;
@@ -27,7 +28,7 @@ public final class SettingsEditor {
     /** A row of the World page: the 12 pixels of a switch and a gap of 2, so that all of them show at 320x240. */
     private static final int WORLD_ROW = 14;
 
-    private enum Tab { LOOK, GROUPS, TEXTURES }
+    private enum Tab { LOOK, GROUPS, TEXTURES, TEAMS }
 
     private enum View { CATEGORY, WORLD, SERVERS }
 
@@ -69,6 +70,7 @@ public final class SettingsEditor {
     private final LookSection look;
     private final GroupsPage groups;
     private final TexturesPage textures;
+    private final TeamsPage teams;
     private final ServersPage servers;
 
     public SettingsEditor(Albedo albedo) {
@@ -86,6 +88,7 @@ public final class SettingsEditor {
         this.look = new LookSection(ui, albedo, session, skyLayers, picker, this::relayout);
         this.groups = new GroupsPage(ui, albedo, session, look, this::openGroup);
         this.textures = new TexturesPage(ui, albedo, session, this::openGroup);
+        this.teams = new TeamsPage(ui, session, look, picker, this::relayout);
         this.servers = new ServersPage(ui, albedo, session, header);
     }
 
@@ -198,9 +201,10 @@ public final class SettingsEditor {
         int ry = y;
         for (Category c : CATEGORIES) {
             Appearance a = session.profile().get(c).appearance();
-            String tip = Labels.description(c) + (a.isOriginal() ? " Now: vanilla." : "");
+            boolean vanilla = a.isOriginal() && !session.profile().get(c).teams().isOn();
+            String tip = Labels.description(c) + (vanilla ? " Now: vanilla." : "");
             boolean active = page.view == View.CATEGORY && c == page.category;
-            if (sidebarRow("cat." + c.key(), x, ry, w, pitch - 1, Labels.name(c), tip, active, !a.isOriginal())) go(Page.of(c));
+            if (sidebarRow("cat." + c.key(), x, ry, w, pitch - 1, Labels.name(c), tip, active, !vanilla)) go(Page.of(c));
             LookSection.icon(ui, x + 6, ry + (pitch - 9) / 2, a);
             ry += pitch;
         }
@@ -270,6 +274,12 @@ public final class SettingsEditor {
         String[] tips = category.hasGroups()
                 ? new String[]{lookTip, "Sets of textures that have their own look", "All loaded textures. Click one to put it in a group."}
                 : new String[]{lookTip};
+        if (category == Category.PLAYERS) {
+            labels = plus(labels, "Teams");
+            tips = plus(tips, "The look of players by the color of their team");
+        }
+        // Without the counts, all four tabs of the players have whole names at 320x240.
+        if (!ui.tabsFit(labels, w)) for (int i = 0; i < labels.length; i++) labels[i] = labels[i].split(" ")[0];
         int chosen = ui.tabs("tab", x, cy, w, labels, tab.ordinal(), tips);
         if (chosen != tab.ordinal()) {
             go(page.withTab(Tab.values()[chosen]));
@@ -279,8 +289,15 @@ public final class SettingsEditor {
         switch (tab) {
             case GROUPS: groups.tab(x, cy, w, y + h - cy, category, cs); break;
             case TEXTURES: textures.draw(x, cy, w, y + h - cy, category, cs); break;
+            case TEAMS: teams.draw(x, cy, w, y + h, cs); break;
             default: look.tab(x, cy, w, y + h, category, cs);
         }
+    }
+
+    private static String[] plus(String[] values, String last) {
+        String[] out = Arrays.copyOf(values, values.length + 1);
+        out[values.length] = last;
+        return out;
     }
 
     private void worldPage(int x, int y, int w, int h) {

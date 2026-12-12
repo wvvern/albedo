@@ -20,18 +20,21 @@ public final class CategorySettings {
     private final List<Rule> rules;
     private final SkyDesign sky;
     private final boolean itemBits;
+    private final Teams teams;
 
-    private CategorySettings(Appearance appearance, boolean removeTint, boolean onlyGroups, List<Rule> rules, SkyDesign sky, boolean itemBits) {
+    private CategorySettings(Appearance appearance, boolean removeTint, boolean onlyGroups, List<Rule> rules, SkyDesign sky, boolean itemBits,
+                             Teams teams) {
         this.appearance = appearance;
         this.removeTint = removeTint;
         this.onlyGroups = onlyGroups;
         this.rules = Collections.unmodifiableList(new ArrayList<Rule>(rules));
         this.sky = sky;
         this.itemBits = itemBits;
+        this.teams = teams;
     }
 
     public CategorySettings(Appearance appearance, boolean removeTint, boolean onlyGroups, List<Rule> rules, SkyDesign sky) {
-        this(appearance, removeTint, onlyGroups, rules, sky, false);
+        this(appearance, removeTint, onlyGroups, rules, sky, false, Teams.OFF);
     }
 
     public CategorySettings(Appearance appearance, boolean removeTint, boolean onlyGroups, List<Rule> rules) {
@@ -61,33 +64,40 @@ public final class CategorySettings {
     public List<Rule> rules() { return rules; }
 
     public CategorySettings withAppearance(Appearance a) {
-        return new CategorySettings(a, removeTint, onlyGroups, rules, sky, itemBits);
+        return new CategorySettings(a, removeTint, onlyGroups, rules, sky, itemBits, teams);
     }
 
     public CategorySettings withRemoveTint(boolean value) {
-        return new CategorySettings(appearance, value, onlyGroups, rules, sky, itemBits);
+        return new CategorySettings(appearance, value, onlyGroups, rules, sky, itemBits, teams);
     }
 
     public CategorySettings withOnlyGroups(boolean value) {
-        return new CategorySettings(appearance, removeTint, value, rules, sky, itemBits);
+        return new CategorySettings(appearance, removeTint, value, rules, sky, itemBits, teams);
     }
 
     public CategorySettings withRules(List<Rule> value) {
-        return new CategorySettings(appearance, removeTint, onlyGroups, value, sky, itemBits);
+        return new CategorySettings(appearance, removeTint, onlyGroups, value, sky, itemBits, teams);
     }
 
     /** Preserved even when another sky mode is active so switching back restores the layers. */
     public SkyDesign sky() { return sky; }
 
     public CategorySettings withSky(SkyDesign value) {
-        return new CategorySettings(appearance, removeTint, onlyGroups, rules, value, itemBits);
+        return new CategorySettings(appearance, removeTint, onlyGroups, rules, value, itemBits, teams);
     }
 
     /** Whether the bits of items and blocks (snowball hits, crumbs, block breaking) take the look of this category, for particles only. */
     public boolean itemBits() { return itemBits; }
 
     public CategorySettings withItemBits(boolean value) {
-        return new CategorySettings(appearance, removeTint, onlyGroups, rules, sky, value);
+        return new CategorySettings(appearance, removeTint, onlyGroups, rules, sky, value, teams);
+    }
+
+    /** The look of players by the color of their team, for players only. */
+    public Teams teams() { return teams; }
+
+    public CategorySettings withTeams(Teams value) {
+        return new CategorySettings(appearance, removeTint, onlyGroups, rules, sky, itemBits, value);
     }
 
     public Rule newGroup(String name, List<String> patterns) {
@@ -149,12 +159,12 @@ public final class CategorySettings {
         if (!(o instanceof CategorySettings)) return false;
         CategorySettings c = (CategorySettings) o;
         return c.removeTint == removeTint && c.onlyGroups == onlyGroups && c.appearance.equals(appearance) && c.rules.equals(rules)
-                && c.sky.equals(sky) && c.itemBits == itemBits;
+                && c.sky.equals(sky) && c.itemBits == itemBits && c.teams.equals(teams);
     }
 
     @Override
     public int hashCode() {
-        return ((appearance.hashCode() * 31 + rules.hashCode()) * 31 + sky.hashCode()) * 31 + (removeTint ? 1 : 0) + (onlyGroups ? 2 : 0)
-                + (itemBits ? 4 : 0);
+        return (((appearance.hashCode() * 31 + rules.hashCode()) * 31 + sky.hashCode()) * 31 + teams.hashCode()) * 31
+                + (removeTint ? 1 : 0) + (onlyGroups ? 2 : 0) + (itemBits ? 4 : 0);
     }
 }
