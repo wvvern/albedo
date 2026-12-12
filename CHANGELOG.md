@@ -11,6 +11,8 @@
 - fix: Show smoke, dust, and all other particles in the color of the Particles look, because the game darkened or colored them on top of it
 - fix: Keep the layers of a custom sky within reach in a small window
 - fix: Put the sword sweep of 1.12.2 under Particles, as on later versions, and list its damage, end rod, and totem particles by name
+- fix: Keep the old settings when the game stops while it saves them, and refuse a profile whose text nests too deep in place of a crash
+- fix: Stop a slider from following the mouse after a very fast click on it
 - fix: Delete the settings screen's sky preview textures only once on 1.16.5-1.19.4, so reopening the screen cannot remove another texture
 
 ## 1.0.1

@@ -7,6 +7,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
 /** The config file in {@code <config dir>/albedo/config.json} and the profile files beside it. */
@@ -57,7 +58,10 @@ final class ConfigFile {
     void save(Config config) {
         try {
             dir.mkdirs();
-            Files.write(file.toPath(), ConfigCodec.encode(config).getBytes(StandardCharsets.UTF_8));
+            // A crash or a full disk during the write leaves the old file whole.
+            Path temp = new File(dir, "config.json.tmp").toPath();
+            Files.write(temp, ConfigCodec.encode(config).getBytes(StandardCharsets.UTF_8));
+            Files.move(temp, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
             lastModified = file.lastModified();
         } catch (IOException e) {
             platform.warn("Cannot save " + file, e);

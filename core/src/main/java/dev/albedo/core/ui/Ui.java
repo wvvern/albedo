@@ -110,6 +110,8 @@ final class Ui {
 
     void mousePressed() {
         pointer.held = true;
+        // A click can end before its frame, which then names an owner that no release clears.
+        pointer.owner = null;
         pointer.click = true;
     }
 
@@ -127,7 +129,7 @@ final class Ui {
     }
 
     void typed(char ch) {
-        if (ch >= ' ' && ch != 127) inputs.add(new Input(null, ch));
+        if (!Character.isISOControl(ch)) inputs.add(new Input(null, ch));
     }
 
     void begin(Canvas canvas, int mouseX, int mouseY) {

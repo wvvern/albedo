@@ -3,6 +3,7 @@ package dev.albedo.core.ui;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -43,5 +44,21 @@ class UiTest {
         ui.end();
         assertFalse(ui.isFocused("f"));
         assertNull(ui.textCursor());
+    }
+
+    @Test
+    void aClickThatEndsBeforeItsFrameLeavesNoDragForTheNextPress() {
+        ui.mousePressed();
+        ui.mouseReleased();
+        assertNotNull(dragAt(20), "the click itself counts");
+        ui.mousePressed();
+        assertNull(dragAt(150), "a press beside the area");
+    }
+
+    private float[] dragAt(int mouseX) {
+        ui.begin(canvas, mouseX, 15);
+        float[] drag = ui.dragArea("slider", 10, 10, 50, 20);
+        ui.end();
+        return drag;
     }
 }

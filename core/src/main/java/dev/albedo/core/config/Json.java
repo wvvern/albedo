@@ -8,8 +8,12 @@ import java.util.Map;
 
 /** Tiny JSON reader/writer so the core needs no library (Gson's API differs across the Minecraft versions we span). */
 public final class Json {
+    /** Far deeper than any config; deeper text would overflow the stack, which is no exception that a caller catches. */
+    private static final int MAX_DEPTH = 64;
+
     private final String s;
     private int i;
+    private int depth;
 
     private Json(String s) {
         this.s = s;
@@ -32,8 +36,11 @@ public final class Json {
         if (i >= s.length()) throw error("unexpected end of input");
         char c = s.charAt(i);
         switch (c) {
-            case '{': return object();
-            case '[': return array();
+            case '{': case '[':
+                if (++depth > MAX_DEPTH) throw error("too many nested levels");
+                Object nested = c == '{' ? object() : array();
+                depth--;
+                return nested;
             case '"': return string();
             case 't': literal("true"); return Boolean.TRUE;
             case 'f': literal("false"); return Boolean.FALSE;
