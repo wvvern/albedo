@@ -144,7 +144,7 @@ final class GroupsPage {
         }
         // The look scrolls above the room for the block input and one line of chips, which the input's suggestions cover.
         int top = y + Ui.H + 2, viewH = bottom - Ui.H - 16 - top;
-        int cy = Column.draw(ui, "look", new Rect(x, top, w, viewH), look.items(category, cs, index, w, viewH, 0));
+        int cy = Column.draw(ui, "look", new Rect(x, top, w, viewH), look.items(category, cs, index));
         patternsEditor(x, cy, w, bottom, category, cs, index);
     }
 
@@ -233,7 +233,7 @@ final class GroupsPage {
     /** The suggestions under the group input, drawn over the chips. */
     private void suggestionList(Rect area, List<GroupMatches.Suggestion> rows, CategorySettings cs, int index) {
         int fx = area.x, fw = area.w;
-        DropdownRows.open(ui, area);
+        ui.openOverlay(area);
         int clicked = DropdownRows.draw(ui, new Rect(fx + 1, area.y + 1, fw - 2, rows.size() * ROW), 0, rows.size(), suggestion, -1,
                 i -> "sugg." + i, (i, rx, ry, rw) -> {
                     GroupMatches.Suggestion s = rows.get(i);
@@ -244,7 +244,6 @@ final class GroupsPage {
                     if (tw > 0) ui.text(ui.ellipsize(right, tw - 6), fx + fw - tw - 2, ry + 1, s.owner != null ? Ui.WARN : Ui.FAINT);
                     if (s.owner != null) ui.tip(rx, ry, rw, ROW, "Group " + s.owner + " also has this. A higher group wins.");
                 });
-        ui.endOverlay();
         if (clicked >= 0) addPattern(cs, index, rows.get(clicked).pattern);
     }
 

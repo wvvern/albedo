@@ -59,6 +59,7 @@ public final class SettingsEditor {
     private boolean changed;
     private Page page = Page.of(Category.BLOCKS);
     private boolean closed;
+    private final ColorPicker picker;
     private final SkyLayersEditor skyLayers;
     private final DraftSession session;
     private final ProfileHeader header;
@@ -75,10 +76,11 @@ public final class SettingsEditor {
         this.albedo = albedo;
         this.input = input;
         this.ui = new Ui(() -> albedo.platform().clipboard(), input);
-        this.skyLayers = new SkyLayersEditor(ui, this::relayout, e -> albedo.platform().warn("Cannot make the sky preview", e));
+        this.picker = new ColorPicker(ui);
+        this.skyLayers = new SkyLayersEditor(ui, picker, this::relayout, e -> albedo.platform().warn("Cannot make the sky preview", e));
         this.session = new DraftSession(albedo, ui, () -> page.category, this::relayout, this::profileSwitched);
         this.header = new ProfileHeader(ui, session, this::relayout);
-        this.look = new LookSection(ui, albedo, session, skyLayers, this::relayout);
+        this.look = new LookSection(ui, albedo, session, skyLayers, picker, this::relayout);
         this.groups = new GroupsPage(ui, albedo, session, look, this::openGroup);
         this.textures = new TexturesPage(ui, albedo, session, this::openGroup);
         this.servers = new ServersPage(ui, albedo, session, header);
@@ -131,7 +133,9 @@ public final class SettingsEditor {
         ui.tipBounds(new Rect(x0, y0, pw, ph));
 
         int bodyTop = y0 + 26, bodyBottom = y1 - 24;
-        header.beginFrame(new Rect(x0 + 8, bodyTop, pw - 16, bodyBottom - bodyTop));
+        Rect body = new Rect(x0 + 8, bodyTop, pw - 16, bodyBottom - bodyTop);
+        picker.beginFrame();
+        header.beginFrame(body);
         header.draw(x0 + 8, y0 + 6, pw - 16);
         ui.fill(x0 + 8, bodyTop - 3, pw - 16, 1, Ui.BORDER);
         int sideW = Math.min(ui.widest(NAMES) + 22, pw / 4 + 20);
@@ -142,6 +146,7 @@ public final class SettingsEditor {
         footer(x0 + 8, bodyBottom + 5, pw - 16);
         session.drawToast(cx, bodyTop + 2, bodyBottom - 3, cw);
         header.endFrame();
+        picker.endFrame(body);
         escape();
         ui.end();
     }

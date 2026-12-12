@@ -57,13 +57,13 @@ final class SkyLayersEditor {
     private SkyPage page = SkyPage.LIST;
     private int labelW;
 
-    SkyLayersEditor(Ui ui, Runnable relayout, Consumer<Throwable> errors) {
+    SkyLayersEditor(Ui ui, ColorPicker picker, Runnable relayout, Consumer<Throwable> errors) {
         this.ui = ui;
         this.relayout = relayout;
         this.preview = new SkyPreview(ui, errors);
         this.gallery = new SkyGallery(ui, errors);
         this.motion = new MotionSection(ui, relayout);
-        this.layerPage = new LayerPage(ui, preview);
+        this.layerPage = new LayerPage(ui, picker, preview);
     }
 
     private void go(SkyPage next) {

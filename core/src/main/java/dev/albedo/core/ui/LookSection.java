@@ -17,7 +17,7 @@ final class LookSection {
     private static final String[] ROW_LABELS = {"Style", "Color", "Shape", "Scope", "Recolor"};
     private static final String EFFECTS = "effects";
     private static final String[] CHROMA_IDS = {"effects.chromaSpeed", "effects.chromaSaturation", "effects.chromaBrightness"};
-    private static final int TINT_ROW_H = 12;
+    private static final int SWITCH_ROW_H = 12;
     private static final int SECTION_H = Ui.H + Ui.GAP;
     private static final List<String> MEMBERS = new ArrayList<String>();
     static {
@@ -32,12 +32,12 @@ final class LookSection {
     private final Section effects;
     private int labelW;
 
-    LookSection(Ui ui, Albedo albedo, DraftSession session, SkyLayersEditor skyLayers, Runnable relayout) {
+    LookSection(Ui ui, Albedo albedo, DraftSession session, SkyLayersEditor skyLayers, ColorPicker picker, Runnable relayout) {
         this.ui = ui;
         this.albedo = albedo;
         this.session = session;
         this.skyLayers = skyLayers;
-        this.picker = new ColorPicker(ui);
+        this.picker = picker;
         this.effects = new Section(ui, EFFECTS, relayout);
     }
 
@@ -65,7 +65,7 @@ final class LookSection {
     void tab(int x, int y, int w, int bottom, Category category, CategorySettings cs) {
         if (category == Category.SKY && cs.appearance().mode() == Appearance.Mode.LAYERS) {
             // The layer editor scrolls its own list, so the look rows above it do not scroll.
-            int cy = Column.stack(x, y, w, items(category, cs, -1, w, bottom - y, 0));
+            int cy = Column.stack(x, y, w, items(category, cs, -1));
             CategorySettings now = session.profile().get(category);
             if (now.appearance().mode() == Appearance.Mode.LAYERS) {
                 skyLayers.draw(x, cy, w, bottom, ui.screenHeight(), now.sky(),
@@ -73,12 +73,8 @@ final class LookSection {
             }
             return;
         }
-        List<Column.Item> after = tabItems(category, cs);
-        int afterH = 0;
-        for (Column.Item item : after) afterH += item.height(w);
-        List<Column.Item> items = items(category, cs, -1, w, bottom - y, afterH);
-        items.addAll(after);
-        // The tint hint is last and not in the budget of the color picker, so a short window scrolls to it.
+        List<Column.Item> items = items(category, cs, -1);
+        items.addAll(tabItems(category, cs));
         boolean tint = category == Category.BLOCKS || category == Category.FLUIDS;
         Appearance look = cs.appearance();
         // Grass, leaves and water get the biome color on top of a recolor or Chroma, which mixes it with the chosen color.
@@ -93,7 +89,7 @@ final class LookSection {
         List<Column.Item> items = new ArrayList<Column.Item>();
         if (cs.onlyGroups()) items.add(note("Only groups change (see Groups). Groups set to Global use this look."));
         if (category == Category.BLOCKS || category == Category.FLUIDS) {
-            items.add(Column.of(TINT_ROW_H, (x, y, w) -> {
+            items.add(Column.of(SWITCH_ROW_H, (x, y, w) -> {
                 boolean remove = ui.toggleRow("tint", x - 4, y, w + 4, "Remove biome tint", cs.removeTint(),
                         category == Category.BLOCKS ? "Grass and leaves do not get the biome color" : "Water does not get the biome color");
                 if (remove == cs.removeTint()) return false;
@@ -114,13 +110,12 @@ final class LookSection {
         });
     }
 
-    List<Column.Item> items(Category category, CategorySettings cs, int index, int w, int viewH, int after) {
+    List<Column.Item> items(Category category, CategorySettings cs, int index) {
         Rule rule = index < 0 ? null : cs.rules().get(index);
         boolean global = rule != null && rule.usesGlobalLook();
         Appearance target = cs.lookOf(rule);
         List<Column.Item> items = new ArrayList<Column.Item>();
-        Column.Item style = styleItem(category, cs, index, rule, target, global);
-        items.add(style);
+        items.add(styleItem(category, cs, index, rule, target, global));
         if (global) {
             items.add(globalItem(category, cs));
             return items;
@@ -129,12 +124,12 @@ final class LookSection {
         boolean usesShape = target.changesPixels() && category != Category.SKY && category != Category.CLOUDS;
         boolean recolor = m == Appearance.Mode.RECOLOR;
         boolean withEffects = target.changesPixels() && (albedo.chromaCanMove(category) || category.hasOutline());
-        int fixed = style.height(w) + after + (withEffects ? SECTION_H : 0) + (usesShape ? shapeHeight(w) : 0);
-        LookBudget budget = new LookBudget(viewH, fixed, recolor);
-        if (m == Appearance.Mode.SOLID || recolor) items.add(colorItem(cs, index, target, recolor, budget));
-        if (recolor) items.add(recolorItem(cs, index, target, budget));
-        if (usesShape) items.addAll(shapeItems(category, cs, index, target, w, budget));
+        if (m == Appearance.Mode.SOLID || recolor) items.add(colorItem(cs, index, target, recolor));
+        if (recolor) items.add(recolorItem(cs, index, target));
+        if (usesShape) items.add(shapeItem(cs, index, target));
         if (withEffects) items.addAll(effectsSection(category, cs, index, target));
+        // Last, so that a short window keeps the Effects heading in view.
+        if (usesShape && category == Category.PLAYERS) items.add(note("Skins always keep their shape. Shape changes only capes and elytra."));
         return items;
     }
 
@@ -182,47 +177,34 @@ final class LookSection {
         });
     }
 
-    private Column.Item colorItem(CategorySettings cs, int index, Appearance target, boolean recolor, LookBudget budget) {
-        return Column.of(budget.colorH, (x, y, iw) -> {
+    private Column.Item colorItem(CategorySettings cs, int index, Appearance target, boolean recolor) {
+        return Column.of(Ui.H + Ui.GAP, (x, y, iw) -> {
             Form form = form(x, iw);
             form.label(y, Ui.H, "Color", recolor ? "The average color of the result" : null);
-            int color = target.color();
-            int next = budget.full ? picker.draw("look", form.lx(), y, form.cw(), budget.sqH, color)
-                    : picker.compact("look", form.lx(), y, form.cw(), color);
-            if (next != color) session.setLook(cs, index, target.withColor(next));
+            picker.button("look.color", form.lx(), y, target.color(), true, c -> session.setLook(cs, index, target.withColor(c)));
             return false;
         });
     }
 
-    private Column.Item recolorItem(CategorySettings cs, int index, Appearance target, LookBudget budget) {
-        return Column.of(budget.recolorHeight(), (x, y, iw) -> {
+    private Column.Item recolorItem(CategorySettings cs, int index, Appearance target) {
+        return Column.of(Form.slidersHeight(Labels.RECOLOR_LABELS.length), (x, y, iw) -> {
             int[] v = {target.detail(), target.keepColors(), target.keepLight()};
-            form(x, iw).sliders("recolor", "Recolor", Labels.RECOLOR_LABELS, Labels.RECOLOR_TIPS, v, y, budget.oneRow);
+            form(x, iw).sliders("recolor", Labels.RECOLOR_LABELS, Labels.RECOLOR_TIPS, v, y);
             Appearance next = target.withRecolor(v[0], v[1], v[2]);
             if (!next.equals(target)) session.setLook(cs, index, next);
             return false;
         });
     }
 
-    private int shapeHeight(int w) {
-        return ui.choiceHeight(Appearance.Alpha.values(), Labels::alpha, w - labelW) + Ui.GAP;
-    }
-
-    /** The Shape row, and for players a note under it. */
-    private List<Column.Item> shapeItems(Category category, CategorySettings cs, int index, Appearance target, int w, LookBudget budget) {
-        List<Column.Item> items = new ArrayList<Column.Item>();
-        items.add(Column.of(this::shapeHeight, (x, y, iw) -> {
+    private Column.Item shapeItem(CategorySettings cs, int index, Appearance target) {
+        Appearance.Alpha[] shapes = Appearance.Alpha.values();
+        return Column.of(iw -> ui.choiceHeight(shapes, Labels::alpha, iw - labelW) + Ui.GAP, (x, y, iw) -> {
             Form form = form(x, iw);
             form.label(y, Ui.H, "Shape", null);
-            Appearance.Alpha a = ui.choice("alpha", form.lx(), y, form.cw(), Appearance.Alpha.values(), target.alpha(), Labels::alpha,
-                    Labels::alphaTip);
+            Appearance.Alpha a = ui.choice("alpha", form.lx(), y, form.cw(), shapes, target.alpha(), Labels::alpha, Labels::alphaTip);
             if (a != target.alpha()) session.setLook(cs, index, target.withAlpha(a));
             return false;
-        }));
-        String shapeNote = "Skins always keep their shape. Shape changes only capes and elytra.";
-        // The shape note shows only when the closed rows keep their room, as the Effects heading comes first.
-        if (category == Category.PLAYERS && budget.left >= ui.paragraphHeight(shapeNote, w) + Ui.GAP) items.add(note(shapeNote));
-        return items;
+        });
     }
 
     /**
@@ -259,7 +241,7 @@ final class LookSection {
 
     private Column.Item chromaItem(CategorySettings cs, int index, Appearance target, boolean more) {
         Chroma chroma = target.chroma();
-        int h = more ? Form.rowsHeight(1) : Form.slidersHeight(1, false);
+        int h = more ? Form.rowsHeight(1) : Form.slidersHeight(1);
         return Column.of(h, (x, y, w) -> {
             Form form = form(x, w);
             form.guide(y, more ? h : h - Ui.GAP);
@@ -273,7 +255,7 @@ final class LookSection {
     private Column.Item chromaOptionsItem(CategorySettings cs, int index, Appearance target, boolean edges) {
         Chroma chroma = target.chroma();
         int optionRows = Labels.CHROMA_LABELS.length + (edges ? 1 : 0);
-        int h = edges ? Form.rowsHeight(optionRows) : Form.slidersHeight(optionRows, false);
+        int h = edges ? Form.rowsHeight(optionRows) : Form.slidersHeight(optionRows);
         return Column.of(h, (x, y, w) -> {
             Form form = form(x, w);
             form.guide(y, edges ? h : h - Ui.GAP);
@@ -295,12 +277,12 @@ final class LookSection {
     private Column.Item bevelOutlineItem(CategorySettings cs, int index, Appearance target, int first) {
         String[] labels = Arrays.copyOfRange(Labels.EFFECT_LABELS, first, Labels.EFFECT_LABELS.length);
         String[] tips = Arrays.copyOfRange(Labels.EFFECT_TIPS, first, Labels.EFFECT_TIPS.length);
-        int h = Form.slidersHeight(labels.length, false);
+        int h = Form.slidersHeight(labels.length);
         return Column.of(h, (x, y, w) -> {
             Form form = form(x, w);
             form.guide(y, h - Ui.GAP);
             int[] e = {target.bevel(), target.outline()}, part = Arrays.copyOfRange(e, first, e.length);
-            form.indented().sliders(EFFECTS, "Effects", labels, tips, part, y, false);
+            form.indented().sliders(EFFECTS, labels, tips, part, y);
             System.arraycopy(part, 0, e, first, part.length);
             if (e[0] != target.bevel() || e[1] != target.outline()) session.setLook(cs, index, target.withEffects(e[0], e[1], target.chroma()));
             return false;

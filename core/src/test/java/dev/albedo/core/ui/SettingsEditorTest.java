@@ -194,8 +194,70 @@ class SettingsEditorTest {
         albedo.apply(c.withProfile(c.activeProfile().with(Category.BLOCKS, new CategorySettings(look, false, Collections.<Rule>emptyList()))));
         for (int[] size : new int[][]{{320, 200}, {320, 240}, {427, 240}}) {
             EditorDriver d = EditorDriver.open(size[0], size[1]); // the canvas fails the test for anything drawn outside the screen
-            assertNotNull(d.find("Shape"), "the Shape row shows at " + size[0] + "x" + size[1] + ": " + d.labels());
+            assertNotNull(d.find("Detail"), "the sliders show at " + size[0] + "x" + size[1] + ": " + d.labels());
+            int[] at = d.find("Style");
+            for (int i = 0; i < 6; i++) d.scrollAt(at[0], at[1]);
+            assertNotNull(d.canvas.texts.get("Shape"), "the wheel reaches Shape at " + size[0] + "x" + size[1] + ": " + d.labels());
+            assertNotNull(d.canvas.texts.get("Remove biome tint"), "and the last row: " + d.labels());
         }
+    }
+
+    @Test
+    void theColorPopoverFitsAndAClickOutsideAlsoReachesThePage() {
+        for (int[] size : new int[][]{{320, 240}, {427, 240}, {480, 270}, {640, 360}, {960, 540}}) {
+            albedo.apply(withOwnProfile());
+            EditorDriver d = EditorDriver.open(size[0], size[1]);
+            d.click("Recolor");
+            int[] row = d.find("#");
+            d.pressAt(row[0], row[1]);
+            Rect area = d.editor.ui.overlayDrawn();
+            assertNotNull(area, "open at " + size[0] + "x" + size[1]);
+            d.render();
+            assertTrue(area.y > d.find("Profile:")[1] + 5 && area.bottom() < d.find("Done")[1] - 7, "it keeps off the header and the footer");
+            d.type("#FF0088");
+            d.click("Average");
+            assertNull(d.editor.ui.overlayDrawn(), "the click closes it");
+            d.click("Done");
+            Appearance saved = albedo.config().activeProfile().get(Category.BLOCKS).appearance();
+            assertEquals(0xFFFF0088, saved.color());
+            assertEquals(Appearance.Mode.AVERAGE, saved.mode(), "and chooses the style");
+        }
+    }
+
+    @Test
+    void theColorPopoverStaysOpenWhenItsFirstEditCopiesABuiltInProfile() {
+        EditorDriver d = open();
+        d.click("#FFFFFF");
+        d.type("#FFFFFF");
+        assertNull(d.find("Changes not saved"), "the same color changes nothing: " + d.labels());
+        d.key(UiKey.TAB);
+        d.type("7");
+        assertNotNull(d.find("Profile: quake-white-custom"), d.labels().toString());
+        assertNotNull(d.editor.ui.overlayDrawn());
+        d.type("7");
+        d.key(UiKey.ESCAPE);
+        assertNull(d.editor.ui.overlayDrawn());
+        assertFalse(d.editor.isClosed(), "Esc closes only the popover");
+        d.click("Done");
+        assertEquals(0xFF4DFFFF, albedo.config().activeProfile().get(Category.BLOCKS).appearance().color());
+    }
+
+    @Test
+    void theColorPopoverFollowsItsRowAndClosesWhenTheRowScrollsAway() {
+        albedo.apply(withEffects());
+        EditorDriver d = EditorDriver.open(320, 240);
+        d.click("Effects");
+        d.click("#");
+        Rect first = d.editor.ui.overlayDrawn();
+        assertNotNull(first);
+        int[] style = d.find("Style");
+        d.scrollAt(style[0], style[1]);
+        assertTrue(d.editor.ui.overlayDrawn().y < first.y, "it moves with the row");
+        d.scrollAt(style[0], style[1]);
+        d.render();
+        assertNull(d.editor.ui.overlayDrawn());
+        d.key(UiKey.ESCAPE);
+        assertTrue(d.editor.isClosed(), "no popover is left that takes the Esc");
     }
 
     @Test
@@ -390,7 +452,7 @@ class SettingsEditorTest {
 
                 d.click("Effects");
                 d.assertAboveFooter(left);
-                assertNotNull(d.canvas.texts.get("Color"), "the color picker still shows on " + where + ": " + d.labels());
+                assertNotNull(d.canvas.texts.get("Color"), "the Color row still shows on " + where + ": " + d.labels());
 
                 // One wheel step moves one row, so each row shows on the way to the end.
                 Set<String> seen = new HashSet<String>(d.labels());
@@ -561,7 +623,7 @@ class SettingsEditorTest {
 
     @Test
     void theToastDoesNotCoverTheOpenSuggestions() {
-        EditorDriver d = open();
+        EditorDriver d = EditorDriver.open(480, 270); // so short that the suggestions reach the toast
         d.click("Groups");
         d.click("+ New group"); // the first change makes quake-white-custom and says so
         d.type("grass");

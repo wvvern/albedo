@@ -48,30 +48,15 @@ final class Form {
         return ui.rangeSlider(id, lx(), y, cw(), value, min, max, unit, tip);
     }
 
-    static int slidersHeight(int n, boolean oneRow) {
-        return (oneRow ? Ui.SLIDER_H : rowsHeight(n) - 3) + Ui.GAP;
+    static int slidersHeight(int n) {
+        return rowsHeight(n) - 3 + Ui.GAP;
     }
 
     static int rowsHeight(int n) {
         return n * (Ui.SLIDER_H + 3);
     }
 
-    int sliders(String id, String title, String[] labels, String[] tips, int[] values, int y, boolean oneRow) {
-        int n = labels.length;
-        if (!oneRow) {
-            for (int i = 0; i < n; i++) values[i] = slider(id + "." + i, y + rowsHeight(i), labels[i], tips[i], values[i]);
-            return y + slidersHeight(n, false);
-        }
-        int partW = (cw() - (n - 1) * Ui.GAP) / n;
-        ui.text(title, x, y + 2, Ui.MUTED);
-        for (int i = 0; i < n; i++) {
-            int sx = lx() + i * (partW + Ui.GAP), sw = partW;
-            String name = sw - ui.width(labels[i]) - 4 >= ui.width("100%") + 36 ? labels[i] : labels[i].substring(0, 1);
-            int nameW = ui.width(name) + 4;
-            ui.text(name, sx, y + 2, Ui.MUTED);
-            ui.tip(sx, y, nameW, Ui.SLIDER_H, tips[i]);
-            values[i] = ui.slider(id + "." + i, sx + nameW, y, sw - nameW, values[i], tips[i]);
-        }
-        return y + slidersHeight(n, true);
+    void sliders(String id, String[] labels, String[] tips, int[] values, int y) {
+        for (int i = 0; i < labels.length; i++) values[i] = slider(id + "." + i, y + rowsHeight(i), labels[i], tips[i], values[i]);
     }
 }

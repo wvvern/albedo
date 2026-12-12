@@ -8,22 +8,19 @@ import dev.albedo.core.ui.SkyLayersEditor.LayerTab;
 import dev.albedo.core.ui.SkyLayersEditor.SkyPage;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Consumer;
 
 /** The page of one sky layer: its look or its place, over a preview of the sky or of the layer alone. */
 final class LayerPage {
     private final Ui ui;
     private final SkyPreview preview;
-    /** One color input for each color parameter, so that each keeps its own typed text. */
-    private final Map<SkyLayer.Param, ColorField> colors = new EnumMap<SkyLayer.Param, ColorField>(SkyLayer.Param.class);
+    private final ColorPicker picker;
 
-    LayerPage(Ui ui, SkyPreview preview) {
+    LayerPage(Ui ui, ColorPicker picker, SkyPreview preview) {
         this.ui = ui;
         this.preview = preview;
-        for (SkyLayer.Param p : SkyLayer.Param.values()) if (p.isColor()) colors.put(p, new ColorField(ui));
+        this.picker = picker;
     }
 
     /**
@@ -122,8 +119,8 @@ final class LayerPage {
         form.label(y, Ui.H, label, null);
         int v = l.param(p);
         if (p.isColor()) {
-            int n = colors.get(p).draw("sky.hex." + p.key, lx, y, cw, v);
-            if (n != v) put.accept(l.withParam(p, n));
+            // The light of the jets has no alpha.
+            picker.button("sky." + p.key, lx, y, v, p != SkyLayer.Param.COLOR_3, c -> put.accept(l.withParam(p, c)));
         } else if (p == SkyLayer.Param.SEED) {
             String text = "Pattern " + v;
             ui.text(text, lx, y + 3, Ui.TEXT);

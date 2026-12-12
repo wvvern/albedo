@@ -13,12 +13,6 @@ final class DropdownRows {
         void draw(int index, int x, int y, int w);
     }
 
-    /** Starts the overlay and draws its panel, in which the caller draws the rows and then ends the overlay. */
-    static void open(Ui ui, Rect area) {
-        ui.beginOverlay();
-        ui.panel(area, Ui.BORDER, Ui.PANEL);
-    }
-
     /**
      * Draws the rows from {@code first} that fit in {@code rows}.
      *

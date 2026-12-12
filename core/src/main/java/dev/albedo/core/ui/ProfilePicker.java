@@ -39,10 +39,9 @@ final class ProfilePicker {
         ui.focus(SEARCH);
     }
 
-    /** Gives back the focus and the overlay of the list. */
+    /** Gives back the focus of the list. */
     void close() {
         ui.releaseFocus(SEARCH); // a click on Rename has just focused its own field
-        ui.endOverlay();
     }
 
     /** The name the list marks as chosen: the profile of the screen, or the profile of the server ({@link #OFF} for none). */
@@ -82,14 +81,12 @@ final class ProfilePicker {
      * @return true when the list closes
      */
     boolean draw() {
-        if (ui.takeKey(UiKey.ESCAPE)) return true;
         Rect area = area();
-        int top = Math.min(area.y, anchor.y), bottom = Math.max(area.bottom(), anchor.bottom());
-        if (ui.clicked() && !ui.pointerIn(area.x, top, area.w, bottom - top)) return true;
+        if (ui.dismissed(area, anchor)) return true;
         boolean down = ui.takeKey(UiKey.DOWN), up = ui.takeKey(UiKey.UP), enter = ui.takeKey(UiKey.ENTER);
         int rows = (area.h - Ui.H - 6) / ROW, x = area.x, y = area.y, w = area.w;
         String now = pickedNow();
-        DropdownRows.open(ui, area);
+        ui.openOverlay(area);
         if (ui.textField(SEARCH, search, x + 2, y + 2, w - 4, Ui.H, "Search profiles", null)) picked = 0;
         ui.focus(SEARCH); // the list keeps the keyboard while it is open
         List<String> names = names(); // after the field, so that this frame's typing filters the list
@@ -107,7 +104,6 @@ final class ProfilePicker {
                     ui.text(ui.ellipsize(n, w - 14 - tagW), x + 6, ry + 1, n.equals(OFF) ? Ui.MUTED : Ui.TEXT);
                     if (tagW > 0) ui.text(tag, x + w - 4 - tagW, ry + 1, Ui.FAINT);
                 });
-        ui.endOverlay();
         // A click and an Enter in one frame choose the lower row.
         int chosen = Math.max(clicked, enter && !names.isEmpty() ? picked : -1);
         if (chosen < 0) return false;

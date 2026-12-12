@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- feat: Add one color picker for every color setting, which opens over the page with a saturation and brightness square, a hue strip, and exact 0-255 boxes for red, green, blue, and opacity
+
 ## 1.0.1
 
 - feat: Update mod icon to 64x64 pixel art with chroma edges

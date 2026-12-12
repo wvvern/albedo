@@ -87,21 +87,15 @@ final class Ui {
         }
     }
 
-    private enum OverlayPhase {
-        NONE,
-        RESERVED,
-        DRAWING,
-        ENDED
-    }
-
     private Canvas c;
     private final Pointer pointer = new Pointer();
     private final Tooltip tooltip = new Tooltip();
     private Armed armed;
     private final Focus focus = new Focus();
     private int wheel;
-    private OverlayPhase overlayPhase = OverlayPhase.NONE;
     private Rect overlayArea;
+    /** Whether the overlay is still to come in this frame, so that the widgets under it ignore the pointer. */
+    private boolean overlayReserved;
     private final List<Input> inputs = new ArrayList<Input>();
     private Rect cursor;
     private final Map<String, Integer> scrolls = new HashMap<String, Integer>();
@@ -142,7 +136,7 @@ final class Ui {
         tooltip.begin(mouseX != pointer.x || mouseY != pointer.y, new Rect(0, 0, canvas.width(), canvas.height()));
         pointer.x = mouseX;
         pointer.y = mouseY;
-        overlayPhase = OverlayPhase.NONE;
+        overlayReserved = false;
         overlayArea = null;
         if (armed != null && now() - armed.at > CONFIRM_MS) armed = null;
         focus.begin();
@@ -156,7 +150,6 @@ final class Ui {
     }
 
     void end() {
-        endOverlay();
         if (pointer.click) {
             focus.id = null;
             armed = null;
@@ -208,7 +201,7 @@ final class Ui {
     }
 
     boolean hover(int x, int y, int w, int h) {
-        if (overlayPhase == OverlayPhase.RESERVED && overlayArea.contains(pointer.x, pointer.y)) return false;
+        if (overlayReserved && overlayArea.contains(pointer.x, pointer.y)) return false;
         return pointerIn(x, y, w, h);
     }
 
@@ -216,22 +209,26 @@ final class Ui {
         return new Rect(x, y, w, h).contains(pointer.x, pointer.y);
     }
 
-    /** Widgets drawn before {@link #beginOverlay()} ignore pointer hits inside {@code area}. */
+    /** Widgets drawn before {@link #openOverlay} ignore pointer hits inside {@code area}. */
     void reserveOverlay(Rect area) {
         overlayArea = area;
-        overlayPhase = OverlayPhase.RESERVED;
+        overlayReserved = true;
     }
 
-    Rect overlayDrawn() { return overlayPhase == OverlayPhase.NONE ? null : overlayArea; }
+    Rect overlayDrawn() { return overlayArea; }
 
     void tipBounds(Rect area) { tooltip.bounds(area); }
 
-    void beginOverlay() {
-        if (overlayPhase == OverlayPhase.RESERVED) overlayPhase = OverlayPhase.DRAWING;
+    /** Draws the panel of an overlay, whose widgets the caller draws next. */
+    void openOverlay(Rect area) {
+        overlayArea = area;
+        overlayReserved = false;
+        panel(area, BORDER, PANEL);
     }
 
-    void endOverlay() {
-        if (overlayPhase != OverlayPhase.NONE) overlayPhase = OverlayPhase.ENDED;
+    /** Whether Esc or a click outside both the overlay and the button it belongs to closes it. */
+    boolean dismissed(Rect area, Rect button) {
+        return takeKey(UiKey.ESCAPE) || clicked() && !area.contains(pointer.x, pointer.y) && !button.contains(pointer.x, pointer.y);
     }
 
     boolean press(String id, int x, int y, int w, int h) {
@@ -710,35 +707,5 @@ final class Ui {
 
     void resetScroll(String id) {
         scrolls.remove(id);
-    }
-
-    static int hsv(float h, float s, float v) {
-        float r, g, b;
-        float hh = (h - (float) Math.floor(h)) * 6f;
-        int i = (int) hh;
-        float f = hh - i, p = v * (1 - s), q = v * (1 - s * f), t = v * (1 - s * (1 - f));
-        switch (i) {
-            case 0: r = v; g = t; b = p; break;
-            case 1: r = q; g = v; b = p; break;
-            case 2: r = p; g = v; b = t; break;
-            case 3: r = p; g = q; b = v; break;
-            case 4: r = t; g = p; b = v; break;
-            default: r = v; g = p; b = q;
-        }
-        return 0xFF000000 | (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255);
-    }
-
-    /** @return {hue, saturation, value} in [0, 1] */
-    static float[] toHsv(int argb) {
-        float r = ((argb >> 16) & 0xFF) / 255f, g = ((argb >> 8) & 0xFF) / 255f, b = (argb & 0xFF) / 255f;
-        float max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b)), d = max - min;
-        float h = 0;
-        if (d > 0) {
-            if (max == r) h = ((g - b) / d) / 6f;
-            else if (max == g) h = ((b - r) / d + 2) / 6f;
-            else h = ((r - g) / d + 4) / 6f;
-            if (h < 0) h += 1;
-        }
-        return new float[]{h, max == 0 ? 0 : d / max, max};
     }
 }

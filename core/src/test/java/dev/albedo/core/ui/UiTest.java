@@ -20,26 +20,13 @@ class UiTest {
         ui.reserveOverlay(area);
         assertFalse(ui.hover(10, 10, 50, 20), "reserved");
         assertTrue(ui.pointerIn(10, 10, 50, 20));
-        ui.beginOverlay();
+        ui.openOverlay(area);
         assertTrue(ui.hover(10, 10, 50, 20), "the overlay itself");
-        ui.endOverlay();
-        assertTrue(ui.hover(10, 10, 50, 20), "after the overlay");
-        assertSame(area, ui.overlayDrawn(), "the area stays known after the overlay ends");
         ui.end();
         assertSame(area, ui.overlayDrawn(), "until the next frame");
         ui.begin(canvas, 20, 15);
         assertNull(ui.overlayDrawn());
         ui.end();
-    }
-
-    @Test
-    void endingAFrameWithNoOverlayGivesNoArea() {
-        ui.begin(canvas, 20, 15);
-        ui.endOverlay();
-        ui.beginOverlay();
-        assertNull(ui.overlayDrawn());
-        ui.end();
-        assertNull(ui.overlayDrawn());
     }
 
     @Test

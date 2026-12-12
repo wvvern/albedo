@@ -279,6 +279,45 @@ class SkyLayersEditorTest {
         assertEquals(SkyLayer.Kind.VIGNETTE, savedSky().layers().get(1).kind());
     }
 
+    /** Opens the Look rows of a layer at 640x360, scrolled to its colors. */
+    private EditorDriver openLayer(SkyDesign sky, String layer) {
+        albedo.apply(withSky(sky));
+        EditorDriver d = EditorDriver.open(640, 360);
+        d.click("Sky");
+        for (int i = 0; i < 8 && d.find(layer) == null; i++) d.scrollAt(d.canvas.w / 2 + 40, 290);
+        d.click(layer);
+        d.scrollAt(d.canvas.w / 2 + 40, 290);
+        return d;
+    }
+
+    @Test
+    void oneClickGoesFromOneColorOfALayerToTheNextAndEscKeepsThePage() {
+        EditorDriver d = openLayer(SkyPresets.DUSK, "Gradient 1");
+        d.click("#F08A4B");
+        d.type("#FF0088");
+        d.click("#1A1F4D");
+        assertNotNull(d.editor.ui.overlayDrawn());
+        d.type("#00FF88");
+        d.key(UiKey.ESCAPE);
+        assertNull(d.editor.ui.overlayDrawn());
+        assertNotNull(d.find("Place"), "Esc closes only the popover: " + d.labels());
+        d.click("Apply");
+        SkyLayer low = savedSky().layers().get(0);
+        assertEquals(0xFFFF0088, low.param(SkyLayer.Param.COLOR_1));
+        assertEquals(0xFF00FF88, low.param(SkyLayer.Param.COLOR_2));
+    }
+
+    @Test
+    void theColorOfTheJetsHasNoOpacity() {
+        EditorDriver d = openLayer(SkyPresets.GALAXY, "Galaxy");
+        d.click("#FFD9A6");
+        assertNotNull(d.canvas.texts.get("A"));
+        d.key(UiKey.ESCAPE);
+        d.click("#6FC3FF");
+        assertNotNull(d.canvas.texts.get("B"));
+        assertNull(d.canvas.texts.get("A"));
+    }
+
     @Test
     void theSkyLayersEditorFitsAtEverySize() {
         int[][] sizes = {{320, 200}, {320, 240}, {427, 240}, {533, 300}, {640, 360}};
