@@ -51,6 +51,10 @@ final class Labels {
 
     static String members(Category c) { return words(c).members; }
 
+    /** Why a texture in the list of the particles does not change, as a short tag and as a tip. */
+    static final String IDLE_TAG = "bits are off";
+    static final String IDLE_BITS = "Turn on Item and block bits on the Look tab to change this.";
+
     static String example(Category c) { return words(c).example; }
 
     static String description(Category c) { return words(c).description; }

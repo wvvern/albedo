@@ -1,10 +1,14 @@
 package dev.albedo.legacy;
 
+import dev.albedo.core.texture.TextureKey;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.multiplayer.WorldClient;
+import net.minecraft.client.particle.EntityFX;
+import net.minecraft.client.particle.EntityFirework;
+import net.minecraft.client.particle.EntityLargeExplodeFX;
 import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
@@ -47,6 +51,13 @@ public final class Game {
     public static void showMessage(String message) {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.ingameGUI != null) mc.ingameGUI.setRecordPlaying(message, false);
+    }
+
+    /** The key of what a particle without a sprite draws, or null when a mod gives the particle its own texture. */
+    static TextureKey particleKey(Object particle, int x, int y) {
+        if (particle instanceof EntityLargeExplodeFX) return LegacyBits.EXPLOSION;
+        if (particle instanceof EntityFirework.OverlayFX) return LegacyBits.cell(4, 2); // the flash, which it draws from fixed cells
+        return ((EntityFX) particle).getFXLayer() == 3 ? null : LegacyBits.cell(x, y);
     }
 
     /** Draws triangles of 5 floats for each vertex (x, y, z, u, v) with the tessellator of the game. */

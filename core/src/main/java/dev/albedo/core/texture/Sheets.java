@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The 1.8.9 textures that hold several things which later versions split into one texture each, with the tiles named
+ * The textures of old versions that hold several things which later versions split into one texture each, with the tiles named
  * as the later textures, so that one group pattern works on every version.
  */
 final class Sheets {
@@ -20,7 +20,7 @@ final class Sheets {
     static {
         Map<TextureKey, Layout> m = new HashMap<TextureKey, Layout>();
         Map<TextureKey, TextureKey> sheetOf = new HashMap<TextureKey, TextureKey>();
-        for (Layout l : new Layout[]{particles(), paintings(), explosion()}) {
+        for (Layout l : new Layout[]{particles(), paintings(), explosion(), sweep()}) {
             m.put(l.key(), l);
             for (Layout.Tile t : l.tiles()) if (t.key().category() == l.key().category()) sheetOf.put(t.key(), l.key());
         }
@@ -39,7 +39,7 @@ final class Sheets {
         return SHEET_OF.get(tile);
     }
 
-    /** The cell indices (row * 16 + column) are the arguments of setParticleTextureIndex in the 1.8.9 particle classes. */
+    /** The cell indices (row * 16 + column) are the arguments of setParticleTextureIndex in the 1.8.9 and 1.12.2 particle classes. */
     private static Layout particles() {
         Builder b = new Builder(Category.PARTICLES, 16, 16);
         b.cells("generic_", 0, 8); // smoke, cloud, dust, explosion, portal, suspended
@@ -52,6 +52,7 @@ final class Sheets {
         b.cell("note", 64);
         b.cell("critical_hit", 65);
         b.cell("enchanted_hit", 66);
+        b.cell("damage", 67); // 1.12.2: damage indicator
         b.cell("heart", 80);
         b.cell("angry", 81);
         b.cell("glint", 82); // happy villager
@@ -62,6 +63,7 @@ final class Sheets {
         b.cells("effect_", 128, 8); // potion effects of mobs and splash potions
         b.cells("spell_", 144, 8); // witch and instant potions
         b.cells("spark_", 160, 8); // firework sparks
+        b.cells("glitter_", 176, 8); // 1.12.2: end rod and totem
         for (int i = 0; i < 26; i++) b.cell("sga_" + (char) ('a' + i), 225 + i); // enchanting table glyphs
         return b.build("minecraft:textures/particle/particles.png");
     }
@@ -104,6 +106,13 @@ final class Sheets {
         Builder b = new Builder(Category.PARTICLES, 4, 4);
         b.cells("explosion_", 0, 16);
         return b.build("minecraft:textures/entity/explosion.png");
+    }
+
+    /** The sword sweep of 1.12.2, which later versions have as the particles sweep_0 to sweep_7. */
+    private static Layout sweep() {
+        Builder b = new Builder(Category.PARTICLES, 4, 2);
+        b.cells("sweep_", 0, 8);
+        return b.build("minecraft:textures/entity/sweep.png");
     }
 
     private static final class Builder {

@@ -1,5 +1,5 @@
 # Item and block bits: the bits of a snowball and of a stone block take the look of the particles only with the switch on, and
-# the snowball in the hotbar never does. The game darkens the bits of a block to 60%, so #FF00FF shows as #990099.
+# the snowball in the hotbar never does. Smoke and the bits of a block show the picked color, not the dark color of the game.
 # python -m tools harness fabric-26.3 forge-1.8.9 --suite bits --out build/bits
 wait 60
 # The flame of the torch and the pops of the lava are particles too.
@@ -13,6 +13,12 @@ legacy: run replaceitem entity @p slot.hotbar.0 minecraft:snowball
 look particles solid #FF00FF
 hud on
 wait 20
+modern: run particle smoke 0.5 -59 1.5 0.3 0.3 0.3 0 400
+legacy: run particle smoke 0.5 5 1.5 0.3 0.3 0.3 0 400
+wait 5
+color shown #FF00FF
+screenshot b00-smoke
+wait 60
 # Off: the bits keep the look of their item or block.
 modern: run particle item{item:"minecraft:snowball"} 0.5 -59 1.5 0.3 0.3 0.3 0 400
 legacy: run particle iconcrack_332 0.5 5 1.5 0.3 0.3 0.3 0 400
@@ -33,7 +39,7 @@ wait 60
 modern: run particle block{block_state:"minecraft:stone"} 0.5 -59 1.5 0.3 0.3 0.3 0 400
 legacy: run particle blockcrack_1 0.5 5 1.5 0.3 0.3 0.3 0 400
 wait 5
-color shown #990099
+color shown #FF00FF
 screenshot b03-on-stone
 wait 60
 # Another color goes into the copy of the atlas.

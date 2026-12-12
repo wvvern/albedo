@@ -10,6 +10,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static dev.albedo.core.texture.TextureFixtures.PARTICLES;
@@ -144,9 +145,9 @@ class LayoutTest {
         paint(layout, layout.looks(policy), img);
         assertEquals(cellColor(0, 3), at(img, 0, 3), "the average of one uniform cell is its color");
         assertEquals(0xFF0000FF, at(img, 0, 4), "the group of the note tile gives its own look");
-        int[] averages = layout.averages(cells(128, 128));
-        assertEquals(layout.catalogKeys().size(), averages.length);
-        assertEquals(cellColor(0, 3), averages[layout.catalogKeys().indexOf(tile(layout, "flame").key())]);
+        Map<TextureKey, Integer> averages = layout.averages(cells(128, 128));
+        assertEquals(layout.tiles().size(), averages.size());
+        assertEquals(Integer.valueOf(cellColor(0, 3)), averages.get(tile(layout, "flame").key()));
     }
 
     @Test
@@ -196,8 +197,8 @@ class LayoutTest {
     void aPlainTexturePaintsAsOneImage() {
         Layout layout = Layout.of("minecraft:block/stone");
         assertTrue(layout.tiles().isEmpty());
-        assertEquals(1, layout.catalogKeys().size());
         PixelBuffer.Heap img = cells(16, 16), expected = cells(16, 16);
+        assertEquals(Collections.singleton(layout.key()), layout.averages(img).keySet());
         Appearance white = Appearance.solid(WHITE);
         List<Appearance> looks = Collections.singletonList(white);
         paint(layout, looks, img);

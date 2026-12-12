@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.function.IntConsumer;
 
 import static dev.albedo.core.ui.GroupMatches.toPattern;
@@ -150,7 +149,7 @@ final class GroupsPage {
 
     /** The group's patterns as removable chips, and an input that suggests matching textures while typing. */
     private void patternsEditor(int x, int y, int w, int bottom, Category category, CategorySettings cs, int index) {
-        Map<String, Integer> catalog = albedo.catalog(category);
+        matches.use(albedo.catalog(category), albedo.idle(category, cs), category == Category.PARTICLES, cs);
         String members = Labels.members(category);
         Form form = look.form(x, w);
         form.label(y, Ui.H, members, null);
@@ -169,7 +168,7 @@ final class GroupsPage {
         if (typed.startsWith("/") && !Glob.isRegex(typed)) typed += "/";
         String problem = Glob.problem(typed);
         List<GroupMatches.Suggestion> list = focused && problem == null
-                ? matches.suggestions(typed, catalog, cs, index) : Collections.<GroupMatches.Suggestion>emptyList();
+                ? matches.suggestions(typed, cs, index) : Collections.<GroupMatches.Suggestion>emptyList();
         if (down) suggestion++;
         if (up) suggestion--;
         suggestion = Math.max(0, Math.min(suggestion, list.size() - 1));
@@ -187,7 +186,7 @@ final class GroupsPage {
             ui.textFit("No texture matches. Enter adds it as you typed it.", fx, listY + 2, fw, Ui.FAINT);
             listY += 12;
         }
-        if (chips(fx, listY + 2, fw, bottom, cs, index, catalog)) return;
+        if (chips(fx, listY + 2, fw, bottom, cs, index)) return;
         if (cs.rules().get(index).patterns().isEmpty() && rows == 0 && !focused) {
             ui.paragraph("No " + members.toLowerCase(Locale.ROOT) + " yet. Type a name above, or * for all.", fx, listY + 4, fw, Ui.FAINT);
         }
@@ -195,14 +194,14 @@ final class GroupsPage {
     }
 
     /** The group's patterns as chips in wrapped lines, which returns true when a click removed one. */
-    private boolean chips(int fx, int y, int fw, int bottom, CategorySettings cs, int index, Map<String, Integer> catalog) {
+    private boolean chips(int fx, int y, int fw, int bottom, CategorySettings cs, int index) {
         Rule rule = cs.rules().get(index);
         int cx = fx, cy = y;
         for (int i = 0; i < rule.patterns().size(); i++) {
             String p = rule.patterns().get(i);
-            GroupMatches.Chip m = matches.chip(cs, index, p, catalog);
+            GroupMatches.Chip m = matches.chip(cs, index, p);
             boolean dim = m.matched == 0 || m.effective == 0;
-            String tip = m.matched == 0 ? "No loaded texture matches " + p
+            String tip = m.idle() ? Labels.IDLE_BITS : m.matched == 0 ? "No loaded texture matches " + p
                     : m.effective == 0 ? "A higher group already has all " + m.matched + " of these textures"
                     : m.effective + " texture" + (m.effective == 1 ? "" : "s");
             int cw = ui.chipWidth(p, m.color != null);
@@ -238,11 +237,14 @@ final class GroupsPage {
                 i -> "sugg." + i, (i, rx, ry, rw) -> {
                     GroupMatches.Suggestion s = rows.get(i);
                     ui.swatch(fx + 4, ry + 2, 7, 7, s.color);
-                    String right = s.owner != null ? "in " + s.owner : s.count > 1 ? s.count + " textures" : "";
+                    String right = s.owner != null ? "in " + s.owner : s.idle() ? Labels.IDLE_TAG : s.particle != null ? "for " + s.particle
+                            : s.count > 1 ? s.count + " textures" : "";
                     int tw = right.isEmpty() ? 0 : Math.min(ui.width(right), fw / 3) + 6;
                     ui.text(ui.ellipsize(s.pattern, fw - 20 - tw), fx + 15, ry + 1, Ui.TEXT);
-                    if (tw > 0) ui.text(ui.ellipsize(right, tw - 6), fx + fw - tw - 2, ry + 1, s.owner != null ? Ui.WARN : Ui.FAINT);
+                    if (tw > 0) ui.text(ui.ellipsize(right, tw - 6), fx + fw - tw - 2, ry + 1, s.owner != null || s.idle() ? Ui.WARN : Ui.FAINT);
                     if (s.owner != null) ui.tip(rx, ry, rw, ROW, "Group " + s.owner + " also has this. A higher group wins.");
+                    else if (s.idle()) ui.tip(rx, ry, rw, ROW, Labels.IDLE_BITS);
+                    else if (s.particle != null) ui.tip(rx, ry, rw, ROW, "The game draws " + s.particle + " with these. Others can share them.");
                 });
         if (clicked >= 0) addPattern(cs, index, rows.get(clicked).pattern);
     }

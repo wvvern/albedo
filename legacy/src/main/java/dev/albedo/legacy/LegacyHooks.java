@@ -3,11 +3,13 @@ package dev.albedo.legacy;
 import dev.albedo.core.Albedo;
 import dev.albedo.core.Category;
 import dev.albedo.core.DevMode;
+import dev.albedo.core.texture.ParticleTints;
 import dev.albedo.core.texture.TextureStore;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ThreadDownloadImageData;
 import net.minecraft.client.renderer.texture.ITextureObject;
 import net.minecraft.client.renderer.texture.SimpleTexture;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.ResourceLocation;
 
 import java.awt.image.BufferedImage;
@@ -26,6 +28,8 @@ public final class LegacyHooks {
     static final String CAPE = "cape", ELYTRA = "elytra";
     /** The textures of the particles, which the game binds only while a particle is in view. */
     static final String PARTICLE_BITS = "particleBits";
+    /** The color of a particle, which runs only while one is in view. */
+    static final String PARTICLE_TINT = "particleTint";
     /** The folder of the texture that SkinManager.loadSkin loads on this thread now ("skins" or "capes"), or null. */
     private static final ThreadLocal<String> LOADING_SKIN = new ThreadLocal<String>();
     /** The host of the last connection to a server, which stays until the next connection. */
@@ -59,6 +63,7 @@ public final class LegacyHooks {
     }
 
     public static void frameEnd() {
+        LegacyBits.frameEnd();
         LegacyChroma.frameEnd();
     }
 
@@ -207,6 +212,17 @@ public final class LegacyHooks {
     public static ResourceLocation particleTexture(ResourceLocation texture) {
         DevMode.hookRan(PARTICLE_BITS);
         return LegacyBits.texture(texture);
+    }
+
+    /**
+     * Twin of modern {@code ModernHooks.particleTint}.
+     *
+     * @param sprite the sprite of the particle, or null when it draws the cell x, y of a sheet
+     */
+    public static void particleTint(ParticleTints.Particle particle, TextureAtlasSprite sprite, int x, int y, float r, float g, float b) {
+        DevMode.hookRan(PARTICLE_TINT);
+        Object source = sprite != null ? sprite : Game.particleKey(particle, x, y);
+        if (source != null) LegacyBits.TINTS.begin(Albedo.currentPolicy(), particle, source, r, g, b);
     }
 
     public static boolean shading() {

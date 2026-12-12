@@ -51,6 +51,7 @@ Adapters intercept data at stable boundaries rather than inside renderer interna
 | Custom sky | `SkyRenderer` from 1.21.2 (`GlSkyLayersMixin` to 1.21.5, `SkyLayersMixin` from 1.21.6); 1.17-1.21.1 `LevelRenderer.renderSky` (`GlRenderSkyMixin`); 1.16.5 `LevelRenderer.renderSky` (`FixedSkyMixin`) | `RenderGlobal.renderSky` (`LegacySkyPatch`) |
 | Hidden clouds | `Options.getCloudsType`; 26.x `getCloudStatus` | Clouds texture |
 | Item and block bits | `SingleQuadParticle.Layer.textureAtlasLocation` (1.21.9+), `ParticleRenderType.renderType` (1.21.4-1.21.8), `ParticleRenderType.TERRAIN_SHEET.begin`; counter `particleBits` | `EffectRenderer.renderParticles`, 1.12.2 `ParticleManager.renderParticles` |
+| Particle color | `SingleQuadParticle.extract`, before 1.21.9 `render` (`ParticleTintMixin`); counter `particleTint` | `EntityFX.renderParticle`, 1.12.2 `Particle.renderParticle`, and the particles that draw their own quad (`OwnQuadParticleMixin`); counter `particleTint` |
 | Tick | `Minecraft.tick` | `Minecraft.runTick` |
 
 Notes:
@@ -117,8 +118,22 @@ Snowball hits, food crumbs, and block breaking bits are particles that sample th
 - Particle groups match bits by item or block name (`snowball`, `stone`). Sprites that the Particles look leaves alone get their own item or block look in the copy.
 - The copy rebuilds at frame start only when looks change (`Policy.sameTextures`) or a reload replaces the sprites. Before 1.19.3 and on legacy a reload refills the same sprite map, so the first sprite other than the missing-texture sprite (which lives as long as the map) identifies the layout. Turning the switch or Albedo off frees the copy. On 1.8.9 the texture manager keeps the pixels of the last copy in memory until the next one.
 - The copy has no mip levels, shows the first frame of animated sprites, and paints moving Chroma as still colors because the GPU pass does not reach it.
-- The game still multiplies particle colors: block breaking bits are darkened to 60% and get the biome color unless Remove biome tint is on.
+- Bits of blocks have a color of their own (60% and the biome color), which the next section removes while the bits have the Particles look.
 - Never free a texture of Albedo with `TextureManager.release`: before 1.20 the manager keeps the released texture and closes it again later, when its GL name can belong to another texture. `TextureUploads.unregister` removes the entry first.
+
+## Particle colors
+
+The game multiplies the texture of a particle with a color of the particle: smoke is almost black, dust has the color of its block, and block breaking bits have 60%. `texture/ParticleTints` replaces this color while a particle draws, by the Particles look of its texture: white for Solid, Recolor, and Chroma where it is painted (the picked color shows as it is), its brightness for Grayscale, and no change for the other looks and for bits that have no copy.
+
+- `begin` runs before the particle draws and changes its color fields; the next `begin` or `end` (frame end) puts them back. Nothing runs at the end of the draw method, because Sodium (for example on 1.20.1, 1.21.1, and 1.21.8) can draw the quad at the start of `SingleQuadParticle.render` and cancel the rest. `ParticleTintMixin` has priority 900, so that it runs before that hook. Game ticks run between frames, so they never see the changed color.
+- Chroma counts only where the texture really has it: never in the sheets of 1.8.9-1.12.2 (tiles get no Chroma), always in a copy of an atlas, and in other sprites only while the GPU pass runs.
+- A particle that draws twice in a row (anaglyph on 1.8.9, the panorama screenshot) gives `begin` the changed color. `begin` then takes the saved one, unless the particle set a new color of its own before.
+- `DustColorTransitionParticle` sets its color in its own `render` and then calls the one of `SingleQuadParticle`, so a hook on the particle engine would be too early.
+- The look is cached for each sprite until the policy, the copies of the atlases, or the GPU pass of Chroma change, because thousands of particles can draw in one frame. On 26.x `GameRenderer.extract`, and so `begin`, runs before `GameRenderer.render` and `frameStart`, so for one frame it still sees the old copies; the `TINTS.clear()` of a new or dropped copy corrects this.
+- Sodium 0.6.13 on 1.21.4 and 1.21.5 cancels `renderRotatedQuad` in place of `render`, which `render` calls after the hook.
+- Not changed: Shriek and Vibration (they write their own quad and skip the hook, but have no color of their own), particles that draw a mob or an item (elder guardian, item pickup), the 1.8.9-1.12.2 footstep (no color), and a particle of a mod with its own draw method.
+
+The Particles catalog (`TextureCatalog.view`) lists the particle textures and after them the blocks, fluids, and items, whose bits the look reaches with `itemBits` on; `Albedo.idle` names them while the switch is off, and the screen marks them. `ParticleNames` maps the names of particles to the textures that they draw, so that a search for `smoke` finds `generic_*`. Tiles that are empty in the sheet (1.8.9 has no `damage` and `glitter_*`) are not listed.
 
 ## Custom sky
 

@@ -11,6 +11,8 @@ import dev.albedo.core.texture.TextureFixtures.FakeUpload;
 import dev.albedo.core.texture.TextureFixtures.GpuUpload;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Map;
 
@@ -298,6 +300,35 @@ class TextureStoreTest {
         red.setArgb(0, 24, 0xFFFF0000);
         recordSheet(store, red, new FakeUpload(), Policy.DISABLED);
         assertTrue(store.catalog(Category.PARTICLES).get("minecraft:flame") != cellColor(0, 3));
+    }
+
+    @Test
+    void anEmptyTileOfTheSheetIsNotListed() {
+        TextureStore store = new TextureStore();
+        PixelBuffer.Heap old = cells(128, 128);
+        for (int y = 32; y < 40; y++) for (int x = 24; x < 32; x++) old.setArgb(x, y, 0);
+        recordSheet(store, old, new FakeUpload(), Policy.DISABLED);
+        assertFalse(store.catalog(Category.PARTICLES).containsKey("minecraft:damage"), "1.8.9 has no damage particle");
+        assertTrue(store.catalog(Category.PARTICLES).containsKey("minecraft:glitter_7"));
+        recordSheet(store, cells(128, 128), new FakeUpload(), Policy.DISABLED);
+        assertEquals(cellColor(3, 4), (int) store.catalog(Category.PARTICLES).get("minecraft:damage"), "a resource pack adds it");
+    }
+
+    @Test
+    void theParticlesListTheItemsAndBlocksLast() {
+        TextureStore store = new TextureStore();
+        for (String name : new String[]{"item/snowball", "item/bubble", "block/stone", "block/lava_still", "block/destroy_stage_0", "particle/bubble",
+            "particle/flame", "entity/creeper/creeper"}) {
+            recordNamed(store, "minecraft:" + name, new FakeUpload(), Policy.DISABLED);
+        }
+        Map<String, Integer> all = store.catalog(Category.PARTICLES);
+        assertEquals(Arrays.asList("minecraft:bubble", "minecraft:flame", "minecraft:lava_still", "minecraft:snowball", "minecraft:stone"),
+                new ArrayList<String>(all.keySet()));
+        assertEquals(Arrays.asList("minecraft:lava_still", "minecraft:snowball", "minecraft:stone"),
+                new ArrayList<String>(store.itemBits().keySet()));
+        assertSame(all, store.catalog(Category.PARTICLES), "kept while no texture changes");
+        record(store, "dirt", new FakeUpload(), Policy.DISABLED);
+        assertTrue(store.catalog(Category.PARTICLES).containsKey("minecraft:dirt"));
     }
 
     @Test

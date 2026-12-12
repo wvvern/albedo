@@ -72,8 +72,8 @@ public final class TextureStore {
         final Layout layout;
         final PixelBuffer.Heap original;
         final Upload upload;
-        /** The original average color of each catalog key of the layout. */
-        final int[] averages;
+        /** The {@link Layout#averages} of the original. */
+        final Map<TextureKey, Integer> averages;
         /** True for a skin, cape or elytra that the game downloads, which a resource reload cannot change. */
         final boolean downloaded;
         /** One reference, so that a reader sees the looks and the GPU hue of one paint. */
@@ -331,6 +331,10 @@ public final class TextureStore {
 
     public Map<String, Integer> catalog(Category category) {
         return catalog.view(category, entries);
+    }
+
+    public Map<String, Integer> itemBits() {
+        return catalog.itemBits(entries);
     }
 
     public static Upload intoArray(final int[] target) {

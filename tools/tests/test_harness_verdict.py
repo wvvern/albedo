@@ -127,3 +127,12 @@ class RequiredHooksTest(unittest.TestCase):
         self.assertEqual(verdict.MODERN_HOOKS, verdict.required_hooks(FABRIC_26_3, renderer_mod=False))
         self.assertEqual(verdict.RENDERER_MOD_HOOKS, verdict.required_hooks(FABRIC_26_3, renderer_mod=True))
         self.assertEqual(verdict.LEGACY_HOOKS, verdict.required_hooks(LEGACY_1_8_9, renderer_mod=True))
+
+    def test_a_dead_particle_hook_fails_the_suite_with_particles(self):
+        for target, renderer_mod in ((FABRIC_26_3, False), (FABRIC_26_3, True), (LEGACY_1_8_9, False)):
+            hooks = verdict.required_hooks(target, renderer_mod, ["scene-modern", "bits"])
+            self.assertEqual((*verdict.required_hooks(target, renderer_mod, ["scene-modern", "shots"]), "particleTint"), hooks)
+        expected = replace(EXPECTED, hooks=verdict.required_hooks(FABRIC_26_3, renderer_mod=False, suites=["bits"]))
+        failures = judge(GOOD, expected)
+        self.assertEqual(1, len(failures), failures)
+        self.assertTrue(failures[0].startswith("the hook particleTint did not run: hooks:"), failures[0])

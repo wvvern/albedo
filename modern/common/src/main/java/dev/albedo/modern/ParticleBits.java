@@ -2,10 +2,13 @@ package dev.albedo.modern;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.albedo.core.Albedo;
+import dev.albedo.core.ChromaHost;
 import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.texture.AtlasPaths;
 import dev.albedo.core.texture.BitAtlases;
 import dev.albedo.core.texture.ChromaFrames;
+import dev.albedo.core.texture.ParticleTints;
+import dev.albedo.core.texture.TextureKey;
 import dev.albedo.modern.mixin.TextureAtlasAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -18,16 +21,39 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** The copies of the item and block atlases that the particles draw bits of, as textures of the game. */
+/** The copies of the item and block atlases that the particles draw bits of, as textures of the game, and the colors of the particles. */
 final class ParticleBits {
     /** The location of the copy for the location of each atlas that has one. */
     private static final Map<Object, Object> COPIES = new HashMap<>();
     private static final BitAtlases<TextureAtlas> ATLASES = new BitAtlases<>(new Backend());
+    static final ParticleTints<TextureAtlasSprite> TINTS = new ParticleTints<>(ParticleBits::key, ParticleBits::chroma);
 
     private ParticleBits() {}
 
     static void frameStart() {
         Albedo.updateBits(ATLASES, ParticleBits::atlases);
+        TINTS.gpuHue(ChromaHost.INSTANCE.running());
+    }
+
+    static void frameEnd() {
+        TINTS.end();
+    }
+
+    private static TextureKey key(TextureAtlasSprite sprite) {
+        Object atlas = atlas(sprite);
+        return ParticleTints.key(AtlasPaths.spriteLocation(String.valueOf(atlas), SpriteAccess.of(sprite).name()), COPIES.containsKey(atlas));
+    }
+
+    private static boolean chroma(TextureAtlasSprite sprite) {
+        return COPIES.containsKey(atlas(sprite)) || ChromaHost.INSTANCE.running();
+    }
+
+    private static Object atlas(TextureAtlasSprite sprite) {
+        //? if >=1.19.3 {
+        return sprite.atlasLocation();
+        //?} else {
+        /*return sprite.atlas().location();
+        *///?}
     }
 
     /** The location of the copy of an atlas, or the same location when it has none. */
@@ -98,6 +124,7 @@ final class ParticleBits {
                 textures.put(id, texture);
                 Minecraft.getInstance().getTextureManager().register(ModIds.id(path(id)), texture);
                 COPIES.put(id, ModIds.id(path(id)));
+                TINTS.clear();
             }
             TextureUploads.write(new PixelBuffer.Heap(width, height, argb), texture.getPixels());
             texture.upload();
@@ -111,7 +138,10 @@ final class ParticleBits {
         @Override
         public void drop(Object id) {
             Object copy = COPIES.remove(id);
-            if (copy != null) TextureUploads.unregister(copy);
+            if (copy != null) {
+                TextureUploads.unregister(copy);
+                TINTS.clear();
+            }
             DynamicTexture texture = textures.remove(id);
             if (texture != null) texture.close();
         }

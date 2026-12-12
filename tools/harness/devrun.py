@@ -88,7 +88,7 @@ def gradle_properties(target: Target, harness: Path, options: RunOptions) -> dic
 
 def expectations(target: Target, options: RunOptions) -> Expectations:
     return Expectations(
-        hooks=verdict.required_hooks(target, bool(options.compat)),
+        hooks=verdict.required_hooks(target, bool(options.compat), options.suites(target)),
         backend=options.forced_backend(target),
         loader=options.loader,
         renderer_mod=bool(options.compat),

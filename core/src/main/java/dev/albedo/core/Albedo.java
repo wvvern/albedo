@@ -1,6 +1,7 @@
 package dev.albedo.core;
 
 import dev.albedo.core.config.Appearance;
+import dev.albedo.core.config.CategorySettings;
 import dev.albedo.core.config.Config;
 import dev.albedo.core.config.ConfigCodec;
 import dev.albedo.core.config.Profile;
@@ -13,8 +14,10 @@ import dev.albedo.core.texture.TextureStore;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
@@ -182,6 +185,11 @@ public final class Albedo {
 
     public Map<String, Integer> catalog(Category category) {
         return store.catalog(category);
+    }
+
+    /** The textures of a catalog that its look does not reach: the items and blocks of the particles without {@link CategorySettings#itemBits}. */
+    public Set<String> idle(Category category, CategorySettings settings) {
+        return category == Category.PARTICLES && !settings.itemBits() ? store.itemBits().keySet() : Collections.<String>emptySet();
     }
 
     public void clientTick(boolean screenOpen) {

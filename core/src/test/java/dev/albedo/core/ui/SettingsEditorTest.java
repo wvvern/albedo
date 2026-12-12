@@ -72,6 +72,27 @@ class SettingsEditorTest {
     }
 
     @Test
+    void theParticlesSearchFindsItemsAndBlocksAndSaysWhenTheirSwitchIsOff() {
+        EditorDriver d = open();
+        d.click("Particles");
+        d.click("Textures");
+        d.click("Search textures");
+        d.type("stick");
+        assertNotNull(d.canvas.texts.get("stick"), "an item is found: " + d.labels());
+        assertNotNull(d.canvas.texts.get("bits are off"));
+        d.click("Look");
+        d.click("Item and block bits");
+        d.click("Groups");
+        d.click("+ New group");
+        d.type("stone");
+        assertNotNull(d.canvas.texts.get("stone"), "a block is suggested: " + d.labels());
+        assertNull(d.canvas.texts.get("bits are off"));
+        d.key(UiKey.ENTER);
+        d.click("Done");
+        assertEquals(Collections.singletonList("stone"), albedo.config().activeProfile().get(Category.PARTICLES).rules().get(0).patterns());
+    }
+
+    @Test
     void aClickOnTheOnTextTurnsAlbedoOff() throws Exception {
         EditorDriver d = open();
         d.click("On");

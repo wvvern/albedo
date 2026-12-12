@@ -4,6 +4,10 @@
 
 - feat: Add an Item and block bits switch on the Particles page, so snowball hits, food crumbs, and block breaking bits use the Particles look while items and blocks keep their own
 - feat: Add one color picker for every color setting, which opens over the page with a saturation and brightness square, a hue strip, and exact 0-255 boxes for red, green, blue, and opacity
+- feat: List items and blocks in the Particles search, and find particle textures by the name of the particle, such as smoke or redstone
+- fix: Show smoke, dust, and all other particles in the color of the Particles look, because the game darkened or colored them on top of it
+- fix: Keep the layers of a custom sky within reach in a small window
+- fix: Put the sword sweep of 1.12.2 under Particles, as on later versions, and list its damage, end rod, and totem particles by name
 - fix: Delete the settings screen's sky preview textures only once on 1.16.5-1.19.4, so reopening the screen cannot remove another texture
 
 ## 1.0.1

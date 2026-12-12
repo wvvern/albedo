@@ -107,6 +107,11 @@ public final class PixelTransformer {
         return Colors.argb(255, (int) (r / w), (int) (g / w), (int) (b / w));
     }
 
+    /** The brightness of a color, in the same unit as its channels. */
+    static float luma(float r, float g, float b) {
+        return (r * LUMA_R + g * LUMA_G + b * LUMA_B) / LUMA_SUM;
+    }
+
     static void grayscale(PixelBuffer img, Appearance.Alpha alphaMode) {
         for (int y = 0; y < img.height(); y++) {
             for (int x = 0; x < img.width(); x++) {

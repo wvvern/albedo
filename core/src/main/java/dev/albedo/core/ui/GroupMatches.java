@@ -9,9 +9,11 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 
 /** What group patterns match in the loaded textures, kept until the patterns or the catalog change, because a scan is too slow for each frame. */
@@ -34,6 +36,9 @@ final class GroupMatches {
             this.effective = effective;
             this.color = color;
         }
+
+        /** Whether it matches only idle textures, which do not count. */
+        boolean idle() { return matched == 0 && color != null; }
     }
 
     /** A match for the text in the group input. */
@@ -43,24 +48,41 @@ final class GroupMatches {
         final Integer color;
         /** A different group that already lists this pattern, or null. */
         final String owner;
+        /** The particle that the typed text names and that draws these textures, or null. */
+        final String particle;
 
-        Suggestion(String pattern, int count, Integer color, String owner) {
+        Suggestion(String pattern, int count, Integer color, String owner, String particle) {
             this.pattern = pattern;
             this.count = count;
             this.color = color;
             this.owner = owner;
+            this.particle = particle;
         }
+
+        /** Whether it matches only idle textures, which do not count. */
+        boolean idle() { return count == 0 && color != null; }
     }
 
     private List<List<String>> patterns;
     private Map<String, Integer> catalog;
+    private Set<String> idle;
+    private boolean particles;
     private TreeSet<String> shortIds;
     private final Map<String, Chip> chips = new HashMap<String, Chip>();
     private final Map<String, List<Suggestion>> suggestions = new HashMap<String, List<Suggestion>>();
 
-    private void validate(CategorySettings cs, Map<String, Integer> now) {
-        if (now != catalog) {
+    /**
+     * Sets what the next calls search, before them in each frame.
+     *
+     * @param now the textures with their average colors
+     * @param idleNow the textures of the catalog that no look reaches now, as the same object until it changes
+     * @param particleNames whether the name of a particle also finds the textures that it draws
+     */
+    void use(Map<String, Integer> now, Set<String> idleNow, boolean particleNames, CategorySettings cs) {
+        if (now != catalog || idleNow != idle || particleNames != particles) {
             catalog = now;
+            idle = idleNow;
+            particles = particleNames;
             shortIds = new TreeSet<String>();
             for (String id : now.keySet()) shortIds.add(shortId(id));
             patterns = null;
@@ -74,8 +96,7 @@ final class GroupMatches {
         }
     }
 
-    Chip chip(CategorySettings cs, int index, String pattern, Map<String, Integer> catalog) {
-        validate(cs, catalog);
+    Chip chip(CategorySettings cs, int index, String pattern) {
         String key = index + "|" + pattern;
         Chip chip = chips.get(key);
         if (chip != null) return chip;
@@ -85,7 +106,9 @@ final class GroupMatches {
         Integer color = null;
         for (Map.Entry<String, Integer> e : catalog.entrySet()) {
             if (!g.matches(e.getKey())) continue;
-            if (matched++ == 0) color = e.getValue();
+            if (color == null) color = e.getValue();
+            if (idle.contains(e.getKey())) continue;
+            matched++;
             if (cs.ruleFor(e.getKey()) == rule) effective++;
         }
         chip = new Chip(matched, effective, color);
@@ -93,11 +116,15 @@ final class GroupMatches {
         return chip;
     }
 
-    /** Matches for typed text: the exact name, then whole blocks such as "grass_block*", then single textures, with prefix matches first. */
-    List<Suggestion> suggestions(String typed, Map<String, Integer> catalog, CategorySettings cs, int index) {
+    /**
+     * Matches for typed text: the exact name, then whole blocks such as "grass_block*", then single textures, with prefix
+     * matches first. The textures of a particle come after the exact name when the text is the name of the particle, after the
+     * first prefix match when it is the last word of that name, and after all of them when it is another part of it, so that
+     * "water" + Enter does not add those of "underwater".
+     */
+    List<Suggestion> suggestions(String typed, CategorySettings cs, int index) {
         String q = toPattern(typed);
         if (q.isEmpty()) return Collections.emptyList();
-        validate(cs, catalog);
         String key = index + "|" + q;
         List<Suggestion> found = suggestions.get(key);
         if (found == null) {
@@ -110,7 +137,7 @@ final class GroupMatches {
     private List<Suggestion> find(String q, CategorySettings cs, Rule self) {
         List<Suggestion> out = new ArrayList<Suggestion>();
         if (Glob.isRegex(q) || q.indexOf('*') >= 0 || q.indexOf('?') >= 0) {
-            out.add(suggestionFor(q, cs, self));
+            out.add(suggestionFor(q, cs, self, null));
             return out;
         }
         Map<String, List<String>> stems = new LinkedHashMap<String, List<String>>();
@@ -129,30 +156,50 @@ final class GroupMatches {
         }
         candidates.addAll(singles);
         // The exact name comes first, so that "dirt" + Enter adds dirt, not dirt_path*.
-        List<String> starts = new ArrayList<String>(), contains = new ArrayList<String>();
+        List<String> exact = new ArrayList<String>(), starts = new ArrayList<String>(), contains = new ArrayList<String>();
         for (String c : candidates) {
-            if (self.patterns().contains(c)) continue;
-            if (c.equals(q) || c.equals(q + "*")) starts.add(0, c);
+            if (c.equals(q) || c.equals(q + "*")) exact.add(0, c);
             else (c.startsWith(q) ? starts : contains).add(c);
         }
-        for (String c : starts) if (out.size() < MAX_SUGGESTIONS) out.add(suggestionFor(c, cs, self));
-        for (String c : contains) if (out.size() < MAX_SUGGESTIONS) out.add(suggestionFor(c, cs, self));
+        Map<String, String> users = new LinkedHashMap<String, String>();
+        if (particles) {
+            ParticleNames.find(q).forEach((pattern, name) -> {
+                // "effect*" from the textures and "effect_*" from the particles are the same.
+                String whole = pattern.replace("_*", "*");
+                users.put(candidates.contains(whole) ? whole : pattern, name);
+            });
+        }
+        Set<String> ordered = new LinkedHashSet<String>(exact);
+        users.forEach((pattern, name) -> { if (name.equals(q)) ordered.add(pattern); });
+        // A real name is what Enter adds, but the list is short and "smoker" has many textures, so "campfire_cosy_smoke" comes second.
+        if (!starts.isEmpty()) ordered.add(starts.get(0));
+        users.forEach((pattern, name) -> { if (name.endsWith("_" + q)) ordered.add(pattern); });
+        ordered.addAll(starts);
+        ordered.addAll(users.keySet());
+        ordered.addAll(contains);
+        ordered.removeAll(self.patterns());
+        for (String c : ordered) {
+            if (out.size() == MAX_SUGGESTIONS) break;
+            boolean texture = candidates.contains(c);
+            Suggestion s = suggestionFor(c, cs, self, texture ? null : users.get(c));
+            if (texture || s.count > 0) out.add(s);
+        }
         return out;
     }
 
-    private Suggestion suggestionFor(String pattern, CategorySettings cs, Rule self) {
+    private Suggestion suggestionFor(String pattern, CategorySettings cs, Rule self, String particle) {
         Glob g = Glob.compile(pattern);
         int count = 0;
         Integer color = null;
         String owner = null;
         for (Map.Entry<String, Integer> e : catalog.entrySet()) {
             if (!g.matches(e.getKey())) continue;
-            count++;
             if (color == null) color = e.getValue();
+            if (!idle.contains(e.getKey())) count++;
             Rule r = cs.ruleFor(e.getKey());
             if (owner == null && r != null && r != self && r.patterns().contains(pattern)) owner = r.displayName();
         }
-        return new Suggestion(pattern, count, color, owner);
+        return new Suggestion(pattern, count, color, owner, particle);
     }
 
     /**

@@ -1,6 +1,7 @@
 """Pure pass/fail evaluation of harness run evidence (no filesystem or process I/O)."""
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -15,6 +16,8 @@ LEGACY_HOOKS = ("afterSolid", "beforeClouds", "tint", "shade", "reloadStep", "te
 MODERN_HOOKS = ("afterSolid", "tint", "fullbright", "shadow", "skyPass", "mouseGrab")
 # Renderer mods replace vanilla terrain rendering, so sodiumTint runs instead of tint/afterSolid.
 RENDERER_MOD_HOOKS = ("fullbright", "shadow", "skyPass", "sodiumTint", "mouseGrab")
+# Hooks that run only in what these suites draw. The mixin is optional, so nothing else reports that it is dead.
+SUITE_HOOKS = {"bits": ("particleTint",)}
 
 
 @dataclass(frozen=True)
@@ -49,10 +52,9 @@ class Expectations:
     shader_pack: bool = False
 
 
-def required_hooks(target: Target, renderer_mod: bool) -> tuple[str, ...]:
-    if target.legacy:
-        return LEGACY_HOOKS
-    return RENDERER_MOD_HOOKS if renderer_mod else MODERN_HOOKS
+def required_hooks(target: Target, renderer_mod: bool, suites: Iterable[str] = ()) -> tuple[str, ...]:
+    hooks = LEGACY_HOOKS if target.legacy else RENDERER_MOD_HOOKS if renderer_mod else MODERN_HOOKS
+    return hooks + tuple(hook for suite in suites for hook in SUITE_HOOKS.get(suite, ()))
 
 
 def size_text(size: tuple[int, int] | None) -> str:

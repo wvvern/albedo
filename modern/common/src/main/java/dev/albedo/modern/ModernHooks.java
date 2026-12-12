@@ -5,9 +5,11 @@ import dev.albedo.core.Albedo;
 import dev.albedo.core.Category;
 import dev.albedo.core.DevMode;
 import dev.albedo.core.texture.AtlasPaths;
+import dev.albedo.core.texture.ParticleTints;
 import dev.albedo.core.texture.TextureClassifier;
 import dev.albedo.core.texture.TextureStore;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
 import java.io.File;
 import java.util.Arrays;
@@ -24,6 +26,8 @@ public final class ModernHooks {
     static final String SKY_PASS = "skyPass";
     /** The atlas texture of the item and block bits, which the game asks for only while such a particle is in view. */
     static final String PARTICLE_BITS = "particleBits";
+    /** The color of a particle, which runs only while one is in view. */
+    static final String PARTICLE_TINT = "particleTint";
 
     private ModernHooks() {}
 
@@ -49,6 +53,7 @@ public final class ModernHooks {
     }
 
     public static void frameEnd() {
+        ParticleBits.frameEnd();
         ChromaAtlases.frameEnd();
     }
 
@@ -182,6 +187,12 @@ public final class ModernHooks {
     public static <T> T particleTexture(T atlas) {
         DevMode.hookRan(PARTICLE_BITS);
         return ParticleBits.texture(atlas);
+    }
+
+    /** A particle that draws next, with its sprite, or null, and its own color. */
+    public static void particleTint(ParticleTints.Particle particle, TextureAtlasSprite sprite, float r, float g, float b) {
+        DevMode.hookRan(PARTICLE_TINT);
+        if (sprite != null) ParticleBits.TINTS.begin(Albedo.currentPolicy(), particle, sprite, r, g, b);
     }
 
     public static boolean shading() {

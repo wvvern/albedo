@@ -1,13 +1,17 @@
 package dev.albedo.core.texture;
 
 import dev.albedo.core.Category;
+import dev.albedo.core.Colors;
 import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.Policy;
 import dev.albedo.core.config.Appearance;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * A texture with its own key and optional named tiles, such as the 1.8.9 particle sheet, where each tile takes the
@@ -45,7 +49,6 @@ public final class Layout {
     private final int cols;
     private final int rows;
     private final List<Tile> tiles;
-    private final List<TextureKey> catalogKeys;
     /** True when the tiles, which do not overlap, fill the whole grid. */
     private final boolean covered;
     /** True for one piece of a connected texture, which gets no Bevel or Outline. */
@@ -58,7 +61,6 @@ public final class Layout {
         this.cols = 1;
         this.rows = 1;
         this.tiles = Collections.emptyList();
-        this.catalogKeys = Collections.singletonList(key);
         this.covered = false;
         this.connected = connected;
         this.skin = skin;
@@ -70,13 +72,8 @@ public final class Layout {
         this.cols = cols;
         this.rows = rows;
         this.tiles = Collections.unmodifiableList(new ArrayList<Tile>(tiles));
-        List<TextureKey> keys = new ArrayList<TextureKey>();
         int cells = 0;
-        for (Tile t : tiles) {
-            keys.add(t.key());
-            cells += t.w() * t.h();
-        }
-        this.catalogKeys = Collections.unmodifiableList(keys);
+        for (Tile t : tiles) cells += t.w() * t.h();
         this.covered = cells == cols * rows;
         this.connected = false;
         this.skin = false;
@@ -103,8 +100,15 @@ public final class Layout {
 
     List<Tile> tiles() { return tiles; }
 
-    /** The keys that the texture list shows: the tiles, or the texture itself when it has no tiles. */
-    List<TextureKey> catalogKeys() { return catalogKeys; }
+    /** The key of each cell of the grid, row by row, which is the one of the texture where no tile is. */
+    TextureKey[] cells() {
+        TextureKey[] out = new TextureKey[cols * rows];
+        Arrays.fill(out, key);
+        for (Tile t : tiles) {
+            for (int y = t.y(); y < t.y() + t.h(); y++) Arrays.fill(out, y * cols + t.x(), y * cols + t.x() + t.w(), t.key());
+        }
+        return out;
+    }
 
     /**
      * The look of the texture, then the look of each tile in order, where the texture has no look of its own when its
@@ -186,12 +190,23 @@ public final class Layout {
         return Effects.apply(a, img, key.id(), edges && c.hasBevel(), edges && c.hasOutline(), gpuHue) || changed;
     }
 
-    /** The original average color for each of the {@link #catalogKeys}. */
-    int[] averages(PixelBuffer original) {
-        if (tiles.isEmpty()) return new int[]{PixelTransformer.average(original)};
-        int[] out = new int[tiles.size()];
-        for (int i = 0; i < out.length; i++) out[i] = PixelTransformer.average(copy(original, tiles.get(i)));
+    /**
+     * The keys that the texture list shows, each with its original average color: the texture itself, or its tiles without
+     * those that are empty, because a sheet of an older version has fewer.
+     */
+    Map<TextureKey, Integer> averages(PixelBuffer original) {
+        if (tiles.isEmpty()) return Collections.singletonMap(key, PixelTransformer.average(original));
+        Map<TextureKey, Integer> out = new LinkedHashMap<TextureKey, Integer>();
+        for (Tile t : tiles) {
+            PixelBuffer.Heap part = copy(original, t);
+            if (!empty(part)) out.put(t.key(), PixelTransformer.average(part));
+        }
         return out;
+    }
+
+    private static boolean empty(PixelBuffer.Heap img) {
+        for (int argb : img.argb()) if (Colors.alpha(argb) != 0) return false;
+        return true;
     }
 
     /** The pixel bounds of a tile as {x0, y0, x1, y1}, in grid fractions so that resource packs of any size fit. */

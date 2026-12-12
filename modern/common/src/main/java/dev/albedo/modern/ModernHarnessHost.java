@@ -77,7 +77,7 @@ public final class ModernHarnessHost implements HarnessHost {
     public List<String> hookNames() {
         return Arrays.asList(ModernHooks.AFTER_SOLID, ModernHooks.TINT, ModernHooks.SODIUM_TINT, ModernHooks.SODIUM_WATER, ModernHooks.SODIUM_SHADE,
                 ModernHooks.ITEM_ICON, ModernHooks.CLOUDS, ModernHooks.DRY_FOLIAGE, ModernHooks.FULLBRIGHT, ModernHooks.SHADOW, ModernHooks.CAPE,
-                ModernHooks.ELYTRA, ModernHooks.SKY_PASS, ModernHooks.PARTICLE_BITS);
+                ModernHooks.ELYTRA, ModernHooks.SKY_PASS, ModernHooks.PARTICLE_BITS, ModernHooks.PARTICLE_TINT);
     }
 
     @Override
