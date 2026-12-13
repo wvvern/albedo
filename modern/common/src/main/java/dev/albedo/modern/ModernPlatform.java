@@ -132,8 +132,6 @@ final class ModernPlatform implements Platform {
         return mc.level == null || mc.isLocalServer() || data == null ? null : data.ip;
     }
 
-    @Override public void openSettings() { SettingsMenu.host().open(null); }
-
     @Override
     public String clipboard() {
         return Minecraft.getInstance().keyboardHandler.getClipboard();

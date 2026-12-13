@@ -13,7 +13,7 @@ No single toolchain builds both 1.8.9 Forge and 26.x, so `modern/` and `legacy/`
 ## Ports and adapters
 
 - Core makes all rendering and configuration decisions: config loading, groups, texture matching, colors, pixel math, presets, keybindings, and reloads. `Policy` captures an immutable snapshot of all render decisions for one config state.
-- `Platform` is the port to the game (config directory, logging, resource reload, chunk rebuild, texture repaint upload, texture files for the pictures of the menu, messages, keys, clipboard, settings screen).
+- `Platform` is the port to the game (config directory, logging, resource reload, chunk rebuild, texture repaint upload, texture files for the pictures of the menu, messages, keys, clipboard).
 - `DevHooks` is the narrow interface exposed to the game (`tick`, `frame`, `hookRan`, `skySeconds`, and Chroma timing hooks). In release jars `DevMode.hooks()` always returns `DevHooks.NONE`; in harness builds `DevMode` starts `dev/Harness` when `-Dalbedo.harness=<dir>` is set.
 - `dev/HarnessHost` is the port from `dev/Harness` to the game (worlds, input, frame readback, sky draws, GPU timers, hook names). `ModernHarnessHost` and `LegacyHarnessHost` implement it, and `Harness` instantiates whichever host exists on the classpath.
 - `texture/ChromaTexels.Source` supplies sprite Chroma texels to `ChromaTexels.Atlas`, and `texture/ChromaFrames.Host` bridges the Chroma frame schedule back to core. Adapters pass `Albedo::chromaTexels` and `ChromaHost.INSTANCE` so `texture` does not depend on `Albedo`.

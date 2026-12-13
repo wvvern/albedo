@@ -89,8 +89,6 @@ final class LegacyPlatform implements Platform {
         return Game.world() == null || mc.isSingleplayer() ? null : LegacyHooks.connectedHost();
     }
 
-    @Override public void openSettings() { SettingsMenu.host().open(null); }
-
     @Override
     public String clipboard() {
         return GuiScreen.getClipboardString();

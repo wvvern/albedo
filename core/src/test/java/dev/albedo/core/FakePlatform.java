@@ -48,7 +48,6 @@ public final class FakePlatform implements Platform {
     @Override public PixelBuffer.Heap texture(String location) { return null; }
     @Override public boolean isKeyDown(String id) { return false; }
     @Override public void takeMenuKey(String id) { menuKey = id; }
-    @Override public void openSettings() {}
     @Override public String clipboard() { return clipboard; }
     @Override public void setClipboard(String text) { clipboard = text; }
 }

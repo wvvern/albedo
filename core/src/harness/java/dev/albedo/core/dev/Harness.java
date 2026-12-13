@@ -355,7 +355,7 @@ public final class Harness implements DevHooks {
     }
 
     private void settings(String arg) {
-        if (arg.equals("open")) platform.openSettings();
+        if (arg.equals("open")) host.menu().open();
         else host.closeScreen();
     }
 
@@ -416,12 +416,12 @@ public final class Harness implements DevHooks {
         return held.contains(LEFT_CONTROL) || held.contains(RIGHT_CONTROL);
     }
 
-    /** Logs PASS when the settings screen is {@code open} or {@code closed} as the argument says, else a line that starts with "!". */
+    /** Logs PASS when the menu is {@code open} or {@code closed} as the argument says, else a line that starts with "!". */
     private void expectScreen(String state) {
         if (!state.equals("open") && !state.equals("closed")) throw new IllegalArgumentException("expect open|closed");
         boolean open = host.settingsOpen();
-        if (open == state.equals("open")) HarnessLog.log("PASS the settings screen is " + state);
-        else HarnessLog.fail("the settings screen is " + (open ? "open" : "closed") + ", expected " + state);
+        if (open == state.equals("open")) HarnessLog.log("PASS the menu is " + state);
+        else HarnessLog.fail("the menu is " + (open ? "open" : "closed") + ", expected " + state);
     }
 
     private void chromaTime(int frames) {

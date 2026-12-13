@@ -50,11 +50,7 @@ public interface Platform {
     /** The address of the multiplayer server the player is on, or null in single player and the menus. */
     String currentServer();
 
-    /** Opens the settings menu on the pages of this mod. */
-    void openSettings();
-
     String clipboard();
 
     void setClipboard(String text);
-
 }

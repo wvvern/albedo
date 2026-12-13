@@ -88,7 +88,7 @@ class AlbedoRefreshTest {
         for (int i = 0; i < 100; i++) albedo.clientTick(false);
         assertEquals(1, p.warnings.size(), "the log names them once");
 
-        // The settings screen can still hold the config from before the file changed.
+        // A menu can still hold the config from before the file changed.
         String kept = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
         assertEquals(RefreshResult.Outcome.UNCHANGED, albedo.apply(mine).outcome);
         assertEquals(kept, new String(Files.readAllBytes(file), StandardCharsets.UTF_8), "nothing to save");
