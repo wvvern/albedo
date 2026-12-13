@@ -1,6 +1,7 @@
 // From settings-ui (Apache License 2.0), renamed by its sync tool. Do not edit: the next sync replaces this file.
 package dev.albedo.settingsui.game;
 
+import dev.albedo.settingsui.internal.menu.Host;
 import dev.albedo.settingsui.internal.port.Game;
 import net.minecraft.client.gui.GuiScreen;
 import org.lwjgl.input.Keyboard;
@@ -13,24 +14,34 @@ public final class MenuScreen extends GuiScreen {
     private static final int LEFT_BUTTON = 0;
     private final Game.View view;
     private final GameSurface surface;
+    private final GuiScreen parent;
 
-    /** Forge 1.8.9 makes the screen of a mod by itself, from its class. */
+    /** Forge 1.8.9 makes the screen of a mod by itself, from its class, also when the menu cannot run. */
     public MenuScreen(GuiScreen parent) {
-        this(SettingsMenu.host().menu(() -> SettingsMenu.show(parent)), ((MinecraftGame) SettingsMenu.host().game()).surface);
+        Host host = SettingsMenu.host();
+        view = host == null ? null : host.menu(() -> SettingsMenu.show(parent));
+        surface = host == null ? null : ((MinecraftGame) host.game()).surface;
+        this.parent = parent;
     }
 
     MenuScreen(Game.View view, GameSurface surface) {
         this.view = view;
         this.surface = surface;
+        parent = null;
     }
 
     /** For tests. */
     public Game.View view() { return view; }
 
-    @Override public void initGui() { Keyboard.enableRepeatEvents(true); }
+    @Override
+    public void initGui() {
+        if (view == null) SettingsMenu.show(parent);
+        else Keyboard.enableRepeatEvents(true);
+    }
 
     @Override
     public void onGuiClosed() {
+        if (view == null) return;
         Keyboard.enableRepeatEvents(false);
         view.left();
     }

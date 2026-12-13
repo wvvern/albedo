@@ -35,6 +35,7 @@
   "albedo.ui.say.chosen_tab": "%s, tab, open",
   "albedo.ui.say.closed": "%s, closed",
   "albedo.ui.say.color": "%s, color, %s",
+  "albedo.ui.say.empty_field": "%s, text",
   "albedo.ui.say.field": "%s, text, %s",
   "albedo.ui.say.key": "%s, key, %s",
   "albedo.ui.say.link": "%s, %s, button",

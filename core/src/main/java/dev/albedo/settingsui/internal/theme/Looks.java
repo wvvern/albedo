@@ -55,7 +55,7 @@ public final class Looks {
             Map<String, String> values = read();
             if (broken) Files.copy(file, file.resolveSibling(file.getFileName() + ".broken"), StandardCopyOption.REPLACE_EXISTING);
             Look known = lookOf(values), usual = Look.DEFAULT;
-            if (!known.theme.equals(look.theme)) put(values, THEME, look.theme.equals(usual.theme) ? null : '"' + look.theme + '"');
+            if (!known.theme.equals(look.theme)) put(values, THEME, look.theme.equals(usual.theme) ? null : JsonObject.quote(look.theme));
             if (known.scale != look.scale) put(values, SCALE, look.scale == usual.scale ? null : String.valueOf(look.scale));
             if (known.opacity != look.opacity) put(values, OPACITY, look.opacity == usual.opacity ? null : String.valueOf(look.opacity));
             write(JsonObject.write(values));

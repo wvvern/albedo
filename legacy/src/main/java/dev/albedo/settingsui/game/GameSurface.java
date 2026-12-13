@@ -22,6 +22,7 @@ public final class GameSurface implements Surface {
 
     private final Minecraft mc = Minecraft.getMinecraft();
     private final Map<String, DynamicTexture> textures = new HashMap<>();
+    private final Map<String, int[]> sizes = new HashMap<>();
     private int scale = 1;
 
     public GameSurface now() {
@@ -38,7 +39,14 @@ public final class GameSurface implements Surface {
 
     @Override
     public void upload(String name, int width, int height, int[] argb) {
-        DynamicTexture texture = textures.computeIfAbsent(name, missing -> new DynamicTexture(width, height));
+        DynamicTexture texture = textures.get(name);
+        int[] size = sizes.get(name);
+        if (texture == null || size[0] != width || size[1] != height) {
+            if (texture != null) texture.deleteGlTexture();
+            texture = new DynamicTexture(width, height);
+            textures.put(name, texture);
+            sizes.put(name, new int[] {width, height});
+        }
         System.arraycopy(argb, 0, texture.getTextureData(), 0, argb.length);
         texture.updateDynamicTexture();
     }

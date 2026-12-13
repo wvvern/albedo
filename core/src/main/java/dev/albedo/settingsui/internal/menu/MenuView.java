@@ -125,6 +125,8 @@ public final class MenuView implements Game.View, Menu {
     @Override
     public void draw(Surface surface, float gameX, float gameY) {
         frames++;
+        // The game can show a screen again that it closed before.
+        isGone = false;
         mostScale = Math.max(1, Math.min(surface.width() / LEAST_WIDTH, surface.height() / LEAST_HEIGHT));
         // While the slider of the scale is held, it stays under the mouse.
         int wanted = host.looks.now().scale;

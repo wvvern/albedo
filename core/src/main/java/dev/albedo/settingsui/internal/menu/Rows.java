@@ -624,6 +624,7 @@ final class Rows {
             Hit hit;
             if (item.button == null) hit = ui.field(id, row.name.get(), fieldOf(row), itemX, itemY, item.w, CONTROL, cursor);
             else hit = ui.button(id, item.button.name().get(), item.button.isRed(), itemX, itemY, item.w, item.button.action());
+            if (row.kind == Kind.PROBLEM) hit.spoken = Ui.say("link", row.name.get(), item.button.name().get());
             hit.row = row.id;
             hit.sub = i;
             if (isFocused(row.id) && state.sub == i) ui.ring(itemX, itemY, item.w, CONTROL);
@@ -756,7 +757,8 @@ final class Rows {
             case CHOICE:
                 return Ui.say("choice", name, row.words());
             case DROPDOWN:
-                return Ui.say("choice", name, row.id.equals(state.list) ? row.options.get(state.listAt).get() : row.words());
+                boolean inList = row.id.equals(state.list) && state.listAt < row.options.size();
+                return Ui.say("choice", name, inList ? row.options.get(state.listAt).get() : row.words());
             case SLIDER:
                 return Ui.say("slider", name, row.words());
             case COLOR:

@@ -33,6 +33,7 @@ final class DropDown {
     }
 
     void draw(Hit hit) {
+        if (row.options.isEmpty() && row.id.equals(state.list)) state.closeList();
         boolean open = row.id.equals(state.list), hot = open || ui.over(hit);
         if (open) ui.box(x, y, w, CONTROL, ui.color(Role.ACCENT), ui.color(Role.RAISED));
         else ui.round(x, y, w, CONTROL, hot ? Role.HOVER : Role.RAISED);

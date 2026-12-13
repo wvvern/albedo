@@ -38,6 +38,8 @@ public final class GameSurface implements Surface {
     private final String namespace;
     private final Minecraft mc = Minecraft.getInstance();
     private final Map<String, DynamicTexture> textures = new HashMap<>();
+    /** Where letters go now, see Game.typing. */
+    float[] typing;
     //? if >=26.1 {
     private net.minecraft.client.gui.GuiGraphicsExtractor g;
     //?} elif >=1.20 {
@@ -79,6 +81,7 @@ public final class GameSurface implements Surface {
     @Override
     public void upload(String texture, int width, int height, int[] argb) {
         DynamicTexture known = textures.get(texture);
+        if (known != null && (known.getPixels().getWidth() != width || known.getPixels().getHeight() != height)) known = null;
         NativeImage image = known == null ? new NativeImage(width, height, false) : known.getPixels();
         for (int i = 0; i < argb.length; i++) {
             //? if >=1.21.2 {
@@ -97,6 +100,7 @@ public final class GameSurface implements Surface {
         /*DynamicTexture made = new DynamicTexture(image);
         *///?}
         textures.put(texture, made);
+        // This also closes the one that had the name.
         mc.getTextureManager().register(id(texture), made);
     }
 

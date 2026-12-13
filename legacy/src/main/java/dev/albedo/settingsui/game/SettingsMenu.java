@@ -20,34 +20,71 @@ import java.util.function.BiConsumer;
  */
 public final class SettingsMenu {
     private static final KeyPress PRESS = new KeyPress();
+    /** Joined, but without a host yet. */
+    private static InstalledMod joined;
     private static Host host;
+    private static BiConsumer<String, Throwable> log;
+    private static Throwable problem;
 
     private SettingsMenu() {}
 
     /** Before the game reads options.txt, so that it finds and keeps the key of the player. The first mod adds the key, the others find it. */
     public static KeyBinding[] withKey(KeyBinding[] keys) {
-        if (keyIn(keys) != null) return keys;
-        KeyBinding[] more = Arrays.copyOf(keys, keys.length + 1);
-        more[keys.length] = new KeyBinding(Family.KEY, KeyIds.code(Family.DEFAULT_KEY), "key.categories.misc");
-        return more;
+        try {
+            if (keyIn(keys) != null) return keys;
+            KeyBinding[] more = Arrays.copyOf(keys, keys.length + 1);
+            more[keys.length] = new KeyBinding(Family.KEY, KeyIds.code(Family.DEFAULT_KEY), "key.categories.misc");
+            return more;
+        } catch (Exception | LinkageError failed) {
+            fail(failed);
+            return keys;
+        }
     }
 
-    /** log: gets a text and a problem, which can be null. */
-    public static void join(InstalledMod mod, BiConsumer<String, Throwable> log) {
-        host = Host.join(mod, new MinecraftGame(), log);
+    /** logger: gets a text and a problem, which can be null. NeoForge starts the mods before there is a game, so the menu comes with the first tick. */
+    public static void join(InstalledMod mod, BiConsumer<String, Throwable> logger) {
+        joined = mod;
+        host = null;
+        log = logger;
+        if (problem != null) fail(problem);
+    }
+
+    /** Null before join, and when the menu cannot run. The game goes on without it then. */
+    public static Host host() {
+        if (joined == null) return host;
+        InstalledMod mod = joined;
+        joined = null;
+        try {
+            host = Host.join(mod, new MinecraftGame(), log);
+        } catch (Exception | LinkageError failed) {
+            fail(failed);
+        }
+        return host;
+    }
+
+    /** Before join nobody can write it down. */
+    private static void fail(Throwable failed) {
+        host = null;
+        problem = failed;
+        if (log != null) log.accept("The settings menu cannot run", failed);
     }
 
     public static void tick() {
-        KeyBinding key = keyIn(settings().keyBindings);
-        if (host == null || key == null) return;
-        boolean clicked = false;
-        while (key.isPressed()) clicked = true;
-        boolean pressed = PRESS.pressed(clicked, isDown(key.getKeyCode()));
-        if (pressed && current() == null && !isDown(Keyboard.KEY_F3)) host.keyPressed();
+        if (host() == null) return;
+        try {
+            KeyBinding key = keyIn(settings().keyBindings);
+            if (key == null) return;
+            boolean clicked = false;
+            while (key.isPressed()) clicked = true;
+            boolean pressed = PRESS.pressed(clicked, isDown(key.getKeyCode()));
+            if (pressed && current() == null && !isDown(Keyboard.KEY_F3)) host.keyPressed();
+        } catch (Exception | LinkageError failed) {
+            fail(failed);
+        }
     }
 
     /** The settings of this mod. Its back arrow goes to parent. */
-    public static GuiScreen screen(GuiScreen parent) { return new MenuScreen(parent); }
+    public static GuiScreen screen(GuiScreen parent) { return host() == null ? parent : new MenuScreen(parent); }
 
     /** Makes the old settings key of a mod the shared key, when the player chose that and left the shared one as it was. Call it once. */
     public static void takeKey(String id) {
@@ -60,9 +97,6 @@ public final class SettingsMenu {
 
     /** The code of a mouse button is below 0. */
     private static boolean isDown(int code) { return code > 0 && code < Keyboard.KEYBOARD_SIZE && Keyboard.isKeyDown(code); }
-
-    /** The menu that this mod opened last, for tests. */
-    public static Host host() { return host; }
 
     static void set(KeyBinding key, String id) {
         settings().setOptionKeyBinding(key, KeyIds.code(id));

@@ -303,7 +303,8 @@ final class Ui {
             else state.start = id;
         });
         boolean hot = over(hit);
-        hit.spoken = say("field", name, edit == null ? field.value : edit.text);
+        String value = edit == null ? field.value : edit.text;
+        hit.spoken = value.isEmpty() ? say("empty_field", name) : say("field", name, value);
         if (edit == null) {
             box(x, y, w, h, color(hot ? Role.QUIET : Role.LINE), color(Role.RAISED));
             if (field.value.isEmpty()) text(field.hint, textX, y, room, h, Role.QUIET);

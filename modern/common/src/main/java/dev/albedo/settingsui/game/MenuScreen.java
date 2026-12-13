@@ -18,6 +18,8 @@ public final class MenuScreen extends Screen {
     private final GameSurface surface;
     /** Parts of a step of the wheel that a touchpad sends. */
     private double wheel;
+    //? if >=26.1
+    private net.minecraft.client.input.PreeditEvent composed;
 
     MenuScreen(Game.View view, GameSurface surface) {
         super(GameSurface.component(Family.KEY, false));
@@ -42,6 +44,18 @@ public final class MenuScreen extends Screen {
     @Override
     public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         view.draw(surface.on(g), surface.mouseX(), surface.mouseY());
+        float[] field = surface.typing;
+        if (composed == null || field == null) return;
+        var overlay = new net.minecraft.client.gui.components.IMEPreeditOverlay(composed, font, (int) (field[3] - field[1]));
+        overlay.updateInputPosition((int) field[0], (int) field[1]);
+        g.setPreeditOverlay(overlay);
+    }
+
+    /** What an input method, such as that for Chinese, has composed so far. Null: nothing. */
+    @Override
+    public boolean preeditUpdated(net.minecraft.client.input.PreeditEvent event) {
+        composed = event;
+        return true;
     }
 
     /** The world stays sharp behind the menu. Without one, the game has a picture for it. */

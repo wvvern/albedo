@@ -21,40 +21,77 @@ import java.util.function.BiConsumer;
 public final class SettingsMenu {
     private static final KeyPress PRESS = new KeyPress();
     private static final String DEBUG_KEY = "key.keyboard.f3";
+    /** Joined, but without a host yet. */
+    private static InstalledMod joined;
     private static Host host;
+    private static BiConsumer<String, Throwable> log;
+    private static Throwable problem;
 
     private SettingsMenu() {}
 
     /** Before the game reads options.txt, so that it finds and keeps the key of the player. The first mod adds the key, the others find it. */
     public static KeyMapping[] withKey(KeyMapping[] keys) {
-        if (keyIn(keys) != null) return keys;
-        KeyMapping[] more = Arrays.copyOf(keys, keys.length + 1);
-        more[keys.length] = new KeyMapping(Family.KEY, InputConstants.getKey(Family.DEFAULT_KEY).getValue(),
-                //? if >=1.21.9 {
-                KeyMapping.Category.MISC);
-                //?} else {
-                /*"key.categories.misc");
-                *///?}
-        return more;
+        try {
+            if (keyIn(keys) != null) return keys;
+            KeyMapping[] more = Arrays.copyOf(keys, keys.length + 1);
+            more[keys.length] = new KeyMapping(Family.KEY, InputConstants.getKey(Family.DEFAULT_KEY).getValue(),
+                    //? if >=1.21.9 {
+                    KeyMapping.Category.MISC);
+                    //?} else {
+                    /*"key.categories.misc");
+                    *///?}
+            return more;
+        } catch (Exception | LinkageError failed) {
+            fail(failed);
+            return keys;
+        }
     }
 
-    /** log: gets a text and a problem, which can be null. */
-    public static void join(InstalledMod mod, BiConsumer<String, Throwable> log) {
-        host = Host.join(mod, new MinecraftGame(mod.id()), log);
+    /** logger: gets a text and a problem, which can be null. NeoForge starts the mods before there is a game, so the menu comes with the first tick. */
+    public static void join(InstalledMod mod, BiConsumer<String, Throwable> logger) {
+        joined = mod;
+        host = null;
+        log = logger;
+        if (problem != null) fail(problem);
+    }
+
+    /** Null before join, and when the menu cannot run. The game goes on without it then. */
+    public static Host host() {
+        if (joined == null) return host;
+        InstalledMod mod = joined;
+        joined = null;
+        try {
+            host = Host.join(mod, new MinecraftGame(mod.id()), log);
+        } catch (Exception | LinkageError failed) {
+            fail(failed);
+        }
+        return host;
+    }
+
+    /** Before join nobody can write it down. */
+    private static void fail(Throwable failed) {
+        host = null;
+        problem = failed;
+        if (log != null) log.accept("The settings menu cannot run", failed);
     }
 
     public static void tick() {
-        KeyMapping key = keyIn(Minecraft.getInstance().options.keyMappings);
-        if (host == null || key == null) return;
-        boolean clicked = false;
-        while (key.consumeClick()) clicked = true;
-        boolean pressed = PRESS.pressed(clicked, isDown(key.saveString()));
-        if (pressed && current() == null && !isDown(DEBUG_KEY)) host.keyPressed();
+        if (host() == null) return;
+        try {
+            KeyMapping key = keyIn(Minecraft.getInstance().options.keyMappings);
+            if (key == null) return;
+            boolean clicked = false;
+            while (key.consumeClick()) clicked = true;
+            boolean pressed = PRESS.pressed(clicked, isDown(key.saveString()));
+            if (pressed && current() == null && !isDown(DEBUG_KEY)) host.keyPressed();
+        } catch (Exception | LinkageError failed) {
+            fail(failed);
+        }
     }
 
     /** The settings of this mod. Its back arrow goes to parent. */
     public static Screen screen(Screen parent) {
-        return new MenuScreen(host.menu(() -> show(parent)), surface());
+        return host() == null ? parent : new MenuScreen(host.menu(() -> show(parent)), surface());
     }
 
     /** Makes the old settings key of a mod the shared key, when the player chose that and left the shared one as it was. Call it once. */
@@ -75,9 +112,6 @@ public final class SettingsMenu {
         /*return InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), key.getValue());
         *///?}
     }
-
-    /** The menu that this mod opened last, for tests. */
-    public static Host host() { return host; }
 
     static void set(KeyMapping key, String id) {
         Options options = Minecraft.getInstance().options;

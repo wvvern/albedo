@@ -43,6 +43,7 @@ public final class ModernMenuGame implements MenuGame {
     @Override
     public void addGallery() {
         SettingsMenu.join(new Gallery("other", "Other mod"), log);
+        SettingsMenu.host();
         SettingsMenu.join(new Gallery("lamps", "Lamps"), log);
     }
 

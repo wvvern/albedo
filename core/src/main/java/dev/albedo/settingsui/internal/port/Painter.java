@@ -115,7 +115,7 @@ public final class Painter implements Canvas {
 
     @Override
     public void image(String id, Image image, float x, float y, float w, float h) {
-        String name = "image/" + id + "/" + image.width + "x" + image.height;
+        String name = "image/" + id;
         Long shown = uploaded.get(name);
         if (shown == null || shown != image.serial) {
             surface.upload(name, image.width, image.height, image.argb());

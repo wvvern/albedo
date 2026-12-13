@@ -29,7 +29,7 @@ public final class MenuCommands {
     }
 
     private static final String USAGE = "menu gallery|home|open <a/b>|click <part>|part <part> = <words>|at <a/b>|notice <words>|fits|"
-        + "walk [<a/b>...]|press <X key>|screen <class or none>|controls [<text>]|bind <key>|break";
+        + "walk [<a/b>...]|press <X key>|screen <class or none>|controls [<text>]|bind <key>|size <width> <height> <scale>|break";
     private final MenuGame game;
     private final Mouse mouse;
     private final Consumer<String> log, picture;
@@ -99,6 +99,10 @@ public final class MenuCommands {
                 break;
             case "bind":
                 game.bind(rest);
+                break;
+            case "size":
+                String[] size = rest.split(" ");
+                game.size(Integer.parseInt(size[0]), Integer.parseInt(size[1]), Integer.parseInt(size[2]));
                 break;
             case "break":
                 addBrokenMods();

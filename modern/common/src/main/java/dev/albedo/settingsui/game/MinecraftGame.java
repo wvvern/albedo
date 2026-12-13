@@ -73,14 +73,18 @@ final class MinecraftGame implements Game {
 
     @Override
     public void typing(float[] place) {
-        //? if >=26.3 {
+        //? if >=26.1 {
         com.mojang.blaze3d.platform.TextInputManager input = mc.textInputManager();
-        if (place == null) {
-            input.stopTextInput(this);
-            return;
-        }
-        input.setTextInputArea((int) place[0], (int) place[1], (int) place[2], (int) place[3]);
-        input.startTextInput(this);
+        boolean starts = surface.typing == null && place != null, ends = surface.typing != null && place == null;
+        if (place != null) input.setTextInputArea((int) place[0], (int) place[1], (int) place[2], (int) place[3]);
+        //? if >=26.3 {
+        if (starts) input.startTextInput(this);
+        if (ends) input.stopTextInput(this);
+        //?} else {
+        /*if (starts) input.startTextInput();
+        if (ends) input.stopTextInput();
+        *///?}
+        surface.typing = place;
         //?}
     }
 }
