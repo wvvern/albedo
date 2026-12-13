@@ -68,6 +68,11 @@ public final class SkyBaker {
         });
     }
 
+    /** Bakes on the calling thread with the help of the shared ones, and returns null as soon as {@code stale} says that nobody wants it. */
+    public static SkyImage bake(SkyDesign design, int width, int height, BooleanSupplier stale) {
+        return SkyGenerator.bake(design, width, height, parallel(stale));
+    }
+
     /** Keeps a finished image only while no newer request came, under the lock of {@link #request} so that a clear stays. */
     private synchronized void publish(long mine, SkyImage done) {
         if (generation.get() == mine) image = done;

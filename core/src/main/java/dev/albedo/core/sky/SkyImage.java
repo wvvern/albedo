@@ -62,7 +62,7 @@ public final class SkyImage {
 
     public boolean drawsSharp() { return design.render() == SkyDesign.Render.SHARP && program.drawsSharp(); }
 
-    SkyImage withDesign(SkyDesign next) {
+    public SkyImage withDesign(SkyDesign next) {
         return new SkyImage(argb, width, height, next, ring, program, termWidth, termHeight, terms);
     }
 

@@ -1,0 +1,168 @@
+package dev.albedo.core.menu;
+
+import dev.albedo.core.Category;
+import dev.albedo.core.PixelBuffer;
+import dev.albedo.core.Policy;
+import dev.albedo.core.config.Appearance;
+import dev.albedo.core.config.CategorySettings;
+import dev.albedo.core.config.Profile;
+import dev.albedo.core.config.TeamColor;
+import dev.albedo.core.config.Teams;
+import dev.albedo.core.sky.SkyPresets;
+import dev.albedo.core.texture.Layout;
+import dev.albedo.core.texture.TextureStore;
+import dev.albedo.core.texture.Thumbnails;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.EnumMap;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class PicturesTest {
+    private static final Profile VANILLA = new Profile("x", new EnumMap<>(Category.class), Profile.defaultToggles());
+    private static final int RED = 0xFFCC2020, BROWN = 0xFF806040, GRAY = 0xFF808080;
+
+    private final TextureStore store = new TextureStore();
+    private final Deque<Runnable> work = new ArrayDeque<Runnable>();
+    private final Thumbnails textures = new Thumbnails(store);
+    private final Pictures pictures = new Pictures(textures, work::add, e -> {
+        throw new AssertionError(e);
+    });
+
+    /** Records a texture with stripes of the colors from the top. */
+    private void texture(String name, int w, int h, int... colors) {
+        PixelBuffer.Heap img = new PixelBuffer.Heap(w, h);
+        for (int i = 0; i < w * h; i++) img.setArgb(i % w, i / w, colors[i / w * colors.length / h]);
+        String location = "minecraft:textures/" + name + ".png";
+        store.record(location, Layout.of(location), img, TextureStore.RELOAD_ONLY, null);
+    }
+
+    private void finish() { while (!work.isEmpty()) work.remove().run(); }
+
+    private static Profile with(Profile p, Category c, Appearance a) { return p.with(c, p.get(c).withAppearance(a)); }
+
+    private PixelBuffer.Heap picture(Profile p, Category c, String id) { return textures.picture(Policy.of(p), c, "minecraft:" + id); }
+
+    @Test
+    void aPictureIsKeptUntilSomethingChanges() {
+        texture("block/stone", 16, 16, GRAY);
+        assertNull(pictures.blocks().of(VANILLA, 64, 64));
+        finish();
+        PixelBuffer.Heap first = pictures.blocks().of(VANILLA, 64, 64);
+        assertNotNull(first);
+        assertSame(first, pictures.blocks().of(VANILLA.renamed("x"), 64, 64));
+        assertTrue(work.isEmpty());
+        Profile flat = with(VANILLA, Category.BLOCKS, Appearance.solid(RED));
+        assertSame(first, pictures.blocks().of(flat, 64, 64), "the one before shows until the next one is ready");
+        finish();
+        assertNotSame(first, pictures.blocks().of(flat, 64, 64));
+        texture("block/dirt", 16, 16, BROWN);
+        pictures.blocks().of(flat, 64, 64);
+        assertEquals(1, work.size(), "a resource reload changes it too");
+    }
+
+    @Test
+    void onlyTheNewestWishIsPainted() {
+        texture("block/stone", 16, 16, GRAY);
+        for (int w = 60; w < 70; w++) pictures.blocks().of(VANILLA, w, 64);
+        assertEquals(1, work.size());
+        finish();
+        assertEquals(69, pictures.blocks().of(VANILLA, 69, 64).width());
+    }
+
+    @Test
+    void aTextureShowsItsLookAndItsFirstFrame() {
+        texture("block/stone", 16, 16, GRAY);
+        texture("block/lava_still", 16, 64, RED, GRAY, GRAY, GRAY);
+        assertEquals(GRAY, picture(VANILLA, Category.BLOCKS, "stone").getArgb(3, 3));
+        assertEquals(RED, picture(with(VANILLA, Category.BLOCKS, Appearance.solid(RED)), Category.BLOCKS, "stone").getArgb(3, 3));
+        assertEquals(RED, picture(VANILLA, Category.FLUIDS, "lava_still").getArgb(3, 15));
+        assertNull(picture(VANILLA, Category.BLOCKS, "missing"));
+        Profile hidden = with(VANILLA, Category.BLOCKS, Appearance.of(Appearance.Mode.HIDDEN));
+        assertEquals(0xFF000000, picture(hidden, Category.BLOCKS, "stone").getArgb(3, 3), "an opaque block is never a hole");
+    }
+
+    @Test
+    void grayPlantsHaveTheColorOfTheBiomeUnlessThatIsOff() {
+        texture("block/oak_leaves", 16, 16, GRAY);
+        assertNotEquals(GRAY, picture(VANILLA, Category.BLOCKS, "oak_leaves").getArgb(3, 3));
+        Profile off = VANILLA.with(Category.BLOCKS, VANILLA.get(Category.BLOCKS).withRemoveTint(true));
+        assertEquals(GRAY, picture(off, Category.BLOCKS, "oak_leaves").getArgb(3, 3));
+    }
+
+    @Test
+    void theSheetsOfOldVersionsHaveTheSamePictures() {
+        texture("particle/particles", 128, 128, GRAY);
+        assertEquals(GRAY, picture(VANILLA, Category.PARTICLES, "flame").getArgb(8, 8));
+        Profile red = with(VANILLA, Category.PARTICLES, Appearance.solid(RED));
+        assertEquals(RED, picture(red, Category.PARTICLES, "flame").getArgb(8, 8));
+    }
+
+    @Test
+    void seeThroughMattersOnlyWhereItCanChangeSomething() {
+        texture("block/stone", 16, 16, GRAY);
+        texture("block/glass", 16, 16, 0x40FFFFFF, GRAY);
+        texture("entity/creeper/creeper", 64, 32, GRAY);
+        assertFalse(textures.seeThrough(Category.BLOCKS, Arrays.asList("minecraft:stone", "minecraft:missing")));
+        assertTrue(textures.seeThrough(Category.BLOCKS, Arrays.asList("minecraft:stone", "minecraft:glass")));
+        assertFalse(textures.seeThrough(Category.ENTITIES, Collections.singleton("minecraft:creeper/creeper")));
+    }
+
+    @Test
+    void theTeamsHaveTheirColors() {
+        texture("entity/steve", 64, 32, GRAY);
+        Teams teams = Teams.OFF.withOn(true).withLook(Appearance.solid(0xFFFFFFFF));
+        Profile p = VANILLA.with(Category.PLAYERS, VANILLA.get(Category.PLAYERS).withTeams(teams));
+        pictures.teams().of(p, 64, 32);
+        finish();
+        PixelBuffer.Heap wall = pictures.teams().of(p, 64, 32);
+        assertEquals(teams.color(TeamColor.values()[0]), wall.getArgb(8, 4));
+        assertEquals(teams.color(TeamColor.values()[1]), wall.getArgb(24, 4));
+    }
+
+    @Test
+    void aWallLeavesOutTheTexturesWithALookOfTheirOwn() {
+        texture("item/bow", 16, 16, GRAY);
+        texture("item/stick", 16, 16, BROWN);
+        CategorySettings items = VANILLA.get(Category.ITEMS).withRuleAt(0, ExceptionsTest.rule("Bow", "bow"));
+        Profile p = VANILLA.with(Category.ITEMS, items);
+        pictures.wall(Category.ITEMS).of(p, 32, 16);
+        finish();
+        assertEquals(BROWN, pictures.wall(Category.ITEMS).of(p, 32, 16).getArgb(8, 8));
+    }
+
+    @Test
+    void theSkyBehindAWorldIsTheOneOfTheProfile() {
+        Profile flat = with(VANILLA, Category.SKY, Appearance.solid(RED));
+        pictures.world().of(flat, 320, 64);
+        finish();
+        assertEquals(RED, pictures.world().of(flat, 320, 64).getArgb(319, 0));
+    }
+
+    @Test
+    void aStillSkyAndACardAreMadeOnce() {
+        CategorySettings dusk = VANILLA.get(Category.SKY).withStyle(Appearance.Mode.LAYERS).withSky(SkyPresets.DUSK);
+        Profile p = VANILLA.with(Category.SKY, dusk);
+        pictures.sky(p, 64, 32);
+        finish();
+        assertNotNull(pictures.sky(p, 64, 32));
+        assertTrue(work.isEmpty());
+        assertNull(pictures.card(SkyPresets.DUSK));
+        assertNull(pictures.card(SkyPresets.DUSK));
+        assertEquals(1, work.size());
+        finish();
+        assertNotNull(pictures.card(SkyPresets.DUSK));
+        assertSame(pictures.card(SkyPresets.DUSK), pictures.card(SkyPresets.DUSK));
+    }
+}

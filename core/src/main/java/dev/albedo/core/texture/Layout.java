@@ -157,6 +157,24 @@ public final class Layout {
         return changed;
     }
 
+    /** A copy of one tile, or of the whole image for null, in its look without a move of its colors. */
+    PixelBuffer.Heap painted(Policy policy, PixelBuffer img, Tile tile) {
+        if (tile != null) return new Layout(tile.key, false, false, false).painted(policy, copy(img, tile), null);
+        PixelBuffer.Heap out = PixelBuffer.Heap.copyOf(img);
+        List<Appearance> looks = new ArrayList<Appearance>();
+        for (Appearance a : looks(policy)) looks.add(a.withEffects(a.bevel(), a.outline(), a.chroma().withSpeed(0)));
+        paint(looks, out, false);
+        return out;
+    }
+
+    /** Whether a pixel of the image is see-through and need not stay opaque. */
+    boolean seeThrough(PixelBuffer.Heap img) {
+        for (int argb : img.argb()) {
+            if (Colors.alpha(argb) < 255) return !blockFace || OpaqueFaces.alphas(img) == null;
+        }
+        return false;
+    }
+
     /** Gives the image of something that players wear the look of a team. */
     void paintTeam(Appearance look, PixelBuffer img) {
         if (look.mode() == Appearance.Mode.RECOLOR) Recolor.applyTeam(look, img);

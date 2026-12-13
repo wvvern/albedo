@@ -79,6 +79,7 @@ public final class TextureStore {
         final boolean downloaded;
         /** The part of a player that the texture covers, or null. */
         final Teams.Part part;
+        private volatile Boolean seeThrough;
         /** One reference, so that a reader sees the looks and the GPU hue of one paint. */
         private volatile Painted painted;
 
@@ -90,6 +91,13 @@ public final class TextureStore {
             this.downloaded = downloaded;
             this.part = TextureClassifier.partOf(layout.key());
             this.painted = new Painted(applied, upload.gpuHue());
+        }
+
+        /** Whether the see-through parts of the texture can look another way, which those of an opaque block cannot. */
+        boolean seeThrough() {
+            Boolean known = seeThrough;
+            if (known == null) seeThrough = known = layout.seeThrough(original);
+            return known;
         }
 
         long bytes() { return 4L * original.width() * original.height(); }
@@ -317,6 +325,16 @@ public final class TextureStore {
         if (entry == null) return false;
         Painted now = entry.painted();
         return now.gpuHue && now.looks != null && entry.layout.chromaTexels(now.looks, entry.original, w, h, out);
+    }
+
+    /** A number that changes after each record and drop of any texture. */
+    int changes() {
+        return changes.get();
+    }
+
+    /** The kept textures by name, where a texture never changes after it is there. */
+    Map<String, Entry> entries() {
+        return entries;
     }
 
     /** What the store keeps of a texture, or null; a new load of the texture makes a new entry. */
