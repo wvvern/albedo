@@ -182,18 +182,13 @@ final class TextureUploads {
         return ModIds.id(path);
     }
 
-    static void close(Object location) {
-        DynamicTexture texture = (DynamicTexture) registered(location);
-        unregister(location);
-        if (texture != null) texture.close();
-    }
-
     /**
-     * Takes a texture of Albedo out of the texture manager without closing it: TextureManager.release keeps the closed texture
-     * before 1.20, whose GL name a later texture can have when the manager closes it again.
+     * Frees a texture of Albedo without TextureManager.release, which keeps the closed texture before 1.20, whose GL name a later
+     * texture can have when the manager closes it again.
      */
-    static void unregister(Object location) {
-        ((TextureManagerAccessor) Minecraft.getInstance().getTextureManager()).albedo$byPath().remove(location);
+    static void close(Object location) {
+        AbstractTexture texture = ((TextureManagerAccessor) Minecraft.getInstance().getTextureManager()).albedo$byPath().remove(location);
+        if (texture != null) texture.close();
     }
 
     static void write(PixelBuffer pixels, NativeImage image) {

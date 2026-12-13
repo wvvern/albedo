@@ -1,8 +1,7 @@
 package dev.albedo.modern;
 
-import com.mojang.blaze3d.platform.NativeImage;
+import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.ui.CanvasImage;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 //? if >=1.21.11 {
 import net.minecraft.resources.Identifier;
@@ -19,7 +18,7 @@ import java.util.Map;
  * the game draws the GUI after this frame's calls.
  */
 final class CanvasImages {
-    private final Map<String, DynamicTexture> textures = new HashMap<String, DynamicTexture>();
+    /** The serial of the image in each registered texture. */
     private final Map<String, Long> serials = new HashMap<String, Long>();
 
     //? if >=1.21.11 {
@@ -35,37 +34,25 @@ final class CanvasImages {
     /** Registers the texture of {@code id} with the pixels of {@code img}, and returns its key for {@link #id}. */
     String prepare(String id, CanvasImage img) {
         String key = (id + "_" + img.width() + "x" + img.height()).toLowerCase(Locale.ROOT);
-        DynamicTexture texture = textures.get(key);
-        if (texture == null) {
-            NativeImage pixels = new NativeImage(img.width(), img.height(), false);
-            //? if >=1.21.5 {
-            texture = new DynamicTexture(() -> "Albedo " + key, pixels);
-            //?} else {
-            /*texture = new DynamicTexture(pixels);
-            *///?}
-            textures.put(key, texture);
-            Minecraft.getInstance().getTextureManager().register(id(key), texture);
-        }
         Long serial = serials.get(key);
         if (serial == null || serial != img.serial()) {
-            NativeImagePixels out = new NativeImagePixels(texture.getPixels());
-            int[] argb = img.argb();
-            for (int py = 0; py < img.height(); py++) {
-                for (int px = 0; px < img.width(); px++) out.setArgb(px, py, argb[py * img.width() + px] | 0xFF000000);
+            int[] argb = new int[img.argb().length];
+            for (int i = 0; i < argb.length; i++) argb[i] = img.argb()[i] | 0xFF000000;
+            PixelBuffer.Heap pixels = new PixelBuffer.Heap(img.width(), img.height(), argb);
+            if (serial == null) {
+                TextureUploads.register("gui/" + key, pixels);
+            } else {
+                DynamicTexture texture = (DynamicTexture) TextureUploads.registered(id(key));
+                TextureUploads.write(pixels, texture.getPixels());
+                texture.upload();
             }
-            texture.upload();
             serials.put(key, img.serial());
         }
         return key;
     }
 
     void close() {
-        for (Map.Entry<String, DynamicTexture> e : textures.entrySet()) {
-            // TextureManager.release keeps the texture before 1.20 and later deletes its GL name a second time.
-            TextureUploads.unregister(id(e.getKey()));
-            e.getValue().close();
-        }
-        textures.clear();
+        for (String key : serials.keySet()) TextureUploads.close(id(key));
         serials.clear();
     }
 }

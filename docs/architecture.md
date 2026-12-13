@@ -144,7 +144,7 @@ Snowball hits, food crumbs, and block breaking bits are particles that sample th
 - The copy rebuilds at frame start only when looks change (`Policy.sameTextures`) or a reload replaces the sprites. Before 1.19.3 and on legacy a reload refills the same sprite map, so the first sprite other than the missing-texture sprite (which lives as long as the map) identifies the layout. Turning the switch or Albedo off frees the copy. On 1.8.9 the texture manager keeps the pixels of the last copy in memory until the next one.
 - The copy has no mip levels, shows the first frame of animated sprites, and paints moving Chroma as still colors because the GPU pass does not reach it.
 - Bits of blocks have a color of their own (60% and the biome color), which the next section removes while the bits have the Particles look.
-- Never free a texture of Albedo with `TextureManager.release`: before 1.20 the manager keeps the released texture and closes it again later, when its GL name can belong to another texture. `TextureUploads.unregister` removes the entry first.
+- Never free a texture of Albedo with `TextureManager.release`: before 1.20 the manager keeps the released texture and closes it again later, when its GL name can belong to another texture. `TextureUploads.close` removes the entry first.
 
 ## Team colors
 
