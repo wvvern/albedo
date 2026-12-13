@@ -67,6 +67,23 @@ public final class CategorySettings {
         return new CategorySettings(a, removeTint, onlyGroups, rules, sky, itemBits, teams);
     }
 
+    /** The style of each texture without a group: that of the category, or vanilla while only the groups change. */
+    public Appearance.Mode style() {
+        return onlyGroups ? Appearance.Mode.ORIGINAL : appearance.mode();
+    }
+
+    /** Sets {@link #style}, where vanilla keeps the look of the category for the groups that take some of it. */
+    public CategorySettings withStyle(Appearance.Mode mode) {
+        if (mode == style()) return this;
+        if (mode == Appearance.Mode.ORIGINAL && !rules.isEmpty()) return withOnlyGroups(true);
+        return withOnlyGroups(false).withAppearance(appearance.withMode(mode));
+    }
+
+    /** Takes all groups away and changes no other texture. */
+    public CategorySettings withoutRules() {
+        return withAppearance(appearance.withMode(style())).withOnlyGroups(false).withRules(Collections.<Rule>emptyList());
+    }
+
     public CategorySettings withRemoveTint(boolean value) {
         return new CategorySettings(appearance, value, onlyGroups, rules, sky, itemBits, teams);
     }

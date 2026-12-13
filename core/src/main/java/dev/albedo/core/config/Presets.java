@@ -14,6 +14,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * The built-in profiles, which come from the mod and not from the config file so that they cannot change and an update
@@ -22,6 +24,7 @@ import java.util.Set;
 public final class Presets {
     /** The profiles in {@code assets/albedo/profiles/}, each in the format of an exported profile. */
     static final List<String> THEMES = Collections.unmodifiableList(Arrays.asList("blue-hour", "bedwars", "woodblock", "october"));
+    private static final Pattern COPY_NAME = Pattern.compile("(.+)-custom(-[0-9]+)?");
     private static final Map<String, Profile> ALL;
 
     static {
@@ -36,6 +39,16 @@ public final class Presets {
     /** In menu order. */
     public static Map<String, Profile> all() {
         return ALL;
+    }
+
+    /**
+     * The built-in profile that {@code p} began as a copy of, or null when it is not known or gone. Copies of 1.0 have no note of it, but
+     * the name that the mod gave them, such as "quake-white-custom-2".
+     */
+    public static Profile baseOf(Profile p) {
+        if (p.base() != null) return ALL.get(p.base());
+        Matcher copy = COPY_NAME.matcher(p.name());
+        return copy.matches() ? ALL.get(copy.group(1)) : null;
     }
 
     /** Everything static is one flat color, evenly lit, without plants; anything that moves keeps its texture. */

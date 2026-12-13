@@ -82,6 +82,16 @@ public final class Rule {
         return new Rule(name, patterns, globs, look, next, kept);
     }
 
+    /** The group with the field as it is in {@code from}: the same value, or none of its own, which is also what null means. */
+    public Rule withFieldOf(Appearance.Field field, Rule from) {
+        EnumSet<Appearance.Field> one = EnumSet.of(field), next = EnumSet.noneOf(Appearance.Field.class);
+        next.addAll(own);
+        next.remove(field);
+        if (from == null || !from.own.contains(field)) return new Rule(name, patterns, globs, values, next, kept);
+        next.add(field);
+        return new Rule(name, patterns, globs, values.with(one, from.values), next, kept);
+    }
+
     public Rule withGlobalLook() { return new Rule(name, patterns, globs, values, EnumSet.noneOf(Appearance.Field.class), kept); }
 
     Kept kept() { return kept; }
