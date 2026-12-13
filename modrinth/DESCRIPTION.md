@@ -11,24 +11,27 @@ Because textures are processed as they load, modded blocks and resource packs wo
 ### World & Textures
 
 - **Profiles:** Start from built-in presets (`quake-white`, `quake-black`, `minimal`, `pastel`, `prismatic`, `blue-hour`, `bedwars`, `woodblock`, `october`) or create your own. Import and export profiles as JSON.
-- **Categories:** Style blocks, fluids, items, mobs, players, particles, weather, and more independently: solid color, recolor, average color, grayscale, or hidden.
+- **Looks:** Give blocks, fluids, items, mobs, players, particles, weather, and more a look of their own: one flat color, a tint that keeps the detail, the average color of each texture, gray, or hidden.
 - **Team colors:** Give players the color of their team, with your own color for each team and a filter for enemies, parts, and colors.
-- **Effects:** Add block edge bevels, shape outlines on blocks and items, or animated rainbow chroma across full textures or edges.
-- **Groups:** Match specific textures with glob patterns (e.g. `dirt`, `grass_block*`) to give them their own look.
+- **Effects:** Add a raised edge to blocks, an outline to blocks and items, or a rainbow that moves over whole textures or only along their outlines.
+- **Exceptions:** Choose textures from a list with a search, or with patterns (e.g. `dirt`, `grass_block*`), and give them their own look.
 
 ### Custom Skies
 
 - **Layered editor:** Stack gradients, horizon glows, clouds, stars, galaxies, deep fields, meteors, and auroras with post-processing filters like blur and bloom.
-- **Presets:** Visual preset gallery with Dusk, Nebula, Galaxy, Meteors, Aurora, and Trails.
+- **Ready-made skies:** Dusk, Nebula, Galaxy, Meteors, Aurora, and Trails. When you edit one, it becomes a sky of your own, which stays until you delete it.
 - **Stars & motion:** Realistic star colors, diffraction spikes, twinkle, axial sky rotation, and optional star trails.
 - **GPU-rendered:** Evaluated per pixel on the GPU so skies stay crisp at any FOV or zoom.
 
-### Controls & Per-Server Profiles
+### Menu, World & Servers
 
-- **Per-server rules:** Automatically switch profiles or disable Albedo on specific servers.
+- **Servers:** Choose a profile for each server, such as `play.example.com`, or turn Albedo off there.
 - **World toggles:** Fullbright, shading, foliage visibility, entity shadows, player armor (with elytra and any block or item worn on the head), player capes, and player name tags.
 - **Server text:** Hide titles, the action bar, boss bars, or the scoreboard, each with its own switch. The action bar switch also hides the game's own messages there, such as jukebox and dismount hints.
-- **Keybinds:** `F9` opens settings, `F6` toggles Albedo, `F7` cycles profiles.
+- **Settings menu:** `F9` opens it in a game, and so do Mod Menu and the mods list of Forge and NeoForge. The key is "Mod settings" in the controls of the game, and it is the same for all mods with this menu.
+- **Pages:** Profiles, Blocks, Items, Particles, Mobs, Players, Sky, World, Changes, and Keys. Most pages show your own textures in the look that you choose.
+- **Changes and Undo:** One page lists what you changed in a built-in profile, each with its own Reset, and Undo takes back one step after the other.
+- **Keys:** `F6` turns Albedo on and off, `F7` changes to the next profile. Both can be changed on the Keys page.
 
 ## Supported Versions
 
@@ -52,9 +55,13 @@ Fabric API is not required. On Quilt, use the Fabric jar.
 
 - On 1.21.2 and newer, clouds can only be hidden rather than recolored.
 - Hiding foliage also hides the inventory icons for those plants.
+- The rainbow does not move on mobs, players, and other textures that are not part of an atlas.
+- Some servers do not allow Fullbright or team colors. Check their rules; Albedo can be turned off per server.
 
 ## Source & License
 
 Source code and issue tracker on [GitHub](https://github.com/wvvern/albedo). Licensed under Apache 2.0.
 
 Not affiliated with the 2017 Albedo colored-lighting mod by elucent.
+
+Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.

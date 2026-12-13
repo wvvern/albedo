@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- feat: Add a new settings menu, the same for all mods that use it: pages for each kind of texture with a picture of your own textures in the chosen look, the colors in a row beside the color picker, and full use with the keyboard
+- feat: Add a Changes page with all that you changed in a built-in profile, the newest first, each with its own Reset
+- feat: Undo every step in the menu, also a deleted profile, exception, or sky
+- feat: Keep a ready-made sky as it is when you edit it: your sky is a new one beside it, and a sky of your own can be deleted
 - feat: Add the built-in profile prismatic: white blocks with a rainbow that runs along their edges, under the Dusk sky
 - feat: Add four built-in themes: blue-hour (lamps at dusk), bedwars (black and white, where only what matters has color), woodblock (a Japanese ink print), and october (a crisp autumn day)
 - feat: Add a Teams tab on the Players page that gives the skin, armor, and cape of each player the color of their team, with your own color for each of the 16 team colors and a filter for players, parts, and colors

@@ -4,7 +4,7 @@ Albedo uses a ports-and-adapters layout. Almost all logic lives in `core/` with 
 
 | Module | Contents |
 |--------|----------|
-| `core/` | Plain Java 8. Config, `Policy`, texture classification and pixel math, custom sky baking and shaders, immediate-mode settings UI (`ui/`), unit tests (`test/`), and the test harness (`src/harness/`). Compiled into every jar, except `src/harness/` (replaced by the no-op `DevMode` stub in `src/release/`). |
+| `core/` | Plain Java 8. Config, `Policy`, texture classification and pixel math, custom sky baking and shaders, the pages of the settings menu (`menu/`), the copy of the shared menu (`dev.albedo.settingsui`), the old settings UI (`ui/`), unit tests (`test/`), and the test harness (`src/harness/`). Compiled into every jar, except `src/harness/` (replaced by the no-op `DevMode` stub in `src/release/`). |
 | `modern/` | Minecraft 1.16.5 through 26.3 on Fabric, NeoForge, and Forge (up to 1.20.4), Mojang mappings, managed with Stonecutter. `common/` holds the adapter, mixins, and harness shims (`harness/`, called only from `ModernHarnessHost`); loader subprojects contain only the entrypoint and config screen hook. |
 | `legacy/` | Minecraft 1.8.9 and 1.12.2 on Forge with MCP mappings. Shared adapter code lives in `legacy/src`; per-version folders in `legacy/versions/<mc>/` hold `Game` (static wrappers for renamed game members), `SpriteUpload`, version-specific mixins, and `harness/HarnessGame`. |
 
@@ -114,6 +114,16 @@ Invariants and traps:
 - Starting in 1.21.6, screens render item icons from a cached item atlas that rebuilds only when GUI scale changes. After repaints, `TextureUploads.flush` resets the cached scale to `0` so icons redraw on the next frame.
 - Never read `Policy` inside a resource reload listener (such as `CloudRenderer.prepare`), because settings changes do not reload resources.
 - On 1.8.9, `rebuildChunks` calls `markBlockRangeForRenderUpdate` instead of `loadRenderers`; with Patcher, Essential, or OptiFine L5, `loadRenderers` can leave chunks blank.
+
+## Settings menu
+
+The menu itself is a library that several mods share. Its sync tool writes a copy into `dev.albedo.settingsui` and the version into `settings-ui.lock`; `python -m tools lint` fails when a file of the copy was changed by hand. The pages use only its `api` package.
+
+- `AlbedoMenu` tells the library who the mod is. `AlbedoPages` builds the page of a path with `LookPages`, `ExceptionPages`, `SkyPages`, and `ProfilePages`. The library asks for a page again after each input and tick, so a page comes from the `Config` and keeps only what the player types or points at.
+- `Albedo.settings()` is the only store. Each edit of it is one step of Undo, also an edit of a server or a key.
+- `Session` edits the open profile. The first edit of a built-in profile makes a copy and says its name. A reset finds its change again by the id, because Reset all runs one reset after the other and each can move the exceptions.
+- `Drawings` gives the pictures, with names, bars, and marks over them.
+- `AlbedoPagesTest` opens every page at five window sizes and fails for rows that overlap and texts that are cut.
 
 ## What a menu needs
 
