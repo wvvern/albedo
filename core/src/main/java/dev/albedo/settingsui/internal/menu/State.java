@@ -1,0 +1,131 @@
+// From settings-ui (Apache License 2.0), renamed by its sync tool. Do not edit: the next sync replaces this file.
+package dev.albedo.settingsui.internal.menu;
+
+import dev.albedo.settingsui.internal.page.RowData;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** What an open menu knows between two builds, besides the settings. */
+final class State {
+    enum Region { SIDE, TOP, PAGE, FOOT }
+
+    interface Point {
+        void at(float x, float y);
+    }
+
+    /** A place that takes the mouse, as it was drawn. */
+    static final class Hit {
+        final String id;
+        final float x, y, w, h;
+        /** Null for one that only blocks what is below it. */
+        Point click, drag;
+        /** The id of the row that gets the focus. */
+        String row;
+        int sub;
+        /** What the narrator says. */
+        String spoken = "";
+
+        Hit(String id, float x, float y, float w, float h) {
+            this.id = id;
+            this.x = x;
+            this.y = y;
+            this.w = w;
+            this.h = h;
+        }
+
+        boolean has(float px, float py) { return px >= x && py >= y && px < x + w && py < y + h; }
+    }
+
+    /** Words on the screen, for the checks. */
+    static final class Label {
+        final String text;
+        final float x, y, w;
+        /** What was to be shown. */
+        final String whole;
+
+        Label(String text, String whole, float x, float y, float w) {
+            this.text = text;
+            this.whole = whole;
+            this.x = x;
+            this.y = y;
+            this.w = w;
+        }
+    }
+
+    /** For the rows of the long list on the page: whether the name has a line of its own. */
+    boolean[] stacked;
+    float stackedWidth;
+    /** A press or a key came, which can change the rows of a list. */
+    boolean hadInput;
+
+    // Made by each build.
+    final List<Label> labels = new ArrayList<>();
+    final List<Hit> hits = new ArrayList<>();
+    /** The rows that the keyboard can reach. */
+    final List<Spot> order = new ArrayList<>();
+    final List<String> topIds = new ArrayList<>(), footIds = new ArrayList<>();
+    int tabAt;
+    private int lastIndex;
+
+    // The mouse.
+    boolean down;
+    String pressed;
+    Point dragging;
+
+    // The keyboard. focus: the id of a row, or of a button above or below the page.
+    boolean byKey;
+    Region region;
+    String focus;
+    int sub;
+    /** The place at the side that has the focus without being open. */
+    int sideAt = -1;
+    /** The row to scroll to, with room around it or as the first one. */
+    String reveal, revealTop;
+
+    // What is open.
+    Edit edit;
+    /** The field that opens in the next build, with a letter that was typed already. */
+    String start, startWith;
+    /** The row whose color square is open. */
+    String color;
+    Hsv hsv;
+    /** The row that waits for a key. */
+    RowData waiting;
+
+    String notice;
+    boolean noticeIsBad;
+    long noticeUntil;
+
+    Hit hit(String id) {
+        for (Hit hit : hits) if (hit.id.equals(id)) return hit;
+        return null;
+    }
+
+    RowData focused() {
+        int i = region == Region.PAGE ? indexOf(focus) : -1;
+        return i < 0 ? null : order.get(i).row();
+    }
+
+    /** In the order of the rows, or -1. Rows of a long list are made for it only when the row is not where it was. */
+    int indexOf(String id) {
+        if (id == null) return -1;
+        if (lastIndex < order.size() && order.get(lastIndex).row().id.equals(id)) return lastIndex;
+        for (int lists = 0; lists < 2; lists++) {
+            for (int i = 0; i < order.size(); i++) {
+                if (order.get(i).isOfList() == (lists == 1) && order.get(i).row().id.equals(id)) return lastIndex = i;
+            }
+        }
+        return -1;
+    }
+
+    /** Another page opens. */
+    void forget() {
+        edit = null;
+        color = start = startWith = focus = reveal = revealTop = null;
+        waiting = null;
+        stacked = null;
+        sub = 0;
+        sideAt = -1;
+    }
+}

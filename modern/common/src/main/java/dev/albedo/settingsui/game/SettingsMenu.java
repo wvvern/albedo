@@ -1,0 +1,120 @@
+// From settings-ui (Apache License 2.0), renamed by its sync tool. Do not edit: the next sync replaces this file.
+package dev.albedo.settingsui.game;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.albedo.settingsui.api.InstalledMod;
+import dev.albedo.settingsui.internal.meet.Family;
+import dev.albedo.settingsui.internal.meet.KeyPress;
+import dev.albedo.settingsui.internal.menu.Host;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
+import net.minecraft.client.gui.screens.Screen;
+
+import java.util.Arrays;
+import java.util.function.BiConsumer;
+
+/**
+ * What a mod calls: withKey from a mixin at the head of Options.load, join when it starts, tick at the end of each client tick, and screen
+ * for the button that the mod list has.
+ */
+public final class SettingsMenu {
+    private static final KeyPress PRESS = new KeyPress();
+    private static final String DEBUG_KEY = "key.keyboard.f3";
+    private static Host host;
+
+    private SettingsMenu() {}
+
+    /** Before the game reads options.txt, so that it finds and keeps the key of the player. The first mod adds the key, the others find it. */
+    public static KeyMapping[] withKey(KeyMapping[] keys) {
+        if (keyIn(keys) != null) return keys;
+        KeyMapping[] more = Arrays.copyOf(keys, keys.length + 1);
+        more[keys.length] = new KeyMapping(Family.KEY, InputConstants.getKey(Family.DEFAULT_KEY).getValue(),
+                //? if >=1.21.9 {
+                KeyMapping.Category.MISC);
+                //?} else {
+                /*"key.categories.misc");
+                *///?}
+        return more;
+    }
+
+    /** log: gets a text and a problem, which can be null. */
+    public static void join(InstalledMod mod, BiConsumer<String, Throwable> log) {
+        host = Host.join(mod, new MinecraftGame(mod.id()), log);
+    }
+
+    public static void tick() {
+        KeyMapping key = keyIn(Minecraft.getInstance().options.keyMappings);
+        if (host == null || key == null) return;
+        boolean clicked = false;
+        while (key.consumeClick()) clicked = true;
+        boolean pressed = PRESS.pressed(clicked, isDown(key.saveString()));
+        if (pressed && current() == null && !isDown(DEBUG_KEY)) host.keyPressed();
+    }
+
+    /** The settings of this mod. Its back arrow goes to parent. */
+    public static Screen screen(Screen parent) {
+        return new MenuScreen(host.menu(() -> show(parent)), surface());
+    }
+
+    /** Makes the old settings key of a mod the shared key, when the player chose that and left the shared one as it was. Call it once. */
+    public static void takeKey(String id) {
+        KeyMapping key = keyIn(Minecraft.getInstance().options.keyMappings);
+        if (key != null && key.isDefault()) set(key, id);
+    }
+
+    /** For the keys of a mod, such as "key.keyboard.f6". False for null. */
+    public static boolean isDown(String id) {
+        InputConstants.Key key = id == null ? InputConstants.UNKNOWN : keyOf(id);
+        if (key.getType() == InputConstants.Type.MOUSE || key.getValue() <= 0) return false;
+        //? if >=26.3 {
+        return InputConstants.isKeyDown(key.getValue());
+        //?} elif >=1.21.9 {
+        /*return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), key.getValue());
+        *///?} else {
+        /*return InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), key.getValue());
+        *///?}
+    }
+
+    /** The menu that this mod opened last, for tests. */
+    public static Host host() { return host; }
+
+    static void set(KeyMapping key, String id) {
+        Options options = Minecraft.getInstance().options;
+        key.setKey(id == null ? InputConstants.UNKNOWN : keyOf(id));
+        options.save();
+        KeyMapping.resetMapping();
+    }
+
+    static KeyMapping keyIn(KeyMapping[] keys) {
+        for (KeyMapping key : keys) if (key.getName().equals(Family.KEY)) return key;
+        return null;
+    }
+
+    static InputConstants.Key keyOf(String id) {
+        try {
+            return InputConstants.getKey(id);
+        } catch (RuntimeException unknown) {
+            return InputConstants.UNKNOWN;
+        }
+    }
+
+    static GameSurface surface() { return ((MinecraftGame) host.game()).surface; }
+
+    public static Screen current() {
+        //? if >=26.2 {
+        return Minecraft.getInstance().gui.screen();
+        //?} else {
+        /*return Minecraft.getInstance().screen;
+        *///?}
+    }
+
+    /** Also null, for none. */
+    public static void show(Screen screen) {
+        //? if >=26.2 {
+        Minecraft.getInstance().gui.setScreen(screen);
+        //?} else {
+        /*Minecraft.getInstance().setScreen(screen);
+        *///?}
+    }
+}

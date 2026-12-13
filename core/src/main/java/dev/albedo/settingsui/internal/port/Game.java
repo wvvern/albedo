@@ -1,0 +1,65 @@
+// From settings-ui (Apache License 2.0), renamed by its sync tool. Do not edit: the next sync replaces this file.
+package dev.albedo.settingsui.internal.port;
+
+import java.nio.file.Path;
+import java.util.List;
+
+/** What the menu needs of the game besides drawing. Keys are ids such as "key.keyboard.f6". */
+public interface Game {
+    /** What a screen of the game shows and gives its input to. Places are GUI units. */
+    interface View {
+        void draw(Surface surface, float mouseX, float mouseY);
+
+        void tick();
+
+        void press(float x, float y);
+
+        void drag(float x, float y);
+
+        void release();
+
+        /** rows: below 0 to the top. */
+        void wheel(int rows);
+
+        /** Returns false for a key that the menu does not use. */
+        boolean key(String key, boolean ctrl, boolean shift);
+
+        void type(String text);
+
+        /** The screen is gone, for whatever reason. */
+        void left();
+    }
+
+    Path configFolder();
+
+    /** From the language files that the game read. Null, or the key itself, for one that they do not have. */
+    String translate(String key);
+
+    /** Opens a screen with this view in place of the one that is open. Never passes "no screen", which would center the mouse. */
+    void show(View view);
+
+    /** Back to the game. */
+    void close();
+
+    /** Null when the player took the key away. */
+    String menuKey();
+
+    /** Saves it too. */
+    void setMenuKey(String key);
+
+    /** As the player knows it: "F6". */
+    String nameOf(String key);
+
+    /** The controls of the game and of other mods on this key, without the one of this menu. */
+    List<String> usesOf(String key);
+
+    String clipboard();
+
+    void copy(String text);
+
+    /** Reads it to a player who has the narrator on. */
+    void say(String text);
+
+    /** The place that takes letters now, as left, top, right, bottom in GUI units, or null. Newer versions only send letters then. */
+    void typing(float[] place);
+}

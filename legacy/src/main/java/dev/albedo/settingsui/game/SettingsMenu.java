@@ -1,0 +1,83 @@
+// From settings-ui (Apache License 2.0), renamed by its sync tool. Do not edit: the next sync replaces this file.
+package dev.albedo.settingsui.game;
+
+import dev.albedo.settingsui.api.InstalledMod;
+import dev.albedo.settingsui.internal.meet.Family;
+import dev.albedo.settingsui.internal.meet.KeyPress;
+import dev.albedo.settingsui.internal.menu.Host;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.settings.GameSettings;
+import net.minecraft.client.settings.KeyBinding;
+import org.lwjgl.input.Keyboard;
+
+import java.util.Arrays;
+import java.util.function.BiConsumer;
+
+/**
+ * What a mod calls: withKey from a mixin at the head of GameSettings.loadOptions, join when it starts, tick at the end of each client tick,
+ * and screen for the button that the mod list has. Forge 1.8.9 wants a class there: MenuScreen.
+ */
+public final class SettingsMenu {
+    private static final KeyPress PRESS = new KeyPress();
+    private static Host host;
+
+    private SettingsMenu() {}
+
+    /** Before the game reads options.txt, so that it finds and keeps the key of the player. The first mod adds the key, the others find it. */
+    public static KeyBinding[] withKey(KeyBinding[] keys) {
+        if (keyIn(keys) != null) return keys;
+        KeyBinding[] more = Arrays.copyOf(keys, keys.length + 1);
+        more[keys.length] = new KeyBinding(Family.KEY, KeyIds.code(Family.DEFAULT_KEY), "key.categories.misc");
+        return more;
+    }
+
+    /** log: gets a text and a problem, which can be null. */
+    public static void join(InstalledMod mod, BiConsumer<String, Throwable> log) {
+        host = Host.join(mod, new MinecraftGame(), log);
+    }
+
+    public static void tick() {
+        KeyBinding key = keyIn(settings().keyBindings);
+        if (host == null || key == null) return;
+        boolean clicked = false;
+        while (key.isPressed()) clicked = true;
+        boolean pressed = PRESS.pressed(clicked, isDown(key.getKeyCode()));
+        if (pressed && current() == null && !isDown(Keyboard.KEY_F3)) host.keyPressed();
+    }
+
+    /** The settings of this mod. Its back arrow goes to parent. */
+    public static GuiScreen screen(GuiScreen parent) { return new MenuScreen(parent); }
+
+    /** Makes the old settings key of a mod the shared key, when the player chose that and left the shared one as it was. Call it once. */
+    public static void takeKey(String id) {
+        KeyBinding key = keyIn(settings().keyBindings);
+        if (key != null && key.getKeyCode() == key.getKeyCodeDefault()) set(key, id);
+    }
+
+    /** For the keys of a mod, such as "key.keyboard.f6". False for null. */
+    public static boolean isDown(String id) { return isDown(KeyIds.code(id)); }
+
+    /** The code of a mouse button is below 0. */
+    private static boolean isDown(int code) { return code > 0 && code < Keyboard.KEYBOARD_SIZE && Keyboard.isKeyDown(code); }
+
+    /** The menu that this mod opened last, for tests. */
+    public static Host host() { return host; }
+
+    static void set(KeyBinding key, String id) {
+        settings().setOptionKeyBinding(key, KeyIds.code(id));
+        KeyBinding.resetKeyBindingArrayAndHash();
+    }
+
+    static KeyBinding keyIn(KeyBinding[] keys) {
+        for (KeyBinding key : keys) if (key.getKeyDescription().equals(Family.KEY)) return key;
+        return null;
+    }
+
+    static GameSettings settings() { return Minecraft.getMinecraft().gameSettings; }
+
+    public static GuiScreen current() { return Minecraft.getMinecraft().currentScreen; }
+
+    /** Also null, for none. */
+    public static void show(GuiScreen screen) { Minecraft.getMinecraft().displayGuiScreen(screen); }
+}

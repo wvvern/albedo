@@ -1,3 +1,5 @@
+import hashlib
+import json
 import unittest
 
 from tools import lint
@@ -39,6 +41,22 @@ class TextHygieneTest(unittest.TestCase):
 
     def test_binary_and_empty_files_are_skipped(self):
         self.assertEqual([], messages(lint.text_hygiene(tree_of(self, {"a.png": b"\x89PNG\0\t \xff", "empty": b""}))))
+
+
+class LibraryCopyTest(unittest.TestCase):
+    def test_an_edited_a_missing_and_an_extra_file_are_named(self):
+        folder = "core/src/main/java/dev/albedo/settingsui/"
+        digest = hashlib.sha256(b"same").hexdigest()
+        lock = json.dumps({"files": {folder + name: digest for name in ("Same.java", "Edited.java", "Gone.java")}}).encode()
+        files = {
+            lint.LIBRARY_LOCK: lock,
+            "a.txt": b"",
+            folder + "Same.java": b"same",
+            folder + "Edited.java": b"other",
+            folder + "Extra.java": b"same",
+        }
+        named = [problem.split(":")[0].removeprefix(folder) for problem in messages(lint.library_copy(tree_of(self, files)))]
+        self.assertEqual(["Edited.java", "Extra.java", "Gone.java"], named)
 
 
 class HandlerNameTest(unittest.TestCase):

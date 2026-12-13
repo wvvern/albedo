@@ -1,0 +1,79 @@
+// From settings-ui (Apache License 2.0), renamed by its sync tool. Do not edit: the next sync replaces this file.
+package dev.albedo.settingsui.game;
+
+import dev.albedo.settingsui.internal.port.Game;
+import net.minecraft.client.gui.GuiScreen;
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
+
+import java.io.IOException;
+
+/** Gives the input of the game to the menu. */
+public final class MenuScreen extends GuiScreen {
+    private static final int LEFT_BUTTON = 0;
+    private final Game.View view;
+    private final GameSurface surface;
+
+    /** Forge 1.8.9 makes the screen of a mod by itself, from its class. */
+    public MenuScreen(GuiScreen parent) {
+        this(SettingsMenu.host().menu(() -> SettingsMenu.show(parent)), ((MinecraftGame) SettingsMenu.host().game()).surface);
+    }
+
+    MenuScreen(Game.View view, GameSurface surface) {
+        this.view = view;
+        this.surface = surface;
+    }
+
+    /** For tests. */
+    public Game.View view() { return view; }
+
+    @Override public void initGui() { Keyboard.enableRepeatEvents(true); }
+
+    @Override
+    public void onGuiClosed() {
+        Keyboard.enableRepeatEvents(false);
+        view.left();
+    }
+
+    @Override public boolean doesGuiPauseGame() { return false; }
+
+    @Override public void updateScreen() { view.tick(); }
+
+    @Override
+    public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+        // Without a world nothing is behind the menu: the game leaves the last frame there.
+        if (!Version.inWorld()) drawBackground(0);
+        surface.now();
+        view.draw(surface, surface.mouseX(), surface.mouseY());
+    }
+
+    @Override
+    protected void mouseClicked(int x, int y, int button) {
+        if (button == LEFT_BUTTON) view.press(surface.mouseX(), surface.mouseY());
+    }
+
+    @Override
+    protected void mouseClickMove(int x, int y, int button, long since) {
+        if (button == LEFT_BUTTON) view.drag(surface.mouseX(), surface.mouseY());
+    }
+
+    @Override
+    protected void mouseReleased(int x, int y, int button) {
+        if (button == LEFT_BUTTON) view.release();
+    }
+
+    @Override
+    public void handleMouseInput() throws IOException {
+        super.handleMouseInput();
+        int wheel = Mouse.getEventDWheel();
+        if (wheel != 0) view.wheel(wheel > 0 ? -1 : 1);
+    }
+
+    @Override
+    protected void keyTyped(char letter, int code) {
+        // AltGr, which writes letters, comes as Ctrl and Alt.
+        String id = KeyIds.of(code);
+        if (id != null) view.key(id, isCtrlKeyDown() && !isAltKeyDown(), isShiftKeyDown());
+        if (letter >= ' ') view.type(String.valueOf(letter));
+    }
+}
