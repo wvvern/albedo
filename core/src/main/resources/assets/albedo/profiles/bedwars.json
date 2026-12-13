@@ -60,16 +60,8 @@
           "outline": 60
         },
         {
-          "name": "Nether ores",
-          "match": ["nether_*_ore", "quartz_ore", "ancient_debris*"],
-          "color": "#5A2A26",
-          "keepLight": 0,
-          "bevel": 35,
-          "outline": 100
-        },
-        {
-          "name": "Deep ores",
-          "match": "deepslate_*_ore",
+          "name": "Dark ores",
+          "match": ["deepslate_*_ore", "nether_*_ore", "quartz_ore", "ancient_debris*"],
           "color": "#464648",
           "keepLight": 0,
           "bevel": 35,
@@ -97,7 +89,7 @@
         },
         {
           "name": "Colorful plants",
-          "match": "/sapling|azalea|^(cherry|yellow_poplar)_leaves$|^sugar_cane$|^reeds$|kelp_plant|mangrove_propagule|weeping_vines|twisting_vines|bamboo_s|big_dripleaf_top|^cave_vines(_plant)?$/",
+          "match": "/sapling|azalea|^(cherry|yellow_poplar|red_poplar)_leaves$|^sugar_cane$|^reeds$|^kelp|^firefly_bush$|mangrove_propagule|weeping_vines|twisting_vines|bamboo_(s|large_leaves)|big_dripleaf_top|^cave_vines(_plant)?$/",
           "mode": "grayscale"
         },
         {
@@ -178,7 +170,7 @@
           "match": "netherrack",
           "mode": "solid",
           "color": "#5C5B5A",
-          "bevel": 15
+          "bevel": 8
         },
         {
           "name": "Nether bricks",
@@ -188,7 +180,7 @@
         },
         {
           "name": "No color leaks",
-          "match": "/^(coarse_|rooted_)?dirt$|(^|_)ice(_|$)|lightning_rod|reinforced_deepslate|respawn_anchor_top_off|piston_(side|top$|top_normal)|^crafter|^bell_|brewing_stand|(end_portal_frame|endframe)_(side|top)|scaffolding|^smoker|stonecutter|tripwire_hook|trip_wire_source|respawn_anchor_(side|bottom)|planks|log|^(brick|bricks|door_|trapdoor)|_door_|_trapdoor|nether|crimson|warped|mossy|bookshelf|crafting|prismarine|purpur|copper|amethyst|coral|terracotta|_block$|_block_|grass_block_side|grass_side|podzol|mycelium|mushroom|end_stone|cinnabar|sulfur|resin|^bee|honey|chorus|creaking|_table_|barrel|composter|lectern|loom|jukebox|_sign$|_shelf$|dripstone|sponge|slime|command_block|sculk/",
+          "match": "/^(coarse_|rooted_)?dirt$|(^|_)ice(_|$)|lightning_rod|^redstone_lamp(_off)?$|reinforced_deepslate|respawn_anchor_top_off|piston_(side|top$|top_normal)|^crafter|^bell_|brewing_stand|(end_portal_frame|endframe)_(side|top)|scaffolding|^smoker|stonecutter|tripwire_hook|trip_wire_source|respawn_anchor_(side|bottom)|planks|log|^(brick|bricks|door_|trapdoor)|_door_|_trapdoor|nether|crimson|warped|mossy|bookshelf|crafting|prismarine|purpur|copper|amethyst|coral|terracotta|_block$|_block_|grass_block_side|grass_side|podzol|mycelium|mushroom|end_stone|cinnabar|sulfur|resin|^bee|honey|chorus|creaking|_table_|barrel|composter|lectern|loom|jukebox|_sign$|_shelf$|dripstone|sponge|slime|command_block|sculk/",
           "mode": "grayscale"
         }
       ]
