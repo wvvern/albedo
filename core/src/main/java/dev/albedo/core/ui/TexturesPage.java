@@ -5,6 +5,7 @@ import dev.albedo.core.Category;
 import dev.albedo.core.Glob;
 import dev.albedo.core.config.CategorySettings;
 import dev.albedo.core.config.Rule;
+import dev.albedo.core.menu.ParticleNames;
 import dev.albedo.core.texture.TextureKey;
 
 import java.util.ArrayList;

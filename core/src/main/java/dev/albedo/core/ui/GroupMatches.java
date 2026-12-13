@@ -3,6 +3,7 @@ package dev.albedo.core.ui;
 import dev.albedo.core.Glob;
 import dev.albedo.core.config.CategorySettings;
 import dev.albedo.core.config.Rule;
+import dev.albedo.core.menu.ParticleNames;
 
 import java.util.ArrayList;
 import java.util.Arrays;

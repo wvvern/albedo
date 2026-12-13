@@ -1,4 +1,4 @@
-package dev.albedo.core.ui;
+package dev.albedo.core.menu;
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -11,7 +11,7 @@ import java.util.Map;
  * left out, because other versions draw these particles with other textures: the cherry leaves of 1.19.4 with
  * "drip_*", and the gust dust of 1.20.4 with "big_smoke_*".
  */
-final class ParticleNames {
+public final class ParticleNames {
     /** Pattern to the names of the particles, where a regular expression keeps bits such as splash_potion out. */
     private static final Map<String, List<String>> USERS = new LinkedHashMap<String, List<String>>();
 
@@ -51,7 +51,7 @@ final class ParticleNames {
     }
 
     /** The patterns of the textures of each particle whose name has {@code text}, from three letters, with the name that fits best. */
-    static Map<String, String> find(String text) {
+    public static Map<String, String> find(String text) {
         Map<String, String> out = new LinkedHashMap<String, String>();
         if (text.length() < 3) return out;
         for (Map.Entry<String, List<String>> e : USERS.entrySet()) {
