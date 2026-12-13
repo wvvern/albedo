@@ -4,6 +4,7 @@ import dev.albedo.core.Category;
 import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.Json;
 import dev.albedo.core.config.Presets;
+import dev.albedo.core.config.SkyDesign;
 import dev.albedo.core.config.SkyLayer;
 import dev.albedo.core.config.SkyMask;
 import dev.albedo.core.config.TeamColor;
@@ -29,21 +30,20 @@ class TextsTest {
 
     private final Map<String, Object> texts = texts();
 
-    private void has(String key) { assertTrue(texts.containsKey(key) || key.startsWith("settingsui."), key); }
+    private void has(String key) { assertTrue(texts.containsKey(key) || key.startsWith("albedo.ui."), key); }
+
+    private static boolean isSwitch(Object v) { return v instanceof SkyDesign.Celestial || v instanceof SkyDesign.Light; }
 
     @Test
     void everySettingAndEveryValueHasAText() {
         for (Setting<?> s : ProfileSettings.all()) {
             has(s.text());
             Object v = s.get(Presets.all().get("blue-hour"));
-            if (v instanceof Integer || v instanceof Style) continue;
-            if (v instanceof Boolean) {
-                has(Texts.value(s, true));
-                has(Texts.value(s, false));
-            } else {
-                for (Object o : v.getClass().getEnumConstants()) has(Texts.value(s, o));
-            }
+            if (v instanceof Integer || v instanceof Boolean || v instanceof Style || isSwitch(v)) continue;
+            for (Object o : v.getClass().getEnumConstants()) has(Texts.value(o));
         }
+        has(Texts.rainbowOn(true));
+        has(Texts.rainbowOn(false));
         for (LookSetting<?> s : LookSetting.ALL) has(s.text());
         for (Style s : Style.values()) has(s.text());
         for (Appearance.Alpha a : Appearance.Alpha.values()) has(Texts.value(a));
@@ -59,7 +59,6 @@ class TextsTest {
             for (SkyLayer.Param p : k.params()) if (p != SkyLayer.Param.SEED) has(Texts.param(k, p));
         }
         for (SkyLayer.Blend b : SkyLayer.Blend.values()) has(Texts.value(b));
-        for (SkyLayer.Output o : SkyLayer.Output.values()) has(Texts.value(o));
         for (SkyMask.Mode m : SkyMask.Mode.values()) has(Texts.where(m));
         for (Transform.Axis a : Transform.Axis.values()) has(Texts.axis(a));
     }

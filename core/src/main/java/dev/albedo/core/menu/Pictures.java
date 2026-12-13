@@ -71,10 +71,10 @@ public final class Pictures {
         this.errors = errors;
         this.scenes = new Scenes(textures, skies);
         this.photos = new Photos(reader, worker, errors);
-        scene = new Picture(this, worker, (p, w, h, t, stale) -> scenes.blocks(p, w, h, stale));
-        world = new Picture(this, worker, (p, w, h, t, stale) -> scenes.world(p, w, h, stale));
-        teams = new Picture(this, worker, (p, w, h, t, stale) -> wall(w, h, teamPlayers(p)));
-        sky = new Picture(this, worker, (p, w, h, t, stale) -> skies.around(textures, p, w, h, stale));
+        scene = new Picture(this, worker, (p, size, t, stale) -> scenes.blocks(p, size, stale));
+        world = new Picture(this, worker, (p, size, t, stale) -> scenes.world(p, size, stale));
+        teams = new Picture(this, worker, (p, size, t, stale) -> wall(size.w, size.h, teamPlayers(p)));
+        sky = new Picture(this, worker, (p, size, t, stale) -> skies.around(textures, p, size.w, size.h, stale));
         for (Category c : Places.ALL) walls.put(c, picture(p -> shown(p, c)));
     }
 
@@ -84,7 +84,7 @@ public final class Pictures {
 
     public Photos photos() { return photos; }
 
-    /** A cut through a small world under the sky, where a block is 32 pixels wide. */
+    /** A cut through a small world under the sky, where a block is 16 units wide. */
     public Picture blocks() { return scene; }
 
     /** A cave, plants and two players, with what the switches of the page World leave of them. */
@@ -105,14 +105,14 @@ public final class Pictures {
     /** The whole sky from north to north, down to the horizon or to the ground below; it moves when the sky turns. */
     public PixelBuffer.Heap sky(Profile p, int w, int h) {
         boolean moves = p.get(Category.SKY).style() == Appearance.Mode.LAYERS && p.get(Category.SKY).sky().turning().turns();
-        return sky.of(p, w, h, moves ? (long) (SkyClock.longSeconds() * STEPS) : 0);
+        return sky.of(p, w, h, 1, moves ? (long) (SkyClock.longSeconds() * STEPS) : 0);
     }
 
     /** A still picture of a sky in the size of a card, for a list of skies; null until it is ready. */
     public PixelBuffer.Heap card(SkyDesign design) { return skies.card(design, worker, errors); }
 
     private Picture picture(Function<Profile, List<PixelBuffer.Heap>> tiles) {
-        return new Picture(this, worker, (p, w, h, t, stale) -> wall(w, h, tiles.apply(p)));
+        return new Picture(this, worker, (p, size, t, stale) -> wall(size.w, size.h, tiles.apply(p)));
     }
 
     private List<PixelBuffer.Heap> shown(Profile p, Category c) {

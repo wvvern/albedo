@@ -13,24 +13,35 @@ import java.util.function.BooleanSupplier;
 public final class Picture {
     interface Painter {
         /** @return null when {@code stale} says that nobody wants the picture anymore */
-        PixelBuffer.Heap paint(Profile p, int w, int h, long time, BooleanSupplier stale);
+        PixelBuffer.Heap paint(Profile p, Size size, long time, BooleanSupplier stale);
+    }
+
+    /** In pixels, where a unit of the menu has so many of them. */
+    static final class Size {
+        final int w, h, unit;
+
+        Size(int w, int h, int unit) {
+            this.w = w;
+            this.h = h;
+            this.unit = unit;
+        }
     }
 
     private static final class Wish {
         final Profile profile;
-        final int w, h, stamp;
+        final Size size;
+        final int stamp;
         final long time;
 
-        Wish(Profile profile, int w, int h, int stamp, long time) {
+        Wish(Profile profile, Size size, int stamp, long time) {
             this.profile = profile;
-            this.w = w;
-            this.h = h;
+            this.size = size;
             this.stamp = stamp;
             this.time = time;
         }
 
-        boolean is(Profile p, int w, int h, int stamp, long time) {
-            return this.w == w && this.h == h && this.stamp == stamp && this.time == time && (profile == p || profile.equals(p));
+        boolean is(Profile p, int w, int h, int unit, int stamp, long time) {
+            return size.w == w && size.h == h && size.unit == unit && this.stamp == stamp && this.time == time && (profile == p || profile.equals(p));
         }
     }
 
@@ -51,15 +62,17 @@ public final class Picture {
      * The picture of a profile in a size in pixels. Until it is ready this is the one before, or null when there is none. It
      * is another object only when the pixels changed, and a call without a change makes no object.
      */
-    public PixelBuffer.Heap of(Profile p, int w, int h) { return of(p, w, h, 0); }
+    public PixelBuffer.Heap of(Profile p, int w, int h) { return of(p, w, h, 1, 0); }
 
-    PixelBuffer.Heap of(Profile p, int w, int h, long time) {
+    PixelBuffer.Heap of(Profile p, int w, int h, int unit) { return of(p, w, h, unit, 0); }
+
+    PixelBuffer.Heap of(Profile p, int w, int h, int unit, long time) {
         int stamp = of.stamp();
         Wish last = wish;
-        if (w > 0 && h > 0 && (last == null || !last.is(p, w, h, stamp, time))) {
+        if (w > 0 && h > 0 && (last == null || !last.is(p, w, h, unit, stamp, time))) {
             // A picture that moves takes the next step only after the last one, so that a slow computer shows them all.
-            if (last != null && last.time != time && working() && last.is(p, w, h, stamp, last.time)) return done;
-            wish = new Wish(p, w, h, stamp, time);
+            if (last != null && last.time != time && working() && last.is(p, w, h, unit, stamp, last.time)) return done;
+            wish = new Wish(p, new Size(w, h, unit), stamp, time);
             start();
         }
         return done;
@@ -76,7 +89,7 @@ public final class Picture {
     private void work() {
         Wish mine = wish;
         try {
-            PixelBuffer.Heap next = painter.paint(mine.profile, mine.w, mine.h, mine.time, () -> wish != mine);
+            PixelBuffer.Heap next = painter.paint(mine.profile, mine.size, mine.time, () -> wish != mine);
             if (next != null && wish == mine) done = next;
         } catch (RuntimeException | OutOfMemoryError e) { // the picture before stays, and nothing tries the same again
             of.failed(e);

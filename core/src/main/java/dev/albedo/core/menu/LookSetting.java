@@ -72,6 +72,14 @@ public final class LookSetting<T> {
 
     public String id() { return id; }
 
+    /** The one with this id, or null. */
+    static LookSetting<?> byId(String id) {
+        for (LookSetting<?> s : ALL) if (s.id.equals(id)) return s;
+        return null;
+    }
+
+    boolean isRainbow() { return field == Appearance.Field.CHROMA; }
+
     public String text() { return "albedo.look." + id; }
 
     public T get(Appearance a) { return get.apply(a); }

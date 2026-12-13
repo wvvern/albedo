@@ -14,7 +14,7 @@ import java.util.Set;
 /** The first choice of each look, where an exception can also leave everything to its place. */
 public enum Style {
     AS_PLACE("as", null), VANILLA("vanilla", Appearance.Mode.ORIGINAL), FLAT("flat", Appearance.Mode.SOLID), TINT("tint", Appearance.Mode.RECOLOR),
-    ONE_COLOR("one_color", Appearance.Mode.AVERAGE), GRAY("gray", Appearance.Mode.GRAYSCALE), HIDE("hide", Appearance.Mode.HIDDEN),
+    AVERAGE("average", Appearance.Mode.AVERAGE), GRAY("gray", Appearance.Mode.GRAYSCALE), HIDE("hide", Appearance.Mode.HIDDEN),
     LAYERS("layers", Appearance.Mode.LAYERS);
 
     private static final Set<Appearance.Field> MODE = Collections.unmodifiableSet(EnumSet.of(Appearance.Field.MODE));

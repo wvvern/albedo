@@ -26,6 +26,12 @@ public final class Places {
         }
     }
 
+    /** The category with this word, or null. */
+    public static Category byId(String id) {
+        for (Category c : ALL) if (id(c).equals(id)) return c;
+        return null;
+    }
+
     public static String text(Category c) { return "albedo.place." + id(c); }
 
     /** The page of a category, such as ["blocks", "fluids"] for a tab of Blocks. */

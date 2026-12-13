@@ -9,32 +9,17 @@ import dev.albedo.core.config.SkyMask;
 import dev.albedo.core.config.SkyTurning;
 import dev.albedo.core.config.TeamColor;
 import dev.albedo.core.config.Teams;
-import dev.albedo.core.config.Toggle;
 import dev.albedo.core.config.Transform;
 
 import java.util.Locale;
 
 /** The keys in the language files of what has no setting of its own name: values, layers, and teams. */
 public final class Texts {
-    private static final String SHOWN = "albedo.word.shown", HIDDEN = "albedo.word.hidden", COLORED = "albedo.word.colored",
-            VANILLA = "albedo.word.vanilla";
-    static final String ON = "settingsui.on", OFF = "settingsui.off";
-
     private Texts() {}
 
-    /** The word for a value of a setting that is one of a few. */
-    public static String value(Setting<?> s, Object value) {
-        if (value instanceof Boolean) return word(s.id(), (Boolean) value);
-        if (value == SkyDesign.Celestial.SHOW) return SHOWN;
-        if (value == SkyDesign.Celestial.HIDE) return HIDDEN;
-        if (value == SkyDesign.Light.DAY_NIGHT) return ON;
-        if (value == SkyDesign.Light.FIXED) return OFF;
-        if (s.id().equals("clouds.style")) return value == Style.HIDE ? HIDDEN : SHOWN;
-        return value(value);
-    }
-
-    /** The word for a value of a look or a layer. */
+    /** The word for a value that is one of a few; those of a switch have none. */
     public static String value(Object value) {
+        if (value instanceof Boolean) return rainbowOn((Boolean) value);
         if (value instanceof Style) return ((Style) value).text();
         if (value instanceof Appearance.Alpha) return key("see_through", (Enum<?>) value);
         if (value instanceof Teams.Who) return key("who", (Enum<?>) value);
@@ -44,15 +29,7 @@ public final class Texts {
         if (value instanceof SkyTurning.Clock) return key("clock", (Enum<?>) value);
         if (value instanceof SkyTurning.Direction) return key("direction", (Enum<?>) value);
         if (value instanceof SkyLayer.Blend) return key("mix", (Enum<?>) value);
-        if (value instanceof SkyLayer.Output) return value == SkyLayer.Output.SHOW ? SHOWN : HIDDEN;
         throw new IllegalArgumentException(String.valueOf(value));
-    }
-
-    private static String word(String id, boolean on) {
-        if (id.endsWith(".rainbow_on")) return rainbowOn(on);
-        if (id.equals("particles.bits") || id.startsWith("teams.") && !id.equals("teams.on")) return on ? COLORED : VANILLA;
-        boolean shows = id.startsWith("world.") && !id.equals("world." + Toggle.FULLBRIGHT.key) && !id.equals("world." + Toggle.SHADING.key);
-        return shows ? on ? SHOWN : HIDDEN : on ? ON : OFF;
     }
 
     public static String rainbowOn(boolean outlines) { return outlines ? "albedo.rainbow_on.outlines" : "albedo.rainbow_on.everything"; }

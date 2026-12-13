@@ -12,9 +12,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 
-/** Paints the small worlds of the menu. A unit of the menu has 2 pixels, and a block has 16 units. */
+/** Paints the small worlds of the menu. A block of the first one has 16 units of the menu. */
 final class Scenes {
-    private static final int BLOCK = 2 * Thumbnails.SIZE;
     /** A cut through a world, from the top, where each letter is a block and a point is air. */
     private static final String[] MAP = {
         ".............................................",
@@ -43,24 +42,25 @@ final class Scenes {
         this.skies = skies;
     }
 
-    PixelBuffer.Heap blocks(Profile p, int w, int h, BooleanSupplier stale) {
+    PixelBuffer.Heap blocks(Profile p, Picture.Size size, BooleanSupplier stale) {
+        int w = size.w, h = size.h, unit = size.unit, block = unit * Thumbnails.SIZE;
         PixelBuffer.Heap out = skies.behind(p, w, h, stale);
         if (out == null) return null;
-        int units = h / 2, under = units < 100 ? 0 : units < 130 ? 1 : units < 150 ? 2 : 3, base = GRASS_ROW + under;
+        int units = h / unit, under = units < 100 ? 0 : units < 130 ? 1 : units < 150 ? 2 : 3, base = GRASS_ROW + under;
         Policy policy = Policy.of(p);
         Map<Character, PixelBuffer.Heap> tiles = new HashMap<Character, PixelBuffer.Heap>();
         for (int y = 0; y < h; y++) {
-            int up = h - 1 - y, r = base - up / BLOCK, ty = 15 - up % BLOCK / 2;
+            int up = h - 1 - y, r = base - up / block, ty = 15 - up % block / unit;
             if (r < 0) continue;
             for (int x = 0; x < w; x++) {
-                int col = x / BLOCK, tx = x % BLOCK / 2;
+                int col = x / block, tx = x % block / unit;
                 char b = at(r, col);
                 if (b == '.') continue;
                 PixelBuffer.Heap t = tiles.computeIfAbsent(b, k -> block(policy, k));
                 int argb = t.getArgb(tx, ty);
                 if (full(r, col)) {
-                    boolean rim = x % BLOCK == 0 && !full(r, col - 1) || x % BLOCK == BLOCK - 1 && !full(r, col + 1)
-                            || up % BLOCK == BLOCK - 1 && !full(r - 1, col);
+                    boolean rim = x % block == 0 && !full(r, col - 1) || x % block == block - 1 && !full(r, col + 1)
+                            || up % block == block - 1 && !full(r - 1, col);
                     argb = shaded(argb, rim ? RIM : ty < 2 ? 100 : ty == 15 || tx == 15 ? EDGE : SIDE);
                 }
                 out.setArgb(x, y, Thumbnails.over(argb, out.getArgb(x, y)));
@@ -116,17 +116,18 @@ final class Scenes {
 
     private static PixelBuffer.Heap empty() { return new PixelBuffer.Heap(Thumbnails.SIZE, Thumbnails.SIZE); }
 
-    /** How many pixels of {@link #world} a pixel of a texture has. */
-    static int worldScale(int h) { return h > 240 ? 4 : 2; }
+    /** How many units of {@link #world} a pixel of a texture has. */
+    static int worldScale(int units) { return units > 120 ? 2 : 1; }
 
     /** The left edge of the first or second player of {@link #world}, whose feet are one block above its lower edge. */
     static int playerX(int w, int i) { return Math.round(w * (i == 0 ? 0.24f : 0.64f)); }
 
-    PixelBuffer.Heap world(Profile p, int w, int h, BooleanSupplier stale) {
+    PixelBuffer.Heap world(Profile p, Picture.Size size, BooleanSupplier stale) {
+        int w = size.w, h = size.h;
         PixelBuffer.Heap out = skies.behind(p, w, h, stale);
         if (out == null) return null;
         Policy policy = Policy.of(p);
-        int z = worldScale(h), t = 16 * z, ground = h - t;
+        int z = worldScale(h / size.unit) * size.unit, t = 16 * z, ground = h - t;
         PixelBuffer.Heap stone = block(policy, 's'), grass = grass(policy), ore = block(policy, 'D');
         for (int x = 0; x < w; x += t) put(grass, out, x, ground, z);
         int[][] cave = {{0, 1}, {0, 2}, {0, 3}, {1, 3}, {2, 3}};

@@ -147,9 +147,9 @@ class PicturesTest {
     @Test
     void theSkyBehindAWorldIsTheOneOfTheProfile() {
         Profile flat = with(VANILLA, Category.SKY, Appearance.solid(RED));
-        pictures.world().of(flat, 320, 64);
+        pictures.world().of(flat, 320, 64, 2);
         finish();
-        assertEquals(RED, pictures.world().of(flat, 320, 64).getArgb(319, 0));
+        assertEquals(RED, pictures.world().of(flat, 320, 64, 2).getArgb(319, 0));
     }
 
     @Test
@@ -182,5 +182,16 @@ class PicturesTest {
         }
         assertFalse(pictures.photos().has(Presets.all().get("prismatic")));
         assertNull(pictures.photos().of(VANILLA));
+    }
+
+    @Test
+    void aPictureHasWholePixelsAtEachScale() {
+        int[] fine = {1, 2, 3, 2, 5, 2};
+        for (int scale = 1; scale <= fine.length; scale++) assertEquals(fine[scale - 1], Drawings.fine(scale));
+        pictures.blocks().of(VANILLA, 96, 96, 2);
+        finish();
+        PixelBuffer.Heap before = pictures.blocks().of(VANILLA, 96, 96, 3);
+        finish();
+        assertNotSame(before, pictures.blocks().of(VANILLA, 96, 96, 3), "another scale with as many pixels");
     }
 }

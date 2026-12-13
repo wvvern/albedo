@@ -28,6 +28,9 @@ public final class ChangeLog {
         for (Change c : Changes.of(after)) if (!c.value().equals(old.get(c.id()))) times.put(key(after, c.id()), time);
     }
 
+    /** Another number after each change. */
+    long time() { return time; }
+
     /** The changes of a profile with the newest first, and then those of before the start of the game in the order of the menu. */
     public List<Change> of(Profile p) {
         Map<Change, Long> found = new LinkedHashMap<Change, Long>();
