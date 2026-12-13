@@ -91,7 +91,7 @@ final class Changes {
     private static void addChanged(List<RowData> found, List<RowData> rows) {
         for (RowData row : rows) {
             if (row.kind == Kind.FOLD) addChanged(found, row.rows);
-            else if (row.canReset() && !row.unlisted) found.add(row);
+            else if (row.canReset()) found.add(row);
         }
     }
 }

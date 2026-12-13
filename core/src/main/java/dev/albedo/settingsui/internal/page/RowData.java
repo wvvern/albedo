@@ -19,12 +19,12 @@ import java.util.function.Predicate;
 
 /** A row with every part that any kind of row can have. */
 public final class RowData implements Row {
-    public enum Kind { HEADING, NOTE, PROBLEM, FACT, TOGGLE, CHOICE, SLIDER, COLOR, FIELD, KEY, LINK, BUTTONS, CELLS, LIST, FOLD, MOD }
+    public enum Kind { HEADING, NOTE, PROBLEM, FACT, TOGGLE, CHOICE, DROPDOWN, SLIDER, COLOR, FIELD, KEY, LINK, BUTTONS, CELLS, LIST, FOLD, MOD }
 
     public final Kind kind;
     public final Text name;
     public String id, detail;
-    public boolean mixed, section, close, half, unlisted;
+    public boolean mixed, section, close, half;
     // The word Reset stands in the row, as on the page Changes.
     public boolean word;
     private Value<?> value;
@@ -33,11 +33,9 @@ public final class RowData implements Row {
     private Runnable reset;
     public Runnable remove;
 
-    // Choices.
     public List<Text> options = Collections.emptyList();
     public int chosen = -1;
     private List<?> values;
-    // Sliders.
     public double min, max, step;
     public DoubleFunction<Text> shown = Text::number;
     public Value<Boolean> mute;
@@ -47,23 +45,17 @@ public final class RowData implements Row {
     public int depth;
     public Boolean branch;
     public Runnable turn;
-    // Colors.
     public boolean opacity;
-    // Links, folds and facts.
     public Text text;
     public Swatch swatch;
     public Runnable open;
     public boolean isOpen;
     public List<RowData> rows = Collections.emptyList();
-    // Fields.
     public Predicate<String> valid;
     public boolean live;
-    public Text hint;
     public Runnable enter;
     public List<Button> buttons = Collections.emptyList();
-    // Keys.
     public Text use;
-    // Cells.
     public int count;
     public IntFunction<Cell> cells;
     public IntFunction<Row> list;
@@ -93,8 +85,9 @@ public final class RowData implements Row {
         return of(Kind.TOGGLE, name, value);
     }
 
-    public static <T> Row choice(Text name, Value<T> value, List<T> values, Function<T, Text> names) {
-        RowData row = of(Kind.CHOICE, name, value);
+    /** kind: a choice or a drop-down. */
+    public static <T> Row choice(Kind kind, Text name, Value<T> value, List<T> values, Function<T, Text> names) {
+        RowData row = of(kind, name, value);
         row.options = new ArrayList<>();
         for (T each : values) row.options.add(names.apply(each));
         row.values = values;
@@ -118,7 +111,6 @@ public final class RowData implements Row {
         RowData row = of(Kind.FIELD, name, value);
         row.valid = valid;
         row.live = live;
-        row.hint = name;
         return row;
     }
 
@@ -188,8 +180,6 @@ public final class RowData implements Row {
         return number == null ? null : (double) number;
     }
 
-    // ---- for the menu
-
     @SuppressWarnings("unchecked")
     public <T> Value<T> value() {
         return (Value<T>) value;
@@ -227,6 +217,7 @@ public final class RowData implements Row {
             case MOD:
                 return Text.of(Boolean.TRUE.equals(now) ? "albedo.ui.on" : "albedo.ui.off").get();
             case CHOICE:
+            case DROPDOWN:
                 return chosen < 0 ? Text.of("albedo.ui.mixed").get() : options.get(chosen).get();
             case SLIDER:
                 return shown.apply((Double) now).get();
@@ -236,8 +227,6 @@ public final class RowData implements Row {
                 return now == null ? "" : now.toString();
         }
     }
-
-    // ---- for the mod
 
     @Override
     public Row id(String name) {
@@ -273,12 +262,6 @@ public final class RowData implements Row {
     public Row changed(boolean now, Runnable back) {
         changed = now;
         reset = back;
-        return this;
-    }
-
-    @Override
-    public Row unlisted() {
-        unlisted = true;
         return this;
     }
 
@@ -360,12 +343,6 @@ public final class RowData implements Row {
     @Override
     public Row with(Button... more) {
         buttons = Arrays.asList(more);
-        return this;
-    }
-
-    @Override
-    public Row hint(Text words) {
-        hint = words;
         return this;
     }
 

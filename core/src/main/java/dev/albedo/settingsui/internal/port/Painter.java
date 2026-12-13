@@ -50,12 +50,12 @@ public final class Painter implements Canvas {
     private float originX, originY;
     private ToIntFunction<Role> colors;
 
-    /** Forgets what was drawn and starts again. colors: those of the theme. */
-    public void begin(Surface to, ToIntFunction<Role> theme) {
+    /** Forgets what was drawn and starts again. pixels: real ones for each unit. theme: its colors. */
+    public void begin(Surface to, int pixels, ToIntFunction<Role> theme) {
         surface = to;
         colors = theme;
-        if (letters == null || scale != surface.scale()) {
-            scale = surface.scale();
+        if (letters == null || scale != pixels) {
+            scale = pixels;
             int fine = Letters.fineFor(scale);
             if (letters == null || letters.fine != fine) letters = new Letters(fine);
             lettersTexture = "letters" + fine;
@@ -81,7 +81,7 @@ public final class Painter implements Canvas {
         for (Part part : parts) {
             int[] p = part.place;
             if (part.text == null) to.quads(part.texture, part.at, part.argb, part.count);
-            else to.text(part.text, part.unifont, part.shadow, p[0], p[1], p[2], p[3], p[4], p[5], p[6]);
+            else to.text(part.text, part.unifont, part.shadow, p[0], p[1], scale, p[2], p[3], p[4], p[5], p[6]);
         }
     }
 
@@ -125,7 +125,7 @@ public final class Painter implements Canvas {
         quad(pixelX(x), pixelY(y), pixelX(x + w), pixelY(y + h), 0, 0, 1, 1, -1);
     }
 
-    @Override
+    /** Inside the clip around it. Each clip needs its unclip. */
     public void clip(float x0, float y0, float x1, float y1) {
         int from = clip;
         clip += EDGES;
@@ -136,7 +136,6 @@ public final class Painter implements Canvas {
         clips[clip + 3] = Math.min(clips[from + 3], pixelY(y1));
     }
 
-    @Override
     public void unclip() {
         clip -= EDGES;
     }
@@ -146,7 +145,6 @@ public final class Painter implements Canvas {
         run(text, pixelX(x), pixelY(y), argb, true);
     }
 
-    @Override
     public float textWidth(String text) {
         return run(text, 0, 0, 0, false);
     }

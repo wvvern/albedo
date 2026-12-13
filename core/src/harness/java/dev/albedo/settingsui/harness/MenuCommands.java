@@ -10,7 +10,6 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
@@ -114,7 +113,7 @@ public final class MenuCommands {
             List<List<String>> more = new ArrayList<>();
             if (pages.equals("gallery")) more.addAll(Gallery.paths());
             else if (!pages.isEmpty()) for (String path : pages.split(" ")) more.add(Arrays.asList(path.split("/")));
-            walk = new MenuWalk(game, picture, more, new HashSet<>(Gallery.LONG));
+            walk = new MenuWalk(game, picture, more);
         }
         if (walk.step()) return false;
         for (String problem : walk.problems()) log.accept("! menu walk: " + problem);

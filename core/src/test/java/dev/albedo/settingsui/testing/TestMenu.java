@@ -2,12 +2,14 @@
 package dev.albedo.settingsui.testing;
 
 import dev.albedo.settingsui.api.InstalledMod;
+import dev.albedo.settingsui.harness.Gallery;
 import dev.albedo.settingsui.internal.meet.Meeting;
 import dev.albedo.settingsui.internal.menu.Host;
 import dev.albedo.settingsui.internal.menu.MenuView;
 import dev.albedo.settingsui.internal.port.Game;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -36,6 +38,15 @@ public final class TestMenu implements Game {
     private View view;
     private float mouseX = -1, mouseY = -1;
 
+    /** The example mod in a window of so many pixels, with a scale of its own for the menu. */
+    public TestMenu(Path folder, int width, int height, int scale, int menuScale) throws IOException {
+        this(folder, width / scale, height / scale, scale, new Gallery("lamps", "Lamps"));
+        surface = new PixelSurface(width, height, scale);
+        Path file = folder.resolve("settings-ui/wvvern.json");
+        Files.createDirectories(file.getParent());
+        Files.write(file, ("{\"scale\": " + menuScale + "}").getBytes(StandardCharsets.UTF_8));
+    }
+
     /** width and height: in GUI units. */
     public TestMenu(Path folder, int width, int height, int scale, InstalledMod... mods) {
         this.folder = folder;
@@ -50,8 +61,6 @@ public final class TestMenu implements Game {
     }
 
     private void log(String text, Throwable problem) { log.add(text + (problem == null ? "" : " " + problem)); }
-
-    // ---- what a player does
 
     public TestMenu home() {
         hosts.values().iterator().next().keyPressed();
@@ -139,8 +148,6 @@ public final class TestMenu implements Game {
         return frame();
     }
 
-    // ---- what the menu did
-
     /** How often the menu gave pixels or rectangles to the game in the last frame. */
     public List<String> calls() { return surface.calls; }
 
@@ -151,8 +158,6 @@ public final class TestMenu implements Game {
         Files.createDirectories(file.getParent());
         Files.write(file, surface.png());
     }
-
-    // ---- the game
 
     @Override public Path configFolder() { return folder; }
 

@@ -49,12 +49,12 @@ final class Quads implements GuiElementRenderState {
     //? if >=1.21.9 {
     @Override
     public void buildVertices(VertexConsumer buffer) {
-        GameSurface.corners(buffer, at, argb, argb.length, unit, 0);
+        GameSurface.corners(buffer, at, argb, 0, argb.length, unit, 0, true);
     }
     //?} else {
     /*@Override
     public void buildVertices(VertexConsumer buffer, float z) {
-        GameSurface.corners(buffer, at, argb, argb.length, unit, z);
+        GameSurface.corners(buffer, at, argb, 0, argb.length, unit, z, true);
     }
     *///?}
 }

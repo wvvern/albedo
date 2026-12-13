@@ -74,12 +74,16 @@ public final class GameSurface implements Surface {
     }
 
     @Override
-    public void text(String text, boolean unifont, boolean shadow, int x, int y, int argb, int left, int top, int right, int bottom) {
-        float unit = 1f / scale;
+    public void text(String text, boolean unifont, boolean shadow, int x, int y, int size, int argb, int left, int top, int right, int bottom) {
+        float unit = 1f / scale, font = size * unit;
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
         GL11.glScissor(left, mc.displayHeight - bottom, Math.max(0, right - left), Math.max(0, bottom - top));
         GlStateManager.enableBlend();
-        as(unifont, () -> Version.font().drawString(text, x * unit, y * unit, argb, shadow));
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(x * unit, y * unit, 0);
+        GlStateManager.scale(font, font, 1);
+        as(unifont, () -> Version.font().drawString(text, 0, 0, argb, shadow));
+        GlStateManager.popMatrix();
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
     }
 

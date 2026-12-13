@@ -26,25 +26,25 @@ public final class MenuWalk {
     private final MenuGame game;
     private final Consumer<String> picture;
     private final List<List<String>> more;
-    private final Set<String> mayBeCut, problems = new TreeSet<>();
+    private final Set<String> problems = new TreeSet<>();
     private final Deque<List<String>> open = new ArrayDeque<>();
     private final Set<List<String>> seen = new HashSet<>();
     private MenuView view;
     private int size = -1, frame, scrolls;
-    private boolean atHome;
+    private boolean atHome, isNew;
     private List<String> before;
 
-    /** more: pages below the places and tabs. mayBeCut: names that are longer than any place for them. */
-    public MenuWalk(MenuGame game, Consumer<String> picture, List<List<String>> more, Set<String> mayBeCut) {
+    /** more: pages below the places and tabs. */
+    public MenuWalk(MenuGame game, Consumer<String> picture, List<List<String>> more) {
         this.game = game;
         this.picture = picture;
         this.more = more;
-        this.mayBeCut = mayBeCut;
     }
 
     /** One small step. Call it between frames until it returns false. */
     public boolean step() {
         if (view != null && view.frames() < frame) return true;
+        if (isNew) return find();
         if (view == null || open.isEmpty()) return next();
         List<String> path = open.peek();
         measure(path);
@@ -81,12 +81,21 @@ public final class MenuWalk {
             atHome = true;
         }
         view = (MenuView) game.view();
+        isNew = true;
+        await();
+        return true;
+    }
+
+    /** The places are known when the menu was drawn. */
+    private boolean find() {
+        isNew = false;
         seen.clear();
         if (atHome) {
             add(Collections.emptyList());
             add(THEME);
         } else {
             for (List<String> path : view.paths()) add(path);
+            if (open.isEmpty()) problems.add("no page of the mod was found");
             for (List<String> path : more) add(path);
         }
         go();
@@ -111,6 +120,6 @@ public final class MenuWalk {
     private void measure(List<String> path) {
         if (!view.path().equals(path)) problems.add(name(path) + ": the page " + view.path() + " is open");
         for (String overlap : view.overlaps()) problems.add(name(path) + ": " + overlap);
-        for (String cut : view.cuts()) if (!mayBeCut.contains(cut)) problems.add(name(path) + ": cut: " + cut);
+        for (String cut : view.cuts()) problems.add(name(path) + ": cut: " + cut);
     }
 }

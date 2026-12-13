@@ -112,9 +112,11 @@ public final class Meeting {
             Supplier<?> keys = part(id, "keys", Supplier.class);
             Object map = keys == null ? null : call(id, "keys", keys::get);
             if (!(map instanceof Map)) continue;
-            for (Map.Entry<?, ?> use : ((Map<?, ?>) map).entrySet()) {
-                if (key.equals(use.getValue()) && use.getKey() instanceof String) uses.add((String) use.getKey());
-            }
+            run(id, "keys", () -> {
+                for (Map.Entry<?, ?> use : ((Map<?, ?>) map).entrySet()) {
+                    if (key.equals(use.getValue()) && use.getKey() instanceof String) uses.add((String) use.getKey());
+                }
+            });
         }
         return uses;
     }

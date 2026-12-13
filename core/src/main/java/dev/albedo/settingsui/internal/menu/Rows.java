@@ -63,8 +63,6 @@ final class Rows {
         this.cursor = cursor;
     }
 
-    // ---- places
-
     float height(RowData row, float w) {
         switch (row.kind) {
             case HEADING:
@@ -243,8 +241,6 @@ final class Rows {
         return sizes.tiny && row.action != null || ui.width(row.name.get()) + indent(row) + (row.action == null ? 6 : 36) > soundName(w);
     }
 
-    // ---- drawing
-
     boolean isFocused(String id) { return state.byKey && state.region == State.Region.PAGE && id.equals(state.focus); }
 
     void draw(RowData row, float x, float y, float fullWidth, float h) {
@@ -285,6 +281,9 @@ final class Rows {
             case CHOICE:
                 choice(row, x, y, w, controlX, controlWidth);
                 break;
+            case DROPDOWN:
+                dropdown(row, x, y, w, controlX, controlWidth);
+                break;
             case SLIDER:
                 if (row.mute != null) sound(row, x, y, w, h);
                 else slider(row, x, y, w, controlX, controlWidth);
@@ -317,15 +316,11 @@ final class Rows {
         }
     }
 
-    /** A quiet mark at the left of what the player changed. A click on it brings the old value back. */
+    /** At the left of what the player changed. */
     private void mark(RowData row, float x, float y, float w) {
-        Hit hit = ui.hit(row.id + "#reset", x - 9, y - 1, 8, CONTROL + 2, (px, py) -> row.reset());
-        hit.spoken = sayReset(row);
-        boolean hot = ui.over(hit);
-        ui.fill(x - 6, y + 2, hot ? 2 : 1, CONTROL - 4, Role.ACCENT);
-        String reset = Text.of("albedo.ui.reset").get();
-        if (hot) ui.tip(reset, x - 6, y, CONTROL);
+        ui.fill(x - 6, y + 2, 1, CONTROL - 4, Role.ACCENT);
         if (!row.word) return;
+        String reset = Text.of("albedo.ui.reset").get();
         float wide = ui.width(reset) + 4, left = x + w - wide - (row.kind == Kind.LINK ? 6 : 0);
         Hit word = ui.hit(row.id + "#word", left, y, wide, CONTROL, (px, py) -> row.reset());
         word.spoken = sayReset(row);
@@ -339,7 +334,7 @@ final class Rows {
         String name = row.name.get();
         String reset = Text.of("albedo.ui.reset").get();
         resetBelow = resetRoom > 0 && ui.width(name) > room - resetRoom && y + 20 <= ui.areaBottom();
-        ui.text(name, x, y, resetBelow ? room : room - resetRoom, h, Role.TEXT);
+        ui.text(row.name, x, y, resetBelow ? room : room - resetRoom, h, Role.TEXT);
         detail(row.detail, name, x, y, room, h, isFocused(row.id));
         if (resetBelow) resetWord(row, x + ui.width(reset) + 2, y + 12, 8);
         else resetWord(row, wordRight, y, h);
@@ -381,15 +376,25 @@ final class Rows {
             float px = left + places[i][0], py = top + places[i][2] * (CONTROL + 2), pw = places[i][1];
             Hit hit = rowHit(row, "/" + i, px, py, pw, CONTROL, (mx, my) -> row.choose(index));
             boolean on = i == row.chosen, hot = ui.over(hit);
-            String word = row.options.get(i).get();
-            hit.spoken = Ui.say("choice", row.name.get(), word);
+            Text word = row.options.get(i);
+            hit.spoken = Ui.say("choice", row.name.get(), word.get());
             if (on) ui.round(px + 0.5f, py + 0.5f, pw - 1, CONTROL - 1, Role.FILL);
             else if (hot) ui.round(px + 0.5f, py + 0.5f, pw - 1, CONTROL - 1, ui.theme.over(Role.RAISED, Role.HOVER));
             ui.text(word, px + 2, py, pw - 4, CONTROL, on ? Role.ON_FILL : hot ? Role.TEXT : Role.QUIET, 0.5f);
         }
     }
 
-    // ---- sliders
+    /** In the column of the controls, or at the right of a name from outside that can be removed. */
+    private void dropdown(RowData row, float x, float y, float w, float column, float columnWidth) {
+        float wide = Math.min(DropDown.WIDTH, columnWidth), left = column;
+        if (row.remove != null) {
+            wide = Math.round(Math.min(DropDown.WIDTH, w * 0.45f));
+            left = x + w - CONTROL - 3 - wide;
+            ui.button(row.id + "#remove", Text.of("albedo.ui.remove").get(), Ui.Sign.REMOVE, x + w - CONTROL, y, row.remove);
+        }
+        name(row, x, y, left - x - 5, CONTROL);
+        new DropDown(ui, row, left, y, wide).draw(rowHit(row, "", left, y, wide, CONTROL, (px, py) -> DropDown.open(state, row)));
+    }
 
     private void slider(RowData row, float x, float y, float w, float controlX, float controlWidth) {
         name(row, x, y, sizes.name - 5, CONTROL);
@@ -450,7 +455,7 @@ final class Rows {
         }
         Hit hit = rowHit(row, NUMBER, x, y, NUMBER_WIDTH, CONTROL, (px, py) -> state.start = id);
         boolean hot = ui.over(hit);
-        if (hot) ui.round(x, y, NUMBER_WIDTH, CONTROL, Role.RAISED);
+        if (hot) ui.round(x, y, NUMBER_WIDTH + 2, CONTROL, Role.RAISED);
         String words = now == null || row.mixed ? Text.of("albedo.ui.mixed").get() : row.shown.apply(now).get();
         ui.text(words, x, y, NUMBER_WIDTH, CONTROL, hot ? Role.TEXT : Role.QUIET, 1);
     }
@@ -483,8 +488,6 @@ final class Rows {
         ui.text(word, muteX, controlY, MUTE - 3, CONTROL, muted ? Role.ALERT : over ? Role.TEXT : Role.QUIET, 1);
     }
 
-    // ---- colors
-
     private static int rgbOf(RowData row) {
         Integer argb = row.<Integer>value().get();
         return argb == null ? -1 : argb & RGB;
@@ -516,7 +519,7 @@ final class Rows {
         Hit hit = rowHit(row, "#open", controlX, y, 24, CONTROL, (px, py) -> turnColor(row));
         int line = open ? ui.color(Role.ACCENT) : ui.color(ui.over(hit) ? Role.TEXT : Role.LINE);
         ui.box(controlX, y, 22, CONTROL, line, rgb < 0 ? ui.color(Role.RAISED) : OPAQUE | rgb);
-        palette(row, rgb, controlX + 90, y, x + w);
+        if (!row.plain) palette(row, rgb, controlX + 90, y, x + w);
         if (open) square(row, sizes.tiny ? x : controlX, y + CONTROL + 5, x, w);
     }
 
@@ -606,8 +609,6 @@ final class Rows {
         return (RowData) row;
     }
 
-    // ---- words
-
     private void buttons(RowData row, float x, float y, float w) {
         float left = x, room = w;
         if (row.kind == Kind.PROBLEM) {
@@ -632,7 +633,7 @@ final class Rows {
     static Edit.Field fieldOf(RowData row) {
         Value<String> value = row.value();
         String now = value.get();
-        Edit.Field field = new Edit.Field(now == null ? "" : now, row.hint.get(), row.live, text -> {
+        Edit.Field field = new Edit.Field(now == null ? "" : now, row.name.get(), row.live, text -> {
             if (!row.valid.test(text)) return false;
             value.set(text);
             return true;
@@ -680,11 +681,11 @@ final class Rows {
         }
         String value = row.text == null ? "" : row.text.get();
         float wide = value.isEmpty() ? 0 : ui.width(value), room = right - textX - (wide > 0 && wide < 90 ? wide + 8 : 0) - resetRoom;
-        float used = ui.text(row.name.get(), textX, y, room, h, hidden ? Role.QUIET : Role.TEXT);
+        float used = ui.text(row.name, textX, y, room, h, hidden ? Role.QUIET : Role.TEXT);
         detail(row.detail, row.name.get(), textX, y, room, h, isFocused(row.id));
         float valueRoom = right - textX - used - 8;
         resetWord(row, right - (wide > 0 ? Math.min(wide, valueRoom - resetRoom) + 8 : 0), y, h);
-        if (wide > 0) ui.text(value, textX + used + 8, y, valueRoom, h, Role.QUIET, 1);
+        if (wide > 0) ui.text(row.text, textX + used + 8, y, valueRoom, h, Role.QUIET, 1);
     }
 
     private void fold(RowData row, float x, float y, float w, float h) {
@@ -726,7 +727,7 @@ final class Rows {
         }
         float room = x + w - textX - 3, noteRoom = note.isEmpty() ? 0 : ui.width(note) + 6;
         ui.keyed = focused;
-        ui.text(name, textX, y, room - noteRoom, CONTROL, cell.chosen ? Role.ON_FILL : cell.quiet ? Role.QUIET : Role.TEXT);
+        ui.text(cell.name, textX, y, room - noteRoom, CONTROL, cell.chosen ? Role.ON_FILL : cell.quiet ? Role.QUIET : Role.TEXT);
         ui.keyed = false;
         detail(cell.detail, name, x, y, w, CONTROL, focused);
         if (!note.isEmpty()) ui.text(note, textX, y, room - 2, CONTROL, cell.chosen ? Role.ON_FILL : Role.QUIET, 1);
@@ -739,15 +740,11 @@ final class Rows {
         float switchWidth = on == null ? 0 : 46, right = x + w;
         Hit hit = rowHit(row, "", x, y, w - switchWidth, h, (px, py) -> row.open.run());
         if (ui.over(hit)) ui.round(x, y, w - switchWidth, h, Role.HOVER);
-        ui.text(row.name.get(), x + 8, y, w - switchWidth - 12, h, Boolean.FALSE.equals(on) ? Role.QUIET : Role.TEXT);
+        ui.text(row.name, x + 8, y, w - switchWidth - 12, h, Boolean.FALSE.equals(on) ? Role.QUIET : Role.TEXT);
         if (on == null) return;
         Hit turn = rowHit(row, "#on", right - switchWidth, y, switchWidth, h, (px, py) -> row.<Boolean>value().set(!on));
-        boolean over = ui.over(turn);
-        ui.text(row.words(), right - switchWidth + 2, y, 16, h, over ? Role.TEXT : Role.QUIET, 1);
-        ui.pill(right - 24, y + 4, on, over);
+        ui.pill(right - 24, y + 4, on, ui.over(turn));
     }
-
-    // ---- for the narrator
 
     /** "Outline, slider, 20%". */
     String spoken(RowData row) {
@@ -758,6 +755,8 @@ final class Rows {
                 return row.value() == null ? Ui.say("button", name) : Ui.say("switch", name, row.words());
             case CHOICE:
                 return Ui.say("choice", name, row.words());
+            case DROPDOWN:
+                return Ui.say("choice", name, row.id.equals(state.list) ? row.options.get(state.listAt).get() : row.words());
             case SLIDER:
                 return Ui.say("slider", name, row.words());
             case COLOR:

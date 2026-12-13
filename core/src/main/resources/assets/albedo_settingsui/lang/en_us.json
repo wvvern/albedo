@@ -1,8 +1,7 @@
 {
-  "albedo.ui.accent": "Accent",
   "albedo.ui.also": "Also: %s",
+  "albedo.ui.auto": "Auto",
   "albedo.ui.back": "Back",
-  "albedo.ui.background": "Background",
   "albedo.ui.changes": "Changes",
   "albedo.ui.degrees": "%s°",
   "albedo.ui.done": "Done",
@@ -28,6 +27,7 @@
   "albedo.ui.remove": "Remove",
   "albedo.ui.reset": "Reset",
   "albedo.ui.reset_all": "Reset all",
+  "albedo.ui.scale": "Scale",
   "albedo.ui.say.button": "%s, button",
   "albedo.ui.say.choice": "%s, choice, %s",
   "albedo.ui.say.chosen": "%s, chosen",
@@ -45,11 +45,6 @@
   "albedo.ui.say.switch": "%s, switch, %s",
   "albedo.ui.say.tab": "%s, tab",
   "albedo.ui.theme": "Theme",
-  "albedo.ui.theme.black": "Black",
-  "albedo.ui.theme.brown": "Brown",
-  "albedo.ui.theme.default": "Default",
-  "albedo.ui.theme.gray": "Gray",
-  "albedo.ui.theme.light": "Light",
   "albedo.ui.undo": "Undo",
   "albedo.ui.up": "Up"
 }

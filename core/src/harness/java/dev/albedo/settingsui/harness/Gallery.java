@@ -25,14 +25,16 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /** An example mod that shows every part of the menu in every state, for the tests and the walk. Its keys are its words. */
 public final class Gallery implements InstalledMod {
     private static final List<String> STYLES = Arrays.asList("Vanilla", "Tint", "Flat", "One color", "Hide");
     private static final List<String> FONTS = Arrays.asList("Inter", "Noto Serif", "A font with a very long name Semibold Condensed", "Iosevka",
         "Rubik");
-    /** Names that are longer than any place for them. */
-    static final List<String> LONG = Arrays.asList(FONTS.get(2), "a-profile-with-a-long-name");
+    private static final List<String> PROFILES = IntStream.rangeClosed(1, 100)
+        .mapToObj(i -> i % 10 == 5 ? "a-profile-with-a-long-name-" + i : "Profile " + i).collect(Collectors.toList());
     private static final int SOUNDS = 1900, WHITE = 0xFFFFFFFF;
     private static final List<String> FAMILIES = Arrays.asList("Footsteps", "Breaking, placing", "Hits", "Explosions", "Pickups, experience",
         "Note blocks", "Doors, chests", "Pistons, buttons", "Anvils", "Portals", "Villagers", "Dragon, Wither", "Rain, thunder", "Music");
@@ -105,7 +107,7 @@ public final class Gallery implements InstalledMod {
     private final class All implements Pages {
         private final Menu menu;
         private final Value<String> filter = Value.of(""), address = Value.of("");
-        private boolean isOpen, plays;
+        private boolean plays;
 
         All(Menu menu) {
             this.menu = menu;
@@ -201,7 +203,8 @@ public final class Gallery implements InstalledMod {
             return Gallery.page(
                 Row.filter(Text.data("hypixel.net"), address).id("address")
                     .with(Button.of(word("Add"), typed.isEmpty() ? null : () -> menu.say(Text.data(typed)))),
-                Row.link(Text.data("mc.example.net"), () -> isOpen = !isOpen).value(Text.data("pastel")).section());
+                Row.dropdown(Text.data("mc.example.net"), value("server profile", "Profile 1"), PROFILES, Text::data)
+                    .remove(() -> menu.say(Text.of("Removed"))).section());
         }
 
         private Page blocks() {
@@ -324,8 +327,6 @@ public final class Gallery implements InstalledMod {
         }
     }
 
-    // ---- pictures
-
     private static Drawing picture(float ratio) {
         return new Drawing() {
             @Override
@@ -334,7 +335,7 @@ public final class Gallery implements InstalledMod {
             @Override
             public void draw(Canvas canvas, float width, float height) {
                 canvas.image("wall", WALL, 0, 0, width, height);
-                canvas.fill(4, height - 14, 8 + canvas.textWidth("Picture"), height - 3, 0x90000000);
+                canvas.fill(4, height - 14, 51, height - 3, 0x90000000);
                 canvas.text("Picture", 6, height - 12, WHITE);
             }
         };

@@ -9,3 +9,4 @@ dev/albedo/legacy/LegacyHarnessHost.java
 dev/albedo/legacy/harness/**
 dev/albedo/legacy/mixin/MouseGrabMixin.java
 **/Harness*.java
+dev/albedo/settingsui/harness/**

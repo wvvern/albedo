@@ -9,6 +9,9 @@ public interface Menu {
     /** Starts the row with this id on the open page: scrolls to it, gives it the keyboard, and lets the player type into it if it is a field. */
     void start(String rowId);
 
+    /** Opens the fold with this id on the open page. */
+    void unfold(String foldId);
+
     /** Says something in the bottom line for a moment, such as "Copied". */
     void say(Text text);
 }

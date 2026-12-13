@@ -29,7 +29,14 @@ public interface Row {
     static Row toggle(Text name, Value<Boolean> value) { return RowData.toggle(name, value); }
 
     /** One of a few named values. */
-    static <T> Row choice(Text name, Value<T> value, List<T> values, Function<T, Text> names) { return RowData.choice(name, value, values, names); }
+    static <T> Row choice(Text name, Value<T> value, List<T> values, Function<T, Text> names) {
+        return RowData.choice(RowData.Kind.CHOICE, name, value, values, names);
+    }
+
+    /** One of many, or of some that will become more: a list that opens under the row. */
+    static <T> Row dropdown(Text name, Value<T> value, List<T> values, Function<T, Text> names) {
+        return RowData.choice(RowData.Kind.DROPDOWN, name, value, values, names);
+    }
 
     static Row slider(Text name, Value<Integer> value, int min, int max) { return RowData.slider(name, RowData.numbers(value), min, max, 1); }
 
@@ -76,8 +83,6 @@ public interface Row {
     /** The same with a name of its own, and what the closed line says. */
     static Row fold(Text name, Text value, Row... rows) { return RowData.fold(name, value, rows); }
 
-    // ---- for every row
-
     /** Needed when two rows of a page have the same name, or the name comes from the player. Never from the number of the row. */
     Row id(String id);
 
@@ -93,19 +98,11 @@ public interface Row {
     /** Shares its line with another half where there is room. */
     Row half();
 
-    /**
-     * Tells the menu itself that the player changed it, for rows without a value. reset brings the old state back. Names in columns then show all
-     * of them on the page Changes: for a long list, make them unlisted and add a link with the value to Pages.changes.
-     */
+    /** Tells the menu itself that the player changed it, for rows without a value. reset brings the old state back. */
     Row changed(boolean changed, Runnable reset);
 
-    /** Is not listed on the page Changes, because the mod lists it there in another form. */
-    Row unlisted();
-
-    /** What the key Delete does on this row, if it was not changed. */
+    /** What the key Delete does on this row, if it was not changed. A drop-down gets a cross for it, and stands at the right. */
     Row remove(Runnable remove);
-
-    // ---- sliders
 
     /** What stands at the right, in place of the plain number. */
     Row shown(DoubleFunction<Text> words);
@@ -125,12 +122,8 @@ public interface Row {
     /** An entry of a tree with more entries in it. */
     Row opens(boolean open, Runnable turn);
 
-    // ---- colors
-
     /** The color has an opacity too. */
     Row opacity();
-
-    // ---- links and folds
 
     /** What stands at the right. */
     Row value(Text value);
@@ -140,22 +133,15 @@ public interface Row {
     /** Below a link: it is open now. A fold: it is open from the start where the menu is high. */
     Row open();
 
-    // ---- fields
-
     /** Buttons behind a field or a problem. */
     Row with(Button... buttons);
-
-    /** What an empty field says. */
-    Row hint(Text hint);
 
     /** What Enter does in a filter. */
     Row enter(Runnable enter);
 
-    // ---- cells
+    /** Without a ground behind each cell. A color: without the row of ready colors. */
+    Row plain();
 
     /** At most so many columns, each at least so wide. A name that is not data() gets more room when it needs it. */
     Row columns(int most, float width);
-
-    /** Without a ground behind each cell. */
-    Row plain();
 }

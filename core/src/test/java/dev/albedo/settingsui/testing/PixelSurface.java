@@ -116,7 +116,7 @@ public final class PixelSurface implements Surface {
     }
 
     @Override
-    public void text(String text, boolean unifont, boolean shadow, int x, int y, int argb, int left, int top, int right, int bottom) {
+    public void text(String text, boolean unifont, boolean shadow, int x, int y, int size, int argb, int left, int top, int right, int bottom) {
         calls.add("text " + text + " " + x + " " + y);
     }
 

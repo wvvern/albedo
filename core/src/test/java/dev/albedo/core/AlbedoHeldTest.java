@@ -150,18 +150,12 @@ class AlbedoHeldTest {
     }
 
     @Test
-    void aKeyInTheGameIsAStepThatUndoTakesBack() throws IOException {
-        Config before = albedo.config();
+    void aKeyInTheGameSavesAndSaysWhatItDid() throws IOException {
         albedo.toggle();
         assertFalse(albedo.config().enabled());
         assertSame(Policy.DISABLED, Albedo.currentPolicy());
         assertFalse(CoreFixture.saved().enabled());
         assertEquals("Albedo: off", p.message);
-        assertTrue(albedo.settings().undo());
-        albedo.settings().edit(now -> now);
-        albedo.left();
-        assertEquals(before, albedo.config());
-        assertEquals(before, CoreFixture.saved());
     }
 
     @Test

@@ -13,7 +13,9 @@ import dev.albedo.settingsui.internal.page.RowData.Kind;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** Draws one picture of the menu. */
 final class Frame {
@@ -28,6 +30,7 @@ final class Frame {
     private final Rows rows;
     /** The end of the page, where the line of the bottom is. */
     private final float bottom;
+    private final Set<String> drawn = new HashSet<>();
 
     Frame(MenuView view, Ui ui) {
         this.view = view;
@@ -50,8 +53,6 @@ final class Frame {
         foot();
         ringAroundButton();
     }
-
-    // ---- the page
 
     private void page() {
         boolean hasHead = page.tabs.size() > 1 || page.title != null || page.titleField != null || page.ordered || page.removable;
@@ -77,7 +78,7 @@ final class Frame {
         ui.c.clip(sizes.left, y - 3, sizes.right, bottom - 1);
         for (Spot spot : spots) {
             float top = y + spot.y - scroll;
-            if (top + spot.h >= y - 3 && top <= bottom) rows.draw(spot.row(), x + spot.x, top, spot.w, spot.h);
+            if (top + spot.h > y - 3 && top <= bottom) draw(spot, x, top);
         }
         ui.c.unclip();
         if (view.mostScroll() > 0) scrollBar(isWide ? x + columnWidth + 4 : sizes.right - 6, y, room, high, scroll);
@@ -117,9 +118,16 @@ final class Frame {
         for (Spot spot : rows.layout(view.flat(page.beside), w)) {
             float top = y + h + sizes.gap + 2 + spot.y;
             beside.add(spot);
-            rows.draw(spot.row(), x + spot.x, top, spot.w, spot.h);
+            draw(spot, x, top);
         }
         return y;
+    }
+
+    private void draw(Spot spot, float x, float top) {
+        RowData row = spot.row();
+        // The keyboard would never leave the first of them.
+        if (!isDeaf(row) && !drawn.add(row.id)) view.host.failed("Two rows with the id \"" + row.id + "\" on the page " + view.path(), null);
+        rows.draw(row, x + spot.x, top, spot.w, spot.h);
     }
 
     private static float within(float share) { return Math.max(0, Math.min(1, share)); }
@@ -133,8 +141,6 @@ final class Frame {
         ui.soft(x, y, 2, span, ui.color(Role.RAISED));
         ui.soft(x, top, 2, knob, ui.color(ui.over(hit) ? Role.TEXT : Role.QUIET));
     }
-
-    // ---- above the page
 
     private void head() {
         float y = sizes.top + (sizes.head - CONTROL) / 2 + 1, x = sizes.x, end = x + sizes.body;
@@ -156,7 +162,7 @@ final class Frame {
             });
             ui.field("name", name, field, left, y, end - left - 4, CONTROL, view.now() / 500 % 2 == 0);
             state.topIds.add("name");
-        } else if (page.title != null) ui.text(page.title.get(), x, y, end - x, CONTROL, Role.TEXT);
+        } else if (page.title != null) ui.text(page.title, x, y, end - x, CONTROL, Role.TEXT);
         state.topIds.addAll(tools);
     }
 
@@ -206,8 +212,6 @@ final class Frame {
         return best;
     }
 
-    // ---- around the page
-
     private void arrow() {
         float w = view.isHome() ? 26 : 28;
         Hit hit = ui.hit("back", sizes.left, sizes.top, w, sizes.head, (px, py) -> view.up());
@@ -251,13 +255,11 @@ final class Frame {
         Role role = place.wrong ? Role.ALERT : quiet && !open && !hot ? Role.QUIET : Role.TEXT;
         float room = w - 10 - (count.isEmpty() ? place.swatch != null ? 12 : 0 : ui.width(count) + 6);
         ui.keyed = focused;
-        ui.text(name, textX, y, room, h, role);
+        ui.text(place.name, textX, y, room, h, role);
         ui.keyed = false;
         ui.text(count, x, y, w - 5, h, Role.QUIET, 1);
         if (focused) ui.ring(x + 1.5f, y + 2, w - 3, h - 4);
     }
-
-    // ---- below the page
 
     private void foot() {
         ui.line(sizes.left + 6, bottom, sizes.menuWidth() - 12);
@@ -272,7 +274,7 @@ final class Frame {
             notice = Text.of("albedo.ui.not_saved").get();
             role = Role.ALERT;
         }
-        for (int i = 0; i < page.buttons.size() && !(notice != null && sizes.tiny); i++) {
+        for (int i = 0; i < page.buttons.size() && !(state.notice != null && sizes.tiny); i++) {
             Button button = page.buttons.get(i);
             String name = button.name().get();
             float w = Math.max(DONE, ui.buttonWidth(name));

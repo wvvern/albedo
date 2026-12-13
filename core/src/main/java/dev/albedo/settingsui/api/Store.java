@@ -17,9 +17,4 @@ public interface Store<S> extends Value<S> {
     /** Within one drag, one visit to a field or one row of arrow keys, all edits are one step. Outside of the menu each edit is a step. */
     @Override
     void edit(UnaryOperator<S> change);
-
-    /** Returns false when there is nothing to take back. */
-    boolean undo();
-
-    boolean redo();
 }

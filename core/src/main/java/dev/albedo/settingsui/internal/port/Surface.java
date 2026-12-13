@@ -7,7 +7,7 @@ public interface Surface {
 
     int height();
 
-    /** Real pixels for each GUI unit. */
+    /** Real pixels for each GUI unit of the game. */
     int scale();
 
     /** Makes or replaces a texture with hard pixels. argb: rows from the top. */
@@ -17,10 +17,10 @@ public interface Surface {
     void quads(String texture, float[] at, int[] argb, int count);
 
     /**
-     * unifont: the game's font of fine pixels for all languages, else its usual font, which can have a shadow. Nothing outside of the clip
-     * changes.
+     * size: real pixels for each pixel of the font. unifont: the game's font of fine pixels for all languages, else its usual font, which can
+     * have a shadow. Nothing outside of the clip changes.
      */
-    void text(String text, boolean unifont, boolean shadow, int x, int y, int argb, int left, int top, int right, int bottom);
+    void text(String text, boolean unifont, boolean shadow, int x, int y, int size, int argb, int left, int top, int right, int bottom);
 
     int textWidth(String text, boolean unifont);
 }

@@ -12,15 +12,13 @@ import java.nio.file.StandardCopyOption;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Consumer;
-import java.util.regex.Pattern;
 
 /**
  * The look of the menu, in one file for all mods of the family. Copies of every version read and write it, so the names and the meaning of
  * its three settings never change, and what a copy does not know stays in the file.
  */
 public final class Looks {
-    private static final String GROUND = "ground", ACCENT = "accent", OPACITY = "opacity";
-    private static final Pattern COLOR = Pattern.compile("#[0-9a-fA-F]{6}");
+    private static final String THEME = "theme", SCALE = "scale", OPACITY = "opacity";
 
     private final Path file;
     private final Consumer<String> warn;
@@ -57,8 +55,8 @@ public final class Looks {
             Map<String, String> values = read();
             if (broken) Files.copy(file, file.resolveSibling(file.getFileName() + ".broken"), StandardCopyOption.REPLACE_EXISTING);
             Look known = lookOf(values), usual = Look.DEFAULT;
-            if (known.ground != look.ground) put(values, GROUND, look.ground == usual.ground ? null : hex(look.ground));
-            if (known.accent != look.accent) put(values, ACCENT, look.accent == usual.accent ? null : hex(look.accent));
+            if (!known.theme.equals(look.theme)) put(values, THEME, look.theme.equals(usual.theme) ? null : '"' + look.theme + '"');
+            if (known.scale != look.scale) put(values, SCALE, look.scale == usual.scale ? null : String.valueOf(look.scale));
             if (known.opacity != look.opacity) put(values, OPACITY, look.opacity == usual.opacity ? null : String.valueOf(look.opacity));
             write(JsonObject.write(values));
             broken = false;
@@ -97,23 +95,17 @@ public final class Looks {
         else values.put(key, value);
     }
 
-    private static String hex(int rgb) { return String.format("\"#%06X\"", rgb); }
-
     private static Look lookOf(Map<String, String> values) {
         Look usual = Look.DEFAULT;
-        int ground = color(values.get(GROUND), usual.ground), accent = color(values.get(ACCENT), usual.accent);
-        return new Look(ground, accent, opacity(values.get(OPACITY), usual.opacity));
+        String theme = JsonObject.string(values.get(THEME));
+        return new Look(theme == null ? usual.theme : theme, number(values.get(SCALE), usual.scale, 0, Integer.MAX_VALUE),
+            number(values.get(OPACITY), usual.opacity, Look.MIN_OPACITY, Look.MAX_OPACITY));
     }
 
-    private static int color(String value, int usual) {
-        String text = JsonObject.string(value);
-        return text != null && COLOR.matcher(text).matches() ? Integer.parseInt(text.substring(1), 16) : usual;
-    }
-
-    private static int opacity(String value, int usual) {
+    private static int number(String value, int usual, int min, int max) {
         if (value == null) return usual;
         try {
-            return (int) Math.round(Math.max(Look.MIN_OPACITY, Math.min(Look.MAX_OPACITY, Double.parseDouble(value))));
+            return (int) Math.round(Math.max(min, Math.min(max, Double.parseDouble(value))));
         } catch (NumberFormatException notANumber) {
             return usual;
         }

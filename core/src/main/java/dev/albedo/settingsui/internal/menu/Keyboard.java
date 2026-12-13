@@ -39,6 +39,10 @@ final class Keyboard {
             edit(key, letter, enter, shift);
             return true;
         }
+        if (state.list != null) {
+            list(key, enter);
+            return true;
+        }
         boolean was = state.byKey;
         state.byKey = true;
         if (!was && state.region == null && !key.equals(Keys.TAB)) state.region = Region.PAGE;
@@ -74,7 +78,21 @@ final class Keyboard {
         view.step(null, () -> row.<String>value().set(none ? null : key));
     }
 
-    // ---- a field
+    /** In the open list of a row. */
+    private void list(String key, boolean enter) {
+        RowData row = state.order.get(state.indexOf(state.list)).row();
+        int last = row.options.size() - 1, by = Keys.down(key) + Keys.page(key) * ROWS_OF_A_PAGE;
+        state.byKey = true;
+        state.region = Region.PAGE;
+        state.focus = row.id;
+        if (by != 0 || key.equals(Keys.HOME) || key.equals(Keys.END)) {
+            state.listAt = key.equals(Keys.HOME) ? 0 : key.equals(Keys.END) ? last : Math.max(0, Math.min(last, state.listAt + by));
+            state.listFollows = true;
+            return;
+        }
+        state.closeList();
+        if (enter || key.equals(Keys.SPACE)) view.step(null, () -> row.choose(state.listAt));
+    }
 
     private void edit(String key, String letter, boolean enter, boolean shift) {
         Edit edit = state.edit;
@@ -117,8 +135,6 @@ final class Keyboard {
         });
     }
 
-    // ---- from part to part
-
     private void nextRegion(int by) {
         List<Region> regions = new ArrayList<>();
         if (!view.places.isEmpty()) regions.add(Region.SIDE);
@@ -151,6 +167,14 @@ final class Keyboard {
         state.sub = Math.max(0, row.chosenCell());
     }
 
+    /** The row that had the keyboard is gone: the next one gets it. */
+    void refocus() {
+        int at = Math.min(state.lastIndex(), state.order.size() - 1);
+        if (at < 0) state.focus = null;
+        else focus(at);
+        view.redraw();
+    }
+
     private void move(int by) {
         int at = state.indexOf(state.focus);
         RowData row = at < 0 ? null : state.order.get(at).row();
@@ -168,11 +192,13 @@ final class Keyboard {
         else if (!state.topIds.isEmpty()) enter(Region.TOP, 1);
     }
 
-    // ---- inside of each part
-
     private boolean button(String key, boolean enter) {
         List<String> ids = state.region == Region.TOP ? state.topIds : state.footIds;
         int at = ids.indexOf(state.focus), across = Keys.across(key), down = Keys.down(key);
+        if (at < 0) {
+            enter(ids.isEmpty() ? Region.PAGE : state.region, 1);
+            return true;
+        }
         if (across != 0) state.focus = ids.get(Math.max(0, Math.min(ids.size() - 1, at + across)));
         else if (down != 0) {
             if (down > 0 == (state.region == Region.TOP)) enter(Region.PAGE, down);
@@ -297,6 +323,9 @@ final class Keyboard {
                 break;
             case COLOR:
                 view.rows.turnColor(row);
+                break;
+            case DROPDOWN:
+                DropDown.open(state, row);
                 break;
             case KEY:
                 state.waiting = row;

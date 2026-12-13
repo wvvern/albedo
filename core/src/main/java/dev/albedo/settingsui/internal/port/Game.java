@@ -24,6 +24,9 @@ public interface Game {
         /** Returns false for a key that the menu does not use. */
         boolean key(String key, boolean ctrl, boolean shift);
 
+        /** The next key is for a setting, so the game must not act on it. */
+        boolean takesKey();
+
         void type(String text);
 
         /** The screen is gone, for whatever reason. */
@@ -38,7 +41,6 @@ public interface Game {
     /** Opens a screen with this view in place of the one that is open. Never passes "no screen", which would center the mouse. */
     void show(View view);
 
-    /** Back to the game. */
     void close();
 
     /** Null when the player took the key away. */

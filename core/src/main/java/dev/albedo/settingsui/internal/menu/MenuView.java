@@ -31,6 +31,7 @@ import java.util.function.Function;
  */
 public final class MenuView implements Game.View, Menu {
     private static final int BLINK = 500, NOTICE = 3500, NANOS = 1_000_000;
+    private static final int LEAST_WIDTH = 320, LEAST_HEIGHT = 240;
     private static final float HOME = 258, THEME = 292;
 
     final Host host;
@@ -50,6 +51,9 @@ public final class MenuView implements Game.View, Menu {
     private Ui ui;
     private List<Float> stops = Collections.emptyList();
     private float scroll, mostScroll;
+    /** Real pixels for each unit of the menu, the most that this window has room for, and the units of the menu in one of the game. */
+    private int scale, mostScale = 1;
+    private float zoom = 1;
     private boolean changed = true, isGone;
     int changeCount;
     private int frames;
@@ -68,8 +72,6 @@ public final class MenuView implements Game.View, Menu {
         if (memory.path == null) memory.path = this.pages.first();
     }
 
-    // ---- for the pages
-
     @Override public void go(String... path) { go(Arrays.asList(path)); }
 
     void go(List<String> path) {
@@ -86,6 +88,12 @@ public final class MenuView implements Game.View, Menu {
         state.sub = 0;
         // A row that is no field has no hit with this id, and nothing starts.
         state.start = rowId + "/0";
+        changed = true;
+    }
+
+    @Override
+    public void unfold(String foldId) {
+        memory.folds.put(pathKey() + "/" + foldId, true);
         changed = true;
     }
 
@@ -110,18 +118,23 @@ public final class MenuView implements Game.View, Menu {
         changed = true;
     }
 
-    // ---- frames
+    void redraw() { changed = true; }
 
     long now() { return host.clock.getAsLong() / NANOS; }
 
     @Override
-    public void draw(Surface surface, float mouseX, float mouseY) {
+    public void draw(Surface surface, float gameX, float gameY) {
         frames++;
-        float width = (float) surface.width() / surface.scale(), height = (float) surface.height() / surface.scale();
+        mostScale = Math.max(1, Math.min(surface.width() / LEAST_WIDTH, surface.height() / LEAST_HEIGHT));
+        // While the slider of the scale is held, it stays under the mouse.
+        int wanted = host.looks.now().scale;
+        if (!state.down || scale == 0) scale = wanted == 0 ? surface.scale() : Math.min(wanted, mostScale);
+        zoom = (float) surface.scale() / scale;
+        float width = (float) surface.width() / scale, height = (float) surface.height() / scale, mouseX = gameX * zoom, mouseY = gameY * zoom;
         long now = now(), phase = state.edit == null ? 0 : now / BLINK;
         boolean noticeEnds = state.notice != null && now >= state.noticeUntil;
         if (noticeEnds) state.notice = null;
-        boolean resized = sizes == null || sizes.width != width || sizes.height != height || host.painter.scale() != surface.scale();
+        boolean resized = sizes == null || sizes.width != width || sizes.height != height || host.painter.scale() != scale;
         if (changed || resized || noticeEnds || phase != blink || host.shows != this || !ui.isSameAt(mouseX, mouseY)) {
             blink = phase;
             changed = false;
@@ -139,20 +152,37 @@ public final class MenuView implements Game.View, Menu {
         boolean longNames = false;
         for (PlaceData place : places) longNames |= place.name.isData();
         sizes = isHome ? Sizes.ofHome(width, height, memory.path.isEmpty() ? HOME : THEME) : Sizes.of(width, height, longNames);
-        state.hits.clear();
-        state.labels.clear();
-        state.order.clear();
-        host.painter.begin(surface, host.looks.theme()::color);
-        ui = new Ui(host.painter, host.looks.theme(), sizes, state, mouseX, mouseY);
-        rows = new Rows(ui, host, this::turnFold, now() / BLINK % 2 == 0);
         boolean wasStarting = state.start != null;
-        new Frame(this, ui).draw();
-        ui.finish();
+        try {
+            record(surface, mouseX, mouseY);
+        } catch (Exception | LinkageError failed) {
+            pageFailed(failed);
+            record(surface, mouseX, mouseY);
+        }
+        if (state.region == Region.PAGE && state.focus != null && state.indexOf(state.focus) < 0) new Keyboard(this).refocus();
+        if (!ui.finish()) changed = true;
         host.painter.end();
         state.start = state.startWith = null;
         if (wasStarting) changed = true;
-        host.game.typing(takesLetters());
+        float[] letters = takesLetters();
+        for (int i = 0; letters != null && i < letters.length; i++) letters[i] /= zoom;
+        host.game.typing(letters);
         narrate(mouseX, mouseY);
+    }
+
+    private void record(Surface surface, float mouseX, float mouseY) {
+        state.hits.clear();
+        state.labels.clear();
+        state.order.clear();
+        host.painter.begin(surface, scale, host.looks.theme()::color);
+        ui = new Ui(host.painter, host.looks.theme(), sizes, state, mouseX, mouseY);
+        rows = new Rows(ui, host, this::turnFold, now() / BLINK % 2 == 0);
+        new Frame(this, ui).draw();
+    }
+
+    private void pageFailed(Throwable problem) {
+        host.failed("The page " + memory.path + " of the settings menu failed", problem);
+        page = (PageData) Page.of(Row.problem(Text.of("albedo.ui.failed")));
     }
 
     /** The open field, or the row where typing opens one. */
@@ -181,8 +211,7 @@ public final class MenuView implements Game.View, Menu {
             page = next == null ? new PageData() : next;
             for (PlaceData place : places) if (place.isChanges()) changeCount = changes.count(store.get(), all);
         } catch (Exception | LinkageError failed) {
-            host.failed("The page " + memory.path + " of the settings menu failed", failed);
-            page = (PageData) Page.of(Row.problem(Text.of("albedo.ui.failed")));
+            pageFailed(failed);
         }
     }
 
@@ -218,8 +247,6 @@ public final class MenuView implements Game.View, Menu {
             if (!open) state.revealTop = fold.id;
         };
     }
-
-    // ---- scrolling
 
     /** spots: the rows of the page. room: the height that there is for them. Returns how far the page is scrolled: always to a whole row. */
     float scroll(List<Spot> spots, float width, float room) {
@@ -291,11 +318,10 @@ public final class MenuView implements Game.View, Menu {
         if (!stops.isEmpty()) scrollTo(Math.min(mostScroll, stops.get(Math.max(0, Math.min(stops.size() - 1, at + rows)))));
     }
 
-    // ---- the mouse
-
     @Override
-    public void press(float x, float y) {
+    public void press(float gameX, float gameY) {
         if (sizes == null) return;
+        float x = gameX * zoom, y = gameY * zoom;
         state.hadInput = true;
         Hit hit = null;
         for (Hit each : state.hits) if (each.has(x, y)) hit = each;
@@ -307,6 +333,11 @@ public final class MenuView implements Game.View, Menu {
         state.dragging = hit == null ? null : hit.drag;
         store.begin(null, memory.path);
         changed = true;
+        if (state.list != null && (state.listBox == null || !state.listBox.has(x, y))) {
+            // A click outside only closes the list.
+            state.closeList();
+            return;
+        }
         if (hit == null) return;
         if (hit.row != null) {
             state.focus = hit.row;
@@ -320,7 +351,7 @@ public final class MenuView implements Game.View, Menu {
     @Override
     public void drag(float x, float y) {
         State.Point drag = state.dragging;
-        if (drag != null) run(() -> drag.at(x, y));
+        if (drag != null) run(() -> drag.at(x * zoom, y * zoom));
     }
 
     @Override
@@ -332,31 +363,36 @@ public final class MenuView implements Game.View, Menu {
         run(store::end);
     }
 
-    @Override public void wheel(int by) { scrollBy(by * 2); }
-
     @Override
-    public void tick() {
-        host.tick();
+    public void wheel(int by) {
+        if (state.list == null) scrollBy(by * 2);
+        else state.listTop += by;
         changed = true;
     }
 
-    // ---- the keyboard
+    @Override
+    public void tick() {
+        // A look that is being dragged is not in the file yet.
+        if (!state.down) host.tick();
+        changed = true;
+    }
 
     @Override
     public boolean key(String key, boolean ctrl, boolean shift) {
         if (sizes == null || state.down) return true;
-        boolean used = new Keyboard(this).key(key, ctrl, shift);
+        boolean[] used = {true};
+        run(() -> used[0] = new Keyboard(this).key(key, ctrl, shift));
         state.hadInput = true;
-        changed = true;
-        return used;
+        return used[0];
     }
+
+    @Override public boolean takesKey() { return state.waiting != null; }
 
     @Override
     public void type(String text) {
         if (sizes == null || state.down) return;
-        new Keyboard(this).type(text);
+        run(() -> new Keyboard(this).type(text));
         state.hadInput = true;
-        changed = true;
     }
 
     /** What was typed counts; a wrong text is dropped. */
@@ -376,14 +412,14 @@ public final class MenuView implements Game.View, Menu {
 
     void undo(boolean redo) {
         takeEdit();
+        state.closeList();
         run(() -> {
             if (!(redo ? store.redo() : store.undo())) return;
             // A step from outside of the menu, such as a key of the mod, has no page.
-            if (isHome || !store.path().isEmpty()) go(store.path());
+            if ((isHome || !store.path().isEmpty()) && !store.path().equals(memory.path)) go(store.path());
+            state.edit = null;
         });
     }
-
-    // ---- leaving
 
     /** One step back: from a thing to its list, from a place to the page before this menu. */
     void up() {
@@ -397,6 +433,8 @@ public final class MenuView implements Game.View, Menu {
 
     boolean isHome() { return isHome; }
 
+    int mostScale() { return mostScale; }
+
     void close() { host.game.close(); }
 
     @Override
@@ -407,8 +445,6 @@ public final class MenuView implements Game.View, Menu {
         host.game.typing(null);
         run(store::left);
     }
-
-    // ---- the narrator
 
     /** Reads what has the keyboard, else what is under the mouse, once. */
     private void narrate(float mouseX, float mouseY) {
@@ -422,12 +458,10 @@ public final class MenuView implements Game.View, Menu {
         if (!words.isEmpty() && !state.down) host.game.say(words);
     }
 
-    // ---- for the checks
-
-    /** The middle of a part of the menu such as "done" or "Color#hex", or null when it is not on the screen. */
+    /** The middle of a part of the menu such as "done" or "Color#hex" in GUI units of the game, or null when it is not on the screen. */
     public float[] middleOf(String id) {
         Hit hit = state.hit(id);
-        return hit == null ? null : new float[] {hit.x + hit.w / 2, hit.y + hit.h / 2};
+        return hit == null ? null : new float[] {(hit.x + hit.w / 2) / zoom, (hit.y + hit.h / 2) / zoom};
     }
 
     /** What the narrator would say of each part that takes the mouse, by its id. */
@@ -472,10 +506,10 @@ public final class MenuView implements Game.View, Menu {
         return found;
     }
 
-    /** Words that were too long for their place. */
+    /** Words that were too long for their place, without names from outside. */
     public List<String> cuts() {
         List<String> cuts = new ArrayList<>();
-        for (State.Label label : state.labels) if (!label.text.equals(label.whole)) cuts.add(label.whole);
+        for (State.Label label : state.labels) if (!label.mayBeCut && !label.text.equals(label.whole)) cuts.add(label.whole);
         return cuts;
     }
 

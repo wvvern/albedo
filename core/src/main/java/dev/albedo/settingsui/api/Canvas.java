@@ -18,8 +18,6 @@ public interface Canvas {
     /** The menu's own letters. Capitals start at y, the baseline is y + 7, the line is 9 high. Color codes of the game, bold and reset apply. */
     void text(String text, float x, float y, int argb);
 
-    float textWidth(String text);
-
     /** The game's font, which a resource pack or a mod may have replaced: only for what shows the game's own text. */
     void gameText(String text, float x, float y, int argb, boolean shadow);
 
@@ -27,11 +25,6 @@ public interface Canvas {
 
     /** Hard pixels. id: the place of the image on the page, so that its texture is used again. */
     void image(String id, Image image, float x, float y, float w, float h);
-
-    /** Inside the clip around it. Each clip needs its unclip. */
-    void clip(float x0, float y0, float x1, float y1);
-
-    void unclip();
 
     /** The colors of the theme. raised, hover and line are see-through layers: never draw one over another. */
     enum Role { GROUND, RAISED, HOVER, LINE, TEXT, QUIET, ACCENT, ALERT, FILL, FILL_HOVER, ON_FILL }

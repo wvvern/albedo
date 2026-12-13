@@ -7,47 +7,42 @@ import java.util.Arrays;
 import java.util.function.IntPredicate;
 
 /**
- * The colors that the ground and the accent of the player give, so that all words can be read over any world. Contrast is that of WCAG.
- * Copies of different versions show the same file, so a change of the formula changes the menu between two pages of two mods.
+ * All colors that the ground and the accent of a theme give: words stand out from what is behind them, also where a black or a white world
+ * shines through. Contrast is that of WCAG.
  */
 public final class Theme {
     private static final int WHITE = 0xFFFFFF, BLACK = 0, ALERT = 0xE5636B, OPAQUE = 0xFF000000;
     private static final int STEPS = 200;
-    private static final double TEXT = 7, WORDS = 4.5, EDGE = 3, WHITE_ON_FILL = 2.5;
+    private static final double TEXT = 7, WORDS = 4.5, WHITE_ON_FILL = 2.5;
 
-    public final Look look;
-    public final boolean dark;
+    final Look look;
     private final int[] solid = new int[Role.values().length], drawn = new int[solid.length];
 
-    public Theme(Look look) {
+    Theme(Look look) {
         this.look = look;
-        dark = luminance(look.ground) < 0.18;
-        int away = dark ? 1 : -1, end = dark ? WHITE : BLACK, opacity = look.opacity;
-        int ground = new Hsl(look.ground).move(-away, c -> dark ? luminance(c) <= 0.022 : luminance(c) >= 0.72);
+        Preset preset = Preset.of(look.theme);
+        int ground = preset.ground, opacity = look.opacity;
+        boolean dark = luminance(ground) < 0.18;
+        int away = dark ? 1 : -1;
         Hsl base = new Hsl(ground);
-        double floor = Math.min(TEXT, 6 + (opacity - 80) / 10.0);
-        // Weaker layers, until hover is not too bright and white or black words reach the floor on it.
-        for (int n = 0; n <= STEPS; n++) {
-            set(Role.RAISED, layer(base, dark ? 0.067 : -0.05, n));
-            set(Role.HOVER, layer(base, dark ? 0.112 : -0.09, n));
-            set(Role.LINE, layer(base, dark ? 0.148 : -0.2, n));
-            boolean calm = !dark || luminance(solid(Role.HOVER)) <= 0.07;
-            if (calm && reaches(end, floor, seen(ground, solid(Role.HOVER), opacity))) break;
-        }
+        set(Role.GROUND, ground);
+        set(Role.RAISED, base.at(base.lightness + (dark ? 0.067 : -0.05)).rgb());
+        set(Role.HOVER, base.at(base.lightness + (dark ? 0.112 : -0.09)).rgb());
+        set(Role.LINE, base.at(base.lightness + (dark ? 0.148 : -0.2)).rgb());
         int[] on = join(behind(ground, opacity), seen(ground, solid(Role.RAISED), opacity));
         int[] below = join(on, seen(ground, solid(Role.HOVER), opacity));
         Hsl ink = new Hsl(base.hue, Math.min(base.saturation, 0.18), 0);
+        double floor = Math.min(TEXT, 6 + (opacity - 80) / 10.0);
         int quiet = ink.at(dark ? 0.655 : 0.34).move(away, c -> reaches(c, WORDS, below));
-        int onFill = dark && contrast(WHITE, look.accent) < WHITE_ON_FILL ? BLACK : WHITE;
-        int fill = onFill == BLACK ? look.accent : mix(look.accent, BLACK, c -> contrast(WHITE, c) >= WORDS);
-        fill = mix(fill, end, c -> contrast(c, ground) >= EDGE);
-        set(Role.GROUND, ground);
         set(Role.TEXT, ink.at(dark ? 0.93 : 0.10).move(away, c -> reaches(c, floor, below) && contrast(c, quiet) >= 1.5));
         set(Role.QUIET, quiet);
-        set(Role.ACCENT, new Hsl(look.accent).move(away, c -> reaches(c, WORDS, on)));
+        set(Role.ACCENT, new Hsl(preset.accent).move(away, c -> reaches(c, WORDS, on)));
         set(Role.ALERT, new Hsl(ALERT).move(away, c -> reaches(c, WORDS, on)));
+        // Black words on a bright accent, else white ones on an accent that is dark enough for them.
+        int onFill = dark && contrast(WHITE, preset.accent) < WHITE_ON_FILL ? BLACK : WHITE, fill = preset.accent;
+        for (int n = 1; onFill == WHITE && contrast(WHITE, fill) < WORDS; n++) fill = darker(preset.accent, n);
         set(Role.FILL, fill);
-        set(Role.FILL_HOVER, mix(fill, BLACK, 24));
+        set(Role.FILL_HOVER, darker(fill, 24));
         set(Role.ON_FILL, onFill);
         for (Role role : Role.values()) drawn[role.ordinal()] = OPAQUE | solid(role);
         drawn[Role.GROUND.ordinal()] = (int) Math.round(opacity * 2.55) << 24 | ground;
@@ -66,12 +61,6 @@ public final class Theme {
     int solid(Role role) { return solid[role.ordinal()]; }
 
     private void set(Role role, int rgb) { solid[role.ordinal()] = rgb; }
-
-    private static int layer(Hsl base, double by, int n) {
-        return base.at(base.lightness + by * (STEPS - n) / STEPS).rgb();
-    }
-
-    // ---- what lies behind a word
 
     /** The ground over a black and a white world, and opaque. */
     private static int[] behind(int ground, int opacity) {
@@ -98,8 +87,6 @@ public final class Theme {
         return all;
     }
 
-    // ---- contrast
-
     private static boolean reaches(int color, double floor, int... grounds) {
         for (int ground : grounds) if (contrast(color, ground) < floor) return false;
         return true;
@@ -119,8 +106,6 @@ public final class Theme {
         return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
     }
 
-    // ---- colors
-
     private interface Channel {
         double at(int shift);
     }
@@ -133,15 +118,7 @@ public final class Theme {
 
     private static int part(int rgb, int shift) { return rgb >> shift & 255; }
 
-    private static int mix(int color, int other, int n) {
-        return channels(shift -> (part(color, shift) * (double) (STEPS - n) + part(other, shift) * n) / STEPS);
-    }
-
-    private static int mix(int color, int other, IntPredicate enough) {
-        int n = 0;
-        while (n < STEPS && !enough.test(mix(color, other, n))) n++;
-        return mix(color, other, n);
-    }
+    private static int darker(int color, int n) { return channels(shift -> part(color, shift) * (double) (STEPS - n) / STEPS); }
 
     private static final class Hsl {
         // hue from 0 to 12.

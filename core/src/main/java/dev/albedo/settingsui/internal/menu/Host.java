@@ -53,7 +53,6 @@ public final class Host implements Rows.Uses {
         return new Host(mod, Meeting.create(log), game, System::nanoTime, log);
     }
 
-    /** A press of the shared key, while no screen is open. */
     public void keyPressed() { meeting.openHome(); }
 
     public Game game() { return game; }
@@ -84,8 +83,6 @@ public final class Host implements Rows.Uses {
     void failed(String what, Throwable problem) {
         if (logged.add(what + problem)) log.accept(what, problem);
     }
-
-    // ---- keys
 
     @Override
     public List<String> of(RowData row, String key) {

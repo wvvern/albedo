@@ -23,7 +23,6 @@ final class Ui {
     final Theme theme;
     final Sizes sizes;
     final State state;
-    /** The finest line. */
     final float t;
     private final float mouseX, mouseY;
     /** Rectangles that look different under the mouse, and whether it was there. */
@@ -33,20 +32,24 @@ final class Ui {
     private float areaTop = Float.NEGATIVE_INFINITY, areaBottom = Float.POSITIVE_INFINITY;
     /** A text that was cut shows whole also without the mouse, when its row has the keyboard. */
     boolean keyed;
+    /** The words that are drawn now are a name from outside. */
+    private boolean isData;
     private boolean isDone;
-    private Runnable ring = () -> { }, tip = () -> { };
+    private Runnable ring = () -> { }, list, tip = () -> { };
+    /** From here on, what takes the mouse belongs to the open list. */
+    private int listFrom = Integer.MAX_VALUE;
+    private final Hit listBox;
 
     Ui(Painter painter, Theme theme, Sizes sizes, State state, float mouseX, float mouseY) {
         this.c = painter;
         this.theme = theme;
         this.sizes = sizes;
         this.state = state;
+        listBox = state.listBox;
         this.mouseX = mouseX;
         this.mouseY = mouseY;
         t = painter.thin();
     }
-
-    // ---- drawing
 
     int color(Role role) { return theme.color(role); }
 
@@ -70,7 +73,6 @@ final class Ui {
 
     void round(float x, float y, float w, float h, Role role) { round(x, y, w, h, color(role)); }
 
-    /** For the small parts of a control. */
     void soft(float x, float y, float w, float h, int argb) { round(x, y, w, h, argb, SMALL); }
 
     /** For the menu itself and a switch. */
@@ -117,7 +119,7 @@ final class Ui {
         if (!text.isEmpty()) {
             float left = x + Math.max(0, w - wide) * align, top = y + (h - LINE) / 2;
             c.text(part, left, top, argb);
-            if (!isDone) state.labels.add(new State.Label(part, text, left, top, wide));
+            if (!isDone && top < areaBottom && top + LINE > areaTop) state.labels.add(new State.Label(part, text, isData, left, top, wide));
         }
         if (!part.equals(text) && (keyed || over(x, y, w, h, null))) tip(text, x, y, h);
         return wide;
@@ -126,6 +128,15 @@ final class Ui {
     float text(String text, float x, float y, float w, float h, Role role) { return text(text, x, y, w, h, color(role), 0); }
 
     float text(String text, float x, float y, float w, float h, Role role, float align) { return text(text, x, y, w, h, color(role), align); }
+
+    float text(Text words, float x, float y, float w, float h, Role role) { return text(words, x, y, w, h, role, 0); }
+
+    float text(Text words, float x, float y, float w, float h, Role role, float align) {
+        isData = words.isData();
+        float wide = text(words.get(), x, y, w, h, role, align);
+        isData = false;
+        return wide;
+    }
 
     enum Sign { UP, DOWN, OPEN, REMOVE }
 
@@ -182,14 +193,20 @@ final class Ui {
         };
     }
 
-    /** What lies over everything else. */
-    void finish() {
+    /** The open list of a row. */
+    void list(Runnable draw) { list = draw; }
+
+    /** What lies over everything else. Returns false when the list moved, so that all must be drawn again around its new place. */
+    boolean finish() {
         isDone = true;
         ring.run();
+        listFrom = watched.size();
+        if (list == null) state.closeList();
+        else list.run();
         tip.run();
+        Hit now = state.listBox;
+        return now == listBox || now != null && listBox != null && now.y == listBox.y && now.h == listBox.h;
     }
-
-    // ---- the mouse
 
     void area(float top, float bottom) {
         areaTop = top;
@@ -205,17 +222,20 @@ final class Ui {
         float top = Math.max(y, areaTop), bottom = Math.min(y + h, areaBottom);
         if (bottom <= top || state.down && state.pressed != null && !state.pressed.equals(id)) return false;
         float[] box = {x, top, x + w, bottom};
-        boolean now = has(box, mouseX, mouseY);
+        boolean now = takes(watched.size(), box, mouseX, mouseY);
         watched.add(box);
         inside.add(now);
         return now;
     }
 
-    private static boolean has(float[] box, float x, float y) { return x >= box[0] && y >= box[1] && x < box[2] && y < box[3]; }
+    private boolean takes(int index, float[] box, float x, float y) {
+        boolean free = index >= listFrom || listBox == null || !listBox.has(x, y);
+        return free && x >= box[0] && y >= box[1] && x < box[2] && y < box[3];
+    }
 
     /** Whether the menu would look the same with the mouse here. */
     boolean isSameAt(float x, float y) {
-        for (int i = 0; i < watched.size(); i++) if (has(watched.get(i), x, y) != inside.get(i)) return false;
+        for (int i = 0; i < watched.size(); i++) if (takes(i, watched.get(i), x, y) != inside.get(i)) return false;
         return true;
     }
 
@@ -232,8 +252,6 @@ final class Ui {
     boolean over(Hit hit) { return over(hit.x, hit.y, hit.w, hit.h, hit.id); }
 
     static String say(String kind, Object... words) { return Text.of("albedo.ui.say." + kind, words).get(); }
-
-    // ---- controls
 
     float buttonWidth(String name) { return width(name) + 13; }
 
@@ -288,7 +306,8 @@ final class Ui {
         hit.spoken = say("field", name, edit == null ? field.value : edit.text);
         if (edit == null) {
             box(x, y, w, h, color(hot ? Role.QUIET : Role.LINE), color(Role.RAISED));
-            text(field.value.isEmpty() ? field.hint : field.value, textX, y, room, h, field.value.isEmpty() ? Role.QUIET : Role.TEXT);
+            if (field.value.isEmpty()) text(field.hint, textX, y, room, h, Role.QUIET);
+            else text(Text.data(field.value), textX, y, room, h, Role.TEXT);
             return hit;
         }
         edit.field = field;

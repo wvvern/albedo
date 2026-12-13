@@ -69,6 +69,13 @@ public final class MenuScreen extends GuiScreen {
         if (wheel != 0) view.wheel(wheel > 0 ? -1 : 1);
     }
 
+    /** The game acts on its own keys after the screen, such as F2 and F11, but not on one that a setting takes. */
+    @Override
+    public void handleKeyboardInput() throws IOException {
+        if (view.takesKey() && Keyboard.getEventKeyState()) keyTyped(Keyboard.getEventCharacter(), Keyboard.getEventKey());
+        else super.handleKeyboardInput();
+    }
+
     @Override
     protected void keyTyped(char letter, int code) {
         // AltGr, which writes letters, comes as Ctrl and Alt.

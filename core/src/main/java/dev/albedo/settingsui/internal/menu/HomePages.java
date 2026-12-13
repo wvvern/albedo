@@ -14,8 +14,8 @@ import dev.albedo.settingsui.api.Value;
 import dev.albedo.settingsui.internal.meet.Meeting;
 import dev.albedo.settingsui.internal.page.RowData;
 import dev.albedo.settingsui.internal.theme.Look;
+import dev.albedo.settingsui.internal.theme.Preset;
 
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -24,27 +24,6 @@ import java.util.Objects;
 
 /** The home page with the installed mods, and the page Theme with the look and the key of the menu. */
 final class HomePages implements Pages, Settings<HomePages.Home> {
-    private static final int OPAQUE = 0xFF000000, RGB = 0xFFFFFF;
-    private static final List<Preset> PRESETS = Arrays.asList(
-        new Preset("albedo.ui.theme.default", Look.DEFAULT.ground, Look.DEFAULT.accent),
-        new Preset("albedo.ui.theme.black", 0x000000, 0x4D8EFF),
-        new Preset("albedo.ui.theme.gray", 0x1C1C1C, 0xC8C8C8),
-        new Preset("albedo.ui.theme.brown", 0x1C1713, 0xE0A050),
-        new Preset("albedo.ui.theme.light", 0xF2F4F7, 0x1F5FCC));
-
-    private static final class Preset {
-        final String name;
-        final int ground, accent;
-
-        Preset(String name, int ground, int accent) {
-            this.name = name;
-            this.ground = ground;
-            this.accent = accent;
-        }
-
-        boolean is(Look look) { return look.ground == ground && look.accent == accent; }
-    }
-
     /** Everything that these two pages change. */
     static final class Home {
         final Look look;
@@ -91,8 +70,6 @@ final class HomePages implements Pages, Settings<HomePages.Home> {
         return this;
     }
 
-    // ---- settings
-
     @Override
     public Home now() {
         Map<String, Boolean> on = new HashMap<>();
@@ -118,8 +95,6 @@ final class HomePages implements Pages, Settings<HomePages.Home> {
 
     @Override public boolean keep() { return host.looks.keep(); }
 
-    // ---- pages
-
     @Override public Store<?> store() { return store; }
 
     @Override public List<Place> places() { return Collections.emptyList(); }
@@ -142,26 +117,14 @@ final class HomePages implements Pages, Settings<HomePages.Home> {
 
     private Page theme() {
         Value<Look> look = store.<Look>part(home -> home.look, Home::withLook).withBase(() -> Look.DEFAULT);
-        // A ready theme is no change of its two colors.
-        boolean isReady = preset(look.get()) != null;
-        Value<Preset> preset = look.part(HomePages::preset, (now, next) -> now.withColors(next.ground, next.accent));
-        Value<Integer> accent = look.part(now -> OPAQUE | now.accent, (now, argb) -> now.withColors(now.ground, argb & RGB));
-        Value<Integer> ground = look.part(now -> OPAQUE | now.ground, (now, argb) -> now.withColors(argb & RGB, now.accent));
-        Value<Integer> opacity = look.part(now -> now.opacity, Look::withOpacity);
-        Row ready = Row.choice(Text.of("albedo.ui.theme"), withoutBase(preset), PRESETS, each -> Text.of(each.name));
+        int most = ((MenuView) menu).mostScale();
+        Value<Preset> theme = look.part(now -> Preset.of(now.theme), (now, next) -> now.withTheme(next.name));
+        Value<Integer> scale = look.part(now -> Math.min(most, now.scale), Look::withScale);
         return Page.of(
-            ready,
-            Row.color(Text.of("albedo.ui.accent"), isReady ? withoutBase(accent) : accent),
-            Row.color(Text.of("albedo.ui.background"), isReady ? withoutBase(ground) : ground),
-            Row.slider(Text.of("albedo.ui.opacity"), opacity, Look.MIN_OPACITY, Look.MAX_OPACITY).shown(Text::percent),
-            Row.key(Text.of("albedo.ui.key"), null, store.part(home -> home.key, Home::withKey)).section()
-        ).back();
+            Row.dropdown(Text.of("albedo.ui.theme"), theme.withBase(() -> null), Preset.ALL, each -> Text.data(each.name)),
+            Row.slider(Text.of("albedo.ui.scale"), scale, 0, most).shown(pixels -> pixels == 0 ? Text.of("albedo.ui.auto") : Text.number(pixels)),
+            Row.slider(Text.of("albedo.ui.opacity"), look.part(now -> now.opacity, Look::withOpacity), Look.MIN_OPACITY, Look.MAX_OPACITY)
+                .shown(Text::percent),
+            Row.key(Text.of("albedo.ui.key"), null, store.part(home -> home.key, Home::withKey))).back();
     }
-
-    private static Preset preset(Look look) {
-        for (Preset each : PRESETS) if (each.is(look)) return each;
-        return null;
-    }
-
-    private static <T> Value<T> withoutBase(Value<T> value) { return value.withBase(() -> null); }
 }
