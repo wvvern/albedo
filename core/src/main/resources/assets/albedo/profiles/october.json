@@ -15,7 +15,7 @@
         },
         {
           "name": "Lamps",
-          "match": "/^(glowstone|redstone_lamp_on|shroomlight)$/",
+          "match": ["glowstone", "redstone_lamp_on", "shroomlight"],
           "mode": "recolor",
           "color": "#FFB541",
           "detail": 50,
@@ -25,92 +25,37 @@
           "name": "Nether ores",
           "match": ["nether_gold_ore", "nether_quartz_ore", "quartz_ore", "ancient_debris*"],
           "mode": "recolor",
-          "color": "#74452F",
-          "keepColors": 40
+          "color": "#6E3A2A"
         },
         {
-          "name": "Deep redstone ore",
-          "match": "deepslate_redstone_ore",
+          "name": "Deep iron ore",
+          "match": "deepslate_iron_ore",
           "mode": "recolor",
-          "color": "#745E64",
-          "keepColors": 100
-        },
-        {
-          "name": "Deep emerald ore",
-          "match": "deepslate_emerald_ore",
-          "mode": "recolor",
-          "color": "#5D7670",
-          "keepColors": 100
-        },
-        {
-          "name": "Deep diamond ore",
-          "match": "deepslate_diamond_ore",
-          "mode": "recolor",
-          "color": "#607880",
-          "keepColors": 100
-        },
-        {
-          "name": "Deep lapis ore",
-          "match": "deepslate_lapis_ore",
-          "mode": "recolor",
-          "color": "#596B8A",
-          "keepColors": 100
-        },
-        {
-          "name": "Deep gold ore",
-          "match": "deepslate_gold_ore",
-          "mode": "recolor",
-          "color": "#7B766D",
-          "keepColors": 100
-        },
-        {
-          "name": "redstone ore",
-          "match": ["redstone_ore", "lit_redstone_ore"],
-          "mode": "recolor",
-          "color": "#A37F73",
-          "keepColors": 100
-        },
-        {
-          "name": "emerald ore",
-          "match": "emerald_ore",
-          "mode": "recolor",
-          "color": "#889478",
-          "keepColors": 100
-        },
-        {
-          "name": "diamond ore",
-          "match": "diamond_ore",
-          "mode": "recolor",
-          "color": "#92998F",
-          "keepColors": 100
-        },
-        {
-          "name": "lapis ore",
-          "match": "lapis_ore",
-          "mode": "recolor",
-          "color": "#7F8492",
-          "keepColors": 100
-        },
-        {
-          "name": "gold ore",
-          "match": "gold_ore",
-          "mode": "recolor",
-          "color": "#A49274",
-          "keepColors": 100
+          "color": "#5F6069",
+          "keepColors": 100,
+          "keepLight": 20
         },
         {
           "name": "Deep ores",
           "match": "deepslate_*_ore",
           "mode": "recolor",
-          "color": "#555B66",
-          "keepColors": 60
+          "color": "#5B616C",
+          "keepLight": 20
+        },
+        {
+          "name": "Iron ore",
+          "match": "iron_ore",
+          "mode": "recolor",
+          "color": "#9C8F82",
+          "keepColors": 100,
+          "keepLight": 45
         },
         {
           "name": "Ores",
           "match": "*_ore",
           "mode": "recolor",
-          "color": "#8A827A",
-          "keepColors": 60
+          "color": "#978E84",
+          "keepLight": 45
         },
         {
           "name": "Evergreen",
@@ -122,8 +67,8 @@
           "name": "Birch gold",
           "match": ["leaves_birch*", "birch_leaves"],
           "mode": "recolor",
-          "color": "#F9BA30",
-          "detail": 75
+          "color": "#FFAE14",
+          "detail": 45
         },
         {
           "name": "Dark oak red",
@@ -161,8 +106,8 @@
           "detail": 90
         },
         {
-          "name": "Cherry, poplar, pale oak",
-          "match": "/(cherry|poplar|pale_oak)_leaves/",
+          "name": "Cherry, poplar, pale oak, bamboo",
+          "match": ["cherry_leaves", "*poplar_leaves", "pale_oak_leaves", "bamboo_*_leaves"],
           "mode": "original"
         },
         {
@@ -174,28 +119,28 @@
         },
         {
           "name": "Grass",
-          "match": "/^(grass_(block_)?(top|side_overlay)|moss_block|moss_carpet)$/",
+          "match": ["grass_top", "grass_block_top", "grass_*overlay", "moss_block"],
           "mode": "recolor",
           "color": "#93904C",
           "detail": 75
         },
         {
           "name": "Plants",
-          "match": "/^(short_grass|tall_?grass.*|grass|.*fern.*|double_plant_(grass|fern).*|vine|lily_pad|waterlily|reeds|sugar_cane|bush|leaf_litter|(pink_petals|wildflowers)_stem|(attached_)?(melon|pumpkin)_stem.*)$/",
+          "match": ["grass", "short_grass", "tallgrass*", "tall_grass*", "double_plant_grass*", "*fern*", "vine", "lily_pad", "waterlily", "reeds", "sugar_cane", "bush", "leaf_litter", "pink_petals_stem", "wildflowers_stem", "*melon_stem*", "*pumpkin_stem*"],
           "mode": "recolor",
           "color": "#B09350",
           "detail": 95
         },
         {
           "name": "Path",
-          "match": "/^(dirt|grass)_path_(top|side)$/",
+          "match": ["*_path_top", "*_path_side"],
           "mode": "recolor",
           "color": "#A6845C",
           "detail": 85
         },
         {
           "name": "Dirt",
-          "match": "/^(dirt.*|coarse_dirt|rooted_dirt|grass_block_side|grass_side|podzol.*|dirt_podzol.*|mud|packed_mud|mud_bricks|mycelium_side|farmland_dry|farmland)$/",
+          "match": ["dirt*", "coarse_dirt", "rooted_dirt", "podzol*", "grass_side", "grass_block_side", "mycelium_side", "farmland", "farmland_dry", "mud", "packed_mud", "mud_bricks"],
           "mode": "recolor",
           "color": "#7A5A40",
           "detail": 85,
@@ -203,8 +148,25 @@
           "keepLight": 20
         },
         {
+          "name": "End stone",
+          "match": ["end_stone*", "end_bricks"],
+          "mode": "recolor",
+          "color": "#CDBF95",
+          "detail": 80,
+          "keepLight": 20
+        },
+        {
+          "name": "Nether rock",
+          "match": ["*basalt*", "*blackstone*"],
+          "mode": "recolor",
+          "color": "#6A6468",
+          "detail": 90,
+          "keepColors": 10,
+          "keepLight": 35
+        },
+        {
           "name": "Stone",
-          "match": "/^(stone|stone_(andesite|diorite|granite)(_smooth)?|stone_slab_.*|smooth_stone.*|(polished_)?(andesite|diorite|granite)|cobblestone(_mossy)?|mossy_.*|.*stone_?brick.*(?<!end_stone_bricks)|gravel|bedrock|furnace_(side|top|front|front_off)|clay)$/",
+          "match": ["stone", "stone_*", "stonebrick*", "*stone_bricks", "smooth_stone*", "cobblestone*", "mossy_*", "*andesite", "*diorite", "*granite", "gravel", "clay", "bedrock", "furnace_side", "furnace_top", "furnace_front", "furnace_front_off"],
           "mode": "recolor",
           "color": "#978E84",
           "detail": 90,
@@ -212,16 +174,8 @@
           "keepLight": 45
         },
         {
-          "name": "End stone",
-          "match": "/^end_stone(_bricks)?$|^end_bricks$/",
-          "mode": "recolor",
-          "color": "#CDBF95",
-          "detail": 80,
-          "keepLight": 20
-        },
-        {
           "name": "Deepslate",
-          "match": "/^(.*deepslate.*|.*tuff.*)$/",
+          "match": ["*deepslate*", "*tuff*"],
           "mode": "recolor",
           "color": "#5B616C",
           "detail": 90,
@@ -258,7 +212,7 @@
         },
         {
           "name": "Nether brick",
-          "match": "/^(.*nether_brick.*)$/",
+          "match": "*nether_brick*",
           "mode": "recolor",
           "color": "#42444E",
           "detail": 95,
@@ -268,12 +222,12 @@
           "name": "Netherrack",
           "match": "netherrack",
           "mode": "recolor",
-          "color": "#854A32",
-          "detail": 70
+          "color": "#7C4230",
+          "detail": 45
         },
         {
           "name": "Crimson wood",
-          "match": "/^(.*crimson_(stem|planks|door|trapdoor).*)$/",
+          "match": ["*crimson_stem*", "crimson_planks", "crimson_door*", "crimson_trapdoor"],
           "mode": "recolor",
           "color": "#8A4636",
           "detail": 90,
@@ -282,7 +236,7 @@
         },
         {
           "name": "Warped",
-          "match": "/^(.*warped_.*)$/",
+          "match": "*warped_*",
           "mode": "recolor",
           "color": "#437268",
           "detail": 90,
@@ -291,42 +245,33 @@
         },
         {
           "name": "Soul sand",
-          "match": "/^soul_s(and|oil)$/",
+          "match": ["soul_sand", "soul_soil"],
           "mode": "recolor",
           "color": "#5E524A",
           "detail": 90,
           "keepLight": 20
         },
         {
-          "name": "Nether rock",
-          "match": "/^(soul_s(and|oil)|.*basalt.*|.*blackstone.*)$/",
-          "mode": "recolor",
-          "color": "#6A6468",
-          "detail": 90,
-          "keepColors": 10,
-          "keepLight": 35
-        },
-        {
           "name": "Birch wood",
-          "match": "/^(planks_birch|birch_planks|stripped_birch_log)$/",
+          "match": ["planks_birch", "birch_planks", "stripped_birch_log"],
           "mode": "recolor",
           "color": "#D8BE88"
         },
         {
           "name": "Oak wood",
-          "match": "/^(planks_oak|oak_planks|stripped_oak_log)$/",
+          "match": ["planks_oak", "oak_planks", "stripped_oak_log"],
           "mode": "recolor",
           "color": "#B98B50"
         },
         {
           "name": "Spruce wood",
-          "match": "/^(planks_spruce|spruce_planks|stripped_spruce_log)$/",
+          "match": ["planks_spruce", "spruce_planks", "stripped_spruce_log"],
           "mode": "recolor",
           "color": "#865A38"
         },
         {
           "name": "Dark oak wood",
-          "match": "/^(planks_big_oak|dark_oak_planks|stripped_dark_oak_log)$/",
+          "match": ["planks_big_oak", "dark_oak_planks", "stripped_dark_oak_log"],
           "mode": "recolor",
           "color": "#523423"
         },
@@ -337,7 +282,7 @@
         },
         {
           "name": "Bark",
-          "match": "/^log_|_log(_top)?$/",
+          "match": ["log_*", "*_log", "*_log_top"],
           "mode": "recolor",
           "color": "#7C5C40",
           "detail": 95,
@@ -346,7 +291,7 @@
         },
         {
           "name": "Other wood",
-          "match": "/^planks_|_planks$/",
+          "match": ["planks_*", "*_planks"],
           "mode": "recolor",
           "color": "#A67450",
           "detail": 95,
@@ -355,7 +300,7 @@
         },
         {
           "name": "Sand",
-          "match": "/^(sand|red_sand|.*sandstone.*|suspicious_sand.*)$/",
+          "match": ["sand", "red_sand", "*sandstone*", "suspicious_sand*"],
           "mode": "recolor",
           "color": "#DCC391",
           "detail": 80,
