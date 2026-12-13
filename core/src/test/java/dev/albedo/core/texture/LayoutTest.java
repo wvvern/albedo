@@ -66,6 +66,64 @@ class LayoutTest {
         }
     }
 
+    /** The least alpha of a texture after each look that can make it see-through. */
+    private static int[] leastAlphas(String location, PixelBuffer.Heap original) {
+        Appearance[] looks = {
+            Appearance.of(Appearance.Mode.HIDDEN), Appearance.solid(0x0000FF00), Appearance.solid(0x2000FF00),
+            Appearance.of(Appearance.Mode.RECOLOR).withColor(0x2000FF00),
+            Appearance.solid(0x0000FF00).withAlpha(Appearance.Alpha.OPAQUE), Appearance.solid(0x2000FF00).withAlpha(Appearance.Alpha.BINARY),
+        };
+        int[] out = new int[looks.length];
+        for (int i = 0; i < looks.length; i++) {
+            PixelBuffer.Heap img = original.copy();
+            TextureFixtures.paint(Layout.of(location), Collections.singletonList(looks[i]), img);
+            out[i] = 255;
+            for (int p : img.argb()) out[i] = Math.min(out[i], p >>> 24);
+        }
+        return out;
+    }
+
+    @Test
+    void anOpaqueBlockStaysOpaqueInEveryLook() {
+        int[] opaque = {255, 255, 255, 255, 255, 255};
+        for (String location : new String[]{"minecraft:block/grass_block_top", "minecraft:blocks/grass_top", "mod:block/ore",
+            "minecraft:optifine/ctm/grass/0", "pack:custom/meadow"}) {
+            assertArrayEquals(opaque, leastAlphas(location, TextureFixtures.filled(16, 16, RED)), location);
+        }
+        PixelBuffer.Heap strip = TextureFixtures.filled(16, 32, RED);
+        for (int i = 256; i < 512; i++) strip.setArgb(i % 16, i / 16, 0);
+        Layout.of("minecraft:block/lamp").paint(Collections.singletonList(Appearance.of(Appearance.Mode.HIDDEN)), strip, false);
+        assertEquals(0xFF000000, strip.getArgb(3, 3), "a hidden block is black");
+        assertEquals(0, strip.getArgb(3, 20), "an empty frame of an animation stays empty");
+    }
+
+    @Test
+    void aFewHolesDoNotMakeABlockSeeThrough() {
+        PixelBuffer.Heap img = TextureFixtures.filled(16, 16, RED);
+        for (int i = 0; i < 16; i++) img.setArgb(i, 0, 0);
+        Layout layout = Layout.of("minecraft:block/grass_block_top");
+        List<Appearance> hidden = Collections.singletonList(Appearance.of(Appearance.Mode.HIDDEN));
+        PixelBuffer.Heap painted = img.copy();
+        layout.paint(hidden, painted, false);
+        assertEquals(0xFF000000, painted.getArgb(0, 1));
+        assertEquals(0, painted.getArgb(0, 0), "the hole stays");
+        for (int i = 0; i < 16; i++) img.setArgb(i, 1, 0); // 14 of 16, such as leaves
+        layout.paint(hidden, img, false);
+        assertEquals(0, img.getArgb(5, 5));
+    }
+
+    @Test
+    void whatIsNoOpaqueBlockCanStillBeHidden() {
+        assertArrayEquals(new int[]{0, 0, 0x16, 0x16, 0, 0x20}, leastAlphas("minecraft:block/ice", TextureFixtures.filled(16, 16, 0xB0FFFFFF)));
+        for (String location : new String[]{"minecraft:item/diamond", "minecraft:particle/flame", "minecraft:block/lava_still",
+            "minecraft:textures/entity/pig/pig.png", "minecraft:gui/sprites/hud/hotbar", "minecraft:textures/gui/widgets.png"}) {
+            assertEquals(0, leastAlphas(location, TextureFixtures.filled(16, 16, RED))[0], location);
+        }
+        PixelBuffer.Heap bit = TextureFixtures.filled(16, 16, RED);
+        Layout.of("minecraft:block/stone").asParticle().paint(Collections.singletonList(Appearance.of(Appearance.Mode.HIDDEN)), bit, false);
+        assertEquals(0, bit.getArgb(0, 0), "the bits of a block are particles");
+    }
+
     @Test
     void paintingTilesHaveTheNamesOfLaterVersions() {
         Layout layout = sheet(PAINTINGS);

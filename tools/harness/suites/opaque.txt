@@ -1,0 +1,53 @@
+# Opaque blocks stay opaque with every look: a chest in a cave under a roof of grass blocks never shows through the roof.
+# The chest is magenta, which no other texture of the scene has. The camera looks straight down from the roof.
+# python -m tools harness fabric-26.3 fabric-1.21.1 forge-1.8.9 --suite opaque --out build/opaque
+wait 60
+modern: run kill @e[type=!player]
+legacy: run kill @e[type=!Player]
+modern: run fill -3 -60 -3 3 -56 3 stone
+modern: run fill -2 -60 -2 2 -57 2 air
+modern: run fill -2 -56 -2 2 -56 2 grass_block
+modern: run setblock 0 -60 0 chest
+modern: run tp @p 0.5 -55 0.5 180 90
+legacy: run fill -3 4 -3 3 8 3 minecraft:stone
+legacy: run fill -2 4 -2 2 7 2 minecraft:air
+legacy: run fill -2 8 -2 2 8 2 minecraft:grass
+legacy: run setblock 0 4 0 minecraft:chest
+legacy: run tp @p 0.5 9 0.5 180 90
+profilejson {"albedoProfile":1,"name":"opaque","profile":{"blocks":{"groups":[{"name":"Grass","match":["grass_block*","grass_top","grass_side*"],"mode":"hidden"}]},"block_entities":{"mode":"solid","color":"#FF00AA"}}}
+fullbright on
+wait 40
+color hidden #FF00AA 28
+screenshot x01-hidden-group
+profilejson {"albedoProfile":1,"name":"opaque","profile":{"blocks":{"mode":"hidden"},"block_entities":{"mode":"solid","color":"#FF00AA"}}}
+fullbright on
+wait 40
+color hidden #FF00AA 28
+screenshot x02-hidden-all
+profilejson {"albedoProfile":1,"name":"opaque","profile":{"blocks":{"groups":[{"name":"All","match":["*"],"mode":"hidden"}]},"block_entities":{"mode":"solid","color":"#FF00AA"}}}
+fullbright on
+wait 40
+color hidden #FF00AA 28
+screenshot x03-star
+# A reload gives the renderers the changed pixels, from which some choose how to draw a block.
+reload
+wait 200
+color hidden #FF00AA 28
+screenshot x03-star-reload
+profilejson {"albedoProfile":1,"name":"opaque","profile":{"blocks":{"groups":[{"name":"Grass","match":["grass_block*","grass_top","grass_side*"],"mode":"solid","color":"#0000FF00"}]},"block_entities":{"mode":"solid","color":"#FF00AA"}}}
+fullbright on
+wait 40
+color hidden #FF00AA 28
+screenshot x04-opacity-0
+profilejson {"albedoProfile":1,"name":"opaque","profile":{"blocks":{"groups":[{"name":"Grass","match":["grass_block*","grass_top","grass_side*"],"mode":"recolor","color":"#2000FF00"}]},"block_entities":{"mode":"solid","color":"#FF00AA"}}}
+fullbright on
+wait 40
+color hidden #FF00AA 28
+screenshot x05-opacity-low
+# The same view without the middle of the roof shows the chest, so that the checks above mean something.
+modern: run setblock 0 -56 0 air
+legacy: run setblock 0 8 0 minecraft:air
+wait 40
+color shown #FF00AA 28
+screenshot x06-no-roof
+quit
