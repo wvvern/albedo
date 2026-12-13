@@ -1,4 +1,7 @@
-"""press.py KEY: presses a key of the keyboard in the game of this X display for 250 ms, as a player does. The harness starts it inside the hidden display."""
+"""press.py KEY: presses a key of the keyboard in the game of this X display for 250 ms, as a player does.
+
+The harness starts it inside the hidden display.
+"""
 
 import ctypes
 import os

@@ -45,6 +45,8 @@ class SpecTest(unittest.TestCase):
 
     def test_an_argument_file_line_escapes_backslashes_and_quotes(self):
         self.assertEqual(r'"C:\\Users\\a \"b\""', launch_spec.argument_file_line(r'C:\Users\a "b"'))
+
+
 PRESS = f"-Dmenu.press={Path(launch_spec.__file__).with_name('press.py')}"
 
 
