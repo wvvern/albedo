@@ -60,13 +60,9 @@ class TextureFilterTest {
     }
 
     @Test
-    void eachTextureSaysWhoHasIt() {
-        Profile p = vanilla.with(Category.BLOCKS, vanilla.get(Category.BLOCKS).withRuleAt(0, ExceptionsTest.rule("Mine", "red_*")));
-        List<TextureFilter.Found> found = filter.find(p, BLOCKS, "red");
-        assertEquals("Mine", found.get(1).owner());
-        assertNull(found.get(2).owner());
-        assertSame(found, filter.find(p, BLOCKS, "red"), "no new search in each frame");
-        assertNull(filter.find(vanilla, BLOCKS, "red").get(1).owner());
+    void thereIsNoNewSearchInEachFrame() {
+        List<TextureFilter.Found> found = filter.find(vanilla, BLOCKS, "red");
+        assertSame(found, filter.find(vanilla.renamed("other"), BLOCKS, "red"));
     }
 
     @Test

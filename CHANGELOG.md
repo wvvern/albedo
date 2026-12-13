@@ -25,6 +25,7 @@
 - fix: Keep the true color of specks in a recolored texture: quartz stays white and gold stays gold, where they turned cyan and lime
 - fix: Darken the fog as much as the custom sky at dusk and at night, so far hills no longer glow in front of it
 - fix: Keep opaque blocks opaque: a hidden or see-through grass block is black or in its full color, as other blocks are, where you saw caves through it
+- feat: Set the opacity of a color with its own slider on the pages of the textures
 - feat: Copy an exception or a layer of the sky, and hide a layer with one click
 - fix: Keep the layers of a custom sky within reach in a small window
 - fix: Put the sword sweep of 1.12.2 under Particles, as on later versions, and list its damage, end rod, and totem particles by name

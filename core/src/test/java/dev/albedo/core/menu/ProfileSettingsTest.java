@@ -22,9 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ProfileSettingsTest {
     private static final Profile VANILLA = new Profile("x", new java.util.EnumMap<>(Category.class), Profile.defaultToggles());
 
-    private static List<String> working(Profile p, String... path) {
+    private static List<String> working(Profile p, String place) {
         List<String> out = new ArrayList<String>();
-        for (Setting<?> s : ProfileSettings.on(Arrays.asList(path))) if (s.works(p)) out.add(s.id());
+        for (Setting<?> s : ProfileSettings.all()) if (s.id().startsWith(place + ".") && s.works(p)) out.add(s.id());
         return out;
     }
 
@@ -61,8 +61,8 @@ class ProfileSettingsTest {
     }
 
     @Test
-    void everySwitchIsOnThePageWorld() {
-        assertEquals(Toggle.values().length, ProfileSettings.on(Arrays.asList("world")).size());
+    void everySwitchHasASetting() {
+        assertEquals(Toggle.values().length, working(VANILLA, "world").size());
     }
 
     @Test
@@ -75,11 +75,12 @@ class ProfileSettingsTest {
         assertEquals(Arrays.asList("mobs.style", "mobs.color", "mobs.opacity", "mobs.detail", "mobs.original_colors", "mobs.original_shading",
                 "mobs.see_through"), working(mobs, "mobs"));
         assertEquals(Arrays.asList("sky.color"), working(flat, "sky"));
-        assertEquals(Arrays.asList("clouds.style", "weather.style"), working(flat, "sky", "weather"));
-        assertEquals(Arrays.asList("teams.on"), working(flat, "players", "teams"));
+        assertEquals(Arrays.asList("clouds.style"), working(flat, "clouds"));
+        assertEquals(Arrays.asList("teams.on"), working(flat, "teams"));
         Profile prismatic = Presets.all().get("prismatic");
         assertTrue(working(prismatic, "blocks").contains("blocks.rainbow_on"));
-        assertEquals(Arrays.asList("sky.turning"), working(prismatic, "sky", "turning"), "Dusk stands still");
+        assertTrue(working(prismatic, "sky").contains("sky.turning"));
+        assertFalse(working(prismatic, "sky").contains("sky.speed"), "Dusk stands still");
     }
 
     private static Skies.Choice choice(Profile p, Skies.Kind kind, String name) {

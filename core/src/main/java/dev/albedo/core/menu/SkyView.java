@@ -18,9 +18,9 @@ import java.util.function.Supplier;
 
 /** The sky of the profile with its clouds. It is painted again only when the sky changes, or turned by a pixel. */
 final class SkyView implements Drawing {
-    /** A wider picture shows with half of its pixels while a slider moves, because the whole bake takes too long. */
+    /** A wider picture shows with half of its pixels while a slider moves or the sky turns fast, because a whole one takes too long. */
     private static final int QUICK_WIDTH = 800;
-    private static final double SECOND_STEPS = 10, DAY_SECONDS = 1200;
+    private static final double SECOND_STEPS = 10, FAST_STEPS = 3, DAY_SECONDS = 1200;
     private static final int CLOUDS = 7, CLOUD = 0xBFFFFFFF, FAINT_CLOUD = 0x38FFFFFF;
 
     private static final class Key {
@@ -73,11 +73,13 @@ final class SkyView implements Drawing {
     public void draw(Canvas canvas, int width, int height) {
         Profile p = now.get();
         long step = 0;
+        boolean fast = false;
         if (turns()) {
             double perSecond = Math.min(SECOND_STEPS, p.get(Category.SKY).sky().turning().turnsPerDay() / DAY_SECONDS * width);
+            fast = perSecond > FAST_STEPS;
             step = (long) (SkyClock.longSeconds() * perSecond);
         }
-        PixelBuffer.Heap sky = picture(p, width, height, step);
+        PixelBuffer.Heap sky = picture(p, width, height, step, fast);
         if (sky == null) return;
         if (sky != shown) {
             shown = sky;
@@ -87,11 +89,12 @@ final class SkyView implements Drawing {
         if (p.get(Category.CLOUDS).style() != Appearance.Mode.HIDDEN) clouds(canvas, p, width, height);
     }
 
-    private PixelBuffer.Heap picture(Profile p, int w, int h, long step) {
+    private PixelBuffer.Heap picture(Profile p, int w, int h, long step, boolean fast) {
         int stamp = textures.stamp();
-        Key key = new Key(p, w, h, stamp, step);
+        Key key = new Key(p, w, h, stamp, step), half = new Key(p, (w + 1) / 2, (h + 1) / 2, stamp, step);
+        if (fast && w > QUICK_WIDTH) return quick.of(half);
         if (w <= QUICK_WIDTH || key.sameSky(sharp.lastKey())) return sharp.of(key);
-        PixelBuffer.Heap before = quick.of(new Key(p, (w + 1) / 2, (h + 1) / 2, stamp, step)), after = sharp.of(key);
+        PixelBuffer.Heap before = quick.of(half), after = sharp.of(key);
         return before == null ? after : before;
     }
 

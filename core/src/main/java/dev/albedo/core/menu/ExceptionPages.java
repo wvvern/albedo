@@ -83,10 +83,10 @@ final class ExceptionPages {
 
     private List<Image> pictures(Category c, int index) {
         List<Image> out = new ArrayList<Image>();
-        for (String id : session.owners.textures(session.now(), c, index)) {
+        List<String> ids = session.owners.textures(session.now(), c, index);
+        for (String id : ids.subList(0, Math.min(MOST_PICTURES, ids.size()))) {
             Image img = session.previews.icons().of(c, id);
             if (img != null) out.add(img);
-            if (out.size() == MOST_PICTURES) break;
         }
         return out;
     }

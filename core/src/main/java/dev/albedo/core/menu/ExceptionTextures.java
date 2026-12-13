@@ -33,7 +33,7 @@ final class ExceptionTextures {
     private Rule tilesOf;
     private List<TextureFilter.Found> found = Collections.emptyList();
     private String text = "";
-    private final List<TextureFilter.Found> own = new ArrayList<TextureFilter.Found>(), others = new ArrayList<TextureFilter.Found>();
+    private List<TextureFilter.Found> own = Collections.emptyList(), others = Collections.emptyList();
     /** The pattern for all textures that fit the search, or null. */
     private TextureFilter.Found all;
 
@@ -57,7 +57,7 @@ final class ExceptionTextures {
                 tiles = Block.empty(word("exception.nothing"), Button.of(word("exception.anyway", pattern),
                         () -> add(c, index, session.filter.covered(session.now(), c, pattern))));
             } else {
-                tiles = Block.tiles(own.size() + others.size(), i -> tile(c, index, i));
+                tiles = tiles(c, index, own, others);
             }
             if (all != null) every = Button.of(word("exception.all"), () -> add(c, index, all));
             else if (others.isEmpty() && !own.isEmpty()) every = Button.of(word("exception.remove_all"), () -> remove(c, index));
@@ -73,8 +73,8 @@ final class ExceptionTextures {
         found = next;
         tilesOf = rule;
         text = pattern;
-        own.clear();
-        others.clear();
+        own = new ArrayList<TextureFilter.Found>();
+        others = new ArrayList<TextureFilter.Found>();
         all = null;
         for (String each : rule.patterns()) {
             if (Glob.isRegex(pattern) || each.contains(pattern.replace("*", ""))) own.add(session.filter.covered(p, c, each));
@@ -88,11 +88,13 @@ final class ExceptionTextures {
         if (all == null && others.size() == 1) all = others.get(0);
     }
 
-    private Tile tile(Category c, int index, int i) {
-        boolean chosen = i < own.size();
-        TextureFilter.Found f = chosen ? own.get(i) : others.get(i - own.size());
-        return Tile.of(name(f), f.id() == null ? null : session.previews.icons().of(f.category(), f.id()), chosen,
-                chosen ? () -> remove(c, index, f.pattern()) : () -> add(c, index, f));
+    private Block tiles(Category c, int index, List<TextureFilter.Found> has, List<TextureFilter.Found> more) {
+        return Block.tiles(has.size() + more.size(), i -> {
+            boolean chosen = i < has.size();
+            TextureFilter.Found f = chosen ? has.get(i) : more.get(i - has.size());
+            return Tile.of(name(f), f.id() == null ? null : session.previews.icons().of(f.category(), f.id()), chosen,
+                    chosen ? () -> remove(c, index, f.pattern()) : () -> add(c, index, f));
+        });
     }
 
     private static Text name(TextureFilter.Found f) {

@@ -130,6 +130,14 @@ class PreviewsTest {
     }
 
     @Test
+    void whatHasNoRoomIsPaintedWhenItGetsSome() {
+        for (String name : new String[]{"stone", "dirt", "sand", "bricks", "glass", "obsidian"}) texture("block/" + name, 16, 16, GRAY);
+        int few = drawn(previews.place(Category.BLOCKS), 120, 126).images.size();
+        assertEquals(6, drawn(previews.place(Category.BLOCKS), 900, 126).images.size());
+        assertTrue(few < 6);
+    }
+
+    @Test
     void anExceptionShowsItsTextures() {
         texture("block/stone", 16, 16, GRAY);
         texture("block/dirt", 16, 16, BROWN);

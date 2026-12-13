@@ -22,8 +22,6 @@ import java.util.function.Predicate;
 
 /** Every setting of a profile except the exceptions, the choice of a sky, and its layers. */
 public final class ProfileSettings {
-    private static final List<String> TEAMS = Setting.path("players", "teams"), LIGHTS = Setting.path(SkyPages.SKY, SkyPages.LIGHTS),
-            TURNING = Setting.path(SkyPages.SKY, SkyPages.TURNING), WORLD = Setting.path("world");
     /** The switches in the order of the page World. */
     private static final Toggle[] SWITCHES = {Toggle.FULLBRIGHT, Toggle.SHADING, Toggle.SHADOWS, Toggle.FOLIAGE, Toggle.ARMOR, Toggle.CAPE,
         Toggle.NAME_TAGS, Toggle.TITLES, Toggle.ACTION_BAR, Toggle.BOSS_BARS, Toggle.SCOREBOARD};
@@ -36,17 +34,17 @@ public final class ProfileSettings {
             if (c != Category.SKY) add(style(c));
             for (LookSetting<?> s : LookSetting.of(c)) add(s.in(c));
             if (c == Category.BLOCKS || c == Category.FLUIDS) {
-                add(new Setting<Boolean>(Places.path(c), Places.id(c) + ".biome_colors", "albedo.look.biome_colors",
+                add(new Setting<Boolean>(Places.id(c) + ".biome_colors", "albedo.look.biome_colors",
                         p -> !p.get(c).removeTint(), (p, v) -> p.with(c, p.get(c).withRemoveTint(!v)), p -> true));
             }
             if (c == Category.PARTICLES) {
-                add(new Setting<Boolean>(Places.path(c), "particles.bits", "albedo.particles.bits",
+                add(new Setting<Boolean>("particles.bits", "albedo.particles.bits",
                         p -> p.get(c).itemBits(), (p, v) -> p.with(c, p.get(c).withItemBits(v)), p -> true));
             }
             if (c == Category.PLAYERS) teams();
         }
         for (Toggle t : SWITCHES) {
-            add(new Setting<Boolean>(WORLD, "world." + t.key, "albedo.world." + t.name().toLowerCase(Locale.ROOT),
+            add(new Setting<Boolean>("world." + t.key, "albedo.world." + t.name().toLowerCase(Locale.ROOT),
                     p -> p.is(t), (p, v) -> p.with(t, v), p -> true));
         }
     }
@@ -56,12 +54,6 @@ public final class ProfileSettings {
     /** In the order of the menu. */
     public static List<Setting<?>> all() { return Collections.unmodifiableList(new ArrayList<Setting<?>>(BY_ID.values())); }
 
-    public static List<Setting<?>> on(List<String> path) {
-        List<Setting<?>> out = new ArrayList<Setting<?>>();
-        for (Setting<?> s : BY_ID.values()) if (s.path().equals(path)) out.add(s);
-        return out;
-    }
-
     public static Setting<?> byId(String id) { return BY_ID.get(id); }
 
     private static void add(Setting<?> s) {
@@ -70,7 +62,7 @@ public final class ProfileSettings {
 
     private static Setting<Style> style(Category c) {
         String text = c == Category.CLOUDS || c == Category.WEATHER ? Places.text(c) : "albedo.look.style";
-        return new Setting<Style>(Places.path(c), Places.id(c) + ".style", text, p -> Style.of(p.get(c)), (p, v) -> p.with(c, v.in(p.get(c))),
+        return new Setting<Style>(Places.id(c) + ".style", text, p -> Style.of(p.get(c)), (p, v) -> p.with(c, v.in(p.get(c))),
                 p -> true);
     }
 
@@ -97,7 +89,7 @@ public final class ProfileSettings {
     }
 
     private static <T> void team(String id, String text, Function<Teams, T> get, BiFunction<Teams, T, Teams> with, Predicate<Profile> works) {
-        add(new Setting<T>(TEAMS, "teams." + id, text, p -> get.apply(teams(p)),
+        add(new Setting<T>("teams." + id, text, p -> get.apply(teams(p)),
                 (p, v) -> p.with(Category.PLAYERS, p.get(Category.PLAYERS).withTeams(with.apply(teams(p), v))), works));
     }
 
@@ -105,11 +97,11 @@ public final class ProfileSettings {
         Predicate<Profile> layers = p -> p.get(Category.SKY).style() == Appearance.Mode.LAYERS;
         Predicate<Profile> sharp = p -> layers.test(p) && sky(p).render() == SkyDesign.Render.SHARP;
         Predicate<Profile> turns = p -> layers.test(p) && sky(p).turning().turns(), still = p -> layers.test(p) && !sky(p).turning().turns();
-        sky(LIGHTS, "celestial", SkyDesign::celestial, SkyDesign::withCelestial, layers);
-        sky(LIGHTS, "light", SkyDesign::light, SkyDesign::withLight, layers);
-        sky(LIGHTS, "below", SkyDesign::extent, SkyDesign::withExtent, still);
-        sky(LIGHTS, "quality", SkyDesign::render, SkyDesign::withRender, layers);
-        sky(LIGHTS, "rays", SkyDesign::spikes, SkyDesign::withSpikes, sharp);
+        sky("celestial", SkyDesign::celestial, SkyDesign::withCelestial, layers);
+        sky("light", SkyDesign::light, SkyDesign::withLight, layers);
+        sky("below", SkyDesign::extent, SkyDesign::withExtent, still);
+        sky("quality", SkyDesign::render, SkyDesign::withRender, layers);
+        sky("rays", SkyDesign::spikes, SkyDesign::withSpikes, sharp);
         turning("turning", SkyTurning::amount, SkyTurning::withAmount, layers);
         turning("speed", SkyTurning::speed, SkyTurning::withSpeed, turns);
         turning("direction", SkyTurning::direction, SkyTurning::withDirection, turns);
@@ -125,11 +117,10 @@ public final class ProfileSettings {
     static Profile withSky(Profile p, SkyDesign sky) { return p.with(Category.SKY, p.get(Category.SKY).withSky(sky)); }
 
     private static <T> void turning(String id, Function<SkyTurning, T> get, BiFunction<SkyTurning, T, SkyTurning> with, Predicate<Profile> works) {
-        sky(TURNING, id, d -> get.apply(d.turning()), (d, v) -> d.withTurning(with.apply(d.turning(), v)), works);
+        sky(id, d -> get.apply(d.turning()), (d, v) -> d.withTurning(with.apply(d.turning(), v)), works);
     }
 
-    private static <T> void sky(List<String> path, String id, Function<SkyDesign, T> get, BiFunction<SkyDesign, T, SkyDesign> with,
-                                Predicate<Profile> works) {
-        add(new Setting<T>(path, "sky." + id, "albedo.sky." + id, p -> get.apply(sky(p)), (p, v) -> withSky(p, with.apply(sky(p), v)), works));
+    private static <T> void sky(String id, Function<SkyDesign, T> get, BiFunction<SkyDesign, T, SkyDesign> with, Predicate<Profile> works) {
+        add(new Setting<T>("sky." + id, "albedo.sky." + id, p -> get.apply(sky(p)), (p, v) -> withSky(p, with.apply(sky(p), v)), works));
     }
 }

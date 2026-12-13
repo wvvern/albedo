@@ -24,29 +24,34 @@ import java.util.function.Supplier;
 final class TextureView implements Drawing {
     /** How many pictures the rainbow has in one turn and, for a fast one, at most in a second. */
     private static final double TURN_STEPS = 256, SECOND_STEPS = 20;
+    /** How many textures are painted before it is known how many have room. */
+    private static final int FIRST = 40;
 
     private static final class Key {
         final Profile profile;
         final int stamp;
+        /** How many textures have room, because the others need no paint for a rainbow. */
+        final int shown;
         final double seconds;
 
-        Key(Profile profile, int stamp, double seconds) {
+        Key(Profile profile, int stamp, int shown, double seconds) {
             this.profile = profile;
             this.stamp = stamp;
+            this.shown = shown;
             this.seconds = seconds;
         }
 
         boolean sameLook(Key k) { return k != null && k.stamp == stamp && (k.profile == profile || k.profile.equals(profile)); }
 
         @Override
-        public boolean equals(Object o) { return o instanceof Key && ((Key) o).seconds == seconds && sameLook((Key) o); }
+        public boolean equals(Object o) { return o instanceof Key && ((Key) o).seconds == seconds && ((Key) o).shown == shown && sameLook((Key) o); }
 
         @Override public int hashCode() { return stamp; }
     }
 
     private static final class Painted {
         final List<PixelBuffer.Heap> textures = new ArrayList<PixelBuffer.Heap>();
-        int speed, height = 16;
+        int count, speed, height = 16;
     }
 
     private final Supplier<Profile> now;
@@ -75,15 +80,17 @@ final class TextureView implements Drawing {
         return last == null || last.speed > 0 ? Block.moving(Block.Size.NORMAL, this) : Block.preview(Block.Size.NORMAL, this);
     }
 
-    private Key key() {
+    private Key key(int width, int height, float scale) {
         Painted last = picture.last();
         double seconds = 0;
         if (last != null && last.speed > 0) {
             double step = Math.max(1 / SECOND_STEPS, Chroma.periodMs(last.speed) / 1000 / TURN_STEPS);
             seconds = Math.floor(SkyClock.longSeconds() / step) * step;
         }
-        return new Key(now.get(), stamp.getAsInt(), seconds);
+        return new Key(now.get(), stamp.getAsInt(), last == null ? FIRST : grid(last, width, height, scale).shown, seconds);
     }
+
+    private static Grid grid(Painted p, int width, int height, float scale) { return new Grid(p.count, p.height, width, height, scale); }
 
     private Painted paint(Key key, Supplier<Key> newest) {
         if (!key.sameLook(lookOf)) {
@@ -93,8 +100,9 @@ final class TextureView implements Drawing {
         float[] turns = new float[Chroma.MAX_SPEED + 1];
         Chroma.turns(key.seconds, turns);
         Painted out = new Painted();
+        out.count = look.size();
         for (Thumbnail t : look) {
-            out.textures.add(t.at(turns));
+            if (out.textures.size() < key.shown) out.textures.add(t.at(turns));
             out.speed = Math.max(out.speed, t.speed());
             out.height = Math.max(out.height, t.height());
         }
@@ -103,11 +111,11 @@ final class TextureView implements Drawing {
 
     @Override
     public void draw(Canvas canvas, int width, int height) {
-        Painted p = picture.of(key());
+        Painted p = picture.of(key(width, height, canvas.scale()));
         if (p == null || p.textures.isEmpty()) return;
         keep(p.textures);
-        Grid grid = new Grid(images.size(), p.height, width, height, canvas.scale());
-        for (int i = 0; i < grid.shown; i++) {
+        Grid grid = grid(p, width, height, canvas.scale());
+        for (int i = 0; i < Math.min(grid.shown, images.size()); i++) {
             Image img = images.get(i);
             int w = img.width * grid.step, h = img.height * grid.step;
             canvas.image(img, grid.x(i), grid.y(i) + (p.height * grid.step - h) / 2, w, h);

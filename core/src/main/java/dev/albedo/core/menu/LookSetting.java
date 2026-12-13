@@ -109,7 +109,7 @@ public final class LookSetting<T> {
     }
 
     Setting<T> in(Category c) {
-        return new Setting<T>(Places.path(c), Places.id(c) + "." + id, c == Category.SKY && this == COLOR ? "albedo.sky.color" : text(),
+        return new Setting<T>(Places.id(c) + "." + id, c == Category.SKY && this == COLOR ? "albedo.sky.color" : text(),
                 p -> get(p.get(c).appearance()),
                 (p, v) -> p.with(c, p.get(c).withAppearance(with(p.get(c).appearance(), v))),
                 p -> p.get(c).style() != Appearance.Mode.ORIGINAL && works(c, p.get(c).appearance()));

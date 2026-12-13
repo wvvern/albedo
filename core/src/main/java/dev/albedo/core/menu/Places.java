@@ -40,10 +40,10 @@ public final class Places {
             case FLUIDS:
             case BLOCK_ENTITIES:
             case DECORATIONS:
-            case BLOCK_BREAKING: return Setting.path("blocks", id(c));
+            case BLOCK_BREAKING: return Arrays.asList("blocks", id(c));
             case CLOUDS:
-            case WEATHER: return Setting.path(SkyPages.SKY, SkyPages.WEATHER);
-            default: return Setting.path(id(c));
+            case WEATHER: return Arrays.asList(SkyPages.SKY, SkyPages.WEATHER);
+            default: return Arrays.asList(id(c));
         }
     }
 

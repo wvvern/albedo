@@ -63,8 +63,11 @@ final class ServerPages {
 
     private static String host(Line line) { return ServerRule.host(line.text); }
 
-    /** Takes over what Undo or the file changed. */
+    /** Takes over what Undo, the file, or the page of the profiles changed. */
     private void follow(Config config) {
+        for (Line line : lines) {
+            if (line.profile != null && !config.profiles().containsKey(line.profile)) line.profile = config.activeProfileName();
+        }
         List<String> seen = new ArrayList<String>();
         for (Iterator<Line> i = lines.iterator(); i.hasNext();) {
             Line line = i.next();

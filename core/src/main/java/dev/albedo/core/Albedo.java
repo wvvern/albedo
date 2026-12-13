@@ -240,7 +240,8 @@ public final class Albedo {
     }
 
     public boolean chromaCanMove(Category category) {
-        return category.hasChroma() && (!chromaGpuRunning || store.movingChroma(category));
+        // All versions can move it on signs, and old ones load a sign only when they draw the first one.
+        return category.hasChroma() && (!chromaGpuRunning || category == Category.DECORATIONS || store.movingChroma(category));
     }
 
     public void frameDrawn(double seconds) {

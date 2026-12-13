@@ -2,9 +2,7 @@ package dev.albedo.core.menu;
 
 import dev.albedo.core.Category;
 import dev.albedo.core.Glob;
-import dev.albedo.core.config.CategorySettings;
 import dev.albedo.core.config.Profile;
-import dev.albedo.core.config.Rule;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -23,16 +21,14 @@ public final class TextureFilter {
         private final String id;
         private final int count;
         private final int average;
-        private final String owner;
         private final String particle;
 
-        private Found(Category category, String pattern, String id, int count, int average, String owner, String particle) {
+        private Found(Category category, String pattern, String id, int count, int average, String particle) {
             this.category = category;
             this.pattern = pattern;
             this.id = id;
             this.count = count;
             this.average = average;
-            this.owner = owner;
             this.particle = particle;
         }
 
@@ -53,9 +49,6 @@ public final class TextureFilter {
         /** The average color of the first texture in the resource packs. */
         public int average() { return average; }
 
-        /** The name of the exception that a single texture is in, or null. */
-        public String owner() { return owner; }
-
         /** The particle that draws these textures under another name, or null. */
         public String particle() { return particle; }
     }
@@ -66,7 +59,6 @@ public final class TextureFilter {
     private List<Found> found;
     private List<Category> places;
     private String text;
-    private List<List<Rule>> rules;
     private List<Map<String, Integer>> seen;
     private Set<String> still;
 
@@ -85,21 +77,16 @@ public final class TextureFilter {
      */
     public List<Found> find(Profile p, List<Category> in, String typed) {
         String q = toPattern(typed);
-        List<List<Rule>> nowRules = new ArrayList<List<Rule>>();
         List<Map<String, Integer>> nowSeen = new ArrayList<Map<String, Integer>>();
-        for (Category c : in) {
-            nowRules.add(p.get(c).rules());
-            nowSeen.add(catalog.apply(c));
-        }
+        for (Category c : in) nowSeen.add(catalog.apply(c));
         Set<String> nowStill = idle.apply(p);
-        if (found != null && q.equals(text) && in.equals(places) && nowStill == still && same(nowSeen, seen) && nowRules.equals(rules)) return found;
+        if (found != null && q.equals(text) && in.equals(places) && nowStill == still && same(nowSeen, seen)) return found;
         text = q;
         places = new ArrayList<Category>(in);
-        rules = nowRules;
         seen = nowSeen;
         still = nowStill;
         List<Found> all = new ArrayList<Found>(), single = new ArrayList<Found>(), rest = new ArrayList<Found>();
-        for (int i = 0; i < in.size() && Glob.problem(q) == null; i++) search(in.get(i), p.get(in.get(i)), nowSeen.get(i), q, all, single, rest);
+        for (int i = 0; i < in.size() && Glob.problem(q) == null; i++) search(in.get(i), nowSeen.get(i), q, all, single, rest);
         single.sort((a, b) -> fit(a.pattern, q) - fit(b.pattern, q));
         all.addAll(single);
         all.addAll(rest);
@@ -111,8 +98,7 @@ public final class TextureFilter {
         return a.size() == b.size();
     }
 
-    private void search(Category c, CategorySettings cs, Map<String, Integer> textures, String q, List<Found> all, List<Found> single,
-                        List<Found> rest) {
+    private void search(Category c, Map<String, Integer> textures, String q, List<Found> all, List<Found> single, List<Found> rest) {
         boolean typedPattern = isPattern(q);
         if (!q.isEmpty()) {
             Found f = covered(c, textures, typedPattern ? q : "*" + q + "*", null, still);
@@ -128,8 +114,7 @@ public final class TextureFilter {
         for (Map.Entry<String, Integer> e : textures.entrySet()) {
             String id = e.getKey(), name = shortId(id);
             if (glob == null ? !name.contains(q) : !glob.matches(id)) continue;
-            Rule owner = cs.ruleFor(id);
-            single.add(new Found(c, name, id, idle(c, id, still) ? 0 : 1, e.getValue(), owner == null ? null : owner.displayName(), null));
+            single.add(new Found(c, name, id, idle(c, id, still) ? 0 : 1, e.getValue(), null));
         }
     }
 
@@ -147,7 +132,7 @@ public final class TextureFilter {
             if (first == null) first = id;
             if (!idle(c, id, still)) count++;
         }
-        return new Found(c, pattern, first, count, first == null ? 0 : textures.get(first), null, particle);
+        return new Found(c, pattern, first, count, first == null ? 0 : textures.get(first), particle);
     }
 
     private static boolean idle(Category c, String id, Set<String> still) { return c == Category.PARTICLES && still.contains(id); }

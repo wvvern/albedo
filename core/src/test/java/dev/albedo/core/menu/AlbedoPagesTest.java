@@ -381,6 +381,16 @@ class AlbedoPagesTest {
     }
 
     @Test
+    void anEmptyRowOfAServerTakesANewProfileWhenItsOwnIsGone() {
+        menu.choose("blocks.style", "Tint").open("servers").press("add", "Add server");
+        menu.page();
+        albedo.settings().edit(c -> c.withRenamedProfile("quake-white-custom", "other"));
+        menu.set("server/0", "x.net");
+        assertTrue(menu.has("server/0"), "the row stays while the player types in it");
+        assertEquals("other", albedo.config().servers().get("x.net").profile());
+    }
+
+    @Test
     void aServerThatIsThereTwiceHasTheFirstProfile() {
         albedo.apply(Config.defaults().withServer(new ServerRule("a.net", "minimal")));
         menu.open("servers").press("add", "Add server").set("server/1", "a.net").choose("server/1", "pastel");
