@@ -48,6 +48,9 @@ public final class Config {
             }
         }
 
+        /** @param keyName the name of a key, or "NONE" */
+        public KeyBinds with(Action action, String keyName) { return of(a -> a == action ? keyName : get(a)); }
+
         @Override
         public boolean equals(Object o) {
             if (!(o instanceof KeyBinds)) return false;
@@ -165,6 +168,10 @@ public final class Config {
 
     public Config withEnabled(boolean value) {
         return withState(new State(value, activeProfile));
+    }
+
+    public Config withKeys(KeyBinds value) {
+        return new Config(enabled, activeProfile, value, profiles, servers.values(), kept);
     }
 
     public Config withActiveProfile(String name) {

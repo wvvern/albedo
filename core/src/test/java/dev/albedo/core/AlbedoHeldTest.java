@@ -148,4 +148,33 @@ class AlbedoHeldTest {
         assertEquals(red, CoreFixture.saved());
         assertNotEquals(Config.defaults(), red);
     }
+
+    @Test
+    void aKeyInTheGameIsAStepThatUndoTakesBack() throws IOException {
+        Config before = albedo.config();
+        albedo.toggle();
+        assertFalse(albedo.config().enabled());
+        assertSame(Policy.DISABLED, Albedo.currentPolicy());
+        assertFalse(CoreFixture.saved().enabled());
+        assertEquals("Albedo: off", p.message);
+        assertTrue(albedo.settings().undo());
+        albedo.settings().edit(now -> now);
+        albedo.left();
+        assertEquals(before, albedo.config());
+        assertEquals(before, CoreFixture.saved());
+    }
+
+    @Test
+    void theNewestChangeIsFirstAlsoInTheCopyOfABuiltInProfile() {
+        albedo.apply(Config.defaults());
+        albedo.settings().edit(c -> blocks(c, 0xFFFF0000));
+        assertEquals("quake-white-custom", albedo.config().activeProfileName());
+        albedo.settings().edit(c -> c.withProfile(c.activeProfile().with(Toggle.CAPE, false)));
+        assertEquals("world." + Toggle.CAPE.key, albedo.changeLog().of(albedo.config().activeProfile()).get(0).id());
+        albedo.settings().edit(c -> blocks(c, 0xFF00FF00));
+        assertEquals("blocks.color", albedo.changeLog().of(albedo.config().activeProfile()).get(0).id());
+        albedo.settings().edit(c -> c.withActiveProfile("pastel"));
+        assertEquals("pastel", albedo.config().activeProfileName());
+        assertTrue(albedo.changeLog().of(albedo.config().activeProfile()).isEmpty());
+    }
 }

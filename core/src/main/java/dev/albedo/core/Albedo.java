@@ -8,12 +8,16 @@ import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.ServerRule;
 import dev.albedo.core.config.TeamColor;
 import dev.albedo.core.config.Teams;
+import dev.albedo.core.menu.ChangeLog;
 import dev.albedo.core.sky.SkyBaker;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.texture.BitAtlases;
 import dev.albedo.core.texture.Layout;
 import dev.albedo.core.texture.TeamTextures;
 import dev.albedo.core.texture.TextureStore;
+import dev.albedo.core.texture.Thumbnails;
+import dev.albedo.settingsui.api.Settings;
+import dev.albedo.settingsui.api.Store;
 
 import java.io.File;
 import java.io.IOException;
@@ -46,6 +50,26 @@ public final class Albedo {
     private boolean held;
     /** Whether the menu showed something that the file does not have. */
     private boolean unkept;
+    /** The settings before the change that the menu shows but did not save yet, or null. */
+    private Config beforeChange;
+    private final ChangeLog changeLog = new ChangeLog();
+    private final Store<Config> settings = Store.of(new Settings<Config>() {
+        @Override public Config now() { return effective; }
+
+        @Override
+        public void show(Config next) {
+            if (beforeChange == null) beforeChange = effective;
+            Albedo.this.show(next);
+        }
+
+        @Override
+        public boolean keep() {
+            note();
+            return Albedo.this.keep();
+        }
+
+        @Override public void left() { Albedo.this.left(); }
+    });
     private final ServerVisit visit = new ServerVisit();
     private final TextureStore store = new TextureStore();
     private final SkyBaker skyBaker;
@@ -85,6 +109,23 @@ public final class Albedo {
 
     /** Active config with any server-rule or per-visit override applied. */
     public Config config() { return effective; }
+
+    /** Every change of the player goes through here, so that Undo takes it back. */
+    public Store<Config> settings() { return settings; }
+
+    /** What the player changed last in each profile. */
+    public ChangeLog changeLog() { return changeLog; }
+
+    private void note() {
+        if (beforeChange == null) return;
+        Profile before = beforeChange.activeProfile(), now = effective.activeProfile();
+        // Another profile that was there before is no change, but a new name or a new copy is still the same profile.
+        if (before.name().equals(now.name()) || !beforeChange.profiles().containsKey(now.name())) changeLog.note(before, now);
+        beforeChange = null;
+    }
+
+    /** Pictures of the loaded textures. */
+    public Thumbnails thumbnails() { return new Thumbnails(store); }
 
     /** Persisted config without per-visit server overrides. */
     public Config storedConfig() { return config; }
@@ -272,12 +313,20 @@ public final class Albedo {
         return text != null && text.startsWith(MESSAGE_PREFIX); // other mods clear the line with null
     }
 
-    public void toggle() {
-        apply(config, new Config.State(!effective.enabled(), effective.activeProfileName()));
-    }
+    public void toggle() { turn(!effective.enabled()); }
 
-    private void cycleProfile() {
-        apply(config, new Config.State(true, effective.profileNameAt(1)));
+    public void turn(boolean on) { choose(new Config.State(on, effective.activeProfileName())); }
+
+    private void cycleProfile() { choose(new Config.State(true, effective.profileNameAt(1))); }
+
+    /** One step for Undo, which the world takes at once unless the menu is open. */
+    private void choose(Config.State next) {
+        boolean open = held;
+        Config.State before = effective.state();
+        settings.edit(now -> now.withState(next));
+        if (unsaved) showMessage("settings not saved (see the log)");
+        else if (!effective.state().equals(before)) showMessage(effective.state().toString());
+        if (!open) left();
     }
 
     public RefreshResult apply(Config next) {

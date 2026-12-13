@@ -83,6 +83,17 @@ public final class Skies {
         }
     }
 
+    /** Takes away the sky that shows now, which the player made. After it comes the one that the profile began with, or that of the game. */
+    public static Profile removed(Profile p) {
+        if (!isOwn(p)) return p;
+        CategorySettings sky = p.get(Category.SKY);
+        sky = sky.withOwnSkies(new OwnSkies(sky.ownSkies().skies(), -1));
+        SkyDesign before = base(p);
+        if (before != null) return p.with(Category.SKY, shown(sky, before));
+        Profile base = Presets.baseOf(p);
+        return p.with(Category.SKY, sky.withStyle(base == null ? Appearance.Mode.ORIGINAL : base.get(Category.SKY).style()));
+    }
+
     /** Whether the player made the sky that shows now. */
     public static boolean isOwn(Profile p) {
         CategorySettings sky = p.get(Category.SKY);

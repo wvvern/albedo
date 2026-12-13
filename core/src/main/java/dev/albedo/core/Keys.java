@@ -1,6 +1,6 @@
 package dev.albedo.core;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 
@@ -21,7 +21,7 @@ public final class Keys {
         }
     }
 
-    private static final Map<String, Key> KEYS = new HashMap<String, Key>();
+    private static final Map<String, Key> KEYS = new LinkedHashMap<String, Key>();
 
     static {
         int[] lwjglF = {0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x40, 0x41, 0x42, 0x43, 0x44, 0x57, 0x58};
@@ -36,6 +36,29 @@ public final class Keys {
         for (int i = 0; i < lwjglDigits.length; i++) put(String.valueOf(i), String.valueOf(i), lwjglDigits[i]);
         int[] lwjglKp = {0x52, 0x4F, 0x50, 0x51, 0x4B, 0x4C, 0x4D, 0x47, 0x48, 0x49};
         for (int i = 0; i < lwjglKp.length; i++) put("KP_" + i, "keypad." + i, lwjglKp[i]);
+        put("KP_MULTIPLY", "keypad.multiply", 0x37);
+        put("KP_DIVIDE", "keypad.divide", 0xB5);
+        put("KP_SUBTRACT", "keypad.subtract", 0x4A);
+        put("KP_ADD", "keypad.add", 0x4E);
+        put("KP_DECIMAL", "keypad.decimal", 0x53);
+        put("KP_ENTER", "keypad.enter", 0x9C);
+        put("SPACE", "space", 0x39);
+        put("MINUS", "minus", 0x0C);
+        put("EQUAL", "equal", 0x0D);
+        put("LEFT_BRACKET", "left.bracket", 0x1A);
+        put("RIGHT_BRACKET", "right.bracket", 0x1B);
+        put("BACKSLASH", "backslash", 0x2B);
+        put("SEMICOLON", "semicolon", 0x27);
+        put("APOSTROPHE", "apostrophe", 0x28);
+        put("COMMA", "comma", 0x33);
+        put("PERIOD", "period", 0x34);
+        put("SLASH", "slash", 0x35);
+        put("LEFT_SHIFT", "left.shift", 0x2A);
+        put("RIGHT_SHIFT", "right.shift", 0x36);
+        put("CAPS_LOCK", "caps.lock", 0x3A);
+        put("SCROLL_LOCK", "scroll.lock", 0x46);
+        put("NUM_LOCK", "num.lock", 0x45);
+        put("PAUSE", "pause", 0xC5);
         put("RIGHT_ALT", "right.alt", 0xB8);
         put("LEFT_ALT", "left.alt", 0x38);
         put("LEFT_CONTROL", "left.control", 0x1D);
@@ -66,5 +89,11 @@ public final class Keys {
     /** @return the key, or null for "NONE"/unknown names */
     public static Key byName(String name) {
         return KEYS.get(name.trim().toUpperCase(Locale.ROOT));
+    }
+
+    /** The name in the settings file for a key such as "key.keyboard.f6", or null for a key without one. */
+    public static String nameOf(String minecraftName) {
+        for (Map.Entry<String, Key> key : KEYS.entrySet()) if (key.getValue().minecraftName.equals(minecraftName)) return key.getKey();
+        return null;
     }
 }
