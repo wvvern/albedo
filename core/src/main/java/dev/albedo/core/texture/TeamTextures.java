@@ -1,6 +1,8 @@
 package dev.albedo.core.texture;
 
+import dev.albedo.core.DevMode;
 import dev.albedo.core.PixelBuffer;
+import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.TeamColor;
 import dev.albedo.core.config.Teams;
 
@@ -113,12 +115,14 @@ public final class TeamTextures<T> {
 
     private void paint(Copy<T> copy) {
         PixelBuffer.Heap pixels = copy.source.original.copy();
-        copy.source.layout.paint(Collections.singletonList(painted.lookOf(copy.team)), pixels, false);
+        Appearance look = painted.lookOf(copy.team);
+        copy.source.layout.paint(Collections.singletonList(look), pixels, false);
         int slot = slots.nextClearBit(0);
         copy.texture = backend.make(slot, pixels);
         copy.slot = slot;
         slots.set(slot);
         bytes += copy.source.bytes();
+        if (DevMode.enabled()) DevMode.hooks().teamPainted(copy.team, copy.source.part, copy.source.layout.key().toString(), look, pixels);
     }
 
     private void freeIf(Predicate<Copy<T>> unwanted) {

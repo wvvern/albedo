@@ -31,6 +31,25 @@ final class HarnessImages {
     }
 
     /**
+     * The part of the opaque pixels that are in a color: at most 45 degrees of hue from it in OKLab, with at least a quarter of
+     * its chroma, at any lightness, because a texture keeps its light and dark pattern.
+     */
+    static double tinted(int[] argb, int rgb) {
+        float[] want = new float[3], lab = new float[3];
+        lab(rgb, want);
+        double chroma = Math.hypot(want[1], want[2]);
+        int opaque = 0, in = 0;
+        for (int p : argb) {
+            if (p >>> 24 < 128) continue;
+            opaque++;
+            lab(p, lab);
+            double own = Math.hypot(lab[1], lab[2]), along = (lab[1] * want[1] + lab[2] * want[2]) / chroma;
+            if (own >= chroma / 4 && along >= own * Math.sqrt(0.5)) in++;
+        }
+        return opaque == 0 ? 0 : in / (double) opaque;
+    }
+
+    /**
      * The mean difference of the color channels of two frames of the same size in 8-bit steps, and the part of the pixels
      * that have a channel more than {@code farStep} steps off.
      *

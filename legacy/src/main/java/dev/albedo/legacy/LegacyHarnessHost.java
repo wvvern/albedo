@@ -16,6 +16,8 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.texture.ITextureObject;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.BufferUtils;
@@ -30,7 +32,6 @@ import java.lang.reflect.Method;
 import java.nio.IntBuffer;
 import java.util.Arrays;
 import java.util.List;
-import java.util.UUID;
 
 /** Development-only: what the test harness needs from the game (see {@link Harness}). */
 public final class LegacyHarnessHost implements HarnessHost {
@@ -39,6 +40,8 @@ public final class LegacyHarnessHost implements HarnessHost {
     /** Parts of the lParam of a Windows key message: repeat count 1, the extended key, the bits of a key that goes up, the scancode. */
     private static final long REPEAT_ONE = 1L, EXTENDED_KEY = 1L << 24, KEY_UP_BITS = 3L << 30;
     private static final int SCANCODE_SHIFT = 16;
+    /** The slot of the command replaceitem for slot.armor.chest. */
+    private static final int CHEST_SLOT = 102;
 
     @Override
     public boolean inWorld() {
@@ -66,11 +69,12 @@ public final class LegacyHarnessHost implements HarnessHost {
     }
 
     @Override
-    public void addPlayer(String name, boolean sneaking) {
-        EntityOtherPlayerMP player = new EntityOtherPlayerMP(Game.world(), new GameProfile(UUID.randomUUID(), name));
-        player.setPosition(sneaking ? 2 : 0.5, HarnessGame.player().posY, 1.5);
+    public void addPlayer(int id, String name, double x, boolean sneaking, boolean armored) {
+        EntityOtherPlayerMP player = new EntityOtherPlayerMP(Game.world(), new GameProfile(HarnessHost.profileId(id), name));
+        player.setPosition(x, HarnessGame.player().posY, 1.5);
         player.setSneaking(sneaking);
-        Game.world().addEntityToWorld(sneaking ? SNEAKING_PLAYER_ID : PLAYER_ID, player);
+        if (armored) player.replaceItemInInventory(CHEST_SLOT, new ItemStack(Item.getByNameOrId("iron_chestplate")));
+        Game.world().addEntityToWorld(id, player);
     }
 
     @Override

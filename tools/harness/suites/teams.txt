@@ -148,4 +148,36 @@ ui pointer off
 wait 10
 screenshot m11-settings
 settings close
+# The default style Recolor, which keeps the pattern of a texture, so no pixel has exactly the color of the team. The check measures
+# the skin and the armor as the mod painted them for the players that the game draws.
+modern: run team leave @p
+legacy: run scoreboard teams leave @p
+modern: run team add green
+modern: run team modify green color green
+modern: run team add yellow
+modern: run team modify yellow color yellow
+legacy: run scoreboard teams add green
+legacy: run scoreboard teams option green color green
+legacy: run scoreboard teams add yellow
+legacy: run scoreboard teams option yellow color yellow
+modern: run team join red Red
+modern: run team join blue Blue
+modern: run team join green Green
+modern: run team join yellow Yellow
+legacy: run scoreboard teams join red Red
+legacy: run scoreboard teams join blue Blue
+legacy: run scoreboard teams join green Green
+legacy: run scoreboard teams join yellow Yellow
+player Red armored -2
+player Blue armored -1
+player Green armored 2
+player Yellow armored 3
+wait 10
+profilejson {"albedoProfile":1,"name":"teams","profile":{"players":{"teams":{"on":true}}}}
+wait 40
+teamtint red #FF5555
+teamtint blue #5555FF
+teamtint green #55FF55
+teamtint yellow #FFFF55
+screenshot m12-recolor
 quit
