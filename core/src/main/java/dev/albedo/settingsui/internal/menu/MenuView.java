@@ -175,6 +175,7 @@ public final class MenuView implements Game.View, Menu {
     private void record(Surface surface, float mouseX, float mouseY) {
         state.hits.clear();
         state.labels.clear();
+        state.ring = null;
         state.order.clear();
         host.painter.begin(surface, scale, host.looks.theme()::color);
         ui = new Ui(host.painter, host.looks.theme(), sizes, state, mouseX, mouseY);
@@ -448,10 +449,10 @@ public final class MenuView implements Game.View, Menu {
         if (isGone) return;
         isGone = true;
         takeEdit();
-        host.game.typing(null);
-        if (host.shows == this) host.painter.clear();
-        changed = true;
+        // First of all, so that nothing that fails here costs a change of the player.
         run(store::left);
+        host.game.typing(null);
+        if (host.shows == this) run(host.painter::clear);
     }
 
     /** Reads what has the keyboard, else what is under the mouse, once. */
@@ -510,8 +511,14 @@ public final class MenuView implements Game.View, Menu {
             for (State.Label b : state.labels.subList(0, i)) {
                 if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + 7 && b.y < a.y + 7) found.add(a.text + " lies over " + b.text);
             }
+            if (isCut(a, state.ring)) found.add("the ring cuts through " + a.text);
         }
         return found;
+    }
+
+    private static boolean isCut(State.Label label, float[] ring) {
+        if (ring == null || label.x >= ring[2] || label.x + label.w <= ring[0] || label.y >= ring[3] || label.y + 7 <= ring[1]) return false;
+        return label.x < ring[0] || label.x + label.w > ring[2] || label.y < ring[1] || label.y + 7 > ring[3];
     }
 
     /** Words that were too long for their place, without names from outside. */

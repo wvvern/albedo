@@ -4,7 +4,6 @@ package dev.albedo.settingsui.internal.menu;
 import dev.albedo.settingsui.api.Button;
 import dev.albedo.settingsui.api.Canvas.Role;
 import dev.albedo.settingsui.api.Image;
-import dev.albedo.settingsui.api.Row;
 import dev.albedo.settingsui.api.Text;
 import dev.albedo.settingsui.api.Value;
 import dev.albedo.settingsui.internal.menu.State.Hit;
@@ -19,14 +18,10 @@ import java.util.function.Function;
 
 /** The rows of a page: how high each kind is, where they go, and how they look. */
 final class Rows {
-    static final int[] PALETTE = {
-        0xFFFFFF, 0xC8C8C8, 0x8C8C8C, 0x1A1A1A, 0x6D4C41, 0xE53935, 0xFB8C00, 0xFDD835, 0x43A047, 0x00ACC1, 0x1E88E5, 0x8E24AA
-    };
     static final String ALPHA = "#alpha", HEX = "#hex", NUMBER = "#n";
-    private static final int CONTROL = Sizes.CONTROL, RGB = 0xFFFFFF, OPAQUE = 0xFF000000;
-    /** The room for the word Reset in a row, for a number, and for the word Mute. */
-    private static final int RESET = 34, NUMBER_WIDTH = 34, MUTE = 34;
-    private static final int SQUARE = 56, HUE = 12;
+    private static final int CONTROL = Sizes.CONTROL, OPAQUE = 0xFF000000;
+    /** The room for a number, for the word Mute, for a second line of words, and how much wider a page makes the column of the names. */
+    private static final int NUMBER_WIDTH = 34, MUTE = 34, LINE = 11, WIDER = 24;
 
     /** A button or a field in a row of them. */
     private static final class Item {
@@ -41,11 +36,12 @@ final class Rows {
     private final Uses uses;
     private final Function<RowData, Runnable> folds;
     private final boolean cursor;
-    private static Image squareOf;
-    private static float squareHue;
+    /** The word Reset with the gap before it. */
+    private final float resetWidth;
+    /** Where the controls begin in the page that is measured or drawn. */
+    private float column;
     /** Room for the word Reset in the row that is drawn, if it stands there only for the mouse and the keyboard. */
     private float resetRoom;
-    private boolean resetBelow;
 
     /** What else a key does. */
     interface Uses {
@@ -61,32 +57,94 @@ final class Rows {
         this.uses = uses;
         this.folds = folds;
         this.cursor = cursor;
+        resetWidth = ui.width(Text.of("albedo.ui.reset").get()) + 6;
+        column = sizes.name;
     }
 
-    float height(RowData row, float w) {
+    private float height(RowData row, float w) {
+        float more = isResetBelow(row, w) ? LINE : 0;
         switch (row.kind) {
             case HEADING:
                 return 9;
             case CHOICE:
-                return isBeside(row, w) ? CONTROL : 13 + lines(optionsOf(row, w)) * (CONTROL + 2) - 2;
+                return isBeside(row, w) ? CONTROL + more : 13 + lines(optionsOf(row, w)) * (CONTROL + 2) - 2;
             case CELLS:
                 return (row.count + columns(row, w) - 1) / columns(row, w) * (CONTROL + 2) - 2;
             case COLOR:
-                return CONTROL + (row.id.equals(state.color) ? 5 + SQUARE + 5 + HUE + (row.opacity ? sizes.gap + CONTROL : 0) : 0);
+                return CONTROL + more + (row.id.equals(state.color) ? 5 + Colors.HEIGHT + (row.opacity ? sizes.gap + CONTROL : 0) : 0);
             case FIELD:
             case BUTTONS:
             case PROBLEM:
                 List<Item> items = items(row, w);
                 return items.isEmpty() ? CONTROL : items.get(items.size() - 1).y + CONTROL;
             case KEY:
-                return isClash(row) ? CONTROL + 11 : CONTROL;
+                return CONTROL + (isClash(row) ? isAlsoLong(row, w) ? more + LINE : LINE : more);
             case SLIDER:
-                return row.mute != null && isStacked(row, w) ? CONTROL + 11 : CONTROL;
+                return CONTROL + (row.mute != null && isStacked(row, w) ? LINE : more);
             case MOD:
                 return 18;
             default:
-                return CONTROL;
+                return CONTROL + more;
         }
+    }
+
+    /**
+     * Whether the row has a second line for the word Reset, because the name leaves no room for it. This does not ask whether there is something
+     * to reset now, so that no row moves while its value is dragged.
+     */
+    private boolean isResetBelow(RowData row, float w) {
+        if (row.word || row.mute != null) return false;
+        return ui.width(row.name.get()) + resetWidth > nameRoom(row, w);
+    }
+
+    /** The room for a name beside its control, or no limit where Reset needs no line of its own. */
+    private float nameRoom(RowData row, float w) {
+        if (isInColumn(row, w)) return column - 5;
+        return row.kind == Kind.DROPDOWN ? w - CONTROL - 8 - removableWidth(w) : Float.MAX_VALUE;
+    }
+
+    /** Whether the control stands in the column behind the names. */
+    private boolean isInColumn(RowData row, float w) {
+        switch (row.kind) {
+            case TOGGLE:
+            case COLOR:
+            case KEY:
+                return true;
+            case SLIDER:
+                return row.mute == null;
+            case DROPDOWN:
+                return row.remove == null;
+            case CHOICE:
+                return isBeside(row, w);
+            default:
+                return false;
+        }
+    }
+
+    private static float removableWidth(float w) { return Math.round(Math.min(DropDown.WIDTH, w * 0.45f)); }
+
+    /** The column that fits the most names with the word Reset, without taking the room of a control. */
+    private float columnOf(List<RowData> rows, float w, float halfWidth) {
+        column = sizes.name;
+        float most = sizes.name + WIDER, wide = sizes.name;
+        List<RowData> beside = new ArrayList<>();
+        for (RowData row : rows) {
+            float width = row.half ? halfWidth : w;
+            if (!isInColumn(row, width)) continue;
+            beside.add(row);
+            most = Math.min(most, width - controlWidth(row));
+        }
+        for (RowData row : beside) {
+            float needs = ui.width(row.name.get()) + resetWidth + 5;
+            if (!row.word && needs <= most) wide = Math.max(wide, needs);
+        }
+        return wide;
+    }
+
+    /** The least that the control of a row needs. */
+    private float controlWidth(RowData row) {
+        if (row.kind == Kind.CHOICE) return optionsWidth(row, 6);
+        return row.kind == Kind.TOGGLE ? 24 : row.kind == Kind.KEY ? 60 : 100;
     }
 
     /** One under the other. Two halves share a line where there is room. */
@@ -94,10 +152,13 @@ final class Rows {
         List<Spot> spots = new ArrayList<>();
         float halfWidth = (float) Math.floor((w - 20) / 2), y = 0;
         boolean twoFit = halfWidth >= sizes.name + 20;
+        column = columnOf(rows, w, twoFit ? halfWidth : w);
         Spot left = null;
         for (RowData row : rows) {
             if (left != null && row.half && !row.section) {
-                spots.add(new Spot(row, w - halfWidth, left.y, halfWidth, left.h));
+                Spot right = new Spot(row, w - halfWidth, left.y, halfWidth, height(row, halfWidth), column);
+                spots.add(right);
+                y += Math.max(0, right.h - left.h);
                 left = null;
                 continue;
             }
@@ -105,8 +166,8 @@ final class Rows {
             if (row.kind == Kind.LIST) {
                 boolean[] stacked = stacked(row, w);
                 for (int i = 0; i < row.count; i++) {
-                    float h = stacked[i] ? CONTROL + 11 : CONTROL;
-                    spots.add(new Spot(row, i, stacked[i], y, w, h));
+                    float h = stacked[i] ? CONTROL + LINE : CONTROL;
+                    spots.add(new Spot(row, i, stacked[i], y, w, h, column));
                     y += h + sizes.gap;
                 }
                 y -= sizes.gap;
@@ -114,7 +175,7 @@ final class Rows {
             }
             boolean half = row.half && twoFit;
             float width = half ? halfWidth : w;
-            Spot spot = new Spot(row, 0, y, width, height(row, hasResetWord(row) ? width - RESET - 2 : width));
+            Spot spot = new Spot(row, 0, y, width, height(row, hasResetWord(row) ? width - resetWidth - 2 : width), column);
             spots.add(spot);
             left = half ? spot : null;
             y += spot.h;
@@ -125,13 +186,15 @@ final class Rows {
     /** Which rows of a long list need two lines. This asks for all of them, so it happens only after an input. */
     private boolean[] stacked(RowData list, float w) {
         boolean[] known = state.stacked;
-        if (known != null && known.length == list.count && state.stackedWidth == w && (!state.hadInput || state.down)) return known;
+        boolean same = known != null && known.length == list.count && state.stackedWidth == w && state.stackedColumn == column;
+        if (same && (!state.hadInput || state.down)) return known;
         boolean[] stacked = new boolean[list.count];
         for (int i = 0; i < stacked.length; i++) {
             RowData row = (RowData) list.list.apply(i);
-            stacked[i] = row.mute != null && isStacked(row, w);
+            stacked[i] = row.mute != null ? isStacked(row, w) : isResetBelow(row, w);
         }
         state.stackedWidth = w;
+        state.stackedColumn = column;
         state.hadInput = false;
         return state.stacked = stacked;
     }
@@ -157,7 +220,7 @@ final class Rows {
         return w;
     }
 
-    private boolean isBeside(RowData row, float w) { return optionsWidth(row, 6) <= w - sizes.name; }
+    private boolean isBeside(RowData row, float w) { return optionsWidth(row, 6) <= w - column; }
 
     private static int lines(float[][] options) { return (int) options[options.length - 1][2] + 1; }
 
@@ -230,6 +293,11 @@ final class Rows {
         return key != null && !uses.of(row, key).isEmpty();
     }
 
+    private static String alsoOf(List<String> clash) { return Text.of("albedo.ui.also", String.join(", ", clash)).get(); }
+
+    /** Then it begins under the name. */
+    private boolean isAlsoLong(RowData row, float w) { return ui.width(alsoOf(uses.of(row, row.<String>value().get()))) > w - column; }
+
     private float soundName(float w) { return Math.round(sizes.tiny ? w * 0.42f : Math.min(w * 0.46f, 190)); }
 
     private float indent(RowData row) { return row.depth * 10 + (row.branch != null || row.depth > 0 ? 12 : 0); }
@@ -238,24 +306,25 @@ final class Rows {
 
     private boolean isStacked(RowData row, float w) {
         if (row.stacked != null) return row.stacked;
-        return sizes.tiny && row.action != null || ui.width(row.name.get()) + indent(row) + (row.action == null ? 6 : 36) > soundName(w);
+        return sizes.tiny && row.action != null
+            || ui.width(row.name.get()) + indent(row) + (row.action == null ? 6 : 36) + (row.word ? 0 : resetWidth) > soundName(w);
     }
 
     boolean isFocused(String id) { return state.byKey && state.region == State.Region.PAGE && id.equals(state.focus); }
 
-    void draw(RowData row, float x, float y, float fullWidth, float h) {
+    void draw(RowData row, float x, float y, float fullWidth, float h, float column) {
+        this.column = column;
         boolean cells = row.kind == Kind.CELLS, list = row.kind == Kind.FIELD || row.kind == Kind.BUTTONS || row.kind == Kind.PROBLEM;
         // Only whole rows.
-        if (h <= 30 && !cells && y + h > ui.areaBottom()) return;
+        if (h <= CONTROL + 2 * LINE && !cells && y + h > ui.areaBottom()) return;
         boolean focused = isFocused(row.id), reset = row.canReset();
-        float w = hasResetWord(row) ? fullWidth - RESET - 2 : fullWidth;
-        resetRoom = reset && !row.word && (ui.over(x, y - 3, w, h + 7, null) || focused) ? RESET : 0;
-        resetBelow = false;
+        float w = hasResetWord(row) ? fullWidth - resetWidth - 2 : fullWidth;
+        resetRoom = reset && !row.word && (ui.over(x, y - 3, w, h + 7, null) || focused) ? resetWidth : 0;
         ui.keyed = focused && !cells;
-        draw(row, x, y, w, h, x + sizes.name, w - sizes.name);
+        draw(row, x, y, w, h, x + column, w - column);
         ui.keyed = false;
         if (focused && !cells && !list) {
-            ui.ring(x - 2, y, w + 4, Math.max(row.kind == Kind.COLOR ? CONTROL : h, CONTROL + (resetBelow ? 4 : 0)));
+            ui.ring(x - 2, y, w + 4, row.kind == Kind.COLOR ? CONTROL + (isResetBelow(row, w) ? LINE : 0) : h);
         }
         if (reset) mark(row, x, y, fullWidth);
     }
@@ -272,7 +341,7 @@ final class Rows {
                 ui.text(row.name.get(), x, y, w, h, Role.QUIET);
                 break;
             case FACT:
-                ui.text(row.name.get(), x, y, sizes.name - 5, h, Role.QUIET);
+                ui.text(row.name.get(), x, y, column - 5, h, Role.QUIET);
                 ui.text(row.text.get(), controlX, y, controlWidth, h, Role.QUIET);
                 break;
             case TOGGLE:
@@ -329,18 +398,20 @@ final class Rows {
 
     private static String sayReset(RowData row) { return Ui.say("reset", row.name.get()); }
 
-    /** The name, and the word Reset behind it: below a long name, so that the name stays whole. */
-    private void name(RowData row, float x, float y, float w, float h, float room, float wordRight) {
-        String name = row.name.get();
-        String reset = Text.of("albedo.ui.reset").get();
-        resetBelow = resetRoom > 0 && ui.width(name) > room - resetRoom && y + 20 <= ui.areaBottom();
-        ui.text(row.name, x, y, resetBelow ? room : room - resetRoom, h, Role.TEXT);
-        detail(row.detail, name, x, y, room, h, isFocused(row.id));
-        if (resetBelow) resetWord(row, x + ui.width(reset) + 1, y + 12, 8);
+    /** The name, and the word Reset behind it, or in the second line of the row. */
+    private void name(RowData row, float x, float y, float w, float h, float room, float wordRight, boolean below) {
+        ui.text(row.name, x, y, below ? room : room - resetRoom, h, Role.TEXT);
+        detail(row.detail, row.name.get(), x, y, room, h, isFocused(row.id));
+        if (below) resetWord(row, x + resetWidth - 5, y + CONTROL, LINE - 1);
         else resetWord(row, wordRight, y, h);
     }
 
-    private void name(RowData row, float x, float y, float w, float h) { name(row, x, y, w, h, w, x + w); }
+    private void name(RowData row, float x, float y, float w, float h) { name(row, x, y, w, h, w, x + w, false); }
+
+    /** The name beside its control. */
+    private void nameBeside(RowData row, float x, float y, float w, float controlX) {
+        name(row, x, y, 0, CONTROL, controlX - x - 5, controlX - 5, isResetBelow(row, w));
+    }
 
     private void resetWord(RowData row, float right, float y, float h) {
         if (resetRoom == 0) return;
@@ -351,7 +422,7 @@ final class Rows {
         ui.text(reset, right - w, y, w, h, ui.over(hit) ? Role.TEXT : Role.QUIET, 0.5f);
     }
 
-    private Hit rowHit(RowData row, String part, float x, float y, float w, float h, State.Point click) {
+    Hit rowHit(RowData row, String part, float x, float y, float w, float h, State.Point click) {
         Hit hit = ui.hit(row.id + part, x, y, w, h, click);
         hit.row = row.id;
         hit.spoken = spoken(row);
@@ -361,13 +432,14 @@ final class Rows {
     private void toggle(RowData row, float x, float y, float w, float h, float controlX) {
         boolean on = Boolean.TRUE.equals(row.<Boolean>value().get());
         Hit hit = rowHit(row, "", x, y - 2, w, h + 4, (px, py) -> row.<Boolean>value().set(!on));
-        name(row, x, y, sizes.name - 5, h);
+        nameBeside(row, x, y, w, controlX);
         ui.pill(controlX, y + 2, on, ui.over(hit));
     }
 
     private void choice(RowData row, float x, float y, float w, float controlX, float controlWidth) {
         boolean beside = isBeside(row, w);
-        name(row, x, y, beside ? sizes.name - 5 : w, beside ? CONTROL : 9);
+        if (beside) nameBeside(row, x, y, w, controlX);
+        else name(row, x, y, w, 9);
         float left = beside ? controlX : x, top = beside ? y : y + 13, wide = beside ? controlWidth : w;
         float[][] places = optionsOf(row, wide);
         for (int line = 0; line < lines(places); line++) ui.round(left, top + line * (CONTROL + 2), wide, CONTROL, Role.RAISED);
@@ -388,16 +460,16 @@ final class Rows {
     private void dropdown(RowData row, float x, float y, float w, float column, float columnWidth) {
         float wide = Math.min(DropDown.WIDTH, columnWidth), left = column;
         if (row.remove != null) {
-            wide = Math.round(Math.min(DropDown.WIDTH, w * 0.45f));
+            wide = removableWidth(w);
             left = x + w - CONTROL - 3 - wide;
             ui.button(row.id + "#remove", Text.of("albedo.ui.remove").get(), Ui.Sign.REMOVE, x + w - CONTROL, y, row.remove);
         }
-        name(row, x, y, left - x - 5, CONTROL);
+        nameBeside(row, x, y, w, left);
         new DropDown(ui, row, left, y, wide).draw(rowHit(row, "", left, y, wide, CONTROL, (px, py) -> DropDown.open(state, row)));
     }
 
     private void slider(RowData row, float x, float y, float w, float controlX, float controlWidth) {
-        name(row, x, y, sizes.name - 5, CONTROL);
+        nameBeside(row, x, y, w, controlX);
         track(row, controlX, y, controlWidth - NUMBER_WIDTH - 4);
         number(row, x + w - NUMBER_WIDTH, y);
     }
@@ -462,8 +534,8 @@ final class Rows {
 
     private void sound(RowData row, float x, float y, float w, float h) {
         boolean stacked = isStacked(row, w), muted = isMuted(row);
-        float left = x + row.depth * 10, textX = x + indent(row), nameEnd = stacked ? x + w : x + soundName(w), rowHeight = stacked ? 11 : CONTROL;
-        float controlX = stacked ? textX : nameEnd, controlY = stacked ? y + 11 : y, action = actionWidth(row);
+        float left = x + row.depth * 10, textX = x + indent(row), nameEnd = stacked ? x + w : x + soundName(w), rowHeight = stacked ? LINE : CONTROL;
+        float controlX = stacked ? textX : nameEnd, controlY = stacked ? y + LINE : y, action = actionWidth(row);
         boolean near = ui.over(x, y - 3, w, h + 6, null) || isFocused(row.id), hot = false;
         Runnable click = row.act != null ? row.act : row.turn;
         if (click != null) {
@@ -472,7 +544,7 @@ final class Rows {
             if (hot) ui.round(left - 2, y, nameEnd - left - 2, rowHeight, Role.HOVER);
         }
         if (row.branch != null) ui.sign(row.branch ? Ui.Sign.DOWN : Ui.Sign.OPEN, left, y, 7, rowHeight, ui.color(Role.QUIET));
-        name(row, textX, y, 0, rowHeight, nameEnd - textX - 6 - action, nameEnd - action - 6);
+        name(row, textX, y, 0, rowHeight, nameEnd - textX - 6 - action, nameEnd - action - 6, false);
         if (row.action != null && (near || row.actionAlways)) {
             Role role = row.actionAlways ? Role.ACCENT : hot ? Role.TEXT : Role.QUIET;
             ui.text(row.action.get(), nameEnd - action - 4, y, action, rowHeight, role, 1);
@@ -488,39 +560,31 @@ final class Rows {
         ui.text(word, muteX, controlY, MUTE - 3, CONTROL, muted ? Role.ALERT : over ? Role.TEXT : Role.QUIET, 1);
     }
 
-    private static int rgbOf(RowData row) {
-        Integer argb = row.<Integer>value().get();
-        return argb == null ? -1 : argb & RGB;
-    }
-
-    /** Keeps the opacity. */
-    static void setRgb(RowData row, int rgb) {
-        Integer before = row.<Integer>value().get();
-        row.<Integer>value().set((before == null || !row.opacity ? OPAQUE : before & OPAQUE) | rgb);
-    }
-
-    /** The place in the palette, or -1. */
-    static int paletteIndex(RowData row) {
-        for (int i = 0; i < PALETTE.length; i++) if (PALETTE[i] == rgbOf(row)) return i;
-        return -1;
-    }
-
     private void color(RowData row, float x, float y, float w, float controlX) {
         boolean open = row.id.equals(state.color);
-        int rgb = rgbOf(row);
-        name(row, x, y, sizes.name - 5, CONTROL);
+        int rgb = Colors.rgbOf(row);
+        nameBeside(row, x, y, w, controlX);
         String code = rgb < 0 ? "" : String.format("#%06X", rgb);
         Edit.Field field = new Edit.Field(code, row.words(), false, typed -> {
             Integer read = Hsv.read(typed);
-            if (read != null) setRgb(row, read);
+            if (read != null) Colors.setRgb(row, read);
             return read != null;
         });
         ui.field(row.id + HEX, row.name.get(), field, controlX + 24, y, 58, CONTROL, cursor).row = row.id;
         Hit hit = rowHit(row, "#open", controlX, y, 24, CONTROL, (px, py) -> turnColor(row));
         int line = open ? ui.color(Role.ACCENT) : ui.color(ui.over(hit) ? Role.TEXT : Role.LINE);
         ui.box(controlX, y, 22, CONTROL, line, rgb < 0 ? ui.color(Role.RAISED) : OPAQUE | rgb);
-        if (!row.plain) palette(row, rgb, controlX + 90, y, x + w);
-        if (open) square(row, sizes.tiny ? x : controlX, y + CONTROL + 5, x, w);
+        Colors colors = new Colors(ui, this);
+        if (!row.plain) colors.palette(row, rgb, controlX + 90, y, x + w);
+        if (!open) return;
+        float left = sizes.tiny ? x : controlX, below = y + CONTROL + (isResetBelow(row, w) ? LINE : 0) + 5;
+        colors.square(row, left, below, x + w - left);
+        if (!row.opacity) return;
+        RowData alpha = Colors.alphaOf(row);
+        float top = below + Colors.HEIGHT + sizes.gap;
+        resetRoom = 0;
+        slider(alpha, x, top, w, x + column, w - column);
+        if (isFocused(alpha.id)) ui.ring(x - 2, top, w + 4, CONTROL);
     }
 
     void turnColor(RowData row) {
@@ -528,85 +592,6 @@ final class Rows {
         state.color = open ? null : row.id;
         state.hsv = null;
         state.reveal = row.id;
-    }
-
-    private void palette(RowData row, int rgb, float x, float y, float right) {
-        int each = 12, n = Math.min(PALETTE.length, (int) ((right - x + 3) / each));
-        if (n <= 3) return;
-        for (int i = 0; i < n; i++) {
-            int color = PALETTE[i];
-            float left = x + i * each;
-            Hit hit = rowHit(row, "#p" + i, left - 1, y, each, CONTROL, (px, py) -> setRgb(row, color));
-            hit.spoken = Ui.say("color", row.name.get(), String.format("#%06X", color));
-            if (ui.over(hit) || color == rgb) ui.frame(left - 1.5f, y + 1, 12, 12, ui.color(Role.TEXT), ui.t);
-            ui.frame(left - ui.t, y + 2.5f - ui.t, 9 + 2 * ui.t, 9 + 2 * ui.t, ui.color(Role.LINE), ui.t);
-            ui.fill(left, y + 2.5f, 9, 9, OPAQUE | color);
-        }
-    }
-
-    private void square(RowData row, float x, float y, float rowX, float rowWidth) {
-        float w = rowX + rowWidth - x;
-        state.hsv = Hsv.of(Math.max(0, rgbOf(row)), state.hsv);
-        Hsv hsv = state.hsv;
-        State.Point go = (px, py) -> {
-            float saturation = Math.max(0, Math.min(1, (px - x) / (w - 1))), value = 1 - Math.max(0, Math.min(1, (py - y) / (SQUARE - 1)));
-            put(row, new Hsv(state.hsv.hue, saturation, value));
-        };
-        Hit hit = rowHit(row, "#square", x, y, w, SQUARE, go);
-        hit.drag = go;
-        // A picture for each two degrees is fine enough.
-        float shade = Math.round(hsv.hue * 180) / 180f;
-        if (squareOf == null || squareHue != shade) {
-            squareHue = shade;
-            squareOf = Hsv.square(shade);
-        }
-        ui.c.image("square", squareOf, x, y, w, SQUARE);
-        float knobX = Math.max(x + 3, Math.min(x + w - 3, x + Math.round(hsv.saturation * (w - 1))));
-        float knobY = Math.max(y + 3, Math.min(y + SQUARE - 3, y + Math.round((1 - hsv.value) * (SQUARE - 1))));
-        ui.frame(knobX - 3, knobY - 3, 6, 6, Ui.BLACK, 1);
-        ui.frame(knobX - 2.5f, knobY - 2.5f, 5, 5, Ui.WHITE, 1);
-        hue(row, x, y + SQUARE + 5, w);
-        if (!row.opacity) return;
-        RowData alpha = alphaOf(row);
-        float top = y + SQUARE + 5 + HUE + sizes.gap;
-        resetRoom = 0;
-        slider(alpha, rowX, top, rowWidth, rowX + sizes.name, rowWidth - sizes.name);
-        if (isFocused(alpha.id)) ui.ring(rowX - 2, top, rowWidth + 4, CONTROL);
-    }
-
-    private void put(RowData row, Hsv next) {
-        state.hsv = next;
-        setRgb(row, next.rgb());
-    }
-
-    private void hue(RowData row, float x, float y, float w) {
-        State.Point go = (px, py) -> {
-            put(row, new Hsv(Math.max(0, Math.min(1, (px - x - 2) / (w - 4))) * 359 / 360, state.hsv.saturation, state.hsv.value));
-        };
-        Hit hit = rowHit(row, "#hue", x, y, w, HUE, go);
-        hit.drag = go;
-        float middle = y + HUE / 2f, knob = Math.round((x + (w - 4) * Math.min(1, state.hsv.hue * 360 / 359)) * 2) / 2f;
-        for (float i = 0; i < w; i++) ui.fill(x + i, middle - 4, Math.min(1, w - i), 8, OPAQUE | new Hsv(i / (w - 1) * 0.999f, 1, 1).rgb());
-        ui.round(knob - 1, middle - 6, 6, 12, Ui.BLACK);
-        ui.soft(knob, middle - 5, 4, 10, Ui.WHITE);
-    }
-
-    /** The opacity of a color, as a slider below its square. */
-    static RowData alphaOf(RowData color) {
-        Value<Double> percent = new Value<Double>() {
-            @Override
-            public Double get() {
-                Integer argb = color.<Integer>value().get();
-                return argb == null ? null : (double) Math.round((argb >>> 24) / 2.55);
-            }
-
-            @Override
-            public void set(Double next) {
-                color.<Integer>value().set((int) Math.round(next * 2.55) << 24 | Math.max(0, rgbOf(color)));
-            }
-        };
-        Row row = Row.slider(Text.of("albedo.ui.opacity"), percent, 0, 100, 1).id(color.id + ALPHA).shown(Text::percent);
-        return (RowData) row;
     }
 
     private void buttons(RowData row, float x, float y, float w) {
@@ -649,15 +634,15 @@ final class Rows {
         List<String> clash = key == null ? Collections.emptyList() : uses.of(row, key);
         float wide = Math.max(44, ui.width(word) + 13);
         Hit hit = rowHit(row, "", controlX, y, wide, CONTROL, (px, py) -> state.waiting = waits ? null : row);
-        name(row, x, y, controlX - x - 5, CONTROL);
+        nameBeside(row, x, y, w, controlX);
         if (waits) ui.box(controlX, y, wide, CONTROL, ui.color(Role.ACCENT), ui.color(Role.RAISED));
         else ui.round(controlX, y, wide, CONTROL, ui.over(hit) ? Role.HOVER : Role.RAISED);
         Role role = !clash.isEmpty() ? Role.ALERT : key != null && !waits ? Role.TEXT : Role.QUIET;
         ui.text(word, controlX + 3, y, wide - 6, CONTROL, role, 0.5f);
         if (clash.isEmpty()) return;
-        String also = Text.of("albedo.ui.also", String.join(", ", clash)).get();
-        boolean isLong = ui.width(also) > controlWidth;
-        ui.text(also, isLong ? x : controlX, y + CONTROL + 2, isLong ? w : controlWidth, 9, Role.ALERT);
+        String also = alsoOf(clash);
+        boolean isLong = isAlsoLong(row, w);
+        ui.text(also, isLong ? x : controlX, y + CONTROL + 2 + (isLong && isResetBelow(row, w) ? LINE : 0), isLong ? w : controlWidth, 9, Role.ALERT);
     }
 
     private String keyWords(RowData row) {
@@ -684,9 +669,9 @@ final class Rows {
         float wide = value.isEmpty() ? 0 : ui.width(value), room = right - textX - (wide > 0 && wide < 90 ? wide + 8 : 0) - resetRoom;
         float used = ui.text(row.name, textX, y, room, h, hidden ? Role.QUIET : Role.TEXT);
         detail(row.detail, row.name.get(), textX, y, room, h, isFocused(row.id));
-        float valueRoom = right - textX - used - 8;
-        resetWord(row, right - (wide > 0 ? Math.min(wide, valueRoom - resetRoom) + 8 : 0), y, h);
-        if (wide > 0) ui.text(row.text, textX + used + 8, y, valueRoom, h, Role.QUIET, 1);
+        float valueRoom = Math.max(0, right - textX - used - 8 - resetRoom);
+        resetWord(row, right - (wide > 0 ? Math.min(wide, valueRoom) + 8 : 0), y, h);
+        if (wide > 0) ui.text(row.text, right - valueRoom, y, valueRoom, h, Role.QUIET, 1);
     }
 
     private void fold(RowData row, float x, float y, float w, float h) {

@@ -154,6 +154,8 @@ public final class TestMenu implements Game {
     /** The pictures that the game holds now. */
     public long pictures() { return surface.textures().stream().filter(name -> name.startsWith("image/")).count(); }
 
+    public void failToFreePictures() { surface.failsToFree = true; }
+
     public int pixel(int x, int y) { return surface.pixels[y * surface.width + x]; }
 
     public void save(String name) throws IOException {

@@ -273,8 +273,8 @@ final class Keyboard {
                 slide(row, row.mute == null ? by : by * VOLUME_STEP);
                 break;
             case COLOR:
-                int next = Math.max(0, Math.min(Rows.PALETTE.length - 1, Rows.paletteIndex(row) + by));
-                view.step(kind, () -> Rows.setRgb(row, Rows.PALETTE[next]));
+                int next = Math.max(0, Math.min(Colors.PALETTE.length - 1, Colors.paletteIndex(row) + by));
+                view.step(kind, () -> Colors.setRgb(row, Colors.PALETTE[next]));
                 break;
             default:
                 if (by < 0) toSide();

@@ -91,7 +91,7 @@ final class Frame {
             if (!spot.isOfList() && isDeaf(spot.row())) continue;
             state.order.add(spot);
             if (spot.isOfList() || !spot.row().opacity || !spot.row().id.equals(state.color)) continue;
-            state.order.add(new Spot(Rows.alphaOf(spot.row()), 0, spot.y + spot.h - CONTROL, w, CONTROL));
+            state.order.add(new Spot(Colors.alphaOf(spot.row()), 0, spot.y + spot.h - CONTROL, w, CONTROL, spot.column));
         }
     }
 
@@ -127,7 +127,7 @@ final class Frame {
         RowData row = spot.row();
         // The keyboard would never leave the first of them.
         if (!isDeaf(row) && !drawn.add(row.id)) view.host.failed("Two rows with the id \"" + row.id + "\" on the page " + view.path(), null);
-        rows.draw(row, x + spot.x, top, spot.w, spot.h);
+        rows.draw(row, x + spot.x, top, spot.w, spot.h, spot.column);
     }
 
     private static float within(float share) { return Math.max(0, Math.min(1, share)); }

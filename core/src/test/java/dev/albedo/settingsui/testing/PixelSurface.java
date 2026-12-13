@@ -29,6 +29,7 @@ public final class PixelSurface implements Surface {
     }
 
     public final int width, height, scale;
+    public boolean failsToFree;
     public final int[] pixels;
     public final List<String> calls = new ArrayList<>();
     private final Map<String, Texture> textures = new HashMap<>();
@@ -52,6 +53,7 @@ public final class PixelSurface implements Surface {
 
     @Override
     public void free(String name) {
+        if (failsToFree) throw new IllegalStateException("the graphics card is gone");
         if (textures.remove(name) == null) throw new IllegalStateException("no texture " + name);
         calls.add("free " + name);
     }

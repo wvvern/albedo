@@ -199,6 +199,7 @@ final class Ui {
 
     void ring(float x, float y, float w, float h) {
         float from = areaTop, to = areaBottom;
+        state.ring = new float[] {x - 1.5f, y - 1.5f, x + w + 1.5f, y + h + 1.5f};
         ring = () -> {
             c.clip(0, Math.max(0, from), sizes.width, Math.min(sizes.height, to));
             frame(x - 1.5f, y - 1.5f, w + 3, h + 3, color(Role.TEXT), t);

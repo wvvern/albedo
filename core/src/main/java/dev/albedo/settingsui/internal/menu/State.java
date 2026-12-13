@@ -56,9 +56,12 @@ final class State {
         }
     }
 
+    /** The ring around what the keyboard is on: left, top, right and bottom. For the checks. */
+    float[] ring;
+
     /** For the rows of the long list on the page: whether the name has a line of its own. */
     boolean[] stacked;
-    float stackedWidth;
+    float stackedWidth, stackedColumn;
     /** A press or a key came, which can change the rows of a list. */
     boolean hadInput;
 
