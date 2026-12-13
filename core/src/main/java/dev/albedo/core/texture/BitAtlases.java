@@ -3,7 +3,6 @@ package dev.albedo.core.texture;
 import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.Policy;
 import dev.albedo.core.config.Appearance;
-import dev.albedo.core.config.Chroma;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -127,8 +126,7 @@ public final class BitAtlases<A> {
     }
 
     private static Appearance still(Appearance a) {
-        Chroma c = a.chroma();
-        return a.withEffects(a.bevel(), a.outline(), c.withOptions(0, c.saturation(), c.brightness()));
+        return a.withEffects(a.bevel(), a.outline(), a.chroma().withSpeed(0));
     }
 
     /** The first frame of an image, scaled when the atlas has the sprite in a different size. */

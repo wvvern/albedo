@@ -27,7 +27,7 @@ public final class ConfigFixtures {
 
     /** The same Chroma at speed 0. */
     public static Chroma still(Chroma c) {
-        return c.withOptions(0, c.saturation(), c.brightness());
+        return c.withSpeed(0);
     }
 
     /** A Recolor look that keeps the alpha of the texture. */

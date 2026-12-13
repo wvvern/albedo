@@ -269,7 +269,7 @@ public final class TextureStore {
         for (int i = 0; i < after.size(); i++) {
             Appearance a = before.get(i), b = after.get(i);
             if (a.chromaMoves() != b.chromaMoves()) return false;
-            Chroma c = b.chroma().withOptions(a.chroma().speed(), b.chroma().saturation(), b.chroma().brightness());
+            Chroma c = b.chroma().withSpeed(a.chroma().speed());
             if (!a.equals(b.withEffects(b.bevel(), b.outline(), c))) return false;
         }
         return true;

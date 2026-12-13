@@ -45,6 +45,8 @@ public final class Chroma {
         return new Chroma(strength, newSpeed, newSaturation, newBrightness, edge);
     }
 
+    public Chroma withSpeed(int s) { return withOptions(s, saturation, brightness); }
+
     public Chroma withEdge(boolean e) { return new Chroma(strength, speed, saturation, brightness, e); }
 
     /** Log-scaled cycle period in milliseconds: 120 s at speed 1 down to 2 s at speed 100. */
