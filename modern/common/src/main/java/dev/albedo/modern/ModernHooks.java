@@ -110,6 +110,8 @@ public final class ModernHooks {
         //?} else {
         /*var quads = layer.albedo$quads();
         *///?}
+        // A layer with no quads can have a mesh of another mod.
+        if (quads.isEmpty()) return ChromaAtlases.moving();
         for (var quad : quads) {
             //? if >=26.1 {
             TextureAtlasSprite sprite = quad.materialInfo().sprite();
