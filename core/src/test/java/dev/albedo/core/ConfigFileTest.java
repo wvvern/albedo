@@ -56,6 +56,18 @@ class ConfigFileTest {
     }
 
     @Test
+    void aSaveGoesThroughASymbolicLink() throws IOException {
+        Path target = Files.createDirectories(dir.resolve("dotfiles")).resolve("albedo.json");
+        Files.write(target, new byte[0]);
+        Files.createDirectories(configJson().getParent());
+        Files.createSymbolicLink(configJson(), target);
+        Config c = Config.defaults().withEnabled(false);
+        file().save(c);
+        assertTrue(Files.isSymbolicLink(configJson()));
+        assertEquals(c, ConfigCodec.decode(read(target)));
+    }
+
+    @Test
     void anExportedProfileGetsAFileName() throws IOException {
         Profile p = Config.defaults().activeProfile().renamed("my profile/1");
         File out = file().exportProfile(p.name(), "{}");

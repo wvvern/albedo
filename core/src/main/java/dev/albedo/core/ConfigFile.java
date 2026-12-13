@@ -59,9 +59,11 @@ final class ConfigFile {
         try {
             dir.mkdirs();
             // A crash or a full disk during the write leaves the old file whole.
-            Path temp = new File(dir, "config.json.tmp").toPath();
+            // A config.json that is a symbolic link stays one, and the file that it names changes.
+            Path target = file.exists() ? file.toPath().toRealPath() : file.toPath();
+            Path temp = target.resolveSibling("config.json.tmp");
             Files.write(temp, ConfigCodec.encode(config).getBytes(StandardCharsets.UTF_8));
-            Files.move(temp, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
             lastModified = file.lastModified();
         } catch (IOException e) {
             platform.warn("Cannot save " + file, e);
