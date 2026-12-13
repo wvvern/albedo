@@ -1,16 +1,21 @@
 package dev.albedo.legacy;
 
-import dev.albedo.core.Keys;
+import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.Platform;
+import dev.albedo.settingsui.game.SettingsMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.renderer.texture.TextureUtil;
 import net.minecraft.entity.Entity;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.ForgeVersion;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.lwjgl.input.Keyboard;
 
+import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.IOException;
 
 final class LegacyPlatform implements Platform {
     private static final Logger LOG = LogManager.getLogger("albedo");
@@ -62,9 +67,21 @@ final class LegacyPlatform implements Platform {
     }
 
     @Override
-    public boolean isKeyDown(Keys.Key key) {
-        return Keyboard.isCreated() && Keyboard.isKeyDown(key.lwjgl2);
+    public PixelBuffer.Heap texture(String location) throws IOException {
+        try {
+            // Closes the stream.
+            BufferedImage image = TextureUtil.readBufferedImage(
+                    Minecraft.getMinecraft().getResourceManager().getResource(new ResourceLocation(location)).getInputStream());
+            int w = image.getWidth(), h = image.getHeight();
+            return new PixelBuffer.Heap(w, h, image.getRGB(0, 0, w, h, null, 0, w));
+        } catch (FileNotFoundException e) {
+            return null;
+        }
     }
+
+    @Override public boolean isKeyDown(String id) { return SettingsMenu.isDown(id); }
+
+    @Override public void takeMenuKey(String id) { SettingsMenu.takeKey(id); }
 
     @Override
     public String currentServer() {
@@ -72,11 +89,7 @@ final class LegacyPlatform implements Platform {
         return Game.world() == null || mc.isSingleplayer() ? null : LegacyHooks.connectedHost();
     }
 
-    @Override
-    public void openSettings() {
-        Minecraft mc = Minecraft.getMinecraft();
-        mc.displayGuiScreen(new GuiSettings(mc.currentScreen));
-    }
+    @Override public void openSettings() { SettingsMenu.host().open(null); }
 
     @Override
     public String clipboard() {

@@ -2,7 +2,7 @@ package dev.albedo.forge;
 
 import dev.albedo.core.Albedo;
 import dev.albedo.modern.ModernHooks;
-import dev.albedo.modern.SettingsScreen;
+import dev.albedo.settingsui.game.SettingsMenu;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
@@ -21,7 +21,7 @@ public final class AlbedoForge {
         ModernHooks.bootstrap(FMLPaths.CONFIGDIR.get().toFile());
         //? if >=1.19 {
         ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,
-                () -> new ConfigScreenHandler.ConfigScreenFactory((mc, parent) -> new SettingsScreen(parent)));
+                () -> new ConfigScreenHandler.ConfigScreenFactory((mc, parent) -> SettingsMenu.screen(parent)));
         //?} else {
         /*ForgeOldConfig.register();
         *///?}

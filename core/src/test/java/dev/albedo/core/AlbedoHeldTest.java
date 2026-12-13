@@ -18,6 +18,7 @@ import java.nio.file.Files;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -147,6 +148,18 @@ class AlbedoHeldTest {
         assertTrue(albedo.keep());
         assertEquals(red, CoreFixture.saved());
         assertNotEquals(Config.defaults(), red);
+    }
+
+    @Test
+    void theMenuKeyOfAnOlderVersionMovesOnceToTheSharedMenu() throws IOException {
+        Config.KeyBinds keys = albedo.config().keys();
+        albedo.apply(albedo.config().withKeys(new Config.KeyBinds("F8", keys.cycleProfile, "K")));
+        albedo.clientTick(false);
+        assertEquals("key.keyboard.k", p.menuKey);
+        assertEquals(new Config.KeyBinds("F8", keys.cycleProfile, "F9"), CoreFixture.saved().keys());
+        p.menuKey = null;
+        albedo.clientTick(false);
+        assertNull(p.menuKey);
     }
 
     @Test

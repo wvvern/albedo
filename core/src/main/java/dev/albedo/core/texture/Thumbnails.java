@@ -6,17 +6,30 @@ import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.Policy;
 import dev.albedo.core.config.Appearance;
 
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /**
  * Small pictures of the loaded textures in the look of any profile, painted as for the game. Every method is safe on any
- * thread. A picture has 16 by 16 pixels, and a player 16 by 32.
+ * thread. A picture has 16 by 16 pixels, and a player 16 by 32. The game loads the texture of a mob, player or sign only when
+ * it draws one, so a picture of those can need the file.
  */
 public final class Thumbnails {
+    /** Reads textures of the resource packs that the game has not loaded. */
+    public interface Files {
+        /** @return null when no resource pack has the file */
+        PixelBuffer.Heap read(String location) throws IOException;
+    }
+
+    /** The folders of the textures that the game does not put in an atlas at the start. */
+    private static final String[] LATE = {"entity/", "models/", "painting/", "particle/", "environment/"};
     public static final int SIZE = 16;
     /** The colors of the plains, which the game puts over the gray textures of plants and water. */
     private static final int GRASS = 0xFF91BD59, LEAVES = 0xFF77AB2F, WATER = 0xFF3F76E4;
@@ -35,10 +48,16 @@ public final class Thumbnails {
     }
 
     private final TextureStore store;
+    private final Files files;
+    private final Consumer<Throwable> errors;
     private final Stamped<Map<TextureKey, Found>> index = new Stamped<Map<TextureKey, Found>>();
+    /** What was in the files, also when that is nothing. */
+    private final Stamped<Map<TextureKey, Optional<Found>>> late = new Stamped<Map<TextureKey, Optional<Found>>>();
 
-    public Thumbnails(TextureStore store) {
+    public Thumbnails(TextureStore store, Files files, Consumer<Throwable> errors) {
         this.store = store;
+        this.files = files;
+        this.errors = errors;
     }
 
     /** A number that changes when a picture can look different in the same profile. */
@@ -58,7 +77,7 @@ public final class Thumbnails {
     /**
      * The picture of a texture: the front of a chest, the face of a known mob, a whole player, or the first frame of any other.
      *
-     * @return null when the store does not keep the texture
+     * @return null when the game does not have the texture
      */
     public PixelBuffer.Heap picture(Policy policy, Category c, String id) {
         if (c == Category.PLAYERS) return player(policy, id, null);
@@ -75,7 +94,7 @@ public final class Thumbnails {
 
     /** The front of a player, in the look of a team when that is not null. */
     public PixelBuffer.Heap player(Policy policy, String id, Appearance team) {
-        Found f = find(new TextureKey(Category.PLAYERS, id));
+        Found f = load(new TextureKey(Category.PLAYERS, id));
         if (f == null) return null;
         PixelBuffer.Heap img;
         if (team == null || f.entry.part == null) {
@@ -87,7 +106,7 @@ public final class Thumbnails {
         return Parts.player(img);
     }
 
-    /** The front of a suit of armor over a player, or null when the store does not keep it. */
+    /** The front of a suit of armor over a player, or null when the game does not have it. */
     public PixelBuffer.Heap armor(Policy policy, String material) {
         PixelBuffer.Heap suit = texture(policy, Category.ENTITIES, "minecraft:armor/" + material + "_layer_1");
         PixelBuffer.Heap legs = texture(policy, Category.ENTITIES, "minecraft:armor/" + material + "_layer_2");
@@ -96,10 +115,10 @@ public final class Thumbnails {
         return suit == null || legs == null ? null : Parts.armor(suit, legs);
     }
 
-    /** The whole texture in its look and the colors of the plains, or null when the store does not keep it. */
+    /** The whole texture in its look and the colors of the plains, or null when the game does not have it. */
     public PixelBuffer.Heap texture(Policy policy, Category c, String id) {
         TextureKey key = new TextureKey(c, id);
-        Found f = find(key);
+        Found f = load(key);
         if (f == null) return null;
         PixelBuffer.Heap out = f.entry.layout.painted(policy, firstFrame(f.entry.original, f.tile), f.tile);
         Integer average = f.entry.averages.get(key);
@@ -183,6 +202,32 @@ public final class Thumbnails {
     }
 
     private Found find(TextureKey key) { return index.get(store.changes(), this::build).get(key); }
+
+    /** As {@link #find}, but also from a file, which takes too long for the thread of the game. */
+    private Found load(TextureKey key) {
+        Found f = find(key);
+        return f != null ? f : late.get(store.changes(), ConcurrentHashMap::new).computeIfAbsent(key, this::read).orElse(null);
+    }
+
+    private Optional<Found> read(TextureKey key) {
+        TextureKey sheet = Layout.sheetOf(key), whole = sheet == null ? key : sheet;
+        int colon = whole.id().indexOf(':') + 1;
+        for (String folder : LATE) {
+            String location = whole.id().substring(0, colon) + "textures/" + folder + whole.id().substring(colon) + ".png";
+            Layout layout = Layout.of(location);
+            if (!layout.key().equals(whole)) continue;
+            try {
+                PixelBuffer.Heap img = files.read(location);
+                if (img == null) continue;
+                TextureStore.Entry entry = new TextureStore.Entry(layout, img, TextureStore.RELOAD_ONLY, null, false);
+                if (sheet == null) return Optional.of(new Found(entry, null));
+                for (Layout.Tile t : layout.tiles()) if (t.key().equals(key)) return Optional.of(new Found(entry, t));
+            } catch (IOException | RuntimeException e) {
+                errors.accept(e);
+            }
+        }
+        return Optional.empty();
+    }
 
     private Map<TextureKey, Found> build() {
         Map<TextureKey, Found> out = new HashMap<TextureKey, Found>();

@@ -1,10 +1,12 @@
 package dev.albedo.modern;
 
-import com.mojang.blaze3d.platform.InputConstants;
-import dev.albedo.core.Keys;
+import com.mojang.blaze3d.platform.NativeImage;
+import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.Platform;
+import dev.albedo.settingsui.game.SettingsMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.server.packs.resources.Resource;
 //? if >=1.18 {
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,8 +16,9 @@ import org.apache.logging.log4j.Logger;
 *///?}
 
 import java.io.File;
-import java.util.HashMap;
-import java.util.Map;
+import java.io.IOException;
+//? if >=1.19
+import java.io.InputStream;
 import java.util.concurrent.TimeUnit;
 
 final class ModernPlatform implements Platform {
@@ -27,7 +30,6 @@ final class ModernPlatform implements Platform {
     private static final Logger LOG = LogManager.getLogger("albedo");
     *///?}
 
-    private final Map<String, Integer> keyCodes = new HashMap<>();
     private final File loaderConfigDir;
 
     /** Takes the config folder of the loader, or null when a mixin starts the mod before the loader entrypoint. */
@@ -103,26 +105,25 @@ final class ModernPlatform implements Platform {
     }
 
     @Override
-    public boolean isKeyDown(Keys.Key key) {
-        Integer code = keyCodes.get(key.minecraftName);
-        if (code == null) {
-            try {
-                // Resolved by name: GLFW codes before 26.3, SDL scancodes from 26.3.
-                code = InputConstants.getKey(key.minecraftName).getValue();
-            } catch (RuntimeException e) {
-                code = -1;
-            }
-            keyCodes.put(key.minecraftName, code);
+    public PixelBuffer.Heap texture(String location) throws IOException {
+        //? if >=1.19 {
+        Resource file = Minecraft.getInstance().getResourceManager().getResource(ModIds.parse(location)).orElse(null);
+        if (file == null) return null;
+        try (InputStream in = file.open(); NativeImage image = NativeImage.read(in)) {
+            return PixelBuffer.Heap.copyOf(new NativeImagePixels(image));
         }
-        if (code < 0) return false;
-        //? if >=26.3 {
-        return InputConstants.isKeyDown(code);
-        //?} elif >=1.21.9 {
-        /*return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), code);
-        *///?} else {
-        /*return InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), code);
+        //?} else {
+        /*if (!Minecraft.getInstance().getResourceManager().hasResource(ModIds.parse(location))) return null;
+        try (Resource file = Minecraft.getInstance().getResourceManager().getResource(ModIds.parse(location));
+                NativeImage image = NativeImage.read(file.getInputStream())) {
+            return PixelBuffer.Heap.copyOf(new NativeImagePixels(image));
+        }
         *///?}
     }
+
+    @Override public boolean isKeyDown(String id) { return SettingsMenu.isDown(id); }
+
+    @Override public void takeMenuKey(String id) { SettingsMenu.takeKey(id); }
 
     @Override
     public String currentServer() {
@@ -131,10 +132,7 @@ final class ModernPlatform implements Platform {
         return mc.level == null || mc.isLocalServer() || data == null ? null : data.ip;
     }
 
-    @Override
-    public void openSettings() {
-        ModernScreens.setScreen(new SettingsScreen(ModernScreens.currentScreen()));
-    }
+    @Override public void openSettings() { SettingsMenu.host().open(null); }
 
     @Override
     public String clipboard() {

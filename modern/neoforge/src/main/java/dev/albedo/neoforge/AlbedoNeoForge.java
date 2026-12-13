@@ -2,7 +2,7 @@ package dev.albedo.neoforge;
 
 import dev.albedo.core.Albedo;
 import dev.albedo.modern.ModernHooks;
-import dev.albedo.modern.SettingsScreen;
+import dev.albedo.settingsui.game.SettingsMenu;
 import net.neoforged.api.distmarker.Dist;
 //? if >=1.20.5 {
 import net.neoforged.fml.ModContainer;
@@ -23,7 +23,7 @@ import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 public final class AlbedoNeoForge {
     public AlbedoNeoForge(ModContainer container) {
         ModernHooks.bootstrap(FMLPaths.CONFIGDIR.get().toFile());
-        container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) -> new SettingsScreen(parent));
+        container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) -> SettingsMenu.screen(parent));
     }
 }
 //?} else {
@@ -34,7 +34,7 @@ public final class AlbedoNeoForge {
         if (FMLEnvironment.dist != Dist.CLIENT) return;
         ModernHooks.bootstrap(FMLPaths.CONFIGDIR.get().toFile());
         ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,
-                () -> new ConfigScreenHandler.ConfigScreenFactory((mc, parent) -> new SettingsScreen(parent)));
+                () -> new ConfigScreenHandler.ConfigScreenFactory((mc, parent) -> SettingsMenu.screen(parent)));
     }
 }
 *///?}

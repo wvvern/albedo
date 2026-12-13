@@ -49,19 +49,12 @@ public final class AlbedoMenu implements InstalledMod {
     @Override
     public Map<Text, String> keys() {
         Map<Text, String> out = new LinkedHashMap<Text, String>();
-        for (Config.KeyBinds.Action a : new Config.KeyBinds.Action[]{Config.KeyBinds.Action.TOGGLE, Config.KeyBinds.Action.CYCLE_PROFILE}) {
-            out.put(useOf(a), key(mod, a).get());
-        }
+        for (Config.KeyBinds.Action a : Config.KeyBinds.Action.values()) out.put(useOf(a), key(mod, a).get());
         return out;
     }
 
     static Value<String> key(Albedo mod, Config.KeyBinds.Action action) {
-        return mod.settings().part(config -> {
-            Keys.Key key = Keys.byName(config.keys().get(action));
-            return key == null ? null : key.minecraftName;
-        }, (config, key) -> {
-            String name = key == null ? NO_KEY : Keys.nameOf(key);
-            return name == null ? config : config.withKeys(config.keys().with(action, name));
-        });
+        return mod.settings().part(config -> Keys.idOf(config.keys().get(action)),
+                (config, key) -> config.withKeys(config.keys().with(action, key == null ? NO_KEY : Keys.nameOf(key))));
     }
 }

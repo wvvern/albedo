@@ -6,7 +6,8 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 
 /** Forge mod entrypoint for legacy versions. */
 @Mod(modid = Albedo.MOD_ID, name = Albedo.NAME, useMetadata = true,
-        clientSideOnly = true, acceptedMinecraftVersions = "[" + net.minecraftforge.common.ForgeVersion.mcVersion + "]")
+        clientSideOnly = true, guiFactory = "dev.albedo.legacy.GuiFactory",
+        acceptedMinecraftVersions = "[" + net.minecraftforge.common.ForgeVersion.mcVersion + "]")
 public class AlbedoForge {
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {

@@ -20,6 +20,7 @@ import dev.albedo.core.texture.ChromaFrames;
 import dev.albedo.core.ui.ScreenInput;
 import dev.albedo.core.ui.ScriptPort;
 import dev.albedo.core.ui.ScriptedInput;
+import dev.albedo.settingsui.harness.MenuCommands;
 
 import java.io.File;
 import java.io.IOException;
@@ -123,6 +124,7 @@ public final class Harness implements DevHooks {
     private final HarnessQueue queue = new HarnessQueue();
     private final HarnessQueue.Runner runner;
     private final RealClick realClick = new RealClick();
+    private final MenuCommands menu;
     private final UiScript ui = new UiScript(realClick);
     private final HarnessSkyChecks sky;
     private final SkyClockHold clock = new SkyClockHold();
@@ -150,6 +152,7 @@ public final class Harness implements DevHooks {
         this.platform = albedo.platform();
         this.host = newHost();
         this.sky = new HarnessSkyChecks(host, dir);
+        this.menu = new MenuCommands(host.menu(), host::mouseButton, HarnessLog::log, name -> screenshot(name + ".png"));
         this.chroma = new ChromaTiming(host::chromaTimer, Harness::logChromaTimes);
         this.runner = new HarnessQueue.Runner() {
             @Override
@@ -283,6 +286,10 @@ public final class Harness implements DevHooks {
         put(v, "keepframe", (h, arg) -> h.keepFrame());
         put(v, "framechanged", Harness::frameChanged);
         put(v, "settings", Harness::settings);
+        v.put("menu", (h, command) -> {
+            command.tries(Integer.MAX_VALUE);
+            return h.menu.run(command.arg) ? Outcome.DONE : Outcome.RETRY;
+        });
         put(v, "ui", (h, arg) -> h.ui.commands.add(arg));
         put(v, "type", Harness::type);
         put(v, "key", (h, arg) -> {

@@ -15,13 +15,25 @@ final class ModIds {
     static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(Albedo.MOD_ID, path);
     }
+
+    static Identifier parse(String id) {
+        return Identifier.parse(id);
+    }
     //?} elif >=1.21 {
     /*static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(Albedo.MOD_ID, path);
     }
+
+    static ResourceLocation parse(String id) {
+        return ResourceLocation.parse(id);
+    }
     *///?} else {
     /*static ResourceLocation id(String path) {
         return new ResourceLocation(Albedo.MOD_ID, path);
+    }
+
+    static ResourceLocation parse(String id) {
+        return new ResourceLocation(id);
     }
     *///?}
 }

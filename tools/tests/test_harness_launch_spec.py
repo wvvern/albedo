@@ -45,6 +45,7 @@ class SpecTest(unittest.TestCase):
 
     def test_an_argument_file_line_escapes_backslashes_and_quotes(self):
         self.assertEqual(r'"C:\\Users\\a \"b\""', launch_spec.argument_file_line(r'C:\Users\a "b"'))
+PRESS = f"-Dmenu.press={Path(launch_spec.__file__).with_name('press.py')}"
 
 
 class LaunchTest(unittest.TestCase):
@@ -61,7 +62,7 @@ class LaunchTest(unittest.TestCase):
         launch = launch_spec.launch(spec(), FABRIC, self.harness, self.run_dir, "3G", 4)
         argument_file = self.harness / "launch.args"
         self.assertEqual(
-            ("/jdk/bin/java", f"-Dalbedo.harness={self.harness}", "-Xmx3G", "-XX:ActiveProcessorCount=4", f"@{argument_file}"),
+            ("/jdk/bin/java", PRESS, f"-Dalbedo.harness={self.harness}", "-Xmx3G", "-XX:ActiveProcessorCount=4", f"@{argument_file}"),
             launch.command,
         )
         self.assertEqual(
@@ -84,6 +85,7 @@ class LaunchTest(unittest.TestCase):
         self.assertEqual(
             (
                 "/jdk/bin/java",
+                PRESS,
                 f"-Dalbedo.harness={self.harness}",
                 "-Xmx2G",
                 "-XX:ActiveProcessorCount=2",

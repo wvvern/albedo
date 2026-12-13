@@ -3,9 +3,12 @@ package dev.albedo.legacy;
 import dev.albedo.core.Albedo;
 import dev.albedo.core.Category;
 import dev.albedo.core.DevMode;
+import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.config.Toggle;
+import dev.albedo.core.menu.AlbedoMenu;
 import dev.albedo.core.texture.ParticleTints;
 import dev.albedo.core.texture.TextureStore;
+import dev.albedo.settingsui.game.SettingsMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ThreadDownloadImageData;
 import net.minecraft.client.renderer.texture.ITextureObject;
@@ -14,7 +17,10 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.ResourceLocation;
 
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.Locale;
+import javax.imageio.ImageIO;
 
 /** Thin adapter translating game types for core hooks. */
 public final class LegacyHooks {
@@ -51,13 +57,22 @@ public final class LegacyHooks {
     }
 
     public static void bootstrap() {
-        if (Albedo.get() == null) Albedo.init(new LegacyPlatform());
+        if (Albedo.get() != null) return;
+        Albedo albedo = Albedo.init(new LegacyPlatform());
+        SettingsMenu.join(new AlbedoMenu(albedo, LegacyHooks::photo), albedo.platform()::warn);
+    }
+
+    private static PixelBuffer.Heap photo(InputStream file) throws IOException {
+        BufferedImage image = ImageIO.read(file);
+        int w = image.getWidth(), h = image.getHeight();
+        return new PixelBuffer.Heap(w, h, image.getRGB(0, 0, w, h, null, 0, w));
     }
 
     public static void clientTick() {
         LegacySky.tick();
         Albedo albedo = Albedo.get();
         if (albedo != null) albedo.clientTick(Minecraft.getMinecraft().currentScreen != null);
+        SettingsMenu.tick();
     }
 
     /** Twin of modern {@code ModernHooks.frameStart}. */

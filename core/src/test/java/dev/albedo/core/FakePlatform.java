@@ -14,6 +14,7 @@ public final class FakePlatform implements Platform {
     private final File dir;
     public int reloads, rebuilds, uploads;
     public boolean flushFails;
+    public String menuKey;
     public String server;
     public String message;
     public final List<String> warnings = new ArrayList<String>();
@@ -44,7 +45,9 @@ public final class FakePlatform implements Platform {
     @Override public boolean finishRepaint() { return !flushFails; }
     @Override public void rebuildChunks() { rebuilds++; }
     @Override public void showMessage(String message) { this.message = message; }
-    @Override public boolean isKeyDown(Keys.Key key) { return false; }
+    @Override public PixelBuffer.Heap texture(String location) { return null; }
+    @Override public boolean isKeyDown(String id) { return false; }
+    @Override public void takeMenuKey(String id) { menuKey = id; }
     @Override public void openSettings() {}
     @Override public String clipboard() { return clipboard; }
     @Override public void setClipboard(String text) { clipboard = text; }

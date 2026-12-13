@@ -21,6 +21,7 @@ public final class Keys {
         }
     }
 
+    private static final String ID_START = "key.keyboard.";
     private static final Map<String, Key> KEYS = new LinkedHashMap<String, Key>();
 
     static {
@@ -83,7 +84,7 @@ public final class Keys {
     private Keys() {}
 
     private static void put(String name, String mcSuffix, int lwjgl2) {
-        KEYS.put(name, new Key("key.keyboard." + mcSuffix, lwjgl2));
+        KEYS.put(name, new Key(ID_START + mcSuffix, lwjgl2));
     }
 
     /** @return the key, or null for "NONE"/unknown names */
@@ -91,9 +92,15 @@ public final class Keys {
         return KEYS.get(name.trim().toUpperCase(Locale.ROOT));
     }
 
-    /** The name in the settings file for a key such as "key.keyboard.f6", or null for a key without one. */
-    public static String nameOf(String minecraftName) {
-        for (Map.Entry<String, Key> key : KEYS.entrySet()) if (key.getValue().minecraftName.equals(minecraftName)) return key.getKey();
-        return null;
+    /** What the settings file holds for a key such as "key.keyboard.f6". A key without a name, such as one of another keyboard, has its id there. */
+    public static String nameOf(String id) {
+        for (Map.Entry<String, Key> key : KEYS.entrySet()) if (key.getValue().minecraftName.equals(id)) return key.getKey();
+        return id;
+    }
+
+    /** The other way round, or null for "NONE" and for what is no key. */
+    public static String idOf(String name) {
+        Key key = byName(name);
+        return key != null ? key.minecraftName : name.trim().startsWith(ID_START) ? name.trim() : null;
     }
 }

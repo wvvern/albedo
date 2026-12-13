@@ -14,12 +14,12 @@ final class HotKeys {
     /**
      * The actions whose key went down since the last poll, in the order of {@link Action}.
      *
-     * @param isDown whether a key is down now; false for every key while a screen is open
+     * @param isDown whether the key with an id is down now; false for every key while a screen is open
      */
-    Set<Action> pressed(KeyBinds binds, Predicate<Keys.Key> isDown) {
+    Set<Action> pressed(KeyBinds binds, Predicate<String> isDown) {
         Set<Action> out = EnumSet.noneOf(Action.class);
         for (Action a : Action.values()) {
-            Keys.Key key = Keys.byName(binds.get(a));
+            String key = Keys.idOf(binds.get(a));
             boolean down = key != null && isDown.test(key);
             if (down && !wasDown[a.ordinal()]) out.add(a);
             wasDown[a.ordinal()] = down;

@@ -125,7 +125,9 @@ public final class Albedo {
     }
 
     /** Pictures of the loaded textures. */
-    public Thumbnails thumbnails() { return new Thumbnails(store); }
+    public Thumbnails thumbnails() {
+        return new Thumbnails(store, platform::texture, e -> platform.warn("Cannot read a texture for the menu", e));
+    }
 
     /** Persisted config without per-visit server overrides. */
     public Config storedConfig() { return config; }
@@ -269,12 +271,10 @@ public final class Albedo {
 
     public void clientTick(boolean screenOpen) {
         watchServer();
+        if (!held && config.keys().hasOwnMenuKey()) moveMenuKey();
         for (Config.KeyBinds.Action a : hotKeys.pressed(config.keys(), key -> !screenOpen && platform.isKeyDown(key))) {
-            switch (a) {
-                case TOGGLE: toggle(); break;
-                case CYCLE_PROFILE: cycleProfile(); break;
-                default: platform.openSettings(); break;
-            }
+            if (a == Config.KeyBinds.Action.TOGGLE) toggle();
+            else cycleProfile();
         }
 
         if (++ticks % SLOW_TICK_INTERVAL == 0) {
@@ -290,6 +290,14 @@ public final class Albedo {
         }
         if (stale) refresh(policy);
         DevMode.hooks().tick();
+    }
+
+    /** Until version 1.0.1 the menu had a key of its own in the settings file. */
+    private void moveMenuKey() {
+        String key = Keys.idOf(config.keys().settings);
+        if (key == null) return;
+        platform.takeMenuKey(key);
+        apply(config.withKeys(config.keys().withoutOwnMenuKey()));
     }
 
     private void logSummary() {

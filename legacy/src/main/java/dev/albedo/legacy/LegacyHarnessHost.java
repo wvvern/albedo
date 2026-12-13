@@ -1,6 +1,7 @@
 package dev.albedo.legacy;
 
 import com.mojang.authlib.GameProfile;
+import dev.albedo.core.Albedo;
 import dev.albedo.core.Keys;
 import dev.albedo.core.config.Toggle;
 import dev.albedo.core.dev.ChromaTiming;
@@ -10,8 +11,13 @@ import dev.albedo.core.dev.HarnessHost;
 import dev.albedo.core.dev.HarnessLog;
 import dev.albedo.core.dev.SkyDone;
 import dev.albedo.legacy.harness.HarnessGame;
+import dev.albedo.settingsui.game.MenuScreen;
+import dev.albedo.settingsui.game.SettingsMenu;
+import dev.albedo.settingsui.harness.LegacyMenuGame;
+import dev.albedo.settingsui.harness.MenuGame;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityOtherPlayerMP;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.texture.ITextureObject;
@@ -36,6 +42,7 @@ import java.util.List;
 /** Development-only: what the test harness needs from the game (see {@link Harness}). */
 public final class LegacyHarnessHost implements HarnessHost {
     /** The Windows virtual key of a typed character that has no key of its own. */
+    private static final int X11_LEFT_BUTTON = 1;
     private static final int VK_PACKET = 0xE7;
     /** Parts of the lParam of a Windows key message: repeat count 1, the extended key, the bits of a key that goes up, the scancode. */
     private static final long REPEAT_ONE = 1L, EXTENDED_KEY = 1L << 24, KEY_UP_BITS = 3L << 30;
@@ -115,10 +122,26 @@ public final class LegacyHarnessHost implements HarnessHost {
         Minecraft.getMinecraft().displayGuiScreen(null);
     }
 
-    /** LWJGL 2 reads the mouse from the system with no queue that the harness can add to, so it cannot click as a real mouse. */
+    /** Puts the events in the queue of the LWJGL 2 mouse of X11; the mouse of Windows has none that the harness can add to. */
     @Override
     public boolean mouseButton(int guiX, int guiY, boolean down) {
-        return false;
+        if (!onLinux()) return false;
+        int scale = new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor();
+        long nanos = Minecraft.getSystemTime() * 1_000_000L;
+        try {
+            Object display = field(Display.class, null, "display_impl");
+            Object mouse = field(display.getClass(), display, "mouse");
+            Method move = mouse.getClass().getDeclaredMethod("setCursorPos", boolean.class, int.class, int.class, long.class);
+            move.setAccessible(true);
+            move.invoke(mouse, false, guiX * scale + scale / 2, guiY * scale + scale / 2, nanos);
+            Method button = mouse.getClass().getDeclaredMethod("handleButton", boolean.class, int.class, byte.class, long.class);
+            button.setAccessible(true);
+            button.invoke(mouse, false, X11_LEFT_BUTTON, (byte) (down ? 1 : 0), nanos);
+            return true;
+        } catch (ReflectiveOperationException e) {
+            HarnessLog.fail("the LWJGL 2 window has no X11 mouse queue: " + e);
+            return false;
+        }
     }
 
     /**
@@ -153,7 +176,12 @@ public final class LegacyHarnessHost implements HarnessHost {
 
     @Override
     public boolean settingsOpen() {
-        return Minecraft.getMinecraft().currentScreen instanceof GuiSettings;
+        return SettingsMenu.current() instanceof MenuScreen;
+    }
+
+    @Override
+    public MenuGame menu() {
+        return new LegacyMenuGame((text, problem) -> Albedo.get().platform().warn(text, problem));
     }
 
     private static boolean windowMessage(String handler, long wParam, long lParam) {

@@ -1,6 +1,7 @@
 package dev.albedo.modern;
 
 import com.mojang.authlib.GameProfile;
+import dev.albedo.core.Albedo;
 import dev.albedo.core.Keys;
 import dev.albedo.core.config.Toggle;
 import dev.albedo.core.dev.ChromaTiming;
@@ -13,6 +14,10 @@ import dev.albedo.modern.harness.HarnessMouse;
 import dev.albedo.modern.harness.HarnessOptions;
 import dev.albedo.modern.harness.HarnessShots;
 import dev.albedo.modern.harness.HarnessWorlds;
+import dev.albedo.settingsui.game.MenuScreen;
+import dev.albedo.settingsui.game.SettingsMenu;
+import dev.albedo.settingsui.harness.MenuGame;
+import dev.albedo.settingsui.harness.ModernMenuGame;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -142,7 +147,12 @@ public final class ModernHarnessHost implements HarnessHost {
 
     @Override
     public boolean settingsOpen() {
-        return ModernScreens.currentScreen() instanceof SettingsScreen;
+        return SettingsMenu.current() instanceof MenuScreen;
+    }
+
+    @Override
+    public MenuGame menu() {
+        return new ModernMenuGame((text, problem) -> Albedo.get().platform().warn(text, problem));
     }
 
     @Override

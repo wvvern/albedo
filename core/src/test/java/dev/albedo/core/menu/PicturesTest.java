@@ -17,10 +17,14 @@ import dev.albedo.core.texture.Thumbnails;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -37,7 +41,15 @@ class PicturesTest {
 
     private final TextureStore store = new TextureStore();
     private final Deque<Runnable> work = new ArrayDeque<Runnable>();
-    private final Thumbnails textures = new Thumbnails(store);
+    /** The textures of the resource packs that the game did not load. */
+    private final Map<String, PixelBuffer.Heap> files = new HashMap<String, PixelBuffer.Heap>();
+    private final List<String> reads = new ArrayList<String>();
+    private final Thumbnails textures = new Thumbnails(store, location -> {
+        reads.add(location);
+        return files.get(location);
+    }, e -> {
+        throw new AssertionError(e);
+    });
     private final Pictures pictures = new Pictures(textures, in -> new PixelBuffer.Heap(in.read() == 0xFF ? 1 : 0, 1), work::add, e -> {
         throw new AssertionError(e);
     });
@@ -81,6 +93,35 @@ class PicturesTest {
         assertEquals(1, work.size());
         finish();
         assertEquals(69, pictures.blocks().of(VANILLA, 69, 64).width());
+    }
+
+    private static PixelBuffer.Heap plain(int w, int h, int color) {
+        PixelBuffer.Heap img = new PixelBuffer.Heap(w, h);
+        Arrays.fill(img.argb(), color);
+        return img;
+    }
+
+    @Test
+    void aPictureReadsWhatTheGameDidNotLoadOnce() {
+        files.put("minecraft:textures/entity/player/wide/steve.png", plain(64, 64, BROWN));
+        files.put("minecraft:textures/models/armor/iron_layer_1.png", plain(64, 32, GRAY));
+        files.put("minecraft:textures/models/armor/iron_layer_2.png", plain(64, 32, GRAY));
+        files.put("minecraft:textures/painting/paintings_kristoffer_zetterstrand.png", plain(256, 256, RED));
+        Policy policy = Policy.of(with(VANILLA, Category.PLAYERS, Appearance.solid(RED)));
+        assertEquals(RED, picture(with(VANILLA, Category.PLAYERS, Appearance.solid(RED)), Category.PLAYERS, "player/wide/steve").getArgb(8, 4));
+        assertEquals(BROWN, picture(VANILLA, Category.PLAYERS, "player/wide/steve").getArgb(8, 4));
+        assertNotNull(textures.armor(policy, "iron"));
+        assertEquals(RED, picture(VANILLA, Category.DECORATIONS, "kebab").getArgb(8, 8));
+        assertNull(picture(VANILLA, Category.ENTITIES, "creeper/creeper"));
+        int read = reads.size();
+        assertNull(picture(VANILLA, Category.ENTITIES, "creeper/creeper"));
+        assertEquals(read, reads.size());
+        assertNull(picture(VANILLA, Category.BLOCKS, "stone"), "the game loads all blocks at the start");
+        assertEquals(read, reads.size());
+        texture("entity/player/wide/steve", 64, 64, GRAY);
+        assertEquals(GRAY, picture(VANILLA, Category.PLAYERS, "player/wide/steve").getArgb(8, 4));
+        picture(VANILLA, Category.ENTITIES, "creeper/creeper");
+        assertTrue(reads.size() > read, "a resource reload can bring the file");
     }
 
     @Test

@@ -9,25 +9,19 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 
 public final class Config {
     /** Key names (see {@link dev.albedo.core.Keys}); "NONE" disables a key. */
     public static final class KeyBinds {
-        public enum Action {
-            TOGGLE("toggle"), CYCLE_PROFILE("cycleProfile"), SETTINGS("settings");
+        public enum Action { TOGGLE, CYCLE_PROFILE }
 
-            public final String key;
-
-            Action(String key) {
-                this.key = key;
-            }
-        }
-
-        public static final KeyBinds DEFAULT = new KeyBinds("F6", "F7", "F9");
+        /** The key of the menu until version 1.0.1. The menu that all mods share has the same one. */
+        private static final String MENU = "F9";
+        public static final KeyBinds DEFAULT = new KeyBinds("F6", "F7", MENU);
 
         public final String toggle;
         public final String cycleProfile;
+        /** The key of the menu for version 1.0.1 and older. It stays in the file, and another one than F9 moves once to the shared menu. */
         public final String settings;
 
         public KeyBinds(String toggle, String cycleProfile, String settings) {
@@ -36,20 +30,16 @@ public final class Config {
             this.settings = settings;
         }
 
-        public static KeyBinds of(Function<Action, String> keyName) {
-            return new KeyBinds(keyName.apply(Action.TOGGLE), keyName.apply(Action.CYCLE_PROFILE), keyName.apply(Action.SETTINGS));
+        public String get(Action action) { return action == Action.TOGGLE ? toggle : cycleProfile; }
+
+        /** @param keyName a name for {@link dev.albedo.core.Keys#idOf}, or "NONE" */
+        public KeyBinds with(Action action, String keyName) {
+            return action == Action.TOGGLE ? new KeyBinds(keyName, cycleProfile, settings) : new KeyBinds(toggle, keyName, settings);
         }
 
-        public String get(Action action) {
-            switch (action) {
-                case TOGGLE: return toggle;
-                case CYCLE_PROFILE: return cycleProfile;
-                default: return settings;
-            }
-        }
+        public boolean hasOwnMenuKey() { return !settings.equalsIgnoreCase(MENU); }
 
-        /** @param keyName the name of a key, or "NONE" */
-        public KeyBinds with(Action action, String keyName) { return of(a -> a == action ? keyName : get(a)); }
+        public KeyBinds withoutOwnMenuKey() { return new KeyBinds(toggle, cycleProfile, MENU); }
 
         @Override
         public boolean equals(Object o) {

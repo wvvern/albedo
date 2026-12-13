@@ -16,7 +16,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 
 /**
  * Converts {@link Config} to and from JSON such as the example below, where a setting that this version does not
@@ -28,7 +27,7 @@ import java.util.stream.Collectors;
  *   "enabled": true,
  *   "activeProfile": "my-profile",
  *   "keys": { "toggle": "F6", "cycleProfile": "F7", "settings": "F9" },
- *   "servers": { "hypixel.net": "quake-black", "example.org": false },
+ *   "servers": { "play.example.com": "quake-black", "example.org": false },
  *   "profiles": {
  *     "my-profile": {
  *       "fullbright": true, "shading": true, "foliage": false,
@@ -55,8 +54,8 @@ public final class ConfigCodec {
     private static final List<String> LOOK_KEYS = Collections.unmodifiableList(new ArrayList<String>(FIELD_KEYS.keySet()));
     private static final List<String> ROOT_KEYS = Arrays.asList("enabled", "activeProfile", "keys", "servers", "profiles", FORMAT_KEY);
     private static final List<String> PROFILE_KEYS = profileKeys();
-    private static final List<String> KEY_KEYS = Collections.unmodifiableList(
-            Arrays.stream(Config.KeyBinds.Action.values()).map(a -> a.key).collect(Collectors.toList()));
+    private static final String TOGGLE_KEY = "toggle", CYCLE_KEY = "cycleProfile", MENU_KEY = "settings";
+    private static final List<String> KEY_KEYS = Arrays.asList(TOGGLE_KEY, CYCLE_KEY, MENU_KEY);
     private static final List<String> CATEGORY_KEYS = plus(LOOK_KEYS, "removeTint", "onlyGroups", "groups");
     private static final List<String> SKY_CATEGORY_KEYS = plus(plus(CATEGORY_KEYS, SkyCodec.KEYS.toArray(new String[0])),
             SkyCodec.OWN, SkyCodec.OWN_AT);
@@ -155,10 +154,11 @@ public final class ConfigCodec {
         }
         Fields keys = root.object("keys");
         if (keys != null) keys.only(KEY_KEYS);
-        Config.KeyBinds binds = Config.KeyBinds.of(a -> {
-            String def = Config.KeyBinds.DEFAULT.get(a);
-            return keys == null ? def : keys.string(a.key, def);
-        });
+        Config.KeyBinds binds = Config.KeyBinds.DEFAULT;
+        if (keys != null) {
+            binds = new Config.KeyBinds(keys.string(TOGGLE_KEY, binds.toggle), keys.string(CYCLE_KEY, binds.cycleProfile),
+                    keys.string(MENU_KEY, binds.settings));
+        }
 
         Map<String, Profile> profiles = new LinkedHashMap<String, Profile>();
         Fields rawProfiles = root.object("profiles");
@@ -325,7 +325,9 @@ public final class ConfigCodec {
         root.put("enabled", config.enabled());
         root.put("activeProfile", config.activeProfileName());
         Map<String, Object> keys = new LinkedHashMap<String, Object>();
-        for (Config.KeyBinds.Action a : Config.KeyBinds.Action.values()) keys.put(a.key, config.keys().get(a));
+        keys.put(TOGGLE_KEY, config.keys().toggle);
+        keys.put(CYCLE_KEY, config.keys().cycleProfile);
+        keys.put(MENU_KEY, config.keys().settings);
         root.put("keys", keys);
         if (!config.servers().isEmpty()) {
             Map<String, Object> servers = new LinkedHashMap<String, Object>();

@@ -114,9 +114,9 @@ final class ProfilePages {
         Config config = session.store.get();
         String here = session.mod.server(), host = ServerRule.host(typed.get());
         boolean offersHere = typed.get().isEmpty() && here != null && config.serverRule(here) == null;
-        Runnable put = host.isEmpty() ? null : () -> add(host);
-        page.add(Row.filter(word("server.hint"), typed).id("server").enter(put).with(
-                offersHere ? Button.of(word("server.add_here", here), () -> add(here)) : Button.of(word("server.add"), put)));
+        page.add(Row.filter(word("server.hint"), typed).id("server").enter(this::addTyped).with(
+                offersHere ? Button.of(word("server.add_here", here), () -> add(here))
+                        : Button.of(word("server.add"), host.isEmpty() ? null : this::addTyped)));
         List<String> names = new ArrayList<String>(config.profiles().keySet());
         names.add(OFF);
         boolean first = true;
@@ -135,6 +135,11 @@ final class ProfilePages {
             ServerRule now = config.servers().get(rule.server());
             return now == null || now.profile() == null ? OFF : now.profile();
         }, (config, name) -> config.withServer(rule.withProfile(name.equals(OFF) ? null : name)));
+    }
+
+    private void addTyped() {
+        String host = ServerRule.host(typed.get());
+        if (!host.isEmpty()) add(host);
     }
 
     private void add(String server) {

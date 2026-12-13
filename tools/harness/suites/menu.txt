@@ -1,0 +1,113 @@
+# The settings menu as a player uses it: the shared key, every page at five sizes, changes, Undo and the keyboard.
+# Run it after the scene: python -m tools harness fabric-26.3 forge-1.8.9 --suite menu --out build/menu
+wait 100
+profile blue-hour
+wait 100
+# The X server of the hidden display swallows its first key.
+menu press F12
+wait 20
+menu controls Mod settings = F9, 1 entry
+menu press F9
+wait 20
+menu screen MenuScreen
+screenshot 01-home
+menu press Escape
+wait 20
+menu screen none
+menu walk blocks/exceptions blocks/exceptions/blocks/0 sky/layers/add sky/layers/1 sky/layers/2
+wait 10
+# The size of the player from here on.
+settings open
+wait 20
+menu open blocks
+wait 20
+menu click blocks.style/1
+wait 10
+menu at blocks
+menu open changes
+wait 10
+screenshot 02-changes
+menu click undo
+wait 10
+menu at blocks
+screenshot 03-undone
+# A new exception: its textures, then its look.
+menu open blocks/exceptions
+wait 10
+menu click albedo.exception.new/0
+wait 10
+type wool
+wait 10
+screenshot 04-choose
+menu click albedo.exception.textures/0
+wait 10
+menu at blocks/exceptions/blocks/0
+screenshot 05-exception
+menu click tool/remove
+wait 10
+menu at blocks/exceptions
+# A server, and Albedo off there.
+menu open profiles/servers
+wait 10
+menu click server/0
+wait 5
+type play.example.com
+wait 5
+key ENTER
+wait 10
+menu click server/play.example.com
+wait 10
+screenshot 06-server
+key END
+key ENTER
+wait 10
+screenshot 07-server-off
+menu click server/play.example.com#remove
+wait 10
+# The keyboard alone.
+settings close
+wait 10
+settings open
+wait 10
+key TAB
+key TAB
+wait 5
+key DOWN
+wait 5
+key LEFT
+wait 5
+screenshot 08-keyboard
+# The changes that are left reach the world when the menu closes.
+menu open profiles
+wait 10
+menu click profiles.built_in/0
+wait 10
+screenshot 09-profile
+# One page up, and out.
+menu press Escape
+wait 20
+menu screen MenuScreen
+menu press Escape
+wait 100
+menu screen none
+screenshot 10-world
+# The key that turns the mod on and off.
+# On 1.8.9 it is the stream key of the game first.
+modern: menu press F6
+wait 60
+modern: screenshot 11-off
+modern: menu press F6
+wait 60
+# Another key for the menu, as the controls of the game change it.
+menu bind key.keyboard.k
+wait 5
+menu press F9
+wait 20
+menu screen none
+menu press k
+wait 20
+menu screen MenuScreen
+menu controls
+wait 10
+screenshot 12-controls
+quit

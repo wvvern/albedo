@@ -3,6 +3,8 @@
 ## Unreleased
 
 - feat: Add a new settings menu, the same for all mods that use it: pages for each kind of texture with a picture of your own textures in the chosen look, the colors in a row beside the color picker, and full use with the keyboard
+- feat: Open the menu with F9 as one shared key for all mods with this menu, which is now in the key binds of the game. If you had another key for the menu, it moves there once
+- feat: Open the menu from the mod list of Forge 1.8.9 and 1.12.2 too
 - feat: Add a Changes page with all that you changed in a built-in profile, the newest first, each with its own Reset
 - feat: Undo every step in the menu, also a deleted profile, exception, or sky
 - feat: Keep a ready-made sky as it is when you edit it: your sky is a new one beside it, and a sky of your own can be deleted

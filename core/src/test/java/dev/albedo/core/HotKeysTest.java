@@ -15,15 +15,14 @@ class HotKeysTest {
     private final HotKeys keys = new HotKeys();
 
     private Set<Action> poll(KeyBinds binds) {
-        return keys.pressed(binds, k -> down.stream().anyMatch(name -> Keys.byName(name) == k));
+        return keys.pressed(binds, id -> down.contains(Keys.nameOf(id)));
     }
 
     @Test
     void aKeyCountsOnceWhenItGoesDown() {
         assertEquals(EnumSet.noneOf(Action.class), poll(KeyBinds.DEFAULT));
         down.add("F6");
-        down.add("F9");
-        assertEquals(EnumSet.of(Action.TOGGLE, Action.SETTINGS), poll(KeyBinds.DEFAULT));
+        assertEquals(EnumSet.of(Action.TOGGLE), poll(KeyBinds.DEFAULT));
         assertEquals(EnumSet.noneOf(Action.class), poll(KeyBinds.DEFAULT), "held down");
         down.clear();
         poll(KeyBinds.DEFAULT);
