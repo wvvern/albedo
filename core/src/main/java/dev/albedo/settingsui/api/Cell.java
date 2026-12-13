@@ -18,6 +18,18 @@ public interface Cell {
 
     Cell quiet();
 
+    /** The name as a picture, such as that of a font in its own letters. The menu gives it the color of the name. */
+    Cell drawn(Drawn name);
+
     /** A technical name, such as the id of a texture. It shows with the mouse or the keyboard on the cell. */
     Cell detail(String technicalName);
+
+    /** The menu asks for the cells in view in each build. */
+    interface Drawn {
+        /**
+         * White with alpha, one pixel for each real pixel. scale: that of Canvas. room: the most real pixels in a line; more is cut off. Null
+         * while there is no picture. Keep the images, because each new one is sent to the game.
+         */
+        Image draw(int scale, int room);
+    }
 }

@@ -13,26 +13,17 @@ public final class PlaceData implements Place {
     public static final List<String> CHANGES = Collections.singletonList("changes");
 
     public final Text name;
-    // Empty for an action.
     public final List<String> path;
-    public final Runnable action;
     public boolean gap, quiet, wrong;
     public Swatch swatch;
 
-    public PlaceData(Text name, String[] path, Runnable action) {
+    public PlaceData(Text name, String[] path) {
         this.name = name;
         this.path = Collections.unmodifiableList(Arrays.asList(path));
-        this.action = action;
     }
 
     public static Place changes() {
-        return new PlaceData(Text.of("albedo.ui.changes"), CHANGES.toArray(new String[0]), null);
-    }
-
-    /** The path of the first place that has one. Empty when there is none. */
-    public static List<String> first(List<Place> places) {
-        for (Place place : places) if (!((PlaceData) place).path.isEmpty()) return ((PlaceData) place).path;
-        return Collections.emptyList();
+        return new PlaceData(Text.of("albedo.ui.changes"), CHANGES.toArray(new String[0]));
     }
 
     public boolean isChanges() { return path.equals(CHANGES); }

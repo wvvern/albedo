@@ -52,6 +52,12 @@ public final class GameSurface implements Surface {
     }
 
     @Override
+    public void free(String name) {
+        sizes.remove(name);
+        textures.remove(name).deleteGlTexture();
+    }
+
+    @Override
     public void quads(String texture, float[] at, int[] argb, int count) {
         float unit = 1f / scale;
         GlStateManager.enableTexture2D();

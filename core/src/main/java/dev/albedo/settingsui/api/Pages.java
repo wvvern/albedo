@@ -1,8 +1,6 @@
 // From settings-ui (Apache License 2.0), renamed by its sync tool. Do not edit: the next sync replaces this file.
 package dev.albedo.settingsui.api;
 
-import dev.albedo.settingsui.internal.page.PlaceData;
-
 import java.util.List;
 
 /**
@@ -13,13 +11,8 @@ public interface Pages {
     /** Where all changes go. The same one each time, so that Undo still works when the menu opens again. */
     Store<?> store();
 
-    /** The list at the side. */
+    /** The list at the side. The first one opens first, and in place of a page that is gone. */
     List<Place> places();
-
-    /** The path that opens first, and in place of a page that is gone. */
-    default List<String> first() {
-        return PlaceData.first(places());
-    }
 
     /** The page of a path, such as ["blocks", "fluids"], or null when there is no such thing any more. */
     Page page(List<String> path);

@@ -43,6 +43,7 @@ public final class Gallery implements InstalledMod {
     private final String name;
     private Map<String, Object> state = new HashMap<>();
     private boolean on = true;
+    private final Map<Integer, Image> names = new HashMap<>();
     /** For tests. */
     public boolean canSave = true, failsToTurn;
     public int kept, left, asked;
@@ -125,7 +126,7 @@ public final class Gallery implements InstalledMod {
                 Place.of(word("Sky"), "sky").gap(),
                 Place.of(word("World"), "world"),
                 Place.of(word("Font"), "font").wrong(),
-                Place.action(word("+ Add a font"), () -> menu.say(Text.of("Added"))),
+                Place.of(word("+ Add a font"), "add").quiet(),
                 Place.of(word("Sounds"), "sounds").gap(),
                 Place.of(word("All"), "all"),
                 Place.changes().gap(),
@@ -150,6 +151,8 @@ public final class Gallery implements InstalledMod {
                     return world();
                 case "font":
                     return font(path.size() > 1);
+                case "add":
+                    return Gallery.page(Row.filter(word("Filter"), filter).id("filter"), Row.note(word("No fonts")));
                 case "sounds":
                     return sounds();
                 case "all":
@@ -284,7 +287,8 @@ public final class Gallery implements InstalledMod {
             if (second) {
                 List<Cell> cells = new ArrayList<>();
                 for (String each : FONTS) {
-                    cells.add(Cell.of(Text.data(each), () -> value("font", "Inter").set(each)).chosen(each.equals(value("font", "Inter").get())));
+                    Cell cell = Cell.of(Text.data(each), () -> value("font", "Inter").set(each)).chosen(each.equals(value("font", "Inter").get()));
+                    cells.add(each.equals("Rubik") ? cell.drawn(this::drawnName) : cell);
                 }
                 page = Gallery.page(
                     Row.filter(word("Filter"), filter).id("filter").with(Button.of(word("Open folder"), () -> menu.say(Text.of("config/fonts"))),
@@ -302,6 +306,18 @@ public final class Gallery implements InstalledMod {
             }
             return page.picture(sample()).tab(word("Style"), "font").tab(word("Font"), "font", "font")
                 .order(() -> menu.say(Text.of("Up")), null).remove(() -> menu.say(Text.of("Removed")));
+        }
+
+        /** Stripes that fade to the right. */
+        private Image drawnName(int scale, int room) {
+            return names.computeIfAbsent(scale, each -> {
+                int[] argb = new int[60 * each * 9 * each];
+                for (int i = 0; i < argb.length; i++) {
+                    int x = i % (60 * each) / each;
+                    argb[i] = x % 4 == 3 ? 0xFFFFFF : 255 - x * 3 << 24 | 0xFFFFFF;
+                }
+                return new Image(60 * each, 9 * each, argb);
+            });
         }
 
         private Row level(String title, int usual) {
@@ -336,7 +352,7 @@ public final class Gallery implements InstalledMod {
             public void draw(Canvas canvas, float width, float height) {
                 canvas.image("wall", WALL, 0, 0, width, height);
                 canvas.fill(4, height - 14, 51, height - 3, 0x90000000);
-                canvas.text("Picture", 6, height - 12, WHITE);
+                canvas.gameText("Picture", 6, height - 12, WHITE, true);
             }
         };
     }

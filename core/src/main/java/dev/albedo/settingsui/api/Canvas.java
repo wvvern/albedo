@@ -15,9 +15,6 @@ public interface Canvas {
     /** Covers [x0, x1) x [y0, y1). */
     void fill(float x0, float y0, float x1, float y1, int argb);
 
-    /** The menu's own letters. Capitals start at y, the baseline is y + 7, the line is 9 high. Color codes of the game, bold and reset apply. */
-    void text(String text, float x, float y, int argb);
-
     /** The game's font, which a resource pack or a mod may have replaced: only for what shows the game's own text. */
     void gameText(String text, float x, float y, int argb, boolean shadow);
 

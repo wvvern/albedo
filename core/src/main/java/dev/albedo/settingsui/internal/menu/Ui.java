@@ -2,6 +2,7 @@
 package dev.albedo.settingsui.internal.menu;
 
 import dev.albedo.settingsui.api.Canvas.Role;
+import dev.albedo.settingsui.api.Image;
 import dev.albedo.settingsui.api.Swatch;
 import dev.albedo.settingsui.api.Text;
 import dev.albedo.settingsui.internal.menu.State.Hit;
@@ -101,6 +102,8 @@ final class Ui {
 
     void line(float x, float y, float w) { fill(x, y, w, t, Role.LINE); }
 
+    int scale() { return c.scale(); }
+
     float width(String text) { return c.textWidth(text) - 1; }
 
     String cut(String text, float room) {
@@ -136,6 +139,16 @@ final class Ui {
         float wide = text(words.get(), x, y, w, h, role, align);
         isData = false;
         return wide;
+    }
+
+    /** A name that the mod drew, in place of its words. */
+    void picture(String id, Image image, String name, float x, float y, float w, float h, int argb) {
+        float wide = (float) image.width / c.scale(), high = (float) image.height / c.scale();
+        c.clip(x, Math.max(y, areaTop), x + w, Math.min(y + h, areaBottom));
+        c.image(id, image, x, y + (h - high) / 2, wide, high, argb);
+        c.unclip();
+        state.labels.add(new State.Label(name, name, true, x, y + (h - LINE) / 2, Math.min(w, wide)));
+        if (wide > w && (keyed || over(x, y, w, h, null))) tip(name, x, y, h);
     }
 
     enum Sign { UP, DOWN, OPEN, REMOVE }

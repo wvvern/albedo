@@ -80,8 +80,6 @@ final class State {
     Region region;
     String focus;
     int sub;
-    /** The place at the side that has the focus without being open. */
-    int sideAt = -1;
     /** The row to scroll to, with room around it or as the first one. */
     String reveal, revealTop;
 
@@ -142,6 +140,5 @@ final class State {
         waiting = null;
         stacked = null;
         sub = 0;
-        sideAt = -1;
     }
 }

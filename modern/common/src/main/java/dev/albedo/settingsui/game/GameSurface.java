@@ -105,6 +105,15 @@ public final class GameSurface implements Surface {
     }
 
     @Override
+    public void free(String texture) {
+        DynamicTexture known = textures.remove(texture);
+        mc.getTextureManager().release(id(texture));
+        // Older versions only free it on the graphics card.
+        //? if <1.20
+        /*known.close();*/
+    }
+
+    @Override
     public void quads(String texture, float[] at, int[] argb, int count) {
         float unit = 1f / scale();
         //? if >=1.21.6 {

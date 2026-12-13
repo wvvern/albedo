@@ -32,15 +32,18 @@ final class Changes {
         if (rows == null || settings != now) {
             rows = find(places);
             settings = now;
-            count = (int) rows.stream().filter(row -> row.kind != Kind.HEADING && row.kind != Kind.NOTE).count();
+            count = (int) rows.stream().filter(RowData::canReset).count();
         }
         return count;
     }
 
     Page page(Object now, List<Place> places) {
-        if (count(now, places) == 0) return Page.of(Row.note(Text.of("albedo.ui.no_changes")));
+        boolean none = count(now, places) == 0;
+        // A mod can keep a row that the player just set back, so that it does not vanish under the mouse.
+        if (rows.stream().allMatch(row -> row.kind == Kind.HEADING || row.kind == Kind.NOTE))
+            return Page.of(Row.note(Text.of("albedo.ui.no_changes")));
         List<RowData> all = new ArrayList<>(rows);
-        Button reset = Button.of(Text.of("albedo.ui.reset_all"), () -> {
+        Button reset = Button.of(Text.of("albedo.ui.reset_all"), none ? null : () -> {
             for (RowData row : all) if (row.canReset()) row.reset();
         });
         Page page = Page.of(Row.buttons(reset).id("reset_all"));

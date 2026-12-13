@@ -5,7 +5,6 @@ import dev.albedo.settingsui.api.Button;
 import dev.albedo.settingsui.internal.menu.State.Hit;
 import dev.albedo.settingsui.internal.menu.State.Region;
 import dev.albedo.settingsui.internal.page.CellData;
-import dev.albedo.settingsui.internal.page.PlaceData;
 import dev.albedo.settingsui.internal.page.RowData;
 import dev.albedo.settingsui.internal.page.RowData.Kind;
 
@@ -149,7 +148,6 @@ final class Keyboard {
     private void enter(Region region, int by) {
         state.region = region;
         state.focus = null;
-        state.sideAt = -1;
         if (region == Region.PAGE) {
             if (state.order.isEmpty()) state.region = Region.FOOT;
             else focus(by > 0 ? 0 : state.order.size() - 1);
@@ -217,22 +215,12 @@ final class Keyboard {
     }
 
     private boolean place(String key, boolean enter) {
-        int at = view.sideIndex(), down = Keys.down(key), across = Keys.across(key);
-        PlaceData place = at < 0 ? null : view.places.get(at);
+        int at = view.openPlace(), down = Keys.down(key), across = Keys.across(key);
         if (down != 0) {
             int next = at + down;
             if (next < 0 || next >= view.places.size()) return true;
-            PlaceData other = view.places.get(next);
-            // A place opens at once, a button waits for Enter.
-            if (other.action == null) view.go(other.path);
-            else state.sideAt = next;
-        } else if (enter || key.equals(Keys.SPACE)) {
-            if (place != null && place.action != null) {
-                state.sideAt = -1;
-                view.step(null, place.action);
-                if (state.edit == null && state.start == null) enter(Region.PAGE, 1);
-            } else enter(Region.PAGE, 1);
-        } else if (across > 0 && (place == null || place.action == null)) enter(Region.PAGE, 1);
+            view.go(view.places.get(next).path);
+        } else if (enter || key.equals(Keys.SPACE) || across > 0) enter(Region.PAGE, 1);
         else return across != 0;
         return true;
     }

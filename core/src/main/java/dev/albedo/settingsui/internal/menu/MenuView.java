@@ -69,7 +69,7 @@ public final class MenuView implements Game.View, Menu {
         this.store = (History<?>) this.pages.store();
         this.changes = new Changes(this.pages);
         isHome = back == null;
-        if (memory.path == null) memory.path = this.pages.first();
+        if (memory.path == null) memory.path = firstOf(this.pages.places());
     }
 
     @Override public void go(String... path) { go(Arrays.asList(path)); }
@@ -206,7 +206,7 @@ public final class MenuView implements Game.View, Menu {
             // A thing that is gone: one step up, then the first page.
             PageData next = pageAt(memory.path, all);
             for (int steps = 0; next == null && steps < 2; steps++) {
-                List<String> path = steps == 0 && memory.path.size() > 2 ? memory.path.subList(0, 2) : pages.first();
+                List<String> path = steps == 0 && memory.path.size() > 2 ? memory.path.subList(0, 2) : firstOf(all);
                 go(path);
                 next = pageAt(path, all);
             }
@@ -215,6 +215,10 @@ public final class MenuView implements Game.View, Menu {
         } catch (Exception | LinkageError failed) {
             pageFailed(failed);
         }
+    }
+
+    private static List<String> firstOf(List<Place> places) {
+        return places.isEmpty() ? Collections.emptyList() : ((PlaceData) places.get(0)).path;
     }
 
     private PageData pageAt(List<String> path, List<Place> all) {
@@ -445,6 +449,8 @@ public final class MenuView implements Game.View, Menu {
         isGone = true;
         takeEdit();
         host.game.typing(null);
+        if (host.shows == this) host.painter.clear();
+        changed = true;
         run(store::left);
     }
 
@@ -481,7 +487,7 @@ public final class MenuView implements Game.View, Menu {
     /** The places, and the tabs of the open page. */
     public List<List<String>> paths() {
         List<List<String>> paths = new ArrayList<>();
-        for (PlaceData place : places) if (place.action == null) paths.add(place.path);
+        for (PlaceData place : places) paths.add(place.path);
         for (PageData.Tab tab : page.tabs) paths.add(tab.path);
         return paths;
     }
@@ -516,18 +522,15 @@ public final class MenuView implements Game.View, Menu {
     }
 
     private String focusedHit() {
-        return state.region == Region.SIDE ? "place/" + sideIndex() : state.focus;
+        return state.region == Region.SIDE ? "place/" + openPlace() : state.focus;
     }
-
-    /** The place that has the keyboard: the open one, if the player did not go on to a button. */
-    int sideIndex() { return state.sideAt >= 0 ? state.sideAt : openPlace(); }
 
     /** The place with the longest path that the open path begins with, or -1. */
     int openPlace() {
         int best = -1;
         for (int i = 0; i < places.size(); i++) {
             List<String> path = places.get(i).path;
-            if (!path.isEmpty() && beginsWith(memory.path, path) && (best < 0 || path.size() > places.get(best).path.size())) best = i;
+            if (beginsWith(memory.path, path) && (best < 0 || path.size() > places.get(best).path.size())) best = i;
         }
         return best;
     }
@@ -535,5 +538,4 @@ public final class MenuView implements Game.View, Menu {
     static boolean beginsWith(List<String> path, List<String> start) {
         return path.size() >= start.size() && path.subList(0, start.size()).equals(start);
     }
-
 }

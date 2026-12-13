@@ -51,9 +51,14 @@ final class MinecraftGame implements Game {
         List<String> uses = new ArrayList<>();
         KeyMapping ours = SettingsMenu.keyIn(mc.options.keyMappings);
         for (KeyMapping key : mc.options.keyMappings) {
-            if (key != ours && !key.isUnbound() && key.saveString().equals(id)) uses.add(translate(key.getName()));
+            if (key != ours && !needsF3(key.getName()) && !key.isUnbound() && key.saveString().equals(id)) uses.add(translate(key.getName()));
         }
         return uses;
+    }
+
+    /** Newer versions list the second keys of F3 among the controls. Alone they do nothing. */
+    private static boolean needsF3(String name) {
+        return name.startsWith("key.debug.") && !name.equals("key.debug.modifier") && !name.equals("key.debug.overlay");
     }
 
     @Override public String clipboard() { return mc.keyboardHandler.getClipboard(); }

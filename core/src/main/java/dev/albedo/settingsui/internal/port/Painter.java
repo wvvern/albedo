@@ -9,8 +9,10 @@ import java.text.Bidi;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.ToIntFunction;
 
 /**
@@ -19,7 +21,7 @@ import java.util.function.ToIntFunction;
  */
 public final class Painter implements Canvas {
     private static final int NUMBERS = 8, EDGES = 4;
-    private static final String CODES = "0123456789abcdef";
+    private static final String CODES = "0123456789abcdef", PICTURE = "image/";
     private static final char SECTION = '\u00a7';
 
     private static final class Part {
@@ -34,7 +36,9 @@ public final class Painter implements Canvas {
     }
 
     private final List<Part> parts = new ArrayList<>();
+    /** The textures that the game has, and those of the pictures that are drawn now. */
     private final Map<String, Long> uploaded = new HashMap<>();
+    private final Set<String> pictures = new HashSet<>();
     private Surface surface;
     private int scale;
     private Letters letters;
@@ -62,6 +66,7 @@ public final class Painter implements Canvas {
             if (uploaded.put(lettersTexture, 0L) == null) surface.upload(lettersTexture, Letters.WIDTH, letters.height, letters.argb);
         }
         parts.clear();
+        pictures.clear();
         texture = lettersTexture;
         count = 0;
         clip = 0;
@@ -73,7 +78,23 @@ public final class Painter implements Canvas {
 
     public void end() {
         flush();
-        surface = null;
+        freeOthers();
+    }
+
+    /** The menu closes: nothing is drawn any more. */
+    public void clear() {
+        parts.clear();
+        pictures.clear();
+        freeOthers();
+    }
+
+    /** Most pictures belong to one page or are out of view after scrolling. */
+    private void freeOthers() {
+        for (String name : new ArrayList<>(uploaded.keySet())) {
+            if (!name.startsWith(PICTURE) || pictures.contains(name)) continue;
+            uploaded.remove(name);
+            surface.free(name);
+        }
     }
 
     /** Shows what was drawn between begin and end. */
@@ -114,15 +135,18 @@ public final class Painter implements Canvas {
     }
 
     @Override
-    public void image(String id, Image image, float x, float y, float w, float h) {
-        String name = "image/" + id;
+    public void image(String id, Image image, float x, float y, float w, float h) { image(id, image, x, y, w, h, -1); }
+
+    public void image(String id, Image image, float x, float y, float w, float h, int argb) {
+        String name = PICTURE + id;
+        pictures.add(name);
         Long shown = uploaded.get(name);
         if (shown == null || shown != image.serial) {
             surface.upload(name, image.width, image.height, image.argb());
             uploaded.put(name, image.serial);
         }
         use(name);
-        quad(pixelX(x), pixelY(y), pixelX(x + w), pixelY(y + h), 0, 0, 1, 1, -1);
+        quad(pixelX(x), pixelY(y), pixelX(x + w), pixelY(y + h), 0, 0, 1, 1, argb);
     }
 
     /** Inside the clip around it. Each clip needs its unclip. */
@@ -140,7 +164,7 @@ public final class Painter implements Canvas {
         clip -= EDGES;
     }
 
-    @Override
+    /** The menu's own letters. Capitals start at y, the baseline is y + 7, the line is 9 high. Color codes of the game, bold and reset apply. */
     public void text(String text, float x, float y, int argb) {
         run(text, pixelX(x), pixelY(y), argb, true);
     }

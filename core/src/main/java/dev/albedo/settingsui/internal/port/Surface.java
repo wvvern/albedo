@@ -13,6 +13,8 @@ public interface Surface {
     /** Makes a texture with hard pixels, or replaces the one with this name, which can have had another size. argb: rows from the top. */
     void upload(String texture, int width, int height, int[] argb);
 
+    void free(String texture);
+
     /** Draws count rectangles in their order. Each has 8 numbers in at (x0, y0, x1, y1, then u0, v0, u1, v1 from 0 to 1) and one color. */
     void quads(String texture, float[] at, int[] argb, int count);
 

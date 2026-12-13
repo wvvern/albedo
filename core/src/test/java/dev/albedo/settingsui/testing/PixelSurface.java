@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.zip.CRC32;
 import java.util.zip.DeflaterOutputStream;
 
@@ -48,6 +49,15 @@ public final class PixelSurface implements Surface {
         textures.put(name, new Texture(w, h, argb));
         calls.add("upload " + name);
     }
+
+    @Override
+    public void free(String name) {
+        if (textures.remove(name) == null) throw new IllegalStateException("no texture " + name);
+        calls.add("free " + name);
+    }
+
+    /** The names of the textures that nobody freed. */
+    public Set<String> textures() { return textures.keySet(); }
 
     @Override
     public void quads(String name, float[] at, int[] argb, int count) {

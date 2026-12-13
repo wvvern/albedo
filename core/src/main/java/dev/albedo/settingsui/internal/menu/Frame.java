@@ -231,7 +231,7 @@ final class Frame {
         }
         float y = sizes.top + sizes.head + 3, gap = sizes.big ? 11 : sizes.low ? 5 : 8;
         float h = Math.min(sizes.big ? 18 : 16, (float) Math.floor((bottom - y - 2 - gaps * gap) / places.size()));
-        int open = view.openPlace(), focused = state.byKey && state.region == Region.SIDE ? view.sideIndex() : -1;
+        int open = view.openPlace(), focused = state.byKey && state.region == Region.SIDE ? open : -1;
         for (int i = 0; i < places.size(); i++) {
             PlaceData place = places.get(i);
             if (place.gap) y += gap;
@@ -242,11 +242,10 @@ final class Frame {
 
     private void place(PlaceData place, int i, float y, float h, boolean open, boolean focused, boolean swatches) {
         float x = sizes.left + 6, w = sizes.side - 6, textX = x + 7;
-        Runnable action = place.action != null ? place.action : () -> view.go(place.path);
-        Hit hit = ui.hit("place/" + i, sizes.left, y, sizes.side, h, (px, py) -> action.run());
+        Hit hit = ui.hit("place/" + i, sizes.left, y, sizes.side, h, (px, py) -> view.go(place.path));
         String name = place.name.get(), count = "";
         if (place.isChanges() && view.changeCount > 0) count = view.changeCount > 99 ? "99+" : String.valueOf(view.changeCount);
-        hit.spoken = Ui.say(place.action != null ? "button" : open ? "chosen_place" : "place", count.isEmpty() ? name : name + " " + count);
+        hit.spoken = Ui.say(open ? "chosen_place" : "place", count.isEmpty() ? name : name + " " + count);
         boolean hot = ui.over(hit);
         if (open || hot) ui.round(x, y + 0.5f, w, h - 1, open ? Role.RAISED : Role.HOVER);
         if (open) ui.fill(x, y + 2.5f, 1.5f, h - 5, Role.ACCENT);

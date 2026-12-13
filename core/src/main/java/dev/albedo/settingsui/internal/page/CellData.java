@@ -11,6 +11,7 @@ public final class CellData implements Cell {
     public boolean chosen, quiet;
     public Swatch swatch;
     public Text note;
+    public Drawn drawn;
     public String detail;
 
     public CellData(Text name, Runnable action) {
@@ -33,6 +34,12 @@ public final class CellData implements Cell {
     @Override
     public Cell note(Text text) {
         note = text;
+        return this;
+    }
+
+    @Override
+    public Cell drawn(Drawn picture) {
+        drawn = picture;
         return this;
     }
 

@@ -151,6 +151,9 @@ public final class TestMenu implements Game {
     /** How often the menu gave pixels or rectangles to the game in the last frame. */
     public List<String> calls() { return surface.calls; }
 
+    /** The pictures that the game holds now. */
+    public long pictures() { return surface.textures().stream().filter(name -> name.startsWith("image/")).count(); }
+
     public int pixel(int x, int y) { return surface.pixels[y * surface.width + x]; }
 
     public void save(String name) throws IOException {
