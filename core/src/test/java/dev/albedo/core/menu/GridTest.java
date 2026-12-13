@@ -29,6 +29,22 @@ class GridTest {
         assertTrue(new Grid(9, 32, 900, 600, 1).step > new Grid(9, 32, 900, 150, 1).step);
     }
 
+    @ParameterizedTest
+    @CsvSource({"2,16,6", "5,16,6", "4,16,6", "9,32,3"})
+    void aFewTexturesAreLarge(int count, int tile, int step) {
+        Grid g = new Grid(count, tile, 780, 126, 1);
+        assertEquals(step, g.step);
+        assertEquals(count, g.shown);
+    }
+
+    @Test
+    void aLowPreviewFillsItsRowsWhereNotAllFit() {
+        Grid g = new Grid(200, 16, 780, 126, 1);
+        assertEquals(3, g.step);
+        assertEquals(2 * g.columns, g.shown);
+        assertTrue(new Grid(16, 32, 500, 126, 1).shown < 16, "no player gets smaller than the preview is high");
+    }
+
     @Test
     void aPreviewWithoutRoomOrTexturesIsNoError() {
         assertEquals(0, new Grid(0, 16, 600, 150, 1).shown);

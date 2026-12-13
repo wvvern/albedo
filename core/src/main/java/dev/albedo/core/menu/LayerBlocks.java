@@ -1,7 +1,6 @@
 package dev.albedo.core.menu;
 
 import dev.albedo.core.Category;
-import dev.albedo.core.Colors;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.SkyDesign;
 import dev.albedo.core.config.SkyLayer;
@@ -154,30 +153,22 @@ final class LayerBlocks {
         return cards;
     }
 
-    /** The colors, what only this kind has, and how see-through the colors are. */
+    /** The colors, then what only this kind has. */
     private static List<Row> look(SkyLayer.Kind kind, Value<SkyLayer> value) {
         List<Control> colors = new ArrayList<Control>();
-        List<Row> rows = new ArrayList<Row>(), opacities = new ArrayList<Row>();
+        List<Row> rows = new ArrayList<Row>();
         for (SkyLayer.Param p : kind.params()) {
             if (p == SkyLayer.Param.SEED) continue;
             Text name = Text.of(Texts.param(kind, p));
             Value<Integer> number = value.part(l -> l.param(p), (l, v) -> l.withParam(p, v));
             if (p.isColor()) {
                 colors.add(Control.chip(name, number));
-                // The jets of a galaxy are light, which has no opacity.
-                if (p != SkyLayer.Param.COLOR_3) opacities.add(Row.of(word("layer.opacity", name), opacity(number)).id("opacity/" + p.key));
             } else {
                 rows.add(Row.of(name, Control.slider(number, p.min(), p.max(), p == SkyLayer.Param.TILT ? Text::degrees : Text::percent)).id(p.key));
             }
         }
         if (!colors.isEmpty()) rows.add(0, Row.of(word("layer.colors"), colors.toArray(new Control[0])));
-        rows.addAll(opacities);
         return rows;
-    }
-
-    private static Control opacity(Value<Integer> color) {
-        return SettingRows.percent(color.part(argb -> Math.round(Colors.alpha(argb) * 100 / 255f),
-                (argb, percent) -> Colors.withAlpha(argb, Math.round(percent * 255 / 100f))));
     }
 
     private Value<SkyLayer> value(SkyLayer open) {

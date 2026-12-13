@@ -122,7 +122,10 @@ final class Skyline {
     /** Adds the light of the sun or the moon to the sky, as the game does. */
     private static void light(PixelBuffer.Heap img, int iw, int ih, PixelBuffer.Heap out, float side, float degrees) {
         float scale = out.width() / FULL_TURN;
-        int size = Math.max(1, Math.round(degrees * scale)), x0 = Math.round(side * scale - size / 2f);
+        int size = Math.max(1, Math.round(degrees * scale));
+        // Whole steps of real pixels, as in all pictures of textures.
+        if (size >= iw) size = Math.round((float) size / iw) * iw;
+        int x0 = Math.round(side * scale - size / 2f);
         int y0 = Math.round((top(out.width(), out.height()) - SUN_HEIGHT) * scale - size / 2f);
         for (int y = Math.max(0, y0); y < Math.min(out.height(), y0 + size); y++) {
             for (int x = Math.max(0, x0); x < Math.min(out.width(), x0 + size); x++) {
