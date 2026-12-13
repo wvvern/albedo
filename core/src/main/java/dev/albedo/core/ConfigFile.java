@@ -6,6 +6,7 @@ import dev.albedo.core.config.ConfigCodec;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -58,15 +59,27 @@ final class ConfigFile {
     void save(Config config) {
         try {
             dir.mkdirs();
-            // A crash or a full disk during the write leaves the old file whole.
-            // A config.json that is a symbolic link stays one, and the file that it names changes.
-            Path target = file.exists() ? file.toPath().toRealPath() : file.toPath();
-            Path temp = target.resolveSibling("config.json.tmp");
-            Files.write(temp, ConfigCodec.encode(config).getBytes(StandardCharsets.UTF_8));
-            Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+            write(ConfigCodec.encode(config).getBytes(StandardCharsets.UTF_8));
             lastModified = file.lastModified();
         } catch (IOException e) {
             platform.warn("Cannot save " + file, e);
+        }
+    }
+
+    /** A config.json that is a symbolic link stays one, and the file that it names changes, or is made. */
+    private void write(byte[] json) throws IOException {
+        if (!file.exists()) {
+            Files.write(file.toPath(), json);
+            return;
+        }
+        // A crash or a full disk during the write leaves the old file whole.
+        Path target = file.toPath().toRealPath(), temp = target.resolveSibling("config.json.tmp");
+        try {
+            Files.write(temp, json);
+            Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+        } catch (FileSystemException e) { // a folder that takes no new file, or a file that is a mount point, but not a full disk
+            Files.write(target, json);
+            Files.deleteIfExists(temp);
         }
     }
 

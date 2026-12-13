@@ -68,6 +68,27 @@ class ConfigFileTest {
     }
 
     @Test
+    void theFirstSaveMakesTheFileOfASymbolicLink() throws IOException {
+        Path target = Files.createDirectories(dir.resolve("dotfiles")).resolve("albedo.json");
+        Files.createDirectories(configJson().getParent());
+        Files.createSymbolicLink(configJson(), target);
+        file().loadOrCreate();
+        assertTrue(Files.isSymbolicLink(configJson()));
+        assertEquals(Config.defaults(), ConfigCodec.decode(read(target)));
+    }
+
+    @Test
+    void aFolderThatTakesNoNewFileStillSaves() throws IOException {
+        ConfigFile file = file();
+        file.loadOrCreate();
+        // In place of a folder without write access, which the root user of a CI container can write to.
+        Files.createDirectories(dir.resolve("albedo/config.json.tmp/full"));
+        Config c = Config.defaults().withEnabled(false);
+        file.save(c);
+        assertEquals(c, file.load());
+    }
+
+    @Test
     void anExportedProfileGetsAFileName() throws IOException {
         Profile p = Config.defaults().activeProfile().renamed("my profile/1");
         File out = file().exportProfile(p.name(), "{}");
