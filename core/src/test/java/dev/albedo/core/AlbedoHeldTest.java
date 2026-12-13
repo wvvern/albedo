@@ -170,18 +170,4 @@ class AlbedoHeldTest {
         assertFalse(CoreFixture.saved().enabled());
         assertEquals("Albedo: off", p.message);
     }
-
-    @Test
-    void theNewestChangeIsFirstAlsoInTheCopyOfABuiltInProfile() {
-        albedo.apply(Config.defaults());
-        albedo.settings().edit(c -> blocks(c, 0xFFFF0000));
-        assertEquals("quake-white-custom", albedo.config().activeProfileName());
-        albedo.settings().edit(c -> c.withProfile(c.activeProfile().with(Toggle.CAPE, false)));
-        assertEquals("world." + Toggle.CAPE.key, albedo.changeLog().of(albedo.config().activeProfile()).get(0).id());
-        albedo.settings().edit(c -> blocks(c, 0xFF00FF00));
-        assertEquals("blocks.color", albedo.changeLog().of(albedo.config().activeProfile()).get(0).id());
-        albedo.settings().edit(c -> c.withActiveProfile("pastel"));
-        assertEquals("pastel", albedo.config().activeProfileName());
-        assertTrue(albedo.changeLog().of(albedo.config().activeProfile()).isEmpty());
-    }
 }

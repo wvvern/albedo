@@ -1,7 +1,6 @@
 package dev.albedo.core.menu;
 
 import dev.albedo.core.Albedo;
-import dev.albedo.core.Category;
 import dev.albedo.core.config.Config;
 import dev.albedo.core.config.Presets;
 import dev.albedo.core.config.Profile;
@@ -9,8 +8,6 @@ import dev.albedo.settingsui.api.Menu;
 import dev.albedo.settingsui.api.Store;
 import dev.albedo.settingsui.api.Value;
 
-import java.util.Collections;
-import java.util.List;
 import java.util.function.UnaryOperator;
 
 /** What all pages need while the menu of Albedo is open. */
@@ -37,10 +34,6 @@ final class Session {
         }
     };
 
-    private Profile changed;
-    private long changedAt;
-    private List<Change> changes;
-
     Session(Albedo mod, AlbedoMenu album, Menu menu) {
         this.mod = mod;
         this.menu = menu;
@@ -58,32 +51,6 @@ final class Session {
 
     void edit(UnaryOperator<Profile> change) { profile.edit(change); }
 
-    /** The newest first. */
-    List<Change> changes() {
-        Profile now = now();
-        long time = mod.changeLog().time();
-        if (changes == null || time != changedAt || !now.equals(changed) || !now.name().equals(changed.name())) {
-            changes = Collections.unmodifiableList(mod.changeLog().of(now));
-            changed = now;
-            changedAt = time;
-        }
-        return changes;
-    }
-
-    /** The change of this exception, or null. */
-    Change change(Category c, int exception) {
-        for (Change each : changes()) if (each.category() == c && each.index() == exception) return each;
-        return null;
-    }
-
-    /** Takes one change back, also when others were taken back since it was found. */
-    void reset(String id) {
-        edit(p -> {
-            for (Change each : Changes.of(p)) if (each.id().equals(id)) return each.reset(p);
-            return p;
-        });
-    }
-
     <T> Value<T> value(Setting<T> setting) {
         Value<T> value = profile.part(setting::get, setting::with);
         return new Value<T>() {
@@ -91,9 +58,7 @@ final class Session {
 
             @Override public void set(T next) { value.set(next); }
 
-            @Override public T base() { return Changes.base(setting, now()); }
-
-            @Override public void reset() { Session.this.edit(p -> Changes.reset(setting, p)); }
+            @Override public T base() { return Base.of(setting, now()); }
         };
     }
 }

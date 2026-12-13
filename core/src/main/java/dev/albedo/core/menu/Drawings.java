@@ -100,17 +100,6 @@ final class Drawings {
         image(c, "scene", session.pictures.blocks().of(session.now(), Math.round(w * fine), Math.round(h * fine), fine), 0, 0, w, h);
     }
 
-    /** The photo of a built-in profile, else its world. */
-    Drawing profile() {
-        return drawing((w, menu) -> Math.min(Math.round(w * 9 / 16), w < TINY_WIDTH && menu < LOW ? 56 : 200), (c, w, h) -> {
-            PixelBuffer.Heap photo = session.pictures.photos().of(session.now());
-            if (!session.pictures.photos().has(session.now())) scene(c, w, h);
-            if (photo == null) return;
-            float whole = w * photo.height() / photo.width();
-            image(c, "photo", photo, 0, (h - whole) / 2, w, whole);
-        });
-    }
-
     /** The textures of a place without an exception. */
     Drawing wall(Category place) {
         boolean small = place == Category.ITEMS || place == Category.PARTICLES || place == Category.ENTITIES, players = place == Category.PLAYERS;

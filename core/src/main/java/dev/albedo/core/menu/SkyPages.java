@@ -91,7 +91,7 @@ final class SkyPages {
         Profile base = session.base();
         page.add(Row.cells(word("sky.skies"), skies.size(), i -> Cell.of(name(skies.get(i)),
                 () -> session.edit(now -> Skies.choose(now, skies.get(i)))).chosen(skies.get(i).chosen())).columns(SKY_COLUMNS, SKY_WIDTH)
-                .changed(base != null && Skies.changed(p, base), () -> session.reset("sky")));
+                .changed(base != null && Skies.changed(p, base), () -> session.edit(now -> Skies.reset(now, base))));
         List<Row> more = new ArrayList<Row>();
         for (Setting<?> s : ProfileSettings.on(Collections.singletonList(SKY))) {
             if (!s.works(p)) continue;
@@ -186,7 +186,7 @@ final class SkyPages {
 
     /** The layer that this one was in the built-in profile or the ready-made sky, or null. */
     private SkyLayer was(SkyLayer layer) {
-        Profile base = session.base(), from = base == null ? null : Changes.skyBase(session.now(), base);
+        Profile base = session.base(), from = base == null ? null : Base.ofSky(session.now(), base);
         SkyDesign sky = from == null ? SkyDesign.NONE : from.get(Category.SKY).sky();
         int i = sky.indexOf(layer.id());
         return i < 0 || sky.layers().get(i).kind() != layer.kind() ? null : sky.layers().get(i);

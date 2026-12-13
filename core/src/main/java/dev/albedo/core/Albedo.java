@@ -8,7 +8,6 @@ import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.ServerRule;
 import dev.albedo.core.config.TeamColor;
 import dev.albedo.core.config.Teams;
-import dev.albedo.core.menu.ChangeLog;
 import dev.albedo.core.sky.SkyBaker;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.texture.BitAtlases;
@@ -53,23 +52,12 @@ public final class Albedo {
     private boolean held;
     /** Whether the menu showed something that the file does not have. */
     private boolean unkept;
-    /** The settings before the change that the menu shows but did not save yet, or null. */
-    private Config beforeChange;
-    private final ChangeLog changeLog = new ChangeLog();
     private final Store<Config> settings = Store.of(new Settings<Config>() {
         @Override public Config now() { return effective; }
 
-        @Override
-        public void show(Config next) {
-            if (beforeChange == null) beforeChange = effective;
-            Albedo.this.show(next);
-        }
+        @Override public void show(Config next) { Albedo.this.show(next); }
 
-        @Override
-        public boolean keep() {
-            note();
-            return Albedo.this.keep();
-        }
+        @Override public boolean keep() { return Albedo.this.keep(); }
 
         @Override public void left() { Albedo.this.left(); }
     });
@@ -121,17 +109,6 @@ public final class Albedo {
         String host = visit.host();
         if (host == null || Objects.equals(next.serverRule(host), effective.serverRule(host))) return next;
         return visit.byRule(next.withState(config.state()));
-    }
-
-    /** What the player changed last in each profile. */
-    public ChangeLog changeLog() { return changeLog; }
-
-    private void note() {
-        if (beforeChange == null) return;
-        Profile before = beforeChange.activeProfile(), now = effective.activeProfile();
-        // Another profile that was there before is no change, but a new name or a new copy is still the same profile.
-        if (before.name().equals(now.name()) || !beforeChange.profiles().containsKey(now.name())) changeLog.note(before, now);
-        beforeChange = null;
     }
 
     /** Pictures of the loaded textures. */

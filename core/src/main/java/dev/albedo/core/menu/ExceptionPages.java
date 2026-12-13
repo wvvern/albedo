@@ -61,8 +61,7 @@ final class ExceptionPages {
         Row row = Row.link(name(p.get(c).rules().get(i)), () -> session.menu.go(path(c, i))).id(Places.id(c) + "/" + i)
                 .swatch(session.owners.color(p, c, i));
         if (withPlace) row.value(Text.of(Places.text(c)));
-        Change change = session.change(c, i);
-        return change == null ? row : row.changed(true, () -> session.reset(change.id()));
+        return row;
     }
 
     static Text name(Rule rule) {

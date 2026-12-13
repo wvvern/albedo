@@ -5,8 +5,7 @@
 - feat: Add a new settings menu, the same for all mods that use it: pages for each kind of texture with a picture of your own textures in the chosen look, the colors in a row beside the color picker, and full use with the keyboard
 - feat: Open the menu with F9 as one shared key for all mods with this menu, which is now in the key binds of the game. If you had another key for the menu, it moves there once
 - feat: Open the menu from the mod list of Forge 1.8.9 and 1.12.2 too
-- feat: Add a Changes page with all that you changed in a built-in profile, the newest first, each with its own Reset
-- feat: Undo every step in the menu, also a deleted profile, exception, or sky
+- feat: Undo every step in the menu, also a deleted profile, exception, or sky, and reset a single setting to the value of the built-in profile
 - feat: Keep a ready-made sky as it is when you edit it: your sky is a new one beside it, and a sky of your own can be deleted
 - feat: Add the built-in profile prismatic: white blocks with a rainbow that runs along their edges, under the Dusk sky
 - feat: Add four built-in themes: blue-hour (lamps at dusk), bedwars (black and white, where only what matters has color), woodblock (a Japanese ink print), and october (a crisp autumn day)

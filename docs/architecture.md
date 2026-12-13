@@ -120,21 +120,19 @@ The menu itself is a library that several mods share. Its sync tool writes a cop
 
 - `AlbedoMenu` tells the library who the mod is. `AlbedoPages` builds the page of a path with `LookPages`, `ExceptionPages`, `SkyPages`, and `ProfilePages`. The library asks for a page again after each input and tick, so a page comes from the `Config` and keeps only what the player types or points at.
 - `Albedo.settings()` is the only store. Each edit of it is one step of Undo, also an edit of a server or a key.
-- `Session` edits the open profile. The first edit of a built-in profile makes a copy and says its name. A reset finds its change again by the id, because Reset all runs one reset after the other and each can move the exceptions.
+- `Session` edits the open profile. The first edit of a built-in profile makes a copy and says its name.
 - `Drawings` gives the pictures, with names, bars, and marks over them.
 - `AlbedoPagesTest` opens every page at five window sizes and fails for rows that overlap and texts that are cut.
 
 ## What a menu needs
 
-`core/menu` describes the settings without a page or a row, so that a page and the list of changes read the same thing:
+`core/menu` describes the settings without a page or a row, so that a page only lists them:
 
 - `ProfileSettings` has each setting of a profile once, with its page, the key of its name, and whether it works in that profile. `LookSetting` has those of a look, also for an exception, which is a group of the config.
-- `Changes` compares a profile with the built-in one that it began as. Each change has its own reset. `ChangeLog` knows until the game quits which one is the newest.
+- `Base` has the value that Reset brings back for a setting, from the built-in profile that the open one began as.
 - `Skies` is the list of skies to choose from. A sky that the player made stays in the settings file when another one is chosen.
 - `TextureFilter` finds textures and says which exception has them.
 - `Pictures` paints on a thread of its own from the originals in the `TextureStore`, with the code that paints the textures of the game. A page asks in each frame, which costs nothing until the profile, the size, or the textures change.
-
-The photos in `assets/albedo/photos` are JPEG files, which the core cannot read, so an adapter gives `Photos.Reader`. They are scaled-down screenshots of the mod in its own test world, one for each profile from the same place.
 
 ## Animated Chroma
 

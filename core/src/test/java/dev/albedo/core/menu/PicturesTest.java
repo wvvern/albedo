@@ -5,13 +5,11 @@ import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.Policy;
 import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.CategorySettings;
-import dev.albedo.core.config.Presets;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.SkyDesign;
 import dev.albedo.core.config.SkyLayer;
 import dev.albedo.core.config.TeamColor;
 import dev.albedo.core.config.Teams;
-import dev.albedo.core.config.Toggle;
 import dev.albedo.core.sky.SkyPresets;
 import dev.albedo.core.texture.Layout;
 import dev.albedo.core.texture.TextureStore;
@@ -52,7 +50,7 @@ class PicturesTest {
     }, e -> {
         throw new AssertionError(e);
     });
-    private final Pictures pictures = new Pictures(textures, in -> new PixelBuffer.Heap(in.read() == 0xFF ? 1 : 0, 1), work::add, e -> {
+    private final Pictures pictures = new Pictures(textures, work::add, e -> {
         throw new AssertionError(e);
     });
 
@@ -226,22 +224,6 @@ class PicturesTest {
     }
 
     @Test
-    void onlyAProfileAsItCameHasAPhoto() {
-        for (String name : new String[]{"blue-hour", "bedwars", "october", "woodblock", "quake-white"}) {
-            Profile p = Presets.all().get(name), copy = p.renamed(name + "-custom");
-            assertTrue(pictures.photos().has(p), name);
-            assertTrue(pictures.photos().has(copy));
-            assertNull(pictures.photos().of(p));
-            finish();
-            assertEquals(1, pictures.photos().of(p).width());
-            assertSame(pictures.photos().of(p), pictures.photos().of(copy));
-            assertFalse(pictures.photos().has(copy.with(Toggle.TITLES, false)));
-        }
-        assertFalse(pictures.photos().has(Presets.all().get("prismatic")));
-        assertNull(pictures.photos().of(VANILLA));
-    }
-
-    @Test
     void aPictureHasWholePixelsAtEachScale() {
         int[] fine = {1, 2, 3, 2, 5, 2};
         for (int scale = 1; scale <= fine.length; scale++) assertEquals(fine[scale - 1], Drawings.fine(scale));
@@ -296,7 +278,7 @@ class PicturesTest {
     @Test
     void anErrorOfAPictureDoesNotStopTheNextOne() {
         List<Throwable> errors = new ArrayList<Throwable>();
-        Pictures of = new Pictures(textures, in -> null, work::add, errors::add);
+        Pictures of = new Pictures(textures, work::add, errors::add);
         Picture picture = new Picture(of, work::add, (p, size, time) -> {
             if (size.w == 1) throw new NoClassDefFoundError("x");
             return plain(size.w, size.h, RED);
@@ -307,22 +289,6 @@ class PicturesTest {
         picture.of(VANILLA, 2, 2);
         finish();
         assertEquals(2, picture.of(VANILLA, 2, 2).width());
-    }
-
-    @Test
-    void aPhotoThatCannotBeReadIsNone() {
-        List<Throwable> errors = new ArrayList<Throwable>();
-        Pictures of = new Pictures(textures, in -> {
-            throw new NoClassDefFoundError("no reader");
-        }, work::add, errors::add);
-        Profile p = Presets.all().get("bedwars");
-        assertTrue(of.photos().has(p));
-        assertNull(of.photos().of(p));
-        finish();
-        assertFalse(of.photos().has(p));
-        assertNull(of.photos().of(p));
-        assertTrue(work.isEmpty());
-        assertEquals(1, errors.size());
     }
 
     @Test

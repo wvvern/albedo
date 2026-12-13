@@ -54,7 +54,7 @@ final class ProfilePages {
         if (!yours.isEmpty()) page.add(cells("profiles.yours", yours));
         List<String> builtIn = new ArrayList<String>(config.profiles().keySet());
         builtIn.removeAll(yours);
-        return page.add(cells("profiles.built_in", builtIn).section()).picture(session.drawings.profile())
+        return page.add(cells("profiles.built_in", builtIn).section()).picture(session.drawings.scene())
                 .button(Button.of(word("profile.export"), this::export)).button(Button.of(word("profile.import"), this::load));
     }
 

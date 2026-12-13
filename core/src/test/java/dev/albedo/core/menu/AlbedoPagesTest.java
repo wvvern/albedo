@@ -4,10 +4,8 @@ import dev.albedo.core.Albedo;
 import dev.albedo.core.Category;
 import dev.albedo.core.CoreFixture;
 import dev.albedo.core.FakePlatform;
-import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.Config;
-import dev.albedo.core.config.Presets;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.Rule;
 import dev.albedo.core.config.ServerRule;
@@ -31,7 +29,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -82,7 +79,7 @@ class AlbedoPagesTest {
     }
 
     private void open(int width, int height, int scale) {
-        menu = new TestMenu(folder, width, height, scale, new AlbedoMenu(albedo, in -> new PixelBuffer.Heap(16, 9)));
+        menu = new TestMenu(folder, width, height, scale, new AlbedoMenu(albedo));
         menu.open(Albedo.MOD_ID);
     }
 
@@ -393,27 +390,12 @@ class AlbedoPagesTest {
     }
 
     @Test
-    void twoNewExceptionsAreTwoChanges() {
-        for (int i = 0; i < 2; i++) go("blocks/exceptions").click("~exception.new/0");
-        go("changes");
-        assertEquals(2, Changes.of(now()).stream().map(Change::id).distinct().count());
-    }
-
-    @Test
-    void resetOfAStyleAlsoTakesBackWhatItHid() {
-        go("blocks/signs").click("signs.color#p5", "signs.style/5");
-        go("changes").click("reset_all/0");
-        assertEquals(Collections.emptyList(), Changes.of(now()));
-    }
-
-    @Test
     void aNewLayerGoesBackToThePlaceWhereItBegan() {
         use("blue-hour");
         go("sky/layers").click("~layer.add/0").click(part(WORD + "layer.add/", "Galaxy"));
         SkyLayer began = sky().layers().get(sky().layers().size() - 1);
         click("picture");
         assertNotEquals(began.transform(), sky().layers().get(sky().layers().size() - 1).transform());
-        go("changes");
         go("sky/layers/" + began.id());
         menu.wheel(9);
         for (String axis : new String[]{"yaw", "pitch"}) {
@@ -429,7 +411,7 @@ class AlbedoPagesTest {
         menu.keys("k");
         assertEquals("K", CoreFixture.saved().keys().cycleProfile);
         assertEquals("F6", CoreFixture.saved().keys().toggle);
-        assertTrue(new AlbedoMenu(albedo, in -> null).keys().containsValue("key.keyboard.k"));
+        assertTrue(new AlbedoMenu(albedo).keys().containsValue("key.keyboard.k"));
     }
 
     @Test
@@ -439,41 +421,6 @@ class AlbedoPagesTest {
         menu.tick().click("undo");
         assertEquals(before, albedo.config());
         assertEquals(before, CoreFixture.saved());
-    }
-
-    // ---- changes
-
-    @Test
-    void theNewestChangeIsTheFirstAndEachCanBeTakenBack() {
-        go("world").click("world." + Toggle.CAPE.key);
-        go("blocks").click("blocks.style/2");
-        go("blocks/exceptions").click("~exception.new/0");
-        menu.type("wool");
-        click("~exception.textures/0");
-        go("changes");
-        List<String> ids = new ArrayList<String>(new LinkedHashSet<String>(menu.menu().parts().keySet()));
-        ids.removeIf(id -> !id.endsWith("#word"));
-        assertEquals(4, ids.size() + (ids.stream().anyMatch(id -> id.startsWith("blocks.color#hex")) ? 0 : 1), ids.toString());
-        assertTrue(ids.get(0).startsWith("blocks.exception.new."), ids.toString());
-        assertEquals("world." + Toggle.CAPE.key + "#word", ids.get(ids.size() - 1));
-        click(ids.get(0));
-        assertEquals(Presets.baseOf(now()).get(Category.BLOCKS).rules(), now().get(Category.BLOCKS).rules());
-        click("reset_all/0");
-        assertEquals(Collections.emptyList(), Changes.of(now()));
-    }
-
-    @Test
-    void resetAllBringsEveryExceptionBack() {
-        use("bedwars");
-        albedo.settings().edit(c -> {
-            Profile p = Exceptions.withTexture(Exceptions.added(c.activeProfile(), Category.BLOCKS), Category.BLOCKS, "stone", null, 0).profile();
-            p = new Exceptions.At(p, Category.BLOCKS, 3).removed();
-            p = LookSetting.OUTLINE.in(Category.BLOCKS).with(p, 70);
-            p = p.with(Category.BLOCKS, p.get(Category.BLOCKS).withRule(2, p.get(Category.BLOCKS).rules().get(2).withName("Other")));
-            return c.withProfile(new Exceptions.At(p, Category.BLOCKS, 4).moved(1).profile());
-        });
-        go("changes").click("reset_all/0");
-        assertEquals(Collections.emptyList(), Changes.of(now()));
     }
 
     // ---- sizes

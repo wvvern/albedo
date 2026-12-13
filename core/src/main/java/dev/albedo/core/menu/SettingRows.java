@@ -13,7 +13,7 @@ import java.util.function.Function;
 
 import static dev.albedo.core.menu.AlbedoMenu.word;
 
-/** One row for each setting, which is the same on its page and on the page Changes. */
+/** One row for each setting. */
 final class SettingRows {
     private static final int FULL = 100;
 

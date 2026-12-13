@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.NativeImage;
 import dev.albedo.core.Albedo;
 import dev.albedo.core.Category;
 import dev.albedo.core.DevMode;
-import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.config.TeamColor;
 import dev.albedo.core.config.Toggle;
 import dev.albedo.core.menu.AlbedoMenu;
@@ -26,12 +25,8 @@ import net.minecraft.world.entity.player.PlayerSkin;
 /*import net.minecraft.client.resources.PlayerSkin;
 *///?}
 
-import java.awt.image.BufferedImage;
 import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.Arrays;
-import javax.imageio.ImageIO;
 
 /** Thin adapter translating Minecraft types for core hooks. */
 public final class ModernHooks {
@@ -62,13 +57,7 @@ public final class ModernHooks {
     public static void bootstrap(File loaderConfigDir) {
         if (Albedo.get() != null) return;
         Albedo albedo = Albedo.init(new ModernPlatform(loaderConfigDir));
-        SettingsMenu.join(new AlbedoMenu(albedo, ModernHooks::photo), albedo.platform()::warn);
-    }
-
-    private static PixelBuffer.Heap photo(InputStream file) throws IOException {
-        BufferedImage image = ImageIO.read(file);
-        int w = image.getWidth(), h = image.getHeight();
-        return new PixelBuffer.Heap(w, h, image.getRGB(0, 0, w, h, null, 0, w));
+        SettingsMenu.join(new AlbedoMenu(albedo), albedo.platform()::warn);
     }
 
     public static void clientTick() {

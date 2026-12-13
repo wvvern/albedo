@@ -2,7 +2,6 @@ package dev.albedo.core.menu;
 
 import dev.albedo.core.Category;
 import dev.albedo.core.config.Config;
-import dev.albedo.core.config.Profile;
 import dev.albedo.settingsui.api.Page;
 import dev.albedo.settingsui.api.Pages;
 import dev.albedo.settingsui.api.Place;
@@ -12,9 +11,7 @@ import dev.albedo.settingsui.api.Text;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 import static dev.albedo.core.menu.AlbedoMenu.word;
 
@@ -52,8 +49,7 @@ final class AlbedoPages implements Pages {
         }
         places.add(Place.of(word("place.sky"), SkyPages.SKY).swatch(skies.swatch()).gap());
         places.add(Place.of(word("world"), WORLD));
-        places.add(Place.changes().gap());
-        places.add(Place.of(word("keys"), KEYS));
+        places.add(Place.of(word("keys"), KEYS).gap());
         return places;
     }
 
@@ -101,55 +97,5 @@ final class AlbedoPages implements Pages {
 
     private Row key(Config.KeyBinds.Action action, String name) {
         return Row.key(word(name), AlbedoMenu.useOf(action), AlbedoMenu.key(session.mod, action));
-    }
-
-    // ---- what the player changed
-
-    /** Under the place of each change; the place and the change that the player made last are the first ones. */
-    @Override
-    public List<Row> changes(List<Row> found) {
-        Map<List<String>, List<Row>> places = new LinkedHashMap<List<String>, List<Row>>();
-        for (Change c : session.changes()) {
-            List<String> path = c.category() == null ? c.path() : Arrays.asList(LookPages.EXCEPTIONS);
-            places.computeIfAbsent(path, p -> new ArrayList<Row>()).add(row(c));
-        }
-        List<Row> out = new ArrayList<Row>();
-        places.forEach((path, some) -> {
-            out.add(Row.heading(heading(path)).id(String.join("/", path)));
-            out.addAll(some);
-        });
-        return out;
-    }
-
-    private static Text heading(List<String> path) {
-        String last = path.get(path.size() - 1);
-        Category c = Places.byId(last);
-        if (last.equals(SkyPages.WEATHER) && path.size() > 1) return word("weather_tab");
-        return c == null ? word(last) : Text.of(Places.text(c));
-    }
-
-    private Row row(Change c) {
-        Profile p = session.now();
-        Runnable reset = () -> session.reset(c.id());
-        Row row;
-        switch (c.kind()) {
-            case SETTING: return rows.row(c.setting());
-            case SKY: row = link(word("sky.skies"), c, skies.name()).swatch(skies.swatch()); break;
-            case EXCEPTION:
-            case NEW_EXCEPTION:
-                row = exceptions.row(p, c.category(), c.index(), false);
-                if (c.kind() == Change.Kind.NEW_EXCEPTION) row.value(word("change.new"));
-                break;
-            case REMOVED_EXCEPTIONS:
-                Text name = c.name() == null ? word("change.exceptions", c.count()) : Text.data(c.name());
-                row = link(name, c, word("change.removed"));
-                break;
-            default: row = link(word("change.order"), c, Text.of(Places.text(c.category())));
-        }
-        return row.id(c.id()).changed(true, reset);
-    }
-
-    private Row link(Text name, Change c, Text value) {
-        return Row.link(name, () -> session.menu.go(c.path().toArray(new String[0]))).value(value);
     }
 }

@@ -46,10 +46,6 @@ public final class Setting<T> {
 
     public boolean works(Profile p) { return works.test(p); }
 
-    public boolean changed(Profile now, Profile base) { return works(now) && !get(now).equals(get(base)); }
-
-    public Profile reset(Profile now, Profile base) { return with(now, get(base)); }
-
     @Override
     public String toString() { return id; }
 }

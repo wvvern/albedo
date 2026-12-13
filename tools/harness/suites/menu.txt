@@ -1,4 +1,4 @@
-# The settings menu as a player uses it: the shared key, every page at five sizes, changes, Undo and the keyboard.
+# The settings menu as a player uses it: the shared key, every page at five sizes, Undo and the keyboard.
 # Run it after the scene: python -m tools harness fabric-26.3 forge-1.8.9 --suite menu --out build/menu
 wait 100
 profile blue-hour
@@ -24,9 +24,7 @@ wait 20
 menu click blocks.style/1
 wait 10
 menu at blocks
-menu open changes
-wait 10
-screenshot 02-changes
+screenshot 02-changed
 menu click undo
 wait 10
 menu at blocks
@@ -77,7 +75,7 @@ wait 5
 key LEFT
 wait 5
 screenshot 08-keyboard
-# The changes that are left reach the world when the menu closes.
+# The changes reach the world when the menu closes.
 menu open profiles
 wait 10
 menu click profiles.built_in/0

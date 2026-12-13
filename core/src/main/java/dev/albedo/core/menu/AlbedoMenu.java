@@ -22,10 +22,9 @@ public final class AlbedoMenu implements InstalledMod {
     final TextureFilter filter;
     final Owners owners;
 
-    /** @param photos reads the small photos of the built-in profiles */
-    public AlbedoMenu(Albedo mod, Photos.Reader photos) {
+    public AlbedoMenu(Albedo mod) {
         this.mod = mod;
-        pictures = new Pictures(mod.thumbnails(), photos, e -> mod.platform().warn("Cannot make a picture of the menu", e));
+        pictures = new Pictures(mod.thumbnails(), e -> mod.platform().warn("Cannot make a picture of the menu", e));
         filter = new TextureFilter(mod::catalog, p -> mod.idle(Category.PARTICLES, p.get(Category.PARTICLES)));
         owners = new Owners(mod);
     }
