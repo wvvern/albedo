@@ -173,6 +173,16 @@ class ThumbnailsTest {
     }
 
     @Test
+    void cracksAreOnStone() {
+        texture("block/destroy_stage_5", 16, 16, 0xFF404040, 0x01FFFFFF);
+        assertEquals(0xFF404040, textures.cracked(Policy.of(VANILLA), "minecraft:destroy_stage_5").at(START).getArgb(3, 3));
+        texture("block/stone", 16, 16, GRAY);
+        PixelBuffer.Heap img = textures.cracked(Policy.of(VANILLA), "minecraft:destroy_stage_5").at(START);
+        assertEquals(0xFF404040, img.getArgb(3, 3));
+        assertEquals(GRAY, img.getArgb(3, 12));
+    }
+
+    @Test
     void aMobThatStandsLikeAPlayerIsThereAsAWhole() {
         texture("entity/zombie/zombie", 64, 64, GRAY);
         texture("entity/skeleton/skeleton", 64, 32, GRAY);

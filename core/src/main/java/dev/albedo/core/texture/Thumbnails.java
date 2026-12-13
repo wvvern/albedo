@@ -38,6 +38,7 @@ public final class Thumbnails {
     private static final int GRASS = 0xFF91BD59, LEAVES = 0xFF77AB2F, WATER = 0xFF3F76E4;
     /** How far apart the parts of an average color are when the texture is not a gray one that the game colors. */
     private static final int COLORED = 24;
+    private static final String STONE = "minecraft:stone";
 
     /** A kept texture, or one tile of a kept sheet. */
     private static final class Found {
@@ -123,6 +124,12 @@ public final class Thumbnails {
         int longest = Math.max(img.width(), img.height());
         int w = Math.max(1, SIZE * img.width() / longest), h = Math.max(1, SIZE * img.height() / longest);
         return draw(img, 0, 0, img.width(), img.height(), img.width(), out, (SIZE - w) / 2, (SIZE - h) / 2, w, h);
+    }
+
+    /** Stone with the cracks of a block that breaks, or the cracks alone when there is none. Null when the game does not have them. */
+    public Thumbnail cracked(Policy policy, String id) {
+        Thumbnail cracks = picture(policy, Category.BLOCK_BREAKING, id), stone = picture(policy, Category.BLOCKS, STONE);
+        return cracks == null || stone == null ? cracks : stone.under(cracks);
     }
 
     /** The front of a player in the look of a team, or null when the game does not have the skin. */

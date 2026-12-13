@@ -112,6 +112,13 @@ class PreviewsTest {
     }
 
     @Test
+    void aHiddenTextureLeavesNoHole() {
+        texture("item/stick", 16, 16, BROWN);
+        look(Category.ITEMS, Appearance.of(Appearance.Mode.HIDDEN));
+        assertEquals(0, drawn(previews.place(Category.ITEMS), 640, 150).images.size());
+    }
+
+    @Test
     void aRainbowKeepsThePreviewMoving() {
         texture("block/stone", 16, 16, GRAY);
         look(Category.BLOCKS, Appearance.solid(RED).withEffects(0, 0, Chroma.of(100)));

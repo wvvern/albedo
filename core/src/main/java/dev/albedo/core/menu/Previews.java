@@ -41,7 +41,7 @@ final class Previews {
                 + "iron_ingot gold_ingot stick fishing_rod fishing_rod_uncast diamond_pickaxe iron_pickaxe blaze_powder bread cookie book "
                 + "book_normal compass_00 compass cooked_beef beef_cooked fire_charge fireball snowball egg shears");
         show(Category.PARTICLES, "flame soul_fire_flame critical_hit enchanted_hit heart angry glint note bubble lava effect_5 big_smoke_3 "
-                + "cherry_3 firefly goldheart_0 damage");
+                + "goldheart_0 damage");
         show(Category.ENTITIES, "zombie/zombie zombie/husk zombie/drowned skeleton/skeleton skeleton/stray skeleton/wither_skeleton "
                 + "creeper/creeper");
         show(Category.PLAYERS, "player/wide/steve steve player/slim/alex alex player/wide/kai player/slim/noor player/wide/zuri "
@@ -110,8 +110,8 @@ final class Previews {
         Policy policy = Policy.of(p);
         List<Thumbnail> out = new ArrayList<Thumbnail>();
         for (String id : ids) {
-            Thumbnail t = textures.picture(policy, c, id);
-            if (t != null) out.add(t);
+            Thumbnail t = c == Category.BLOCK_BREAKING ? textures.cracked(policy, id) : textures.picture(policy, c, id);
+            if (t != null && !t.isEmpty()) out.add(t);
         }
         return out;
     }
