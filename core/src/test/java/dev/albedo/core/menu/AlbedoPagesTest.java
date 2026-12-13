@@ -324,6 +324,21 @@ class AlbedoPagesTest {
     }
 
     @Test
+    void undoOfARemovedRuleAlsoBringsTheProfileThatWasChosenThere() {
+        albedo.apply(Config.defaults().withServer(new ServerRule("a.net", "minimal")));
+        CoreFixture.playOn("a.net");
+        open(960, 540, 1);
+        use("quake-white");
+        Config before = albedo.config();
+        go("profiles/servers").click("server/a.net#remove");
+        assertEquals("quake-white", albedo.config().activeProfileName());
+        click("undo");
+        assertEquals(before, albedo.config());
+        click("undo");
+        assertEquals("minimal", albedo.config().activeProfileName());
+    }
+
+    @Test
     void undoBringsTheRuleOfTheServerBack() {
         for (int step = 0; step < 4; step++) {
             leave();

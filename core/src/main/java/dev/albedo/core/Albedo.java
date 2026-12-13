@@ -392,7 +392,7 @@ public final class Albedo {
         }
         // The on or off state and the profile go into the file only if the player changed them, because a server can have its own.
         Config saved = next.withState(stored);
-        setConfig(shown.equals(effective.state()) ? saved : visit.choose(saved, shown));
+        setConfig(visit.effective(saved).state().equals(shown) ? saved : visit.choose(saved, shown));
     }
 
     /** Saves what the menu shows, and returns whether the file has it now. */
