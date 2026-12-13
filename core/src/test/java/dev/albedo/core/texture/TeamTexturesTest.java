@@ -184,7 +184,10 @@ class TeamTexturesTest {
         assertEquals(1, warnings.size());
         frame(Teams.OFF);
         broken = false;
+        frame(SOLID);
         get(TeamColor.RED);
         frame(SOLID);
+        assertNotNull(get(TeamColor.RED), "off and on again tries again");
+        assertEquals(1, warnings.size());
     }
 }
