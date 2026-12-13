@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.UnaryOperator;
 
 import static dev.albedo.core.menu.AlbedoMenu.word;
 
@@ -123,7 +124,7 @@ final class ProfilePages {
         for (ServerRule rule : config.servers().values()) {
             String server = rule.server();
             Row row = Row.dropdown(Text.data(server), profileOn(rule), names, name -> name.equals(OFF) ? word("server.off") : Text.data(name))
-                    .id("server/" + server).remove(() -> session.store.edit(now -> now.withoutServer(server)));
+                    .id("server/" + server).remove(() -> editRules(now -> now.withoutServer(server)));
             page.add(first ? row.section() : row);
             first = false;
         }
@@ -131,10 +132,19 @@ final class ProfilePages {
     }
 
     private Value<String> profileOn(ServerRule rule) {
-        return session.store.part(config -> {
+        Value<Config> rules = new Value<Config>() {
+            @Override public Config get() { return session.store.get(); }
+
+            @Override public void set(Config next) { editRules(now -> next); }
+        };
+        return rules.part(config -> {
             ServerRule now = config.servers().get(rule.server());
             return now == null || now.profile() == null ? OFF : now.profile();
         }, (config, name) -> config.withServer(rule.withProfile(name.equals(OFF) ? null : name)));
+    }
+
+    private void editRules(UnaryOperator<Config> change) {
+        session.store.edit(now -> session.mod.withRuledState(change.apply(now)));
     }
 
     private void addTyped() {
@@ -143,7 +153,7 @@ final class ProfilePages {
     }
 
     private void add(String server) {
-        session.store.edit(config -> config.servers().containsKey(ServerRule.host(server)) ? config
+        editRules(config -> config.servers().containsKey(ServerRule.host(server)) ? config
                 : config.withServer(new ServerRule(server, config.activeProfileName())));
         typed.set("");
     }

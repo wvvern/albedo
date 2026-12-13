@@ -19,6 +19,7 @@
   "albedo.exception.filter": "Filter",
   "albedo.exception.new": "New exception",
   "albedo.exception.new_name": "New",
+  "albedo.exception.not_loaded": "Nothing found. Enter adds it anyway",
   "albedo.exception.particle": "%s, as %s",
   "albedo.exception.remove_all": "Remove all",
   "albedo.exception.textures": "Textures",

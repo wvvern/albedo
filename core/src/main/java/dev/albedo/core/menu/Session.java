@@ -85,6 +85,15 @@ final class Session {
     }
 
     <T> Value<T> value(Setting<T> setting) {
-        return profile.part(setting::get, setting::with).withBase(() -> Changes.base(setting, now()));
+        Value<T> value = profile.part(setting::get, setting::with);
+        return new Value<T>() {
+            @Override public T get() { return value.get(); }
+
+            @Override public void set(T next) { value.set(next); }
+
+            @Override public T base() { return Changes.base(setting, now()); }
+
+            @Override public void reset() { Session.this.edit(p -> Changes.reset(setting, p)); }
+        };
     }
 }

@@ -25,6 +25,7 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
@@ -44,6 +45,8 @@ public final class Albedo {
     private final HotKeys hotKeys = new HotKeys();
     private volatile Config config;
     private boolean unsaved;
+    /** The stored profile that the menu deleted or renamed, for Undo. */
+    private Profile replaced;
     private volatile Config effective;
     private volatile Policy policy = Policy.DISABLED;
     /** Whether a menu changes the settings, so that the world keeps its policy until {@link #left}. */
@@ -112,6 +115,13 @@ public final class Albedo {
 
     /** Every change of the player goes through here, so that Undo takes it back. */
     public Store<Config> settings() { return settings; }
+
+    /** Settings with other rules than now, in the state that the rule of this server gives them, as the world will show them. */
+    public Config withRuledState(Config next) {
+        String host = visit.host();
+        if (host == null || Objects.equals(next.serverRule(host), effective.serverRule(host))) return next;
+        return visit.byRule(next.withState(config.state()));
+    }
 
     /** What the player changed last in each profile. */
     public ChangeLog changeLog() { return changeLog; }
@@ -373,7 +383,12 @@ public final class Albedo {
         Config.State stored = config.state(), shown = next.state();
         // A rename of the shown profile also renames the stored one when they are the same profile.
         if (!next.profiles().containsKey(stored.profile) && stored.profile.equals(effective.activeProfileName())) {
+            replaced = config.activeProfile();
             stored = new Config.State(stored.enabled, next.activeProfileName());
+        } else if (replaced != null && !config.profiles().containsKey(replaced.name()) && replaced.equals(next.profiles().get(replaced.name()))) {
+            // Undo brought the stored profile back.
+            stored = new Config.State(stored.enabled, replaced.name());
+            replaced = null;
         }
         // The on or off state and the profile go into the file only if the player changed them, because a server can have its own.
         Config saved = next.withState(stored);

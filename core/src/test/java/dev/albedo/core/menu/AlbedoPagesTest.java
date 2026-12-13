@@ -39,6 +39,7 @@ import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -320,6 +321,91 @@ class AlbedoPagesTest {
         assertTrue(albedo.config().servers().containsKey("other.example.com"));
         click("server/other.example.com#remove");
         assertEquals(1, albedo.config().servers().size());
+    }
+
+    @Test
+    void undoBringsTheRuleOfTheServerBack() {
+        for (int step = 0; step < 4; step++) {
+            leave();
+            CoreFixture.reset();
+            albedo.apply(Config.defaults().withServer(new ServerRule("a.net", "pastel")));
+            CoreFixture.playOn("a.net");
+            open(960, 540, 1);
+            go("blocks").click("blocks.style/2");
+            Config before = albedo.config();
+            go("profiles/servers");
+            if (step == 0) click("server/a.net#remove");
+            else click("server/a.net", "list/" + (step == 1 ? 2 : step == 2 ? 0 : 1));
+            assertNotEquals(before, albedo.config());
+            assertEquals(step == 0 ? "quake-white" : step == 1 ? "minimal" : step == 2 ? "quake-white" : "quake-black",
+                    albedo.config().activeProfileName(), "it shows at once");
+            click("undo");
+            assertEquals(before, albedo.config());
+            click("undo");
+            assertEquals("pastel", albedo.config().activeProfileName());
+            assertEquals("quake-white", albedo.storedConfig().activeProfileName());
+        }
+    }
+
+    @Test
+    void undoOfADeletedProfileAlsoBringsItBackForTheOtherServers() throws IOException {
+        leave();
+        Config c = Config.defaults();
+        albedo.apply(c.withProfile(c.activeProfile().renamed("mine")).withActiveProfile("mine").withServer(new ServerRule("a.net", "pastel")));
+        CoreFixture.playOn("a.net");
+        open(960, 540, 1);
+        use("mine");
+        menu.frame();
+        go("profiles").click("albedo.profile.copy/1");
+        assertFalse(albedo.config().profiles().containsKey("mine"));
+        click("undo");
+        assertEquals("mine", CoreFixture.saved().activeProfileName());
+        menu.menu().left();
+        CoreFixture.playOn(null);
+        assertEquals("mine", albedo.config().activeProfileName());
+    }
+
+    @Test
+    void aTextureThatIsNotLoadedCanBeTyped() {
+        for (String name : new String[]{"creeper/creeper", "othermod:block/thing", "/flame/"}) {
+            go("mobs/exceptions").click("~exception.new/0");
+            assertFalse(has("not_loaded"));
+            menu.type(name);
+            assertTrue(menu.menu().parts().toString().contains("filter"));
+            menu.keys("enter");
+            assertEquals(Collections.singletonList(name), now().get(Category.ENTITIES).rules().get(0).patterns());
+        }
+    }
+
+    @Test
+    void twoNewExceptionsAreTwoChanges() {
+        for (int i = 0; i < 2; i++) go("blocks/exceptions").click("~exception.new/0");
+        go("changes");
+        assertEquals(2, Changes.of(now()).stream().map(Change::id).distinct().count());
+    }
+
+    @Test
+    void resetOfAStyleAlsoTakesBackWhatItHid() {
+        go("blocks/signs").click("signs.color#p5", "signs.style/5");
+        go("changes").click("reset_all/0");
+        assertEquals(Collections.emptyList(), Changes.of(now()));
+    }
+
+    @Test
+    void aNewLayerGoesBackToThePlaceWhereItBegan() {
+        use("blue-hour");
+        go("sky/layers").click("~layer.add/0").click(part(WORD + "layer.add/", "Galaxy"));
+        SkyLayer began = sky().layers().get(sky().layers().size() - 1);
+        click("picture");
+        assertNotEquals(began.transform(), sky().layers().get(sky().layers().size() - 1).transform());
+        go("changes");
+        go("sky/layers/" + began.id());
+        menu.wheel(9);
+        for (String axis : new String[]{"yaw", "pitch"}) {
+            menu.move(WORD + "axis." + axis + "#track");
+            click("~axis." + axis + "#word");
+        }
+        assertEquals(began.transform(), sky().layers().get(sky().layers().size() - 1).transform());
     }
 
     @Test

@@ -34,8 +34,13 @@ final class ServerVisit {
         // The chosen state belongs to the rule, so a removed rule clears it too.
         if (rule == null) chosen = null;
         if (chosen != null && stored.profiles().containsKey(chosen.profile)) return stored.withState(chosen);
-        if (rule != null && rule.profile() == null) return stored.withEnabled(false);
-        if (rule != null) return stored.withState(new Config.State(true, rule.profile()));
-        return stored;
+        return byRule(stored);
+    }
+
+    /** What the settings give here while the player has chosen nothing else. */
+    Config byRule(Config stored) {
+        ServerRule rule = host == null ? null : stored.serverRule(host);
+        if (rule == null) return stored;
+        return rule.profile() == null ? stored.withEnabled(false) : stored.withState(new Config.State(true, rule.profile()));
     }
 }

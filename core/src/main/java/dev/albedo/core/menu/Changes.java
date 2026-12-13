@@ -11,7 +11,9 @@ import dev.albedo.core.config.SkyDesign;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** What the player changed in a profile, each thing once: the settings that have an effect, the sky, and the exceptions. */
 public final class Changes {
@@ -38,10 +40,24 @@ public final class Changes {
             }
             Profile from = details ? sky : base;
             if (from != null && s.changed(now, from)) {
-                out.add(new Change(Change.Kind.SETTING, s.id(), s.path(), s, null, -1, 0, null, s.get(now), p -> s.reset(p, from)));
+                out.add(new Change(Change.Kind.SETTING, s.id(), s.path(), s, null, -1, 0, null, s.get(now), p -> withoutHidden(p, s.reset(p, from))));
             }
         }
         for (Category c : Places.ALL) exceptions(out, c, now.get(c).rules(), base.get(c).rules());
+        return out;
+    }
+
+    static <T> Profile reset(Setting<T> s, Profile now) {
+        T base = base(s, now);
+        return base == null ? now : withoutHidden(now, s.with(now, base));
+    }
+
+    /** Also takes back what the style of before hid, such as a color, because no page could show that as a change. */
+    private static Profile withoutHidden(Profile before, Profile after) {
+        Set<String> known = new HashSet<String>();
+        for (Change c : of(before)) known.add(c.id());
+        Profile out = after;
+        for (Change c : of(after)) if (!known.contains(c.id())) out = c.reset(out);
         return out;
     }
 
@@ -65,12 +81,15 @@ public final class Changes {
         int[] pairs = Exceptions.pairs(now, base);
         boolean[] there = new boolean[base.size()];
         boolean sorted = true;
+        Set<String> added = new HashSet<String>();
         int last = -1, found = 0;
         for (int i = 0; i < pairs.length; i++) {
             Rule rule = now.get(i);
             int b = pairs[i], at = i;
             if (b < 0) {
-                out.add(new Change(Change.Kind.NEW_EXCEPTION, id + "new." + rule.name() + rule.patterns(), page, null, c, i, 0, rule.displayName(),
+                String same = id + "new." + rule.name() + rule.patterns(), own = same;
+                for (int n = 2; !added.add(own); n++) own = same + n;
+                out.add(new Change(Change.Kind.NEW_EXCEPTION, own, page, null, c, i, 0, rule.displayName(),
                         rule, p -> has(p, c, at, rule) ? p.with(c, p.get(c).withoutRule(at)) : p));
                 continue;
             }

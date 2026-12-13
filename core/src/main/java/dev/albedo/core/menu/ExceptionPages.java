@@ -178,6 +178,11 @@ final class ExceptionPages {
             boolean mine = f.category() == c && (rule.patterns().contains(f.pattern()) || !f.all() && rule.matches(f.id()));
             if (!mine) cells.add(f);
         }
+        if (cells.isEmpty() && !text.isEmpty()) {
+            // The game loads the textures of a mob only when it draws one, so a name that is not there can still be right.
+            filter.enter(() -> add(c, index, session.filter.covered(p, c, text)));
+            return new Row[]{filter, Row.note(word("exception.not_loaded")).id("not_loaded")};
+        }
         filter.enter(cells.size() == own ? null : () -> add(c, index, cells.get(own)));
         if (cells.isEmpty()) return new Row[]{filter};
         return new Row[]{filter, Row.cells(Text.of(TEXTURES), cells.size(), i -> {

@@ -271,7 +271,7 @@ final class SkyPages {
             if (first++ < FIRST) page.add(row);
             else more.add(row);
         }
-        if (layer.kind().axes().contains(Transform.Axis.SCALE)) page.add(axis(value, Transform.Axis.SCALE));
+        if (layer.kind().axes().contains(Transform.Axis.SCALE)) page.add(axis(value, layer.kind(), Transform.Axis.SCALE));
         page.add(part(value, "layer.strength", SkyLayer::opacity, SkyLayer::withOpacity));
         Button only = Button.of(word(alone ? "layer.all" : "layer.only"), () -> alone = !alone);
         Button shuffle = Button.of(word("layer.shuffle"), () -> layer(layer.id(),
@@ -284,7 +284,7 @@ final class SkyPages {
         if (index > 0) more.add(where(sky, index, layer, value));
         for (Transform.Axis a : Transform.Axis.values()) {
             if (a == Transform.Axis.SCALE || !layer.kind().axes().contains(a)) continue;
-            Row row = axis(value, a);
+            Row row = axis(value, layer.kind(), a);
             more.add(a == Transform.Axis.YAW ? row.section() : row);
         }
         return page.add(Row.more(more.toArray(new Row[0])).open());
@@ -310,8 +310,11 @@ final class SkyPages {
         return SettingRows.percent(word(name), layer.part(get, with));
     }
 
-    private static Row axis(Value<SkyLayer> layer, Transform.Axis a) {
-        Row row = Row.slider(Text.of(Texts.axis(a)), layer.part(l -> l.transform().get(a), (l, v) -> l.withTransform(l.transform().with(a, v))),
+    private static Row axis(Value<SkyLayer> layer, SkyLayer.Kind kind, Transform.Axis a) {
+        // A layer of the player has no other one to compare with, but every kind has a place where it starts.
+        Value<Integer> place = layer.part(l -> l.transform().get(a), (l, v) -> l.withTransform(l.transform().with(a, v)));
+        Integer was = place.base();
+        Row row = Row.slider(Text.of(Texts.axis(a)), place.withBase(() -> was == null ? Integer.valueOf(kind.defaultTransform().get(a)) : was),
                 Transform.min(a), Transform.max(a));
         return row.shown(a == Transform.Axis.SCALE ? Text::percent : Text::degrees).id(a == Transform.Axis.SCALE ? "size" : Texts.axis(a));
     }
