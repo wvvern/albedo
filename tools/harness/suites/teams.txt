@@ -148,4 +148,68 @@ ui pointer off
 wait 10
 screenshot m11-settings
 settings close
+# The default style Recolor, which keeps the pattern of a texture, so no pixel has exactly the color of the team. The check measures
+# the skin and the armor as the mod painted them for the players that the game draws, in the eight teams of Bed Wars.
+modern: run team leave @p
+legacy: run scoreboard teams leave @p
+modern: run team add green
+modern: run team modify green color green
+modern: run team add yellow
+modern: run team modify yellow color yellow
+modern: run team add aqua
+modern: run team modify aqua color aqua
+modern: run team add white
+modern: run team modify white color white
+modern: run team add light_purple
+modern: run team modify light_purple color light_purple
+modern: run team add gray
+modern: run team modify gray color gray
+legacy: run scoreboard teams add green
+legacy: run scoreboard teams option green color green
+legacy: run scoreboard teams add yellow
+legacy: run scoreboard teams option yellow color yellow
+legacy: run scoreboard teams add aqua
+legacy: run scoreboard teams option aqua color aqua
+legacy: run scoreboard teams add white
+legacy: run scoreboard teams option white color white
+legacy: run scoreboard teams add light_purple
+legacy: run scoreboard teams option light_purple color light_purple
+legacy: run scoreboard teams add gray
+legacy: run scoreboard teams option gray color gray
+modern: run team join red Red
+modern: run team join blue Blue
+modern: run team join green Green
+modern: run team join yellow Yellow
+modern: run team join aqua Aqua
+modern: run team join white White
+modern: run team join light_purple Pink
+modern: run team join gray Gray
+legacy: run scoreboard teams join red Red
+legacy: run scoreboard teams join blue Blue
+legacy: run scoreboard teams join green Green
+legacy: run scoreboard teams join yellow Yellow
+legacy: run scoreboard teams join aqua Aqua
+legacy: run scoreboard teams join white White
+legacy: run scoreboard teams join light_purple Pink
+legacy: run scoreboard teams join gray Gray
+player Red armored -3.5
+player Blue armored -2.5
+player Green armored -1.5
+player Yellow armored -0.5
+player Aqua armored 1.5
+player White armored 2.5
+player Pink armored 3.5
+player Gray armored 4.5
+wait 10
+profilejson {"albedoProfile":1,"name":"teams","profile":{"players":{"teams":{"on":true}}}}
+wait 40
+teamtint red #FF5555
+teamtint blue #5555FF
+teamtint green #55FF55
+teamtint yellow #FFFF55
+teamtint aqua #55FFFF
+teamtint white #FFFFFF
+teamtint light_purple #FF55FF
+teamtint gray #AAAAAA
+screenshot m12-recolor
 quit

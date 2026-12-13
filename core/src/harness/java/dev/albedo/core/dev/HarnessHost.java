@@ -3,11 +3,12 @@ package dev.albedo.core.dev;
 import dev.albedo.core.Keys;
 
 import java.util.List;
+import java.util.UUID;
 
 /** The port from the development harness to the game; implemented next to each version's adapter. */
 public interface HarnessHost {
     /** The entity ids of {@link #addPlayer}, far above the ids that the server gives. */
-    int PLAYER_ID = 1_000_000, SNEAKING_PLAYER_ID = 1_000_001;
+    int PLAYER_ID = 1_000_000, SNEAKING_PLAYER_ID = 1_000_001, ARMORED_PLAYER_ID = 1_000_002;
 
     boolean inWorld();
 
@@ -18,8 +19,18 @@ public interface HarnessHost {
 
     void runCommand(String command);
 
-    /** Adds a player that only the client has, in front of the place where the scene puts the camera, and a sneaking one to the right of it. */
-    void addPlayer(String name, boolean sneaking);
+    /**
+     * Adds a player that only the client has, in front of the place where the scene puts the camera.
+     *
+     * @param id the entity id, where each player has its own
+     * @param armored whether the player wears an iron chestplate
+     */
+    void addPlayer(int id, String name, double x, boolean sneaking, boolean armored);
+
+    /** The profile id of an added player, which gives it the skin Steve on all versions: they take 6 of 18, or an even one of 2. */
+    static UUID profileId(int id) {
+        return new UUID(0x4000, 0x4000 ^ (18L * (id - PLAYER_ID) + 6)); // the version 4 of a real player
+    }
 
     void setHudVisible(boolean visible);
 

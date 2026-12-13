@@ -102,10 +102,10 @@ class ComposeTest(unittest.TestCase):
         )
 
     def test_old_versions_have_no_mannequin(self):
-        lines = ["run summon mannequin 4 -60 0.5", "color shown #5555FF", "color shown #FF5555"]
+        lines = ["run summon mannequin 4 -60 0.5", "color shown #5555FF", "color shown #FF5555", "teamtint blue #5555FF"]
         self.assertEqual(lines, compose(lines, NEWEST))
         for target in (FABRIC_1_20_1, LEGACY_1_8_9):
-            self.assertEqual(["color shown #FF5555"], compose(lines, target))
+            self.assertEqual(["color shown #FF5555", "teamtint blue #5555FF"], compose(lines, target))
 
 
 class SuiteFilesTest(unittest.TestCase):

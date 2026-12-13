@@ -18,11 +18,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * Development-only: what the test harness needs from the game (see {@link Harness}), where the classes of the package
@@ -64,17 +66,18 @@ public final class ModernHarnessHost implements HarnessHost {
     }
 
     @Override
-    public void addPlayer(String name, boolean sneaking) {
+    public void addPlayer(int id, String name, double x, boolean sneaking, boolean armored) {
         ClientLevel level = Minecraft.getInstance().level;
-        GameProfile profile = new GameProfile(UUID.randomUUID(), name);
+        GameProfile profile = new GameProfile(HarnessHost.profileId(id), name);
         //? if >=1.19 && <1.19.3 {
         /*RemotePlayer player = new RemotePlayer(level, profile, null);
         *///?} else {
         RemotePlayer player = new RemotePlayer(level, profile);
         //?}
-        player.setId(sneaking ? SNEAKING_PLAYER_ID : PLAYER_ID);
-        player.setPos(sneaking ? 2 : 0.5, Minecraft.getInstance().player.getY(), 1.5);
+        player.setId(id);
+        player.setPos(x, Minecraft.getInstance().player.getY(), 1.5);
         player.setShiftKeyDown(sneaking);
+        if (armored) player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
         //? if >=1.20.2 {
         level.addEntity(player);
         //?} else {

@@ -4,9 +4,13 @@ import dev.albedo.core.Albedo;
 import dev.albedo.core.DevHooks;
 import dev.albedo.core.DevMode;
 import dev.albedo.core.Keys;
+import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.Platform;
+import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.Config;
 import dev.albedo.core.config.Profile;
+import dev.albedo.core.config.TeamColor;
+import dev.albedo.core.config.Teams;
 import dev.albedo.core.config.Toggle;
 import dev.albedo.core.dev.HarnessQueue.Command;
 import dev.albedo.core.dev.HarnessQueue.Outcome;
@@ -137,6 +141,8 @@ public final class Harness implements DevHooks {
     private final Set<Keys.Key> held = new HashSet<Keys.Key>();
     /** The middle of the frame of the last {@code keepframe}, which another thread gives. */
     private volatile int[] keptFrame;
+    private final TeamPaints teamPaints = new TeamPaints();
+    private int armoredPlayers;
 
     private Harness(File dir, Albedo albedo) {
         this.dir = dir;
@@ -250,7 +256,8 @@ public final class Harness implements DevHooks {
         put(v, "world", (h, arg) -> h.host.openWorld(arg));
         put(v, "waitworld", (h, arg) -> h.queue.waitWorld());
         put(v, "run", (h, arg) -> h.host.runCommand(arg));
-        put(v, "player", (h, arg) -> h.host.addPlayer(arg.split(" ")[0], arg.endsWith(" sneaking")));
+        put(v, "player", (h, arg) -> h.addPlayer(arg.split("\\s+")));
+        put(v, "teamtint", (h, arg) -> h.teamTint(arg.split("\\s+")));
         put(v, "wait", (h, arg) -> h.queue.waitTicks(Integer.parseInt(arg)));
         put(v, "mod", configVerb((config, arg) -> config.withEnabled(arg.equals("on"))));
         put(v, "profile", configVerb((config, arg) -> config.withActiveProfile(arg).withEnabled(true)));
@@ -346,6 +353,30 @@ public final class Harness implements DevHooks {
         String now = pixels >= COLOR_PIXELS ? "shown" : "hidden";
         String line = "color " + color + " " + now + " (" + pixels + " pixels)";
         return now.equals(expected) ? line : HarnessLog.FAIL_PREFIX + line + ", expected " + expected;
+    }
+
+    /** {@code player <name> [sneaking]} in the middle, or {@code player <name> armored <x>} for a player in an iron chestplate. */
+    private void addPlayer(String[] args) {
+        String kind = args.length > 1 ? args[1] : "";
+        if (kind.equals("armored")) {
+            host.addPlayer(HarnessHost.ARMORED_PLAYER_ID + armoredPlayers++, args[0], Double.parseDouble(args[2]), false, true);
+        } else if (kind.equals("sneaking")) {
+            host.addPlayer(HarnessHost.SNEAKING_PLAYER_ID, args[0], 2, true, false);
+        } else {
+            host.addPlayer(HarnessHost.PLAYER_ID, args[0], 0.5, false, false);
+        }
+    }
+
+    /** Logs how much of the skin and of the armor of a team is in its color: {@code teamtint <team> #RRGGBB}. */
+    private void teamTint(String[] args) {
+        TeamColor team = TeamColor.valueOf(args[0].toUpperCase(Locale.ROOT));
+        int rgb = Integer.parseInt(args[1].substring(1), 16);
+        for (String line : teamPaints.check(team, Albedo.currentPolicy().teams().lookOf(team), rgb)) HarnessLog.log(line);
+    }
+
+    @Override
+    public void teamPainted(TeamColor team, Teams.Part part, String texture, Appearance look, PixelBuffer.Heap pixels) {
+        teamPaints.painted(team, part, texture, look, pixels.argb());
     }
 
     private void settings(String arg) {

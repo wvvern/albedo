@@ -9,6 +9,9 @@ final class HarnessImages {
     /** A pixel is far off when a channel differs by more 8-bit steps than this, which dither and rounding never do. */
     static final int FAR_STEP = 48;
 
+    /** The OKLab chroma below which a color looks gray. */
+    private static final double GRAY_CHROMA = 0.02;
+
     private HarnessImages() {}
 
     /** The middle part of a frame, a fifth of its width and of its height, where a check puts the thing that it looks at. */
@@ -28,6 +31,25 @@ final class HarnessImages {
             if (near) n++;
         }
         return n;
+    }
+
+    /**
+     * The part of the opaque pixels that are in a color: at most 20 degrees of hue from it in OKLab, with at least 0.4 of its
+     * chroma, at any lightness, because a texture keeps its light and dark pattern. For a gray they have no visible hue.
+     */
+    static double tinted(int[] argb, int rgb) {
+        float[] want = new float[3], lab = new float[3];
+        lab(rgb, want);
+        double chroma = Math.hypot(want[1], want[2]);
+        int opaque = 0, in = 0;
+        for (int p : argb) {
+            if (p >>> 24 < 128) continue;
+            opaque++;
+            lab(p, lab);
+            double own = Math.hypot(lab[1], lab[2]), along = (lab[1] * want[1] + lab[2] * want[2]) / chroma;
+            if (chroma < GRAY_CHROMA ? own < GRAY_CHROMA : own >= 0.4 * chroma && along >= own * Math.cos(Math.toRadians(20))) in++;
+        }
+        return opaque == 0 ? 0 : in / (double) opaque;
     }
 
     /**

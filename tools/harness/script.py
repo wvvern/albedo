@@ -119,7 +119,7 @@ def old_custom_name(line: str) -> str:
 
 def without_mannequin(line: str) -> str | None:
     """Pre-1.21.9 has no mannequin, whose name is the only blue text."""
-    return None if "mannequin" in line or "#5555FF" in line else line
+    return None if "mannequin" in line or (line.startswith("color ") and "#5555FF" in line) else line
 
 
 def legacy_1_12(target: Target) -> bool:

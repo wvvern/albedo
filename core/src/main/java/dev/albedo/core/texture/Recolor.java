@@ -24,6 +24,14 @@ final class Recolor {
     private static final double SHOULDER = 0.05;
     /** The least part of the light and dark spread that stays when the target is near black or white. */
     private static final double MIN_GAIN = 0.5;
+    /** The most that an accent turns the hue of a team, as the sine of 12 degrees, because pink, aqua, and white are other teams. */
+    private static final double TEAM_TURN = 0.2079;
+    /** The least part of the chroma of a team that its light and dark pixels keep, which else end near white and black. */
+    private static final double TEAM_CHROMA = 0.75;
+    /** How much lighter and darker than the target a team copy gets at most, because dark white is the gray team. */
+    private static final double TEAM_LIGHT = 0.15, TEAM_MIN_GAIN = 0.3;
+    /** The least lightness of a team copy, because darker steps of the pattern do not show. */
+    private static final double TEAM_BLACK = 0.15;
     private static final double[] LINEAR = new double[256];
 
     static {
@@ -36,6 +44,18 @@ final class Recolor {
     private Recolor() {}
 
     static void apply(Appearance a, PixelBuffer img) {
+        apply(a, img, false);
+    }
+
+    /**
+     * The same for a copy that shows the team of a player: every pixel has the hue of the target and most of its chroma, also
+     * specks, so that no part of a skin or of armor looks like another team. Only the Colors setting brings other hues back.
+     */
+    static void applyTeam(Appearance a, PixelBuffer img) {
+        apply(a, img, true);
+    }
+
+    private static void apply(Appearance a, PixelBuffer img, boolean team) {
         Stats s = Stats.of(img);
         if (s == null) {
             PixelTransformer.fillShape(img, a.color(), a.alpha());
@@ -44,15 +64,23 @@ final class Recolor {
         double[] target = lab(a.color());
         double detail = a.detail() / 100.0, keepColors = a.keepColors() / 100.0;
         double centerL = target[0] + (s.mean[0] - target[0]) * a.keepLight() / 100.0;
+        double lo = 0, hi = 1, minGain = MIN_GAIN;
+        if (team) {
+            lo = vividLimit(target, Math.max(TEAM_BLACK, target[0] - TEAM_LIGHT));
+            hi = vividLimit(target, clamp(target[0] + TEAM_LIGHT, TEAM_BLACK + TEAM_LIGHT, 1));
+            centerL = clamp(centerL, lo, hi);
+            minGain = TEAM_MIN_GAIN;
+        }
+        double turn = TEAM_TURN * Math.hypot(target[1], target[2]);
         // Near black or white the full spread would clip, so the spread shrinks, and at its limit the center moves.
         double up = detail * s.spreadUp, down = detail * s.spreadDown, gain = 1;
-        if (up > 0) gain = Math.min(gain, (1 - centerL) / up);
-        if (down > 0) gain = Math.min(gain, centerL / down);
-        if (gain < MIN_GAIN) {
-            gain = MIN_GAIN;
-            centerL = clamp(centerL, MIN_GAIN * down, 1 - MIN_GAIN * up);
+        if (up > 0) gain = Math.min(gain, (hi - centerL) / up);
+        if (down > 0) gain = Math.min(gain, (centerL - lo) / down);
+        if (gain < minGain) {
+            gain = minGain;
+            centerL = clamp(centerL, lo + minGain * down, hi - minGain * up);
         }
-        double ownColor = 1 - smoothstep(SPECKS_TO, PATCHWORK_FROM, s.accents);
+        double ownColor = team ? 0 : 1 - smoothstep(SPECKS_TO, PATCHWORK_FROM, s.accents);
         ColorCache cache = new ColorCache(img.width() * img.height());
         for (int y = 0; y < img.height(); y++) {
             for (int x = 0; x < img.width(); x++) {
@@ -63,16 +91,30 @@ final class Recolor {
                     double[] q = lab(p);
                     double da = q[1] - s.mean[1], db = q[2] - s.mean[2];
                     double accent = accent(da, db) * w;
-                    double colors = Math.max(keepColors * w, accent * (1 - ownColor)), own = accent * ownColor;
+                    double shift = accent * (1 - ownColor), own = accent * ownColor;
+                    if (team && shift > 0) shift = Math.min(shift, turn / Math.hypot(da, db));
+                    double colors = Math.max(keepColors * w, shift);
                     double ca = target[1] + colors * da, cb = target[2] + colors * db;
                     double offset = gain * detail * w * (q[0] - s.mean[0]);
-                    double l = offset == 0 ? clamp(centerL, 0, 1) : shoulder(centerL + offset);
+                    double l = offset == 0 ? clamp(centerL, lo, hi) : shoulder(centerL + offset, lo, hi);
                     int rgb = srgb(l, ca + own * (q[1] - ca), cb + own * (q[2] - cb));
                     cache.store(slot, p, Colors.withAlpha(rgb, PixelTransformer.shapedAlpha(Colors.alpha(p), a)));
                 }
                 img.setArgb(x, y, cache.value(slot, p));
             }
         }
+    }
+
+    /** The lightness nearest to {@code end} that can show {@link #TEAM_CHROMA} of the chroma of the target. */
+    private static double vividLimit(double[] target, double end) {
+        double a = TEAM_CHROMA * target[1], b = TEAM_CHROMA * target[2], vivid = target[0], pale = end;
+        if (inGamut(linear(end, a, b))) return end;
+        for (int i = 0; i < 12; i++) {
+            double mid = (vivid + pale) / 2;
+            if (inGamut(linear(mid, a, b))) vivid = mid;
+            else pale = mid;
+        }
+        return vivid;
     }
 
     private static double accent(double da, double db) {
@@ -176,10 +218,10 @@ final class Recolor {
         return (int) Math.round(v * 255);
     }
 
-    /** Lightness in [0, 1], where values past the shoulder near black and white bend instead of clipping. */
-    private static double shoulder(double l) {
-        if (l > 1 - SHOULDER) return 1 - SHOULDER * Math.exp((1 - SHOULDER - l) / SHOULDER);
-        if (l < SHOULDER) return SHOULDER * Math.exp((l - SHOULDER) / SHOULDER);
+    /** Lightness from {@code lo} to {@code hi}, where values past the shoulder near them bend instead of clipping. */
+    private static double shoulder(double l, double lo, double hi) {
+        if (l > hi - SHOULDER) return hi - SHOULDER * Math.exp((hi - SHOULDER - l) / SHOULDER);
+        if (l < lo + SHOULDER) return lo + SHOULDER * Math.exp((l - lo - SHOULDER) / SHOULDER);
         return l;
     }
 

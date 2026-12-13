@@ -148,6 +148,13 @@ public final class Layout {
         return changed;
     }
 
+    /** Gives the image of something that players wear the look of a team. */
+    void paintTeam(Appearance look, PixelBuffer img) {
+        if (look.mode() == Appearance.Mode.RECOLOR) Recolor.applyTeam(look, img);
+        else PixelTransformer.apply(look, img);
+        effects(look, img, key, edges(), false);
+    }
+
     /**
      * Puts the {@link ChromaTexels} of one frame of {@code w} by {@code h} pixels into {@code out}, for a texture that
      * {@link #paint} painted with {@code gpuHue} from {@code original}.
@@ -186,8 +193,12 @@ public final class Layout {
     /** The style of a look and then its effects, where only block and fluid tiles get Bevel, and items get Outline too. */
     private static boolean look(Appearance a, PixelBuffer img, TextureKey key, boolean edges, boolean gpuHue) {
         boolean changed = PixelTransformer.apply(a, img);
+        return effects(a, img, key, edges, gpuHue) || changed;
+    }
+
+    private static boolean effects(Appearance a, PixelBuffer img, TextureKey key, boolean edges, boolean gpuHue) {
         Category c = key.category();
-        return Effects.apply(a, img, key.id(), edges && c.hasBevel(), edges && c.hasOutline(), gpuHue) || changed;
+        return Effects.apply(a, img, key.id(), edges && c.hasBevel(), edges && c.hasOutline(), gpuHue);
     }
 
     /**

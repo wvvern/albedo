@@ -3,8 +3,10 @@ package dev.albedo.core.texture;
 import dev.albedo.core.Colors;
 import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.config.Appearance;
+import dev.albedo.core.config.TeamColor;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -139,15 +141,80 @@ class RecolorTest {
         assertEquals(0, Math.hypot(speck[1], speck[2]), 0.01);
     }
 
+    /** The shirt, the legs, and two skin tones of Steve. */
+    private static final int[] STEVE = {0xFF00AFAF, 0xFF463AA5, 0xFF6A4030, 0xFFAA7D66};
+
+    private static PixelBuffer.Heap skin(int... colors) {
+        int[] px = new int[256];
+        for (int i = 0; i < px.length; i++) px[i] = colors[i * colors.length / px.length];
+        return new PixelBuffer.Heap(16, 16, px);
+    }
+
     @Test
-    void aSkinOfManyColorsTakesTheTeamColor() {
-        int[] skin = {0xFF00AFAF, 0xFF463AA5, 0xFF6A4030, 0xFFAA7D66}, px = new int[256]; // shirt, legs, and two skin tones
-        for (int i = 0; i < px.length; i++) px[i] = skin[i / 64];
-        PixelBuffer.Heap out = apply(recolor(0xFFFF5555, 100, 0, 40), new PixelBuffer.Heap(16, 16, px));
-        for (int y = 0; y < 16; y += 4) {
-            int p = out.getArgb(0, y);
-            assertTrue(Colors.red(p) > Colors.green(p) && Colors.red(p) > Colors.blue(p), "red leads in " + Colors.format(p));
+    void aSkinThatShowsNoTeamKeepsTheDistancesOfItsColors() {
+        PixelBuffer.Heap out = apply(recolor(0xFFFF5555, 100, 0, 0), skin(STEVE));
+        int[] want = {0xFFFFB189, 0xFFCC1F91, 0xFFD12D01, 0xFFFF9378};
+        for (int i = 0; i < 4; i++) assertEquals(Colors.format(want[i]), Colors.format(out.getArgb(0, i * 4)));
+    }
+
+    private static final TeamColor[] BED_WARS = {TeamColor.RED, TeamColor.BLUE, TeamColor.GREEN, TeamColor.YELLOW,
+        TeamColor.AQUA, TeamColor.WHITE, TeamColor.LIGHT_PURPLE, TeamColor.GRAY};
+
+    private static PixelBuffer.Heap team(int color, int keepColors, PixelBuffer.Heap img) {
+        PixelBuffer.Heap copy = img.copy();
+        Recolor.applyTeam(recolor(color, 100, keepColors, 0), copy);
+        return copy;
+    }
+
+    @Test
+    void everyPartOfASkinHasTheColorOfItsTeam() {
+        PixelBuffer.Heap specks = skin(0xFF303030, 0xFF404048, 0xFF505050);
+        for (int i = 0; i < 256; i += 16) specks.setArgb(0, i / 16, 0xFF20FFE0); // few pixels, such as glowing eyes
+        PixelBuffer.Heap[] skins = {
+            skin(STEVE), specks,
+            skin(0xFFFFFFFF, 0xFFF0F0F0, 0xFF101010, 0xFFE0B090), // a black and white suit
+            skin(0xFF00FF00, 0xFFFF0000, 0xFF0000FF, 0xFFFFFF00), // neon
+            skin(0xFF101014, 0xFF1C1820, 0xFF30D0F0), // a dark hood
+            skin(0xFFF0F0FF, 0xFFFFD0E0, 0xFFFFF0C0), // pastel
+        };
+        for (int s = 0; s < skins.length; s++) {
+            for (TeamColor team : TeamColor.values()) {
+                PixelBuffer.Heap out = team(team.argb, 0, skins[s]);
+                String what = "skin " + s + " in " + team;
+                double[] target = Recolor.lab(team.argb), mean = new double[3];
+                double chroma = Math.hypot(target[1], target[2]);
+                Set<Integer> colors = new HashSet<Integer>();
+                for (int p : out.argb()) {
+                    double[] q = Recolor.lab(p);
+                    for (int k = 0; k < 3; k++) mean[k] += q[k] / 256;
+                    double own = Math.hypot(q[1], q[2]), turn = Math.abs(target[1] * q[2] - target[2] * q[1]);
+                    String pixel = what + ": " + Colors.format(p);
+                    if (chroma < 0.02) assertEquals(0, own, 0.01, pixel);
+                    else assertTrue(turn <= Math.sin(Math.toRadians(15)) * own * chroma && own >= 0.4 * chroma, pixel);
+                    colors.add(p);
+                }
+                assertTrue(colors.size() >= 2, what + ": the parts stay distinct"); // two pastels can be equally light
+                if (Arrays.asList(BED_WARS).contains(team)) assertEquals(team, nearest(mean), what);
+            }
         }
+    }
+
+    private static TeamColor nearest(double[] lab) {
+        TeamColor best = null;
+        double least = Double.MAX_VALUE;
+        for (TeamColor team : BED_WARS) {
+            double[] t = Recolor.lab(team.argb);
+            double d = Math.hypot(Math.hypot(t[0] - lab[0], t[1] - lab[1]), t[2] - lab[2]);
+            if (d < least) best = team;
+            least = Math.min(least, d);
+        }
+        return best;
+    }
+
+    @Test
+    void theColorsSettingBringsTheColorsOfASkinBackInATeam() {
+        double[] shirt = Recolor.lab(team(0xFFAAAAAA, 100, skin(STEVE)).getArgb(0, 0));
+        assertTrue(Math.hypot(shirt[1], shirt[2]) > 0.05, "the shirt has a hue");
     }
 
     @Test
