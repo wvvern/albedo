@@ -115,6 +115,18 @@ Invariants and traps:
 - Never read `Policy` inside a resource reload listener (such as `CloudRenderer.prepare`), because settings changes do not reload resources.
 - On 1.8.9, `rebuildChunks` calls `markBlockRangeForRenderUpdate` instead of `loadRenderers`; with Patcher, Essential, or OptiFine L5, `loadRenderers` can leave chunks blank.
 
+## What a menu needs
+
+`core/menu` describes the settings without a page or a row, so that a page and the list of changes read the same thing:
+
+- `ProfileSettings` has each setting of a profile once, with its page, the key of its name, and whether it works in that profile. `LookSetting` has those of a look, also for an exception, which is a group of the config.
+- `Changes` compares a profile with the built-in one that it began as. Each change has its own reset. `ChangeLog` knows until the game quits which one is the newest.
+- `Skies` is the list of skies to choose from. A sky that the player made stays in the settings file when another one is chosen.
+- `TextureFilter` finds textures and says which exception has them.
+- `Pictures` paints on a thread of its own from the originals in the `TextureStore`, with the code that paints the textures of the game. A page asks in each frame, which costs nothing until the profile, the size, or the textures change.
+
+The photos in `assets/albedo/photos` are JPEG files, which the core cannot read, so an adapter gives `Photos.Reader`.
+
 ## Animated Chroma
 
 Albedo does not own the block shader (vanilla, Sodium, Iris, OptiFine, or the 1.8.9 fixed pipeline), but every renderer samples the texture atlas. A GPU pass recolors the atlas in place each frame because repainting the block atlas on the CPU takes around 20 ms per frame.

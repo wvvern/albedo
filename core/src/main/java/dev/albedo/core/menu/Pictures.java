@@ -56,19 +56,21 @@ public final class Pictures {
     private final Executor worker;
     private final Consumer<Throwable> errors;
     private final Skyline skies = new Skyline();
+    private final Photos photos;
     private final Map<Category, Picture> walls = new EnumMap<Category, Picture>(Category.class);
     private final Picture scene, world, teams, sky;
 
     /** @param errors receives what goes wrong on the thread of the pictures */
-    public Pictures(Thumbnails textures, Consumer<Throwable> errors) {
-        this(textures, worker(), errors);
+    public Pictures(Thumbnails textures, Photos.Reader reader, Consumer<Throwable> errors) {
+        this(textures, reader, worker(), errors);
     }
 
-    Pictures(Thumbnails textures, Executor worker, Consumer<Throwable> errors) {
+    Pictures(Thumbnails textures, Photos.Reader reader, Executor worker, Consumer<Throwable> errors) {
         this.textures = textures;
         this.worker = worker;
         this.errors = errors;
         this.scenes = new Scenes(textures, skies);
+        this.photos = new Photos(reader, worker, errors);
         scene = new Picture(this, worker, (p, w, h, t, stale) -> scenes.blocks(p, w, h, stale));
         world = new Picture(this, worker, (p, w, h, t, stale) -> scenes.world(p, w, h, stale));
         teams = new Picture(this, worker, (p, w, h, t, stale) -> wall(w, h, teamPlayers(p)));
@@ -79,6 +81,8 @@ public final class Pictures {
     int stamp() { return textures.stamp(); }
 
     void failed(Throwable e) { errors.accept(e); }
+
+    public Photos photos() { return photos; }
 
     /** A cut through a small world under the sky, where a block is 32 pixels wide. */
     public Picture blocks() { return scene; }

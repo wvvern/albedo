@@ -5,9 +5,11 @@ import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.Policy;
 import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.CategorySettings;
+import dev.albedo.core.config.Presets;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.TeamColor;
 import dev.albedo.core.config.Teams;
+import dev.albedo.core.config.Toggle;
 import dev.albedo.core.sky.SkyPresets;
 import dev.albedo.core.texture.Layout;
 import dev.albedo.core.texture.TextureStore;
@@ -36,7 +38,7 @@ class PicturesTest {
     private final TextureStore store = new TextureStore();
     private final Deque<Runnable> work = new ArrayDeque<Runnable>();
     private final Thumbnails textures = new Thumbnails(store);
-    private final Pictures pictures = new Pictures(textures, work::add, e -> {
+    private final Pictures pictures = new Pictures(textures, in -> new PixelBuffer.Heap(in.read() == 0xFF ? 1 : 0, 1), work::add, e -> {
         throw new AssertionError(e);
     });
 
@@ -164,5 +166,21 @@ class PicturesTest {
         finish();
         assertNotNull(pictures.card(SkyPresets.DUSK));
         assertSame(pictures.card(SkyPresets.DUSK), pictures.card(SkyPresets.DUSK));
+    }
+
+    @Test
+    void onlyAProfileAsItCameHasAPhoto() {
+        for (String name : new String[]{"blue-hour", "bedwars", "october", "woodblock", "quake-white"}) {
+            Profile p = Presets.all().get(name), copy = p.renamed(name + "-custom");
+            assertTrue(pictures.photos().has(p), name);
+            assertTrue(pictures.photos().has(copy));
+            assertNull(pictures.photos().of(p));
+            finish();
+            assertEquals(1, pictures.photos().of(p).width());
+            assertSame(pictures.photos().of(p), pictures.photos().of(copy));
+            assertFalse(pictures.photos().has(copy.with(Toggle.TITLES, false)));
+        }
+        assertFalse(pictures.photos().has(Presets.all().get("prismatic")));
+        assertNull(pictures.photos().of(VANILLA));
     }
 }
