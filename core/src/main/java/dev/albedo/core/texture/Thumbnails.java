@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
@@ -18,8 +19,8 @@ import java.util.function.Consumer;
 
 /**
  * Small pictures of the loaded textures in the look of any profile, painted as for the game. Every method is safe on any
- * thread. A picture has 16 by 16 pixels, and a player 16 by 32. The game loads the texture of a mob, player or sign only when
- * it draws one, so a picture of those can need the file.
+ * thread. A picture has 16 by 16 pixels, and a player or a mob that stands like one 16 by 32. The game loads the texture of a mob, player
+ * or sign only when it draws one, so a picture of those can need the file.
  */
 public final class Thumbnails {
     /** Reads textures of the resource packs that the game has not loaded. */
@@ -77,44 +78,60 @@ public final class Thumbnails {
     private boolean has(Category c, String id) { return find(new TextureKey(c, id)) != null; }
 
     /**
-     * The picture of a texture: the front of a chest, the face of a known mob, a whole player, or the first frame of any other.
+     * The picture of a texture: the front of a chest, a whole mob that stands like a player, the face of another known one, a whole
+     * player, or the first frame of any other.
      *
      * @return null when the game does not have the texture
      */
-    public PixelBuffer.Heap picture(Policy policy, Category c, String id) {
-        if (c == Category.PLAYERS) return player(policy, id, null);
-        PixelBuffer.Heap img = texture(policy, c, id);
-        if (img == null || img.width() == 0 || img.height() == 0) return null; // a sheet smaller than its grid has empty tiles
+    public Thumbnail picture(Policy policy, Category c, String id) {
+        TextureKey key = new TextureKey(c, id);
+        Found f = load(key);
+        if (f == null) return null;
+        Layout layout = f.tile == null ? f.entry.layout : Layout.of(f.tile);
+        PixelBuffer.Heap frame = frame(f);
+        if (frame.width() == 0 || frame.height() == 0) return null; // a sheet smaller than its grid has empty tiles
+        boolean gpuHue = f.tile == null && f.entry.painted().gpuHue;
+        List<Appearance> looks = layout.looks(policy);
+        PixelBuffer.Heap painted = frame.copy();
+        layout.paint(looks, painted, gpuHue);
+        int tint = tint(policy, f, key);
+        int[] texels = new int[frame.argb().length];
+        boolean moves = gpuHue && layout.chromaTexels(looks, frame, frame.width(), frame.height(), texels);
+        if (!moves) return new Thumbnail(cut(c, id, tinted(painted, tint)), null, 0);
+        return new Thumbnail(cut(c, id, painted), cut(c, id, painted, texels), tint);
+    }
+
+    /** The texel of each pixel that {@link #cut} leaves of the painted image. */
+    private int[] cut(Category c, String id, PixelBuffer.Heap painted, int[] texels) {
+        PixelBuffer.Heap places = new PixelBuffer.Heap(painted.width(), painted.height());
+        int[] px = places.argb();
+        for (int i = 0; i < px.length; i++) px[i] = Colors.alpha(painted.argb()[i]) == 0 ? 0 : 0xFF000000 | i;
+        int[] out = cut(c, id, places).argb();
+        for (int i = 0; i < out.length; i++) out[i] = out[i] == 0 ? 0 : texels[out[i] & 0xFFFFFF];
+        return out;
+    }
+
+    /** The part of a texture that its picture shows. */
+    private PixelBuffer.Heap cut(Category c, String id, PixelBuffer.Heap img) {
+        if (c == Category.PLAYERS) return Parts.player(img);
         if (c == Category.BLOCK_ENTITIES && id.startsWith("minecraft:chest/")) return chest(img);
+        PixelBuffer.Heap whole = c == Category.ENTITIES ? Parts.mob(id, img) : c == Category.DECORATIONS ? Parts.sign(id, img) : null;
+        if (whole != null) return whole;
         int[] part = Parts.of(c, id);
         PixelBuffer.Heap out = new PixelBuffer.Heap(SIZE, SIZE);
         if (part != null) return draw(img, part[0], part[1], part[2], part[3], part[4], out, 0, 0, SIZE, SIZE);
-        int frame = Effects.frameHeight(img), longest = Math.max(img.width(), frame);
-        int w = Math.max(1, SIZE * img.width() / longest), h = Math.max(1, SIZE * frame / longest);
-        return draw(img, 0, 0, img.width(), frame, img.width(), out, (SIZE - w) / 2, (SIZE - h) / 2, w, h);
+        int longest = Math.max(img.width(), img.height());
+        int w = Math.max(1, SIZE * img.width() / longest), h = Math.max(1, SIZE * img.height() / longest);
+        return draw(img, 0, 0, img.width(), img.height(), img.width(), out, (SIZE - w) / 2, (SIZE - h) / 2, w, h);
     }
 
-    /** The front of a player, in the look of a team when that is not null. */
-    public PixelBuffer.Heap player(Policy policy, String id, Appearance team) {
+    /** The front of a player in the look of a team, or null when the game does not have the skin. */
+    public Thumbnail player(String id, Appearance team) {
         Found f = load(new TextureKey(Category.PLAYERS, id));
         if (f == null) return null;
-        PixelBuffer.Heap img;
-        if (team == null || f.entry.part == null) {
-            img = f.entry.layout.painted(policy, f.entry.original, f.tile);
-        } else {
-            img = f.entry.original.copy();
-            f.entry.layout.paintTeam(team, img);
-        }
-        return Parts.player(img);
-    }
-
-    /** The front of a suit of armor over a player, or null when the game does not have it. */
-    public PixelBuffer.Heap armor(Policy policy, String material) {
-        PixelBuffer.Heap suit = texture(policy, Category.ENTITIES, "minecraft:armor/" + material + "_layer_1");
-        PixelBuffer.Heap legs = texture(policy, Category.ENTITIES, "minecraft:armor/" + material + "_layer_2");
-        if (suit == null) suit = texture(policy, Category.ENTITIES, "minecraft:equipment/humanoid/" + material);
-        if (legs == null) legs = texture(policy, Category.ENTITIES, "minecraft:equipment/humanoid_leggings/" + material);
-        return suit == null || legs == null ? null : Parts.armor(suit, legs);
+        PixelBuffer.Heap img = f.entry.original.copy();
+        f.entry.layout.paintTeam(team, img);
+        return new Thumbnail(Parts.player(img), null, 0);
     }
 
     /** The whole texture in its look and the colors of the plains, or null when the game does not have it. */
@@ -122,20 +139,30 @@ public final class Thumbnails {
         TextureKey key = new TextureKey(c, id);
         Found f = load(key);
         if (f == null) return null;
-        PixelBuffer.Heap out = f.entry.layout.painted(policy, firstFrame(f.entry.original, f.tile), f.tile);
-        Integer average = f.entry.averages.get(key);
-        int tint = policy.removeTint(c) ? 0 : tint(c, id);
-        if (tint == 0 || average == null || !gray(average)) return out;
-        int[] px = out.argb();
-        for (int i = 0; i < px.length; i++) px[i] = times(px[i], tint);
-        return out;
+        Layout layout = f.tile == null ? f.entry.layout : Layout.of(f.tile);
+        PixelBuffer.Heap out = frame(f).copy();
+        layout.paint(layout.looks(policy), out, false);
+        return tinted(out, tint(policy, f, key));
     }
 
-    /** Only the first frame of an animation, which can have many. */
-    private static PixelBuffer firstFrame(PixelBuffer.Heap img, Layout.Tile tile) {
+    /** The original pixels: a tile of a sheet, or only the first frame of an animation, which can have many. */
+    private static PixelBuffer.Heap frame(Found f) {
+        PixelBuffer.Heap img = f.entry.original;
+        if (f.tile != null) return f.entry.layout.copy(img, f.tile);
         int h = Effects.frameHeight(img);
-        if (tile != null || h == img.height()) return img;
-        return new PixelBuffer.Heap(img.width(), h, Arrays.copyOf(img.argb(), img.width() * h));
+        return h == img.height() ? img : new PixelBuffer.Heap(img.width(), h, Arrays.copyOf(img.argb(), img.width() * h));
+    }
+
+    /** The color of the plains that the game puts over a texture, or 0 for none. */
+    private static int tint(Policy policy, Found f, TextureKey key) {
+        Integer average = f.entry.averages.get(key);
+        return policy.removeTint(key.category()) || average == null || !gray(average) ? 0 : tint(key.category(), key.id());
+    }
+
+    private static PixelBuffer.Heap tinted(PixelBuffer.Heap img, int tint) {
+        int[] px = img.argb();
+        for (int i = 0; i < px.length && tint != 0; i++) px[i] = times(px[i], tint);
+        return img;
     }
 
     private static int tint(Category c, String id) {
@@ -151,7 +178,7 @@ public final class Thumbnails {
         return Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) < COLORED;
     }
 
-    private static int times(int argb, int by) {
+    static int times(int argb, int by) {
         return Colors.argb(Colors.alpha(argb), Colors.red(argb) * Colors.red(by) / 255, Colors.green(argb) * Colors.green(by) / 255,
                 Colors.blue(argb) * Colors.blue(by) / 255);
     }
@@ -194,7 +221,7 @@ public final class Thumbnails {
     }
 
     /** One color over another. */
-    public static int over(int top, int below) {
+    static int over(int top, int below) {
         int a = Colors.alpha(top), b = Colors.alpha(below);
         if (a == 255 || b == 0) return top;
         if (a == 0) return below;

@@ -1,160 +1,74 @@
 // From settings-ui (Apache License 2.0), renamed by its sync tool. Do not edit: the next sync replaces this file.
 package dev.albedo.settingsui.internal.theme;
 
-import dev.albedo.settingsui.api.Canvas.Role;
-
 import java.util.Arrays;
-import java.util.function.IntPredicate;
+import java.util.Collections;
+import java.util.List;
 
-/**
- * All colors that the ground and the accent of a theme give: words stand out from what is behind them, also where a black or a white world
- * shines through. Contrast is that of WCAG.
- */
+/** The colors of the menu. One more line in ALL is one more theme. */
 public final class Theme {
-    private static final int WHITE = 0xFFFFFF, BLACK = 0, ALERT = 0xE5636B, OPAQUE = 0xFF000000;
-    private static final int STEPS = 200;
-    private static final double TEXT = 7, WORDS = 4.5, WHITE_ON_FILL = 2.5;
+    /** In the order of the fields, as RRGGBB or RRGGBBAA. */
+    public static final List<Theme> ALL = Collections.unmodifiableList(Arrays.asList(
+        new Theme("Dark", "0c0c0e 101012 131316 17171a 1e1e22 28282d 08080a f4f4f5 a1a1aa 85858f",
+            "fafafa 18181b ffffff14 ffffff17 ffffff30 ffffff59 f87171 00000099"),
+        new Theme("Light", "ffffff fafafa ffffff ffffff f4f4f5 eaeaec f1f1f3 18181b 5d5d66 6b6b75",
+            "18181b ffffff 18181b14 18181b1f 18181b12 18181b59 cf2020 00000033"),
+        new Theme("Solarized", "002b36 012f3a 04343f 073642 0b414e 114c5a 00222b eee8d5 9fb0b0 86a0a6",
+            "2aa198 00212a 93a1a11f 93a1a126 93a1a14d 2aa198a0 ff8583 000c12a0"),
+        new Theme("Nord", "2a303c 2e3440 323946 363d4b 3f4757 4a5365 242a35 eceff4 b6bfcf 9aa6bb",
+            "88c0d0 242a35 d8dee91a d8dee91f d8dee940 88c0d0a0 f0a0a8 12161eb0"),
+        new Theme("Tokyo Night", "16161e 191a24 1c1d29 1f2130 272a3d 31354c 101017 d5dcf7 9aa5ce 7f89b3",
+            "7aa2f7 11131c a9b1d617 a9b1d61f a9b1d63d 7aa2f7a0 f7768e 05060cb0"),
+        new Theme("Ros\u00e9 Pine", "191724 1c1a29 1f1d2e 242236 2d2a41 38354f 12101b e6e3f7 a9a5c4 8b87a9",
+            "ebbcba 231b2b e0def417 e0def41c e0def43b ebbcbaa0 eb6f92 080610b0")));
 
-    final Look look;
-    private final int[] solid = new int[Role.values().length], drawn = new int[solid.length];
+    /** Also what the file says, so it never changes. */
+    public final String name;
+    /** As 0xAARRGGBB: the window, the list at the side, containers, what opens over the page, buttons, the same under the mouse, fields. */
+    public final int ground, side, card, popup, control, hover, sunk;
+    /** Text, quiet text, and the hints and arrows that are quieter still. */
+    public final int ink, quiet, faint;
+    /** What is on, and what stands on it. */
+    public final int accent, onAccent;
+    /** Dividers, the border of every raised thing, its upper side, and the ring around what has the keyboard. */
+    public final int line, edge, top, ring;
+    /** What takes something away, and the shadow of the window. */
+    public final int bad, shade;
 
-    Theme(Look look) {
-        this.look = look;
-        Preset preset = Preset.of(look.theme);
-        int ground = preset.ground, opacity = look.opacity;
-        boolean dark = luminance(ground) < 0.18;
-        int away = dark ? 1 : -1;
-        Hsl base = new Hsl(ground);
-        set(Role.GROUND, ground);
-        set(Role.RAISED, base.at(base.lightness + (dark ? 0.067 : -0.05)).rgb());
-        set(Role.HOVER, base.at(base.lightness + (dark ? 0.112 : -0.09)).rgb());
-        set(Role.LINE, base.at(base.lightness + (dark ? 0.148 : -0.2)).rgb());
-        int[] on = join(behind(ground, opacity), seen(ground, solid(Role.RAISED), opacity));
-        int[] below = join(on, seen(ground, solid(Role.HOVER), opacity));
-        Hsl ink = new Hsl(base.hue, Math.min(base.saturation, 0.18), 0);
-        double floor = Math.min(TEXT, 6 + (opacity - 80) / 10.0);
-        int quiet = ink.at(dark ? 0.655 : 0.34).move(away, c -> reaches(c, WORDS, below));
-        set(Role.TEXT, ink.at(dark ? 0.93 : 0.10).move(away, c -> reaches(c, floor, below) && contrast(c, quiet) >= 1.5));
-        set(Role.QUIET, quiet);
-        set(Role.ACCENT, new Hsl(preset.accent).move(away, c -> reaches(c, WORDS, on)));
-        set(Role.ALERT, new Hsl(ALERT).move(away, c -> reaches(c, WORDS, on)));
-        // Black words on a bright accent, else white ones on an accent that is dark enough for them.
-        int onFill = dark && contrast(WHITE, preset.accent) < WHITE_ON_FILL ? BLACK : WHITE, fill = preset.accent;
-        for (int n = 1; onFill == WHITE && contrast(WHITE, fill) < WORDS; n++) fill = darker(preset.accent, n);
-        set(Role.FILL, fill);
-        set(Role.FILL_HOVER, darker(fill, 24));
-        set(Role.ON_FILL, onFill);
-        for (Role role : Role.values()) drawn[role.ordinal()] = OPAQUE | solid(role);
-        drawn[Role.GROUND.ordinal()] = (int) Math.round(opacity * 2.55) << 24 | ground;
-        for (Role role : new Role[] {Role.RAISED, Role.HOVER, Role.LINE}) drawn[role.ordinal()] = Layer.over(ground, solid(role));
+    private Theme(String name, String surfaces, String others) {
+        this.name = name;
+        String[] a = surfaces.split(" "), b = others.split(" ");
+        ground = argb(a[0]);
+        side = argb(a[1]);
+        card = argb(a[2]);
+        popup = argb(a[3]);
+        control = argb(a[4]);
+        hover = argb(a[5]);
+        sunk = argb(a[6]);
+        ink = argb(a[7]);
+        quiet = argb(a[8]);
+        faint = argb(a[9]);
+        accent = argb(b[0]);
+        onAccent = argb(b[1]);
+        line = argb(b[2]);
+        edge = argb(b[3]);
+        top = argb(b[4]);
+        ring = argb(b[5]);
+        bad = argb(b[6]);
+        shade = argb(b[7]);
     }
 
-    /** As it is drawn: the ground with its opacity, and raised, hover and line as layers over it. */
-    public int color(Role role) { return drawn[role.ordinal()]; }
-
-    /** A layer over another one, which then looks as the upper one over the ground. */
-    public int over(Role below, Role above) { return Layer.over(solid(below), solid(above)); }
-
-    /** Opaque, for what lies over other things. */
-    public int opaque(Role role) { return OPAQUE | solid(role); }
-
-    int solid(Role role) { return solid[role.ordinal()]; }
-
-    private void set(Role role, int rgb) { solid[role.ordinal()] = rgb; }
-
-    /** The ground over a black and a white world, and opaque. */
-    private static int[] behind(int ground, int opacity) {
-        return new int[] {over(ground, opacity, BLACK), over(ground, opacity, WHITE), ground};
+    private static int argb(String hex) {
+        int rgb = Integer.parseInt(hex.substring(0, 6), 16), alpha = hex.length() == 6 ? 0xFF : Integer.parseInt(hex.substring(6), 16);
+        return alpha << 24 | rgb;
     }
 
-    private static int[] seen(int ground, int color, int opacity) {
-        int tint = Layer.over(ground, color), alpha = tint >>> 24;
-        int[] seen = behind(ground, opacity);
-        for (int i = 0; i < seen.length; i++) {
-            int below = seen[i];
-            seen[i] = channels(shift -> (part(below, shift) * (255.0 - alpha) + part(tint, shift) * alpha) / 255);
-        }
-        return seen;
+    /** The first one for a name that this version does not have. */
+    public static Theme of(String name) {
+        for (Theme each : ALL) if (each.name.equals(name)) return each;
+        return ALL.get(0);
     }
 
-    private static int over(int ground, int opacity, int world) {
-        return channels(shift -> (opacity * part(ground, shift) + (100.0 - opacity) * part(world, shift)) / 100);
-    }
-
-    private static int[] join(int[] a, int[] b) {
-        int[] all = Arrays.copyOf(a, a.length + b.length);
-        System.arraycopy(b, 0, all, a.length, b.length);
-        return all;
-    }
-
-    private static boolean reaches(int color, double floor, int... grounds) {
-        for (int ground : grounds) if (contrast(color, ground) < floor) return false;
-        return true;
-    }
-
-    static double contrast(int a, int b) {
-        double x = luminance(a), y = luminance(b);
-        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
-    }
-
-    static double luminance(int rgb) {
-        return 0.2126 * light(part(rgb, 16)) + 0.7152 * light(part(rgb, 8)) + 0.0722 * light(part(rgb, 0));
-    }
-
-    private static double light(int channel) {
-        double v = channel / 255.0;
-        return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
-    }
-
-    private interface Channel {
-        double at(int shift);
-    }
-
-    private static int channels(Channel channel) {
-        return round(channel.at(16)) << 16 | round(channel.at(8)) << 8 | round(channel.at(0));
-    }
-
-    private static int round(double channel) { return (int) Math.floor(channel + 0.5); }
-
-    private static int part(int rgb, int shift) { return rgb >> shift & 255; }
-
-    private static int darker(int color, int n) { return channels(shift -> part(color, shift) * (double) (STEPS - n) / STEPS); }
-
-    private static final class Hsl {
-        // hue from 0 to 12.
-        final double hue, saturation, lightness;
-
-        Hsl(double hue, double saturation, double lightness) {
-            this.hue = hue;
-            this.saturation = saturation;
-            this.lightness = lightness;
-        }
-
-        Hsl(int rgb) {
-            double r = part(rgb, 16) / 255.0, g = part(rgb, 8) / 255.0, b = part(rgb, 0) / 255.0;
-            double high = Math.max(r, Math.max(g, b)), low = Math.min(r, Math.min(g, b)), size = high - low;
-            lightness = (high + low) / 2;
-            double sixth = size == 0 ? 0 : high == r ? (g - b) / size + 6 : high == g ? (b - r) / size + 2 : (r - g) / size + 4;
-            hue = sixth * 2 % 12;
-            saturation = size == 0 ? 0 : size / (1 - Math.abs(2 * lightness - 1));
-        }
-
-        Hsl at(double newLightness) { return new Hsl(hue, saturation, newLightness); }
-
-        int rgb() {
-            double l = Math.min(1, Math.max(0, lightness)), a = saturation * Math.min(l, 1 - l);
-            return channels(shift -> {
-                double k = ((shift == 16 ? 0 : shift == 8 ? 8 : 4) + hue) % 12;
-                return 255 * (l - a * Math.max(-1, Math.min(Math.min(k - 3, 9 - k), 1)));
-            });
-        }
-
-        /** Lighter or darker in small steps until it is good enough, white or black. */
-        int move(int direction, IntPredicate enough) {
-            for (int n = 0;; n++) {
-                int color = at(lightness + (double) direction * n / STEPS).rgb();
-                if (color == (direction > 0 ? WHITE : BLACK) || enough.test(color)) return color;
-            }
-        }
-    }
+    /** A picture keeps a dark ground in a light theme. */
+    public int picture() { return this == of("Light") ? 0xFF3B3E47 : sunk; }
 }

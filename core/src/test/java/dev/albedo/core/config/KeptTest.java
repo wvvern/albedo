@@ -155,7 +155,8 @@ class KeptTest {
                 + " 'players': {'teams': {'on': true, 'fog': 9, 'colors': {'red': '#000000', 'fog': 10}}}}");
         assertEquals(10, problems.size(), problems.toString());
 
-        CategorySettings blocks = settings(c, Category.BLOCKS).withAppearance(Appearance.ORIGINAL).withRuleMoved(0, 1);
+        CategorySettings before = settings(c, Category.BLOCKS).withAppearance(Appearance.ORIGINAL);
+        CategorySettings blocks = before.withoutRule(0).withRuleAt(1, before.rules().get(0));
         blocks = blocks.withRule(0, blocks.rules().get(0).withName("Stone").withPatterns(Arrays.asList("a", "b"))
                 .withLook(Appearance.solid(0xFF00FF00), blocks.appearance()));
         blocks = blocks.withRuleAt(0, new Rule("New", Collections.singletonList("x"), Appearance.ORIGINAL, false));

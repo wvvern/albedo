@@ -44,7 +44,14 @@ class ProfileSettingsTest {
         Profile changed = s.with(p, next);
         assertEquals(next, s.get(changed), s.id());
         assertEquals(p, s.with(changed, before), s.id() + " changes only itself");
-        for (Setting<?> o : ProfileSettings.all()) if (o != s) assertEquals(o.get(p), o.get(changed), s.id() + " and " + o.id());
+        for (Setting<?> o : ProfileSettings.all()) {
+            if (o != s && !isOpacityOf(o, s) && !isOpacityOf(s, o)) assertEquals(o.get(p), o.get(changed), s.id() + " and " + o.id());
+        }
+    }
+
+    /** The opacity is a part of the color. */
+    private static boolean isOpacityOf(Setting<?> opacity, Setting<?> color) {
+        return opacity.id().endsWith(".opacity") && color.id().equals(opacity.id().replace(".opacity", ".color"));
     }
 
     @Test
@@ -62,17 +69,17 @@ class ProfileSettingsTest {
     void aPageHasOnlyTheSettingsThatChangeSomething() {
         assertEquals(Arrays.asList("blocks.style", "blocks.biome_colors"), working(VANILLA, "blocks"));
         Profile flat = Presets.all().get("quake-white");
-        assertEquals(Arrays.asList("blocks.style", "blocks.color", "blocks.raised_edge", "blocks.outline", "blocks.rainbow", "blocks.see_through",
-                "blocks.biome_colors"), working(flat, "blocks"));
+        assertEquals(Arrays.asList("blocks.style", "blocks.color", "blocks.opacity", "blocks.outline", "blocks.raised_edge", "blocks.see_through",
+                "blocks.rainbow", "blocks.biome_colors"), working(flat, "blocks"));
         Profile mobs = flat.with(Category.ENTITIES, flat.get(Category.ENTITIES).withStyle(Appearance.Mode.RECOLOR));
-        assertEquals(Arrays.asList("mobs.style", "mobs.color", "mobs.detail", "mobs.original_colors", "mobs.original_shading", "mobs.see_through"),
-                working(mobs, "mobs"));
+        assertEquals(Arrays.asList("mobs.style", "mobs.color", "mobs.opacity", "mobs.detail", "mobs.original_colors", "mobs.original_shading",
+                "mobs.see_through"), working(mobs, "mobs"));
         assertEquals(Arrays.asList("sky.color"), working(flat, "sky"));
         assertEquals(Arrays.asList("clouds.style", "weather.style"), working(flat, "sky", "weather"));
         assertEquals(Arrays.asList("teams.on"), working(flat, "players", "teams"));
         Profile prismatic = Presets.all().get("prismatic");
         assertTrue(working(prismatic, "blocks").contains("blocks.rainbow_on"));
-        assertEquals(Arrays.asList("sky.turning"), working(prismatic, "sky", "motion"), "Dusk stands still");
+        assertEquals(Arrays.asList("sky.turning"), working(prismatic, "sky", "turning"), "Dusk stands still");
     }
 
     private static Skies.Choice choice(Profile p, Skies.Kind kind, String name) {

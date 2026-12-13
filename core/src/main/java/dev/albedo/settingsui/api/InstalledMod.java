@@ -11,6 +11,8 @@ public interface InstalledMod {
 
     Text name();
 
+    Icon icon();
+
     boolean isOn();
 
     /** Turns the mod on or off at once. */

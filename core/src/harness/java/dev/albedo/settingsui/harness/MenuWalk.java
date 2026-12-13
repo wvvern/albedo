@@ -20,7 +20,6 @@ import java.util.function.Consumer;
 public final class MenuWalk {
     /** Width, height and scale. They fit into a window of 1600 x 900. */
     private static final int[][] SIZES = {{320, 240, 3}, {427, 240, 3}, {480, 270, 3}, {640, 360, 2}, {960, 540, 1}};
-    private static final List<String> THEME = Collections.singletonList("theme");
     private static final int FRAMES = 3, ROWS = 3, MOST_SCROLLS = 40;
 
     private final MenuGame game;
@@ -92,7 +91,6 @@ public final class MenuWalk {
         seen.clear();
         if (atHome) {
             add(Collections.emptyList());
-            add(THEME);
         } else {
             for (List<String> path : view.paths()) add(path);
             if (open.isEmpty()) problems.add("no page of the mod was found");

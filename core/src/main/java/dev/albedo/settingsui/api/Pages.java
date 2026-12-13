@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  * The settings of one mod. The menu asks for the places and the open page after each input and each client tick, so these calls only read
- * and never change anything. What only the menu needs, such as the text of a filter, can be a field of the class.
+ * and never change anything. What only the menu needs, such as the text of a search, can be a field of the class.
  */
 public interface Pages {
     /** Where all changes go. The same one each time, so that Undo still works when the menu opens again. */
@@ -14,14 +14,9 @@ public interface Pages {
     /** The list at the side. The first one opens first, and in place of a page that is gone. */
     List<Place> places();
 
-    /** The page of a path, such as ["blocks", "fluids"], or null when there is no such thing any more. */
-    Page page(List<String> path);
-
     /**
-     * The rows of the page Changes. found has what the menu found by itself: every row of every place and tab that differs from its base,
-     * under headings. A mod can add to it or give a list of its own.
+     * The page of a path, such as ["blocks", "exceptions", "12"], or null when there is no such thing any more. Back goes to the path without
+     * its last word.
      */
-    default List<Row> changes(List<Row> found) {
-        return found;
-    }
+    Page page(List<String> path);
 }

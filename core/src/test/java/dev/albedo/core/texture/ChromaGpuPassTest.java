@@ -1,6 +1,5 @@
 package dev.albedo.core.texture;
 
-import dev.albedo.core.Colors;
 import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.Chroma;
@@ -19,20 +18,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Checks the CPU colors and the texels of Effects against an emulation of the GPU pass in chroma.glsl. */
+/** Checks the CPU colors and the texels of Effects against the GPU pass in chroma.glsl, which ChromaTexels has in Java. */
 class ChromaGpuPassTest {
 
     private static Appearance moving(int color) {
         return Appearance.solid(color).withEffects(0, 0, Chroma.of(100));
     }
 
-    /** The color math of the GPU pass in chroma.glsl: the hue of a texel at a turn, added to a painted pixel in OKLab. */
+    /** With the same turn for each speed. */
     private static int gpuPass(int painted, int texel, double turn) {
-        if (Colors.alpha(painted) == 0 || ChromaTexels.speed(texel) == 0) return painted;
-        double[] lab = Recolor.lab(painted);
-        double angle = 2 * Math.PI * (ChromaTexels.hue(texel) + turn), amount = ChromaTexels.amount(texel);
-        int rgb = Recolor.srgb(lab[0], lab[1] + amount * Math.cos(angle), lab[2] + amount * Math.sin(angle));
-        return Colors.withAlpha(rgb, Colors.alpha(painted));
+        float[] turns = new float[Chroma.MAX_SPEED + 1];
+        Arrays.fill(turns, (float) turn);
+        return ChromaTexels.turned(painted, texel, turns);
     }
 
     private static int maxChannelDifference(int a, int b) {

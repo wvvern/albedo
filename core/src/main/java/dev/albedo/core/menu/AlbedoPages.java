@@ -2,6 +2,9 @@ package dev.albedo.core.menu;
 
 import dev.albedo.core.Category;
 import dev.albedo.core.config.Config;
+import dev.albedo.settingsui.api.Block;
+import dev.albedo.settingsui.api.Control;
+import dev.albedo.settingsui.api.Icon;
 import dev.albedo.settingsui.api.Page;
 import dev.albedo.settingsui.api.Pages;
 import dev.albedo.settingsui.api.Place;
@@ -9,7 +12,6 @@ import dev.albedo.settingsui.api.Row;
 import dev.albedo.settingsui.api.Store;
 import dev.albedo.settingsui.api.Text;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -17,9 +19,7 @@ import static dev.albedo.core.menu.AlbedoMenu.word;
 
 /** The list at the side, and which page each path opens. */
 final class AlbedoPages implements Pages {
-    private static final String WORLD = "world", KEYS = "keys";
-    private static final List<Category> LOOKS = Arrays.asList(Category.BLOCKS, Category.ITEMS, Category.PARTICLES, Category.ENTITIES,
-            Category.PLAYERS);
+    private static final String TEAMS = "teams", WORLD = "world", KEYS = "keys";
 
     private final Session session;
     private final SettingRows rows;
@@ -27,6 +27,7 @@ final class AlbedoPages implements Pages {
     private final ExceptionPages exceptions;
     private final SkyPages skies;
     private final ProfilePages profiles;
+    private final ServerPages servers;
 
     AlbedoPages(Session session) {
         this.session = session;
@@ -35,67 +36,59 @@ final class AlbedoPages implements Pages {
         exceptions = new ExceptionPages(session, looks);
         skies = new SkyPages(session);
         profiles = new ProfilePages(session);
+        servers = new ServerPages(session);
     }
 
     @Override public Store<?> store() { return session.store; }
 
     @Override
     public List<Place> places() {
-        List<Place> places = new ArrayList<Place>();
-        places.add(Place.of(word("profiles"), ProfilePages.PROFILES));
-        for (Category c : LOOKS) {
-            Place place = Place.of(Text.of(Places.text(c)), Places.id(c)).swatch(looks.swatch(c));
-            places.add(c == Category.BLOCKS || c == Category.ENTITIES ? place.gap() : place);
-        }
-        places.add(Place.of(word("place.sky"), SkyPages.SKY).swatch(skies.swatch()).gap());
-        places.add(Place.of(word("world"), WORLD));
-        places.add(Place.of(word("keys"), KEYS).gap());
-        return places;
+        return Arrays.asList(
+                Place.of(word("profiles"), Icon.USER, ProfilePages.PROFILES),
+                Place.of(word("servers"), Icon.SERVER, ServerPages.SERVERS),
+                look(Category.BLOCKS, Icon.BOX).gap(),
+                look(Category.ITEMS, Icon.SWORD),
+                look(Category.PARTICLES, Icon.SPARKLES),
+                look(Category.ENTITIES, Icon.GHOST),
+                look(Category.PLAYERS, Icon.USERS),
+                Place.of(word("place.sky"), Icon.CLOUD, SkyPages.SKY).gap(),
+                Place.of(word("world"), Icon.GLOBE, WORLD),
+                Place.of(word("keys"), Icon.KEYBOARD, KEYS).gap());
     }
+
+    private static Place look(Category c, Icon icon) { return Place.of(Text.of(Places.text(c)), icon, Places.id(c)); }
 
     @Override
     public Page page(List<String> path) {
-        String place = path.isEmpty() ? "" : path.get(0), tab = path.size() > 1 ? path.get(1) : "";
-        switch (place) {
-            case ProfilePages.PROFILES: return profiles.page(tab.equals(ProfilePages.SERVERS));
+        switch (path.get(0)) {
+            case ProfilePages.PROFILES: return profiles.page();
+            case ServerPages.SERVERS: return servers.page();
             case SkyPages.SKY: return skies.page(path);
-            case WORLD: return world();
+            case WORLD:
+                return Page.of(rows.card("world.fullbright", "world.shading", "world.shadows", "world.foliage"),
+                        rows.card("world.armor", "world.cape", "world.nameTags"),
+                        rows.card("world.titles", "world.actionBar", "world.bossBars", "world.scoreboard"));
             case KEYS:
-                return Page.of(key(Config.KeyBinds.Action.TOGGLE, "key.toggle"), key(Config.KeyBinds.Action.CYCLE_PROFILE, "key.cycle_profile"));
-            default:
-                Category c = Places.byId(place);
-                return c == null || !LOOKS.contains(c) ? null : look(c, tab, path);
+                return Page.of(Block.card(key(Config.KeyBinds.Action.TOGGLE, "key.toggle"),
+                        key(Config.KeyBinds.Action.CYCLE_PROFILE, "key.cycle_profile")));
+            default: return look(Places.byId(path.get(0)), path);
         }
     }
 
-    private Page look(Category place, String tab, List<String> path) {
-        if (tab.equals(LookPages.EXCEPTIONS)) {
-            if (path.size() < 4) return exceptions.list(place);
-            return exceptions.page(Places.byId(path.get(2)), Integer.parseInt(path.get(3)));
-        }
-        if (place == Category.PLAYERS) {
-            return (tab.equals(LookPages.TEAMS) ? looks.teams() : looks.page(place))
-                    .tab(Text.of(Places.text(place)), Places.id(place)).tab(word("teams"), Places.id(place), LookPages.TEAMS);
-        }
+    /** Null for a path that is none. */
+    private Page look(Category place, List<String> path) {
+        String tab = path.size() > 1 ? path.get(1) : "";
+        boolean excepts = tab.equals(ExceptionPages.EXCEPTIONS);
+        if (excepts && path.size() > 2) return exceptions.page(place, path.get(2));
         Category c = tab.isEmpty() ? place : Places.byId(tab);
-        if (c == null) return null;
-        Page page = looks.page(c);
-        if (place == Category.BLOCKS) for (Category each : Places.together(place)) page.tab(Text.of(Places.text(each)), path(each));
-        return page;
-    }
-
-    private static String[] path(Category c) { return Places.path(c).toArray(new String[0]); }
-
-    private Page world() {
-        Page page = Page.of().picture(session.drawings.world());
-        for (Setting<?> s : ProfileSettings.on(Arrays.asList(WORLD))) {
-            Row row = rows.row(s).half();
-            page.add(s.text().endsWith(".name_tags") || s.text().endsWith(".scoreboard") ? row.section() : row);
-        }
-        return page;
+        Page page = excepts ? exceptions.list(place) : tab.equals(TEAMS) ? looks.teams() : c == null ? null : looks.page(c);
+        if (page == null) return null;
+        for (Category each : Places.together(place)) page.tab(Text.of(Places.text(each)), Places.path(each).toArray(new String[0]));
+        if (place == Category.PLAYERS) page.tab(word("teams"), Places.id(place), TEAMS);
+        return page.tab(word("exceptions"), Places.id(place), ExceptionPages.EXCEPTIONS);
     }
 
     private Row key(Config.KeyBinds.Action action, String name) {
-        return Row.key(word(name), AlbedoMenu.useOf(action), AlbedoMenu.key(session.mod, action));
+        return Row.of(word(name), Control.key(AlbedoMenu.useOf(action), AlbedoMenu.key(session.mod, action))).id(name);
     }
 }

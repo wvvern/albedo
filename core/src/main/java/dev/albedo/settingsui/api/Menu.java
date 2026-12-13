@@ -6,12 +6,12 @@ public interface Menu {
     /** Opens the page of a path. */
     void go(String... path);
 
-    /** Starts the row with this id on the open page: scrolls to it, gives it the keyboard, and lets the player type into it if it is a field. */
-    void start(String rowId);
+    /** Starts the first field of the row or bar with this id, with its text selected. Also right after go or an edit that adds it. */
+    void edit(String id);
 
-    /** Opens the fold with this id on the open page. */
-    void unfold(String foldId);
-
-    /** Says something in the bottom line for a moment, such as "Copied". */
+    /** Says something over the page for a moment, such as "Copied". */
     void say(Text text);
+
+    /** The same with a button Undo, for something that was taken away. */
+    void sayWithUndo(Text text);
 }

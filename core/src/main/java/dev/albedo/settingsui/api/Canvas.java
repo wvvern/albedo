@@ -1,28 +1,26 @@
 // From settings-ui (Apache License 2.0), renamed by its sync tool. Do not edit: the next sync replaces this file.
 package dev.albedo.settingsui.api;
 
-/** Lengths are GUI units, halves allowed: an edge lands on the nearest real pixel. Colors are 0xAARRGGBB. */
+/** Lengths are real pixels. Colors are 0xAARRGGBB. Behind it lies the dark ground of a preview. */
 public interface Canvas {
-    /** The finest line: half a unit, or the whole real pixel below that. */
-    float thin();
+    /** Real pixels for each unit of the menu: 1 in a small window, up to 2.5. The letters of the menu are 14 units high. */
+    float scale();
 
-    /** Real pixels for each GUI unit, for an image with a pixel of its own for each of them. */
-    int scale();
+    /** Covers [x, x + w) x [y, y + h). */
+    void fill(int x, int y, int w, int h, int argb);
 
-    /** A color of the theme. */
-    int color(Role role);
+    /** With hard pixels. */
+    default void image(Image image, int x, int y, int w, int h) { image(image, x, y, w, h, 0xFFFFFFFF); }
 
-    /** Covers [x0, x1) x [y0, y1). */
-    void fill(float x0, float y0, float x1, float y1, int argb);
+    /** argb: each pixel times this color. The cheap way to change a picture in each frame, because a new Image goes to the game first. */
+    void image(Image image, int x, int y, int w, int h, int argb);
 
-    /** The game's font, which a resource pack or a mod may have replaced: only for what shows the game's own text. */
-    void gameText(String text, float x, float y, int argb, boolean shadow);
+    /**
+     * The game's font, which a resource pack or a mod may have replaced: only for what shows the game's own text. size: real pixels for each
+     * pixel of the font.
+     */
+    void gameText(String text, int x, int y, int size, int argb, boolean shadow);
 
-    float gameTextWidth(String text);
-
-    /** Hard pixels. id: the place of the image on the page, so that its texture is used again. */
-    void image(String id, Image image, float x, float y, float w, float h);
-
-    /** The colors of the theme. raised, hover and line are see-through layers: never draw one over another. */
-    enum Role { GROUND, RAISED, HOVER, LINE, TEXT, QUIET, ACCENT, ALERT, FILL, FILL_HOVER, ON_FILL }
+    /** In pixels of the font. */
+    int gameTextWidth(String text);
 }

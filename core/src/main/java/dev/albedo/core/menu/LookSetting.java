@@ -1,6 +1,7 @@
 package dev.albedo.core.menu;
 
 import dev.albedo.core.Category;
+import dev.albedo.core.Colors;
 import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.CategorySettings;
 import dev.albedo.core.config.Chroma;
@@ -23,6 +24,10 @@ public final class LookSetting<T> {
 
     public static final LookSetting<Integer> COLOR = new LookSetting<Integer>("color", Appearance.Field.COLOR, Appearance::color,
             Appearance::withColor, (c, a) -> a.mode() == Appearance.Mode.SOLID || a.mode() == Appearance.Mode.RECOLOR);
+    /** Of the color, in percent. */
+    public static final LookSetting<Integer> OPACITY = new LookSetting<Integer>("opacity", Appearance.Field.COLOR,
+            a -> Math.round(Colors.alpha(a.color()) * 100 / 255f), (a, v) -> a.withColor(Colors.withAlpha(a.color(), Math.round(v * 255 / 100f))),
+            (c, a) -> c != Category.SKY && (a.mode() == Appearance.Mode.SOLID || a.mode() == Appearance.Mode.RECOLOR));
     public static final LookSetting<Integer> DETAIL = new LookSetting<Integer>("detail", Appearance.Field.DETAIL, Appearance::detail,
             (a, v) -> a.withRecolor(v, a.keepColors(), a.keepLight()), TINTS);
     public static final LookSetting<Integer> ORIGINAL_COLORS = new LookSetting<Integer>("original_colors", Appearance.Field.KEEP_COLORS,
@@ -46,8 +51,9 @@ public final class LookSetting<T> {
             Appearance::alpha, Appearance::withAlpha, PAINTS);
 
     /** In the order of the menu. */
-    public static final List<LookSetting<?>> ALL = Collections.unmodifiableList(Arrays.<LookSetting<?>>asList(COLOR, DETAIL, ORIGINAL_COLORS,
-            ORIGINAL_SHADING, RAISED_EDGE, OUTLINE, RAINBOW, RAINBOW_SPEED, RAINBOW_COLOR, RAINBOW_LIGHT, RAINBOW_ON, SEE_THROUGH));
+    public static final List<LookSetting<?>> ALL = Collections.unmodifiableList(Arrays.<LookSetting<?>>asList(COLOR, OPACITY, DETAIL,
+            ORIGINAL_COLORS, ORIGINAL_SHADING, OUTLINE, RAISED_EDGE, SEE_THROUGH, RAINBOW, RAINBOW_ON, RAINBOW_SPEED, RAINBOW_LIGHT,
+            RAINBOW_COLOR));
 
     private final String id;
     private final Appearance.Field field;
@@ -71,12 +77,6 @@ public final class LookSetting<T> {
     }
 
     public String id() { return id; }
-
-    /** The one with this id, or null. */
-    static LookSetting<?> byId(String id) {
-        for (LookSetting<?> s : ALL) if (s.id.equals(id)) return s;
-        return null;
-    }
 
     boolean isRainbow() { return field == Appearance.Field.CHROMA; }
 

@@ -1,83 +1,67 @@
 package dev.albedo.core.menu;
 
-import dev.albedo.core.PixelBuffer;
-import dev.albedo.core.config.Profile;
-
 import java.util.concurrent.Executor;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
- * One picture of the menu. It is painted on another thread and kept until something changes. The newest wish is the next one,
- * but one that began is finished, so that the picture follows a slider while it moves.
- * Every other method is for the client thread.
+ * One picture of the menu. It is painted on another thread and kept until its key changes. The newest key is the next one, but a
+ * picture that began is shown too, so that it follows a slider while that moves.
+ *
+ * @param <K> all that the picture depends on, with equals
  */
-public final class Picture {
-    interface Painter {
-        PixelBuffer.Heap paint(Profile p, Size size, long time);
+final class Picture<K, T> {
+    interface Painter<K, T> {
+        /**
+         * @param newest the key that comes next, or still this one, for a painter that takes long and can stop
+         * @return null to leave the picture as it was
+         */
+        T paint(K key, Supplier<K> newest);
     }
 
-    /** In pixels, where a unit of the menu has so many of them. */
-    static final class Size {
-        final int w, h, unit;
+    private static final class Done<K, T> {
+        final K key;
+        final T picture;
 
-        Size(int w, int h, int unit) {
-            this.w = w;
-            this.h = h;
-            this.unit = unit;
+        Done(K key, T picture) {
+            this.key = key;
+            this.picture = picture;
         }
     }
 
-    private static final class Wish {
-        final Profile profile;
-        final Size size;
-        final int stamp;
-        final long time;
-
-        Wish(Profile profile, Size size, int stamp, long time) {
-            this.profile = profile;
-            this.size = size;
-            this.stamp = stamp;
-            this.time = time;
-        }
-
-        boolean is(Profile p, int w, int h, int unit, int stamp, long time) {
-            return size.w == w && size.h == h && size.unit == unit && this.stamp == stamp && this.time == time && (profile == p || profile.equals(p));
-        }
-    }
-
-    private final Painter painter;
     private final Executor worker;
-    private final Pictures of;
-    private volatile Wish wish;
-    private volatile PixelBuffer.Heap done;
+    private final Consumer<Throwable> errors;
+    private final Painter<K, T> painter;
+    private volatile K wish;
+    private volatile Done<K, T> done;
     private boolean working;
 
-    Picture(Pictures of, Executor worker, Painter painter) {
-        this.of = of;
+    /** @param errors receives what goes wrong on the thread of the pictures */
+    Picture(Executor worker, Consumer<Throwable> errors, Painter<K, T> painter) {
         this.worker = worker;
+        this.errors = errors;
         this.painter = painter;
     }
 
-    /**
-     * The picture of a profile in a size in pixels. Until it is ready this is the one before, or null when there is none. It
-     * is another object only when the pixels changed, and a call without a change makes no object.
-     */
-    public PixelBuffer.Heap of(Profile p, int w, int h) { return of(p, w, h, 1, 0); }
-
-    PixelBuffer.Heap of(Profile p, int w, int h, int unit) { return of(p, w, h, unit, 0); }
-
-    PixelBuffer.Heap of(Profile p, int w, int h, int unit, long time) {
-        int stamp = of.stamp();
-        Wish last = wish;
-        if (w > 0 && h > 0 && (last == null || !last.is(p, w, h, unit, stamp, time))) {
-            // A picture that moves takes the next step only after the last one, so that a slow computer shows them all.
-            if (last != null && last.time != time && working() && last.is(p, w, h, unit, stamp, last.time)) return done;
-            wish = new Wish(p, new Size(w, h, unit), stamp, time);
+    /** For the client thread. Until the picture of the key is ready this is the one before, or null when there is none. */
+    T of(K key) {
+        if (!key.equals(wish)) {
+            wish = key;
             start();
         }
-        return done;
+        return last();
     }
 
-    private synchronized boolean working() { return working; }
+    T last() {
+        Done<K, T> now = done;
+        return now == null ? null : now.picture;
+    }
+
+    /** What {@link #last} shows, or null. */
+    K lastKey() {
+        Done<K, T> now = done;
+        return now == null ? null : now.key;
+    }
 
     private synchronized void start() {
         if (working) return;
@@ -86,11 +70,12 @@ public final class Picture {
     }
 
     private void work() {
-        Wish mine = wish;
+        K mine = wish;
         try {
-            done = painter.paint(mine.profile, mine.size, mine.time);
+            T next = painter.paint(mine, () -> wish);
+            if (next != null) done = new Done<K, T>(mine, next);
         } catch (RuntimeException | OutOfMemoryError | LinkageError e) { // the picture before stays, and nothing tries the same again
-            of.failed(e);
+            errors.accept(e);
         } finally {
             synchronized (this) {
                 working = false;

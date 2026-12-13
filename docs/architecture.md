@@ -118,11 +118,11 @@ Invariants and traps:
 
 The menu itself is a library that several mods share. Its sync tool writes a copy into `dev.albedo.settingsui` and the version into `settings-ui.lock`; `python -m tools lint` fails when a file of the copy was changed by hand. The pages use only its `api` package.
 
-- `AlbedoMenu` tells the library who the mod is. `AlbedoPages` builds the page of a path with `LookPages`, `ExceptionPages`, `SkyPages`, and `ProfilePages`. The library asks for a page again after each input and tick, so a page comes from the `Config` and keeps only what the player types or points at.
+- `AlbedoMenu` tells the library who the mod is. `AlbedoPages` builds the page of a path with `LookPages`, `ExceptionPages`, `SkyPages`, `ProfilePages`, and `ServerPages`. The library asks for a page again after each input and tick, so a page comes from the `Config` and keeps only what the player types or points at.
 - `Albedo.settings()` is the only store. Each edit of it is one step of Undo, also an edit of a server or a key.
 - `Session` edits the open profile. The first edit of a built-in profile makes a copy and says its name.
-- `Drawings` gives the pictures, with names, bars, and marks over them.
-- `AlbedoPagesTest` opens every page at five window sizes and fails for rows that overlap and texts that are cut.
+- `Previews` has all pictures: `TextureView` draws textures side by side, `SkyView` the sky, and `Icons` the small ones in lists. They are in real pixels, so a picture is sharp at any size.
+- `AlbedoPagesTest` uses the pages by the names of their rows and buttons, without the window around them.
 
 ## What a menu needs
 
@@ -132,7 +132,8 @@ The menu itself is a library that several mods share. Its sync tool writes a cop
 - `Base` has the value that Reset brings back for a setting, from the built-in profile that the open one began as.
 - `Skies` is the list of skies to choose from. A sky that the player made stays in the settings file when another one is chosen.
 - `TextureFilter` finds textures and says which exception has them.
-- `Pictures` paints on a thread of its own from the originals in the `TextureStore`, with the code that paints the textures of the game. A page asks in each frame, which costs nothing until the profile, the size, or the textures change.
+- `Thumbnails` paints one texture from its original in the `TextureStore`, with the code that paints the textures of the game. `Thumbnail` adds the hue of a rainbow as the GPU pass does.
+- `Picture` paints on a thread of its own and keeps the result until its key changes, such as the profile, the size, the textures, or the step of a rainbow. A preview is drawn in each frame only while it moves or waits for its first picture.
 
 ## Animated Chroma
 

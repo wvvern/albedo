@@ -15,16 +15,15 @@ import java.util.function.Consumer;
 
 /**
  * The look of the menu, in one file for all mods of the family. Copies of every version read and write it, so the names and the meaning of
- * its three settings never change, and what a copy does not know stays in the file.
+ * its setting never change, and what a copy does not know stays in the file.
  */
 public final class Looks {
-    private static final String THEME = "theme", SCALE = "scale", OPACITY = "opacity";
+    private static final String THEME = "theme";
 
     private final Path file;
     private final Consumer<String> warn;
-    private Look look = Look.DEFAULT;
-    private Theme theme = new Theme(look);
-    // A look that cannot be saved counts until the game ends.
+    private Theme theme = Theme.ALL.get(0);
+    // A theme that cannot be saved counts until the game ends.
     private boolean broken, saved = true;
 
     public Looks(Path file, Consumer<String> warn) {
@@ -33,20 +32,15 @@ public final class Looks {
         reload();
     }
 
-    public Look now() { return look; }
+    public Theme now() { return theme; }
 
-    public void show(Look next) { look = next; }
-
-    public Theme theme() {
-        if (!theme.look.equals(look)) theme = new Theme(look);
-        return theme;
-    }
+    public void show(Theme next) { theme = next; }
 
     /** Another mod, another game or the player can have changed the file. */
     public void reload() {
         if (!saved) return;
         Map<String, String> values = read();
-        if (!broken) look = lookOf(values);
+        if (!broken) theme = themeOf(values);
     }
 
     /** Returns false when it could not be saved. */
@@ -54,10 +48,7 @@ public final class Looks {
         try {
             Map<String, String> values = read();
             if (broken) Files.copy(file, file.resolveSibling(file.getFileName() + ".broken"), StandardCopyOption.REPLACE_EXISTING);
-            Look known = lookOf(values), usual = Look.DEFAULT;
-            if (!known.theme.equals(look.theme)) put(values, THEME, look.theme.equals(usual.theme) ? null : JsonObject.quote(look.theme));
-            if (known.scale != look.scale) put(values, SCALE, look.scale == usual.scale ? null : String.valueOf(look.scale));
-            if (known.opacity != look.opacity) put(values, OPACITY, look.opacity == usual.opacity ? null : String.valueOf(look.opacity));
+            if (themeOf(values) != theme) values.put(THEME, JsonObject.quote(theme.name));
             write(JsonObject.write(values));
             broken = false;
             saved = true;
@@ -90,24 +81,5 @@ public final class Looks {
         }
     }
 
-    private static void put(Map<String, String> values, String key, String value) {
-        if (value == null) values.remove(key);
-        else values.put(key, value);
-    }
-
-    private static Look lookOf(Map<String, String> values) {
-        Look usual = Look.DEFAULT;
-        String theme = JsonObject.string(values.get(THEME));
-        return new Look(theme == null ? usual.theme : theme, number(values.get(SCALE), usual.scale, 0, Integer.MAX_VALUE),
-            number(values.get(OPACITY), usual.opacity, Look.MIN_OPACITY, Look.MAX_OPACITY));
-    }
-
-    private static int number(String value, int usual, int min, int max) {
-        if (value == null) return usual;
-        try {
-            return (int) Math.round(Math.max(min, Math.min(max, Double.parseDouble(value))));
-        } catch (NumberFormatException notANumber) {
-            return usual;
-        }
-    }
+    private static Theme themeOf(Map<String, String> values) { return Theme.of(JsonObject.string(values.get(THEME))); }
 }

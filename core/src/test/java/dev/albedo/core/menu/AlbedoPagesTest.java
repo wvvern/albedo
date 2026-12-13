@@ -13,44 +13,38 @@ import dev.albedo.core.config.SkyDesign;
 import dev.albedo.core.config.SkyLayer;
 import dev.albedo.core.config.TeamColor;
 import dev.albedo.core.config.Toggle;
-import dev.albedo.core.config.Transform;
-import dev.albedo.settingsui.testing.TestMenu;
+import dev.albedo.settingsui.api.Control;
+import dev.albedo.settingsui.api.Place;
+import dev.albedo.settingsui.internal.page.ControlData;
+import dev.albedo.settingsui.internal.page.PageData;
+import dev.albedo.settingsui.internal.page.PlaceData;
+import dev.albedo.settingsui.internal.page.RowData;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.IOException;
-import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AlbedoPagesTest {
-    private static final String WORD = "albedo.", MORE = "albedo.ui.more";
-    /** The name of a texture can be longer than a column; the whole one shows under the mouse. */
-    private static final String LONG_TEXTURE = "Grass block side overlay";
-    private static final int RED = 0xFFE53935;
-
     private static Albedo albedo;
     private static FakePlatform platform;
 
-    @TempDir Path folder;
-    private TestMenu menu;
+    private OpenMenu menu;
 
     @BeforeAll
     static void start() {
@@ -69,42 +63,11 @@ class AlbedoPagesTest {
     @BeforeEach
     void open() {
         CoreFixture.reset();
-        open(960, 540, 1);
+        menu = new OpenMenu(albedo, "blocks");
     }
 
     @AfterEach
-    void leave() {
-        albedo.left();
-        assertEquals(Collections.emptyList(), menu.log);
-    }
-
-    private void open(int width, int height, int scale) {
-        menu = new TestMenu(folder, width, height, scale, new AlbedoMenu(albedo));
-        menu.open(Albedo.MOD_ID);
-    }
-
-    private AlbedoPagesTest go(String path) {
-        menu.menu().open(Arrays.asList(path.split("/")));
-        menu.frame();
-        return this;
-    }
-
-    private AlbedoPagesTest click(String... ids) {
-        for (String id : ids) menu.click(id.startsWith("~") ? WORD + id.substring(1) : id);
-        return this;
-    }
-
-    private String path() { return String.join("/", menu.menu().path()); }
-
-    private boolean has(String id) { return menu.menu().parts().containsKey(id); }
-
-    /** The id of the part that the narrator calls by a text with these words. */
-    private String part(String row, String words) {
-        for (Map.Entry<String, String> e : menu.menu().parts().entrySet()) {
-            if (e.getKey().startsWith(row) && e.getValue().contains(words)) return e.getKey();
-        }
-        throw new AssertionError("no " + words + " in " + menu.menu().parts());
-    }
+    void leave() { albedo.left(); }
 
     private static Profile now() { return albedo.config().activeProfile(); }
 
@@ -112,248 +75,350 @@ class AlbedoPagesTest {
 
     private static SkyDesign sky() { return now().get(Category.SKY).sky(); }
 
+    private static SkyLayer top() { return sky().layers().get(sky().layers().size() - 1); }
+
     private static void use(String profile) { albedo.settings().edit(c -> c.withActiveProfile(profile)); }
+
+    private List<String> ids() { return ids(menu); }
 
     // ---- looks
 
     @Test
     void aChangeOfABuiltInProfileMakesACopyAndUndoTakesItAway() {
-        go("blocks").click("blocks.style/2");
+        menu.choose("blocks.style", "Tint");
         assertEquals("quake-white-custom", albedo.config().activeProfileName());
-        assertEquals("New profile: quake-white-custom", menu.menu().notice());
+        assertEquals("New profile: quake-white-custom", menu.said);
         assertEquals(Appearance.Mode.RECOLOR, now().get(Category.BLOCKS).style());
-        click("undo");
-        assertEquals("quake-white", albedo.config().activeProfileName());
+        menu.undo();
         assertEquals(Config.defaults(), albedo.config());
     }
 
     @Test
-    void aDragIsOneStepAndTheWorldWaitsForTheEndOfTheMenu() {
-        go("blocks").click("blocks.style/2");
+    void theWorldWaitsForTheEndOfTheMenu() {
+        menu.choose("blocks.style", "Tint");
         platform.resetCounters();
-        menu.press("blocks.detail#track").drag(0, 300).release();
+        menu.set("blocks.detail", 0.0);
         assertEquals(0, now().get(Category.BLOCKS).appearance().detail());
         assertEquals(0, platform.uploads);
-        menu.menu().left();
+        albedo.left();
         assertTrue(platform.uploads > 0);
     }
 
     @Test
     void onlyRowsThatDoSomethingAreThere() {
-        go("blocks");
-        assertTrue(has("blocks.color#hex"));
-        click("blocks.style/0");
-        assertFalse(has("blocks.color#hex"));
-        assertFalse(has("blocks.see_through/0"));
-        click("blocks.style/1");
-        assertTrue(has("blocks.see_through/0"), "glass has see-through parts");
-        go("blocks/fluids").click("fluids.style/1");
-        assertFalse(has("fluids.see_through/0"));
-        go("items").click("items.style/1");
-        assertTrue(has("items.rainbow#track"));
-        assertFalse(has("items.raised_edge#track"));
+        assertTrue(menu.has("blocks.color") && menu.has("blocks.opacity") && menu.has("blocks.see_through"), "glass has see-through parts");
+        assertEquals(Arrays.asList("blocks.style", "blocks.biome_colors"), ids(menu.choose("blocks.style", "Vanilla")), "they are off");
+        assertEquals(Arrays.asList("blocks.style"), ids(menu.set("blocks.biome_colors", true)));
+        assertEquals(Arrays.asList("blocks.style"), ids(menu.choose("blocks.style", "Hide")));
+        menu.open("blocks/fluids").choose("fluids.style", "Flat");
+        assertFalse(menu.has("fluids.see_through"));
+        menu.open("items").choose("items.style", "Flat");
+        assertTrue(menu.has("items.rainbow_switch"));
+        assertFalse(menu.has("items.raised_edge"));
+    }
+
+    private static List<String> ids(OpenMenu menu) { return menu.rows().stream().map(row -> row.id).collect(Collectors.toList()); }
+
+    @Test
+    void theOpacityIsThatOfTheColor() {
+        menu.set("blocks.opacity", 50.0).set("blocks.color", 0xFF102030);
+        assertEquals(0xFF102030, now().get(Category.BLOCKS).appearance().color());
+        menu.set("blocks.opacity", 50.0);
+        assertEquals(0x80102030, now().get(Category.BLOCKS).appearance().color());
+        assertEquals("50%", menu.control("blocks.opacity").words());
+    }
+
+    @Test
+    void theRainbowKeepsItsStrengthWhileItIsOff() {
+        assertFalse(menu.has("blocks.rainbow"));
+        menu.set("blocks.rainbow_switch", true).set("blocks.rainbow", 35.0).set("blocks.rainbow_switch", false);
+        assertFalse(now().get(Category.BLOCKS).appearance().chroma().isOn());
+        assertFalse(menu.has("blocks.rainbow_speed"));
+        menu.set("blocks.rainbow_switch", true);
+        assertEquals(35, LookSetting.RAINBOW.get(now().get(Category.BLOCKS).appearance()));
+        assertTrue(menu.has("blocks.rainbow_on"));
     }
 
     @Test
     void theSettingsOfTheTeamsShowWhileTheyAreOn() {
-        go("players/teams");
-        assertFalse(has("teams.who/0"));
-        click("teams.on");
-        assertTrue(has("teams.who/0"));
-        click("~teams/" + TeamColor.BLUE.ordinal()).click("teams.blue.on");
+        menu.open("players/teams");
+        assertEquals(Arrays.asList("teams.on"), ids());
+        menu.set("teams.on", true);
+        assertTrue(menu.has("teams.who"));
+        RowData blue = menu.row("teams.blue");
+        ((ControlData) blue.controls.get(1)).value().set(false);
         assertFalse(now().get(Category.PLAYERS).teams().has(TeamColor.BLUE));
-        float[] players = menu.menu().middleOf("picture");
-        menu.move(players[0], players[1]).click("picture");
-        assertFalse(has("teams.blue.on"));
+        assertTrue(menu.row("teams.blue").quiet);
+        menu.set("teams.blue", 0xFF010203);
+        assertEquals(0xFF010203, now().get(Category.PLAYERS).teams().color(TeamColor.BLUE));
     }
 
     // ---- exceptions
 
     @Test
     void aNewExceptionGetsItsNameFromItsFirstTexture() {
-        go("blocks").click("~exceptions").click("~exception.new/0");
-        assertEquals("blocks/exceptions/blocks/0", path());
-        menu.type("wool");
-        click("~exception.textures/0");
+        menu.open("profiles").press("new", "New profile").open("blocks/exceptions").press("empty", "Add exception");
+        assertEquals("blocks/exceptions/blocks.0", menu.path());
+        assertEquals("name", menu.editing);
+        menu.set("filter", "wool");
+        assertEquals(new HashSet<String>(Arrays.asList("White wool", "Red wool")), new HashSet<String>(menu.tiles()));
+        menu.press("filter", "Add all");
         assertEquals("Wool", rule(0).name());
         assertEquals(Collections.singletonList("*wool*"), rule(0).patterns());
-        assertTrue(has("filter/0"), "more textures can be chosen at once");
-        click(part("albedo.exception.textures/", "wool"));
+        assertEquals(Arrays.asList("All with \"wool\"*"), menu.tiles());
+        menu.press("filter", "Remove all");
         assertEquals(Collections.emptyList(), rule(0).patterns());
-        menu.click("undo");
-        menu.click("tool/remove");
-        assertEquals("blocks/exceptions", path());
-        menu.click("undo");
+        menu.tile("Red wool");
+        assertEquals(Collections.singletonList("red_wool"), rule(0).patterns());
+        menu.press("name", "Delete");
+        assertEquals("blocks/exceptions", menu.path());
+        assertEquals("Wool deleted", menu.said);
+        menu.undo();
         assertEquals("Wool", rule(0).name());
+    }
+
+    @Test
+    void anExceptionWithoutTexturesOpensOnThem() {
+        menu.open("blocks/exceptions/blocks.0");
+        assertTrue(menu.has("blocks.style"));
+        menu.choose("name", "Textures");
+        assertTrue(menu.has("filter"));
+        menu.open("blocks/exceptions").press("add", "Add exception");
+        assertTrue(menu.has("filter"));
+        menu.choose("name", "Look");
+        assertTrue(menu.has("blocks.style"));
+        menu.set("name", "Mine");
+        assertEquals("Mine", rule(0).name());
+        assertEquals("Mine", menu.page().title.get());
     }
 
     @Test
     void aTextureOfATabTakesTheNewExceptionWithIt() {
-        go("blocks/exceptions").click("~exception.new/0");
-        menu.type("water_still").keys("enter");
-        assertEquals("blocks/exceptions/fluids/0", path());
+        menu.open("blocks/exceptions").press("add", "Add exception").set("filter", "water_still").tile("Water still");
+        assertEquals("blocks/exceptions/fluids.0", menu.path());
         assertEquals("Water still", now().get(Category.FLUIDS).rules().get(0).name());
+        assertEquals(Arrays.asList("Water still*"), menu.tiles());
     }
 
     @Test
-    void anExceptionMovesAndTakesTheLookOfItsPlace() {
+    void exceptionsHaveAnOrderAndCanBeCopied() {
         use("bedwars");
-        go("blocks/exceptions/blocks/0");
-        String first = rule(0).name();
-        click("tool/down");
-        assertEquals("blocks/exceptions/blocks/1", path());
-        assertEquals(first, rule(1).name());
-        click("~look.style/0");
-        assertTrue(rule(1).usesGlobalLook());
-        click("~look.style#word");
-        assertFalse(rule(1).usesGlobalLook());
+        menu.open("blocks/exceptions");
+        Rule first = rule(0), second = rule(1);
+        String id = ids().get(0);
+        menu.move(id, 1);
+        assertEquals(Arrays.asList(second, first), Arrays.asList(rule(0), rule(1)));
+        menu.press(ids().get(0), "Copy");
+        assertEquals(Arrays.asList(second, second, first), Arrays.asList(rule(0), rule(1), rule(2)));
+        Set<String> all = new HashSet<String>(ids());
+        assertEquals(ids().size(), all.size(), "each row has its own id");
+        menu.press(ids().get(2), "Edit");
+        assertEquals("blocks/exceptions/blocks.2", menu.path());
+    }
+
+    @Test
+    void anExceptionCanTakeTheLookOfItsPlace() {
+        menu.open("blocks/exceptions/blocks.0").choose("blocks.style", "As Blocks");
+        assertTrue(rule(0).usesGlobalLook());
+        assertTrue(menu.control("blocks.style").value().isChanged());
+        menu.control("blocks.style").value().reset();
+        assertFalse(rule(0).usesGlobalLook());
     }
 
     @Test
     void anExpressionThatIsNotValidIsSaid() {
-        go("blocks/exceptions").click("~exception.new/0");
-        menu.type("/(/");
-        assertFalse(has("albedo.exception.textures/0"));
-        assertTrue(menu.log.isEmpty(), menu.log.toString());
+        menu.open("blocks/exceptions").press("add", "Add exception").set("filter", "/(/");
+        assertEquals(Collections.emptyList(), menu.tiles());
+        assertEquals("Not a valid expression", menu.page().blocks.get(0).text.get());
+    }
+
+    @Test
+    void aTextureThatIsNotLoadedCanBeTyped() {
+        for (String name : new String[]{"creeper/creeper", "othermod:block/thing", "/flame/"}) {
+            menu.open("mobs/exceptions").press(menu.has("add") ? "add" : "empty", "Add exception").set("filter", name).press("empty", "Add " + name);
+            assertEquals(Collections.singletonList(name), now().get(Category.ENTITIES).rules().get(0).patterns());
+        }
+    }
+
+    @Test
+    void anExceptionThatIsGoneHasNoPage() {
+        assertNotNull(menu.open("blocks/exceptions/blocks.0").page());
+        assertNull(menu.open("blocks/exceptions/blocks.99").page());
+        assertNull(menu.open("blocks/exceptions/x").page());
+        assertNull(menu.open("blocks/x").page());
     }
 
     // ---- sky
 
     @Test
     void aReadyMadeSkyBecomesCustomAndCanGoAgain() {
-        go("sky").click(part(WORD + "sky.skies/", "Galaxy"));
-        assertFalse(has("tool/remove"));
+        menu.open("sky").choose("sky.style", "Custom");
+        assertEquals(Arrays.asList("Sky", "Sun and horizon", "Turning", "Clouds and rain"), menu.tabs());
+        menu.press("sky.style", "Galaxy");
         int layers = sky().layers().size();
-        go("sky/layers").click("~layer.add/0").click(part(WORD + "layer.add/", "Glow"));
+        menu.press("add", "Glow");
         assertEquals(layers + 1, sky().layers().size());
-        assertEquals(SkyLayer.Blend.ADD, sky().layers().get(layers).blend());
-        assertEquals("sky/layers/" + sky().layers().get(layers).id(), path());
-        go("sky");
+        assertEquals(SkyLayer.Blend.ADD, top().blend());
+        assertTrue(menu.row("layer/" + top().id()).chosen);
         SkyDesign mine = sky();
-        click("tool/remove");
+        menu.press("sky.style", "Delete this sky");
         assertEquals(Appearance.Mode.SOLID, now().get(Category.SKY).style(), "the sky of quake-white");
-        assertFalse(has("tool/remove"));
-        click("undo");
+        assertEquals(Arrays.asList("Sky", "Clouds and rain"), menu.tabs());
+        menu.undo();
         assertEquals(mine, sky());
+        menu.choose("sky.style", "Vanilla").choose("sky.style", "Custom");
+        assertEquals(mine, sky(), "the sky before comes back");
     }
 
     @Test
-    void aClickOnThePictureMovesALayer() {
+    void theTopLayerIsTheFirstRow() {
         use("blue-hour");
-        go("sky/layers").click("~layer.add/0").click(part(WORD + "layer.add/", "Galaxy"));
-        menu.click("picture");
-        assertEquals(180, sky().layers().get(sky().layers().size() - 1).transform().get(Transform.Axis.YAW));
+        menu.open("sky");
+        int first = top().id(), second = sky().layers().get(sky().layers().size() - 2).id();
+        menu.move("layer/" + first, 1);
+        assertEquals(second, top().id());
+        menu.move("layer/" + first, 0);
+        assertEquals(first, top().id());
+        SkyLayer before = top();
+        menu.press("layer/" + before.id(), "Copy");
+        assertNotEquals(before.id(), top().id());
+        assertEquals(before.withId(top().id()), top());
+        menu.press("layer/" + top().id(), "Hide");
+        assertTrue(menu.row("layer/" + top().id()).quiet);
+        menu.press("layer/" + top().id(), "Delete");
+        assertEquals(before, top());
     }
 
     @Test
     void aMaskNeverPointsUp() {
         use("blue-hour");
-        go("sky/layers").click("~layer.add/0").click(part(WORD + "layer.add/", "Noise"));
-        int top = sky().layers().size() - 1;
-        go(path()).click(part(WORD + "layer.where/", "bright"));
-        String id = path();
-        assertFalse(sky().layers().get(top).mask().isNone());
-        for (int i = top; i > 0; i--) click("tool/down");
-        assertEquals(id, path());
+        menu.open("sky").press("add", "Noise");
+        int id = top().id(), last = sky().layers().size() - 1;
+        menu.choose("albedo.layer.where", menu.options("albedo.layer.where").get(1));
+        assertFalse(top().mask().isNone());
+        menu.move("layer/" + id, last);
+        assertEquals(id, sky().layers().get(0).id());
         assertTrue(sky().layers().get(0).mask().isNone());
+        assertFalse(menu.has("albedo.layer.where"), "nothing is below it");
     }
 
     @Test
-    void motionIsStillOrTurns() {
+    void aNewLayerGoesBackToThePlaceWhereItBegan() {
         use("blue-hour");
-        go("sky/motion");
-        menu.press("sky.turning#track").drag(0, 200).release();
+        menu.open("sky").press("add", "Galaxy");
+        SkyLayer began = top();
+        for (String axis : new String[]{"yaw", "pitch"}) {
+            String id = "place/albedo.axis." + axis;
+            menu.set(id, 33.0);
+            assertNotEquals(began, top());
+            menu.control(id).value().reset();
+        }
+        assertEquals(began, top());
+    }
+
+    @Test
+    void theSkyIsStillOrTurns() {
+        use("blue-hour");
+        menu.open("sky/turning").set("sky.turning", 0.0);
         assertFalse(sky().turning().turns());
-        assertFalse(has("sky.speed#track"));
-        assertFalse(has("picture"));
-        go("sky").click(WORD + "sky.skies/0");
-        go("sky/motion");
-        assertEquals("profiles", path(), "a sky of the game has no motion");
+        assertEquals(Arrays.asList("sky.turning"), ids());
+        assertTrue(menu.open("sky/lights").has("sky.below"));
+        menu.open("sky").choose("sky.style", "Vanilla");
+        assertNull(menu.open("sky/turning").page(), "a sky of the game has no turning");
     }
 
     // ---- profiles, servers, keys
 
     @Test
     void aProfileIsCopiedRenamedAndDeletedWithItsServers() {
-        go("profiles").click("~profile.copy/0");
+        menu.open("profiles").press("profile/quake-white", "Copy");
         assertEquals("quake-white-copy", albedo.config().activeProfileName());
-        click("albedo.profile.name/0");
-        menu.keys("ctrl a").type("My one").keys("enter");
+        assertTrue(menu.button("profile/quake-white-copy", "Rename").popup().get().take().test("My one"));
         assertEquals("my-one", albedo.config().activeProfileName());
+        assertFalse(menu.button("profile/my-one", "Rename").popup().get().take().test("  "));
         albedo.settings().edit(c -> c.withServer(new ServerRule("test.net", "my-one")));
-        menu.tick();
-        click("~profile.copy/1");
+        menu.press("profile/my-one", "Delete");
         assertEquals("quake-white", albedo.config().activeProfileName());
         assertEquals("quake-white", albedo.config().servers().get("test.net").profile());
         assertFalse(albedo.config().profiles().containsKey("my-one"));
+        menu.press("new", "New profile");
+        assertEquals("my-profile", albedo.config().activeProfileName());
+        menu.row("profile/minimal").open.run();
+        assertEquals("minimal", albedo.config().activeProfileName());
     }
 
     @Test
     void anExportedProfileCanBeImported() {
-        use("pastel");
-        go("profiles").click("foot/0");
-        assertEquals("Saved and copied", menu.menu().notice());
-        click("foot/1");
-        assertEquals("Imported as pastel-2", menu.menu().notice());
-        platform.clipboard = "hello";
-        click("foot/1");
-        assertEquals("No profile on the clipboard", menu.menu().notice());
+        menu.open("profiles").press("profile/pastel", "Export");
+        assertEquals("pastel copied and saved", menu.said);
+        assertTrue(menu.button("new", "Import").popup().get().take().test(platform.clipboard));
+        assertEquals("pastel-2", albedo.config().activeProfileName());
+        for (String wrong : new String[]{"hello", ""}) {
+            assertFalse(menu.button("new", "Import").popup().get().take().test(wrong));
+            assertEquals("This is not a profile", menu.said);
+        }
         assertEquals("pastel-2", albedo.config().activeProfileName());
     }
 
     @Test
     void aServerGetsAProfileOrNoAlbedo() {
-        menu.menu().left();
         CoreFixture.playOn("play.example.com");
-        open(960, 540, 1);
-        go("profiles/servers").click("server/1");
+        menu.open("servers").press("add", "Add server");
         assertEquals("quake-white", albedo.storedConfig().servers().get("play.example.com").profile());
-        click("server/play.example.com");
-        menu.wheel(99);
-        click("list/" + albedo.config().profiles().size());
+        assertEquals("server/0", menu.editing);
+        menu.choose("server/0", "Albedo off");
         assertNull(albedo.storedConfig().servers().get("play.example.com").profile());
         assertFalse(albedo.config().enabled());
-        click("server/0");
-        menu.type("Other.example.com:25565").keys("enter");
+        menu.press("add", "Add server");
+        assertEquals(1, albedo.config().servers().size(), "an empty row is no server");
+        menu.set("server/1", "Other.example.com:25565");
+        assertEquals("Other.example.com:25565", menu.control("server/1").value().get(), "what the player types stays");
         assertTrue(albedo.config().servers().containsKey("other.example.com"));
-        click("server/other.example.com#remove");
+        menu.press("server/1", "Delete");
         assertEquals(1, albedo.config().servers().size());
+        menu.undo();
+        assertEquals("other.example.com", menu.control("server/2").value().get());
+    }
+
+    @Test
+    void aServerThatIsThereTwiceHasTheFirstProfile() {
+        albedo.apply(Config.defaults().withServer(new ServerRule("a.net", "minimal")));
+        menu.open("servers").press("add", "Add server").set("server/1", "a.net").choose("server/1", "pastel");
+        assertEquals("minimal", albedo.config().servers().get("a.net").profile());
+        menu.press("server/0", "Delete");
+        assertEquals("pastel", albedo.config().servers().get("a.net").profile());
     }
 
     @Test
     void undoOfARemovedRuleAlsoBringsTheProfileThatWasChosenThere() {
         albedo.apply(Config.defaults().withServer(new ServerRule("a.net", "minimal")));
         CoreFixture.playOn("a.net");
-        open(960, 540, 1);
         use("quake-white");
         Config before = albedo.config();
-        go("profiles/servers").click("server/a.net#remove");
+        menu.open("servers").press("server/0", "Delete");
         assertEquals("quake-white", albedo.config().activeProfileName());
-        click("undo");
+        menu.undo();
         assertEquals(before, albedo.config());
-        click("undo");
+        menu.undo();
         assertEquals("minimal", albedo.config().activeProfileName());
     }
 
     @Test
     void undoBringsTheRuleOfTheServerBack() {
-        for (int step = 0; step < 4; step++) {
-            leave();
+        for (String profile : new String[]{null, "minimal", "quake-white", "quake-black"}) {
             CoreFixture.reset();
             albedo.apply(Config.defaults().withServer(new ServerRule("a.net", "pastel")));
             CoreFixture.playOn("a.net");
-            open(960, 540, 1);
-            go("blocks").click("blocks.style/2");
+            menu = new OpenMenu(albedo, "blocks").choose("blocks.style", "Gray");
             Config before = albedo.config();
-            go("profiles/servers");
-            if (step == 0) click("server/a.net#remove");
-            else click("server/a.net", "list/" + (step == 1 ? 2 : step == 2 ? 0 : 1));
+            menu.open("servers").rows();
+            if (profile == null) menu.press("server/0", "Delete");
+            else menu.choose("server/0", profile);
             assertNotEquals(before, albedo.config());
-            assertEquals(step == 0 ? "quake-white" : step == 1 ? "minimal" : step == 2 ? "quake-white" : "quake-black",
-                    albedo.config().activeProfileName(), "it shows at once");
-            click("undo");
+            assertEquals(profile == null ? "quake-white" : profile, albedo.config().activeProfileName(), "it shows at once");
+            menu.undo();
             assertEquals(before, albedo.config());
-            click("undo");
+            menu.undo();
             assertEquals("pastel", albedo.config().activeProfileName());
             assertEquals("quake-white", albedo.storedConfig().activeProfileName());
         }
@@ -361,54 +426,22 @@ class AlbedoPagesTest {
 
     @Test
     void undoOfADeletedProfileAlsoBringsItBackForTheOtherServers() throws IOException {
-        leave();
         Config c = Config.defaults();
         albedo.apply(c.withProfile(c.activeProfile().renamed("mine")).withActiveProfile("mine").withServer(new ServerRule("a.net", "pastel")));
         CoreFixture.playOn("a.net");
-        open(960, 540, 1);
         use("mine");
-        menu.frame();
-        go("profiles").click("albedo.profile.copy/1");
+        menu.open("profiles").press("profile/mine", "Delete");
         assertFalse(albedo.config().profiles().containsKey("mine"));
-        click("undo");
+        menu.undo();
         assertEquals("mine", CoreFixture.saved().activeProfileName());
-        menu.menu().left();
+        albedo.left();
         CoreFixture.playOn(null);
         assertEquals("mine", albedo.config().activeProfileName());
     }
 
     @Test
-    void aTextureThatIsNotLoadedCanBeTyped() {
-        for (String name : new String[]{"creeper/creeper", "othermod:block/thing", "/flame/"}) {
-            go("mobs/exceptions").click("~exception.new/0");
-            assertFalse(has("not_loaded"));
-            menu.type(name);
-            assertTrue(menu.menu().parts().toString().contains("filter"));
-            menu.keys("enter");
-            assertEquals(Collections.singletonList(name), now().get(Category.ENTITIES).rules().get(0).patterns());
-        }
-    }
-
-    @Test
-    void aNewLayerGoesBackToThePlaceWhereItBegan() {
-        use("blue-hour");
-        go("sky/layers").click("~layer.add/0").click(part(WORD + "layer.add/", "Galaxy"));
-        SkyLayer began = sky().layers().get(sky().layers().size() - 1);
-        click("picture");
-        assertNotEquals(began.transform(), sky().layers().get(sky().layers().size() - 1).transform());
-        go("sky/layers/" + began.id());
-        menu.wheel(9);
-        for (String axis : new String[]{"yaw", "pitch"}) {
-            menu.move(WORD + "axis." + axis + "#track");
-            click("~axis." + axis + "#word");
-        }
-        assertEquals(began.transform(), sky().layers().get(sky().layers().size() - 1).transform());
-    }
-
-    @Test
     void theKeysAreSavedByTheirNames() throws IOException {
-        go("keys").click("~key.cycle_profile");
-        menu.keys("k");
+        menu.open("keys").set("key.cycle_profile", "key.keyboard.k");
         assertEquals("K", CoreFixture.saved().keys().cycleProfile);
         assertEquals("F6", CoreFixture.saved().keys().toggle);
         assertTrue(new AlbedoMenu(albedo).keys().containsValue("key.keyboard.k"));
@@ -418,60 +451,45 @@ class AlbedoPagesTest {
     void undoTakesBackAlsoWhatAKeyOfTheModDid() throws IOException {
         Config before = CoreFixture.saved();
         albedo.toggle();
-        menu.tick().click("undo");
+        menu.undo();
         assertEquals(before, albedo.config());
         assertEquals(before, CoreFixture.saved());
     }
 
-    // ---- sizes
+    // ---- all pages
 
-    @ParameterizedTest
-    @CsvSource({"320,240,2", "427,240,2", "480,270,2", "640,360,2", "960,540,1"})
-    void allFits(int width, int height, int scale) {
+    @Test
+    void everyPageAndEveryTabHasRowsWithDifferentIds() {
+        use("blue-hour");
         albedo.settings().edit(c -> {
-            Profile p = c.withActiveProfile("blue-hour").activeProfile();
+            Profile p = c.activeProfile();
             p = p.with(Category.PLAYERS, p.get(Category.PLAYERS).withTeams(p.get(Category.PLAYERS).teams().withOn(true)));
-            p = Exceptions.added(p, Category.BLOCKS).profile();
-            p = p.with(Category.WEATHER, p.get(Category.WEATHER).withAppearance(Appearance.solid(RED)));
-            p = LookSetting.RAINBOW.in(Category.BLOCKS).with(p, 40);
-            return c.withActiveProfile("blue-hour").withProfile(p.with(Toggle.SCOREBOARD, !p.is(Toggle.SCOREBOARD)))
-                    .withServer(new ServerRule("mc.example.com", null)).withServer(new ServerRule("play.example.com", "pastel"));
+            p = LookSetting.RAINBOW.in(Category.BLOCKS).with(Exceptions.added(p, Category.BLOCKS).profile(), 40);
+            return c.withProfile(p.with(Toggle.SCOREBOARD, !p.is(Toggle.SCOREBOARD))).withServer(new ServerRule("mc.example.com", null));
         });
-        menu.menu().left();
-        open(width, height, scale);
-        Set<String> problems = new TreeSet<String>();
-        List<String> pages = new ArrayList<String>();
-        for (List<String> place : menu.menu().paths()) {
-            go(String.join("/", place));
-            pages.add(String.join("/", place));
-            for (List<String> tab : menu.menu().paths()) if (!pages.contains(String.join("/", tab))) pages.add(String.join("/", tab));
+        Set<String> seen = new HashSet<String>();
+        for (Place place : menu.pages().places()) {
+            check(String.join("/", ((PlaceData) place).path), seen);
+            for (PageData.Tab tab : menu.page().tabs) check(String.join("/", tab.path), seen);
         }
-        pages.addAll(Arrays.asList("blocks/exceptions", "blocks/exceptions/blocks/0", "blocks/exceptions/blocks/1", "mobs/exceptions",
-                "sky/layers/add"));
-        for (SkyLayer layer : sky().layers()) pages.add("sky/layers/" + layer.id());
-        assertTrue(pages.size() > 25, pages.toString());
-        for (String page : pages) {
-            go(page);
-            assertEquals(page, path());
-            check(page.replace('/', '-'), width, problems);
-            if (menu.menu().middleOf(MORE) == null) menu.wheel(99);
-            if (menu.menu().middleOf(MORE) == null || width == 960) continue;
-            click(MORE).check(page.replace('/', '-') + "-more", width, problems);
+        assertTrue(seen.size() > 20, seen.toString());
+        for (SkyLayer layer : sky().layers()) {
+            menu.open("sky").row("layer/" + layer.id()).open.run();
+            assertTrue(menu.row("layer/" + layer.id()).chosen);
+            check("sky", seen);
         }
-        go("profiles/servers").click("server/play.example.com").check("profiles-servers-open", width, problems);
-        assertEquals(Collections.emptySet(), problems);
-        assertEquals(Collections.emptyList(), menu.log);
     }
 
-    private void check(String name, int width, Set<String> problems) {
-        menu.tick().move(-1, -1);
-        Set<String> before = null;
-        while (!menu.menu().parts().keySet().equals(before)) {
-            before = new TreeSet<String>(menu.menu().parts().keySet());
-            for (String overlap : menu.menu().overlaps()) problems.add(width + " " + name + ": " + overlap);
-            for (String cut : menu.menu().cuts()) if (!cut.equals(LONG_TEXTURE)) problems.add(width + " " + name + ": cut: " + cut);
-            menu.wheel(3);
+    /** Reads each text and each value, which fails for one that does not exist. */
+    private void check(String path, Set<String> seen) {
+        seen.add(path);
+        menu.open(path);
+        assertNotNull(menu.page(), path);
+        List<String> ids = ids();
+        assertEquals(ids.size(), new HashSet<String>(ids).size(), path + " " + ids);
+        for (RowData row : menu.rows()) {
+            if (row.name != null) assertFalse(row.name.get().startsWith("albedo."), row.name.get());
+            for (Control c : row.controls) if (c instanceof ControlData) assertFalse(((ControlData) c).words().startsWith("albedo."));
         }
-        menu.wheel(-9999);
     }
 }

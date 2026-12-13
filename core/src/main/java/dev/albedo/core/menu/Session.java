@@ -15,10 +15,9 @@ final class Session {
     final Albedo mod;
     final Menu menu;
     final Store<Config> store;
-    final Pictures pictures;
+    final Previews previews;
     final TextureFilter filter;
     final Owners owners;
-    final Drawings drawings;
     /** The profile in use. A change of a built-in one goes into a copy, and the menu says its name. */
     final Value<Profile> profile = new Value<Profile>() {
         @Override public Profile get() { return store.get().activeProfile(); }
@@ -38,10 +37,9 @@ final class Session {
         this.mod = mod;
         this.menu = menu;
         this.store = mod.settings();
-        this.pictures = album.pictures;
+        this.previews = album.previews;
         this.filter = album.filter;
         this.owners = album.owners;
-        this.drawings = new Drawings(this);
     }
 
     Profile now() { return profile.get(); }
@@ -51,14 +49,5 @@ final class Session {
 
     void edit(UnaryOperator<Profile> change) { profile.edit(change); }
 
-    <T> Value<T> value(Setting<T> setting) {
-        Value<T> value = profile.part(setting::get, setting::with);
-        return new Value<T>() {
-            @Override public T get() { return value.get(); }
-
-            @Override public void set(T next) { value.set(next); }
-
-            @Override public T base() { return Base.of(setting, now()); }
-        };
-    }
+    <T> Value<T> value(Setting<T> setting) { return profile.part(setting::get, setting::with).withBase(() -> Base.of(setting, now())); }
 }

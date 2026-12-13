@@ -50,7 +50,7 @@ public final class Chroma {
     public Chroma withEdge(boolean e) { return new Chroma(strength, speed, saturation, brightness, e); }
 
     /** Log-scaled cycle period in milliseconds: 120 s at speed 1 down to 2 s at speed 100. */
-    static double periodMs(int speed) {
+    public static double periodMs(int speed) {
         double t = (Math.max(1, Math.min(MAX_SPEED, speed)) - 1) / 99.0;
         return SLOWEST_PERIOD_MS * Math.pow((double) FASTEST_PERIOD_MS / SLOWEST_PERIOD_MS, t);
     }

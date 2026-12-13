@@ -29,7 +29,7 @@ Because textures are processed as they load, modded blocks and resource packs wo
 - **World toggles:** Fullbright, shading, foliage visibility, entity shadows, player armor (with elytra and any block or item worn on the head), player capes, and player name tags.
 - **Server text:** Hide titles, the action bar, boss bars, or the scoreboard, each with its own switch. The action bar switch also hides the game's own messages there, such as jukebox and dismount hints.
 - **Settings menu:** `F9` opens it in a game, and so do Mod Menu and the mods list of Forge and NeoForge. The key is "Mod settings" in the controls of the game, and it is the same for all mods with this menu.
-- **Pages:** Profiles, Blocks, Items, Particles, Mobs, Players, Sky, World, and Keys. Most pages show your own textures in the look that you choose.
+- **Pages:** Profiles, Servers, Blocks, Items, Particles, Mobs, Players, Sky, World, and Keys. Most pages show your own textures in the look that you choose.
 - **Undo and Reset:** Undo takes back one step after the other, and each setting can go back to its value in the built-in profile.
 - **Keys:** `F6` turns Albedo on and off, `F7` changes to the next profile. Both can be changed on the Keys page.
 

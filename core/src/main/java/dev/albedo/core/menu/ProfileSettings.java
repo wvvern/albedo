@@ -22,11 +22,11 @@ import java.util.function.Predicate;
 
 /** Every setting of a profile except the exceptions, the choice of a sky, and its layers. */
 public final class ProfileSettings {
-    private static final List<String> TEAMS = Setting.path("players", "teams"), SKY = Setting.path("sky"), MOTION = Setting.path("sky", "motion"),
-            WORLD = Setting.path("world");
+    private static final List<String> TEAMS = Setting.path("players", "teams"), LIGHTS = Setting.path(SkyPages.SKY, SkyPages.LIGHTS),
+            TURNING = Setting.path(SkyPages.SKY, SkyPages.TURNING), WORLD = Setting.path("world");
     /** The switches in the order of the page World. */
-    private static final Toggle[] SWITCHES = {Toggle.FULLBRIGHT, Toggle.SHADING, Toggle.FOLIAGE, Toggle.NAME_TAGS, Toggle.ARMOR, Toggle.CAPE,
-        Toggle.SHADOWS, Toggle.SCOREBOARD, Toggle.TITLES, Toggle.ACTION_BAR, Toggle.BOSS_BARS};
+    private static final Toggle[] SWITCHES = {Toggle.FULLBRIGHT, Toggle.SHADING, Toggle.SHADOWS, Toggle.FOLIAGE, Toggle.ARMOR, Toggle.CAPE,
+        Toggle.NAME_TAGS, Toggle.TITLES, Toggle.ACTION_BAR, Toggle.BOSS_BARS, Toggle.SCOREBOARD};
 
     private static final Map<String, Setting<?>> BY_ID = new LinkedHashMap<String, Setting<?>>();
 
@@ -79,8 +79,8 @@ public final class ProfileSettings {
         team("on", Teams::isOn, Teams::withOn, p -> true);
         team("who", Teams::who, Teams::withWho, on);
         for (TeamColor c : TeamColor.values()) {
-            team(c.key() + ".color", t -> t.color(c), (t, v) -> t.withColor(c, v), on);
-            team(c.key() + ".on", t -> t.has(c), (t, v) -> t.with(c, v), on);
+            team(c.key() + ".color", Texts.team(c), t -> t.color(c), (t, v) -> t.withColor(c, v), on);
+            team(c.key() + ".on", Texts.team(c), t -> t.has(c), (t, v) -> t.with(c, v), on);
         }
         team("style", t -> Style.of(t.look().mode()), (t, v) -> t.withLook(t.look().withMode(
                 v == Style.FLAT ? Appearance.Mode.SOLID : Appearance.Mode.RECOLOR)), on);
@@ -93,7 +93,11 @@ public final class ProfileSettings {
     private static Teams teams(Profile p) { return p.get(Category.PLAYERS).teams(); }
 
     private static <T> void team(String id, Function<Teams, T> get, BiFunction<Teams, T, Teams> with, Predicate<Profile> works) {
-        add(new Setting<T>(TEAMS, "teams." + id, "albedo.teams." + id, p -> get.apply(teams(p)),
+        team(id, "albedo.teams." + id, get, with, works);
+    }
+
+    private static <T> void team(String id, String text, Function<Teams, T> get, BiFunction<Teams, T, Teams> with, Predicate<Profile> works) {
+        add(new Setting<T>(TEAMS, "teams." + id, text, p -> get.apply(teams(p)),
                 (p, v) -> p.with(Category.PLAYERS, p.get(Category.PLAYERS).withTeams(with.apply(teams(p), v))), works));
     }
 
@@ -101,15 +105,15 @@ public final class ProfileSettings {
         Predicate<Profile> layers = p -> p.get(Category.SKY).style() == Appearance.Mode.LAYERS;
         Predicate<Profile> sharp = p -> layers.test(p) && sky(p).render() == SkyDesign.Render.SHARP;
         Predicate<Profile> turns = p -> layers.test(p) && sky(p).turning().turns(), still = p -> layers.test(p) && !sky(p).turning().turns();
-        sky(SKY, "celestial", SkyDesign::celestial, SkyDesign::withCelestial, layers);
-        sky(SKY, "light", SkyDesign::light, SkyDesign::withLight, layers);
-        sky(SKY, "quality", SkyDesign::render, SkyDesign::withRender, layers);
-        sky(SKY, "rays", SkyDesign::spikes, SkyDesign::withSpikes, sharp);
-        sky(SKY, "below", SkyDesign::extent, SkyDesign::withExtent, still);
+        sky(LIGHTS, "celestial", SkyDesign::celestial, SkyDesign::withCelestial, layers);
+        sky(LIGHTS, "light", SkyDesign::light, SkyDesign::withLight, layers);
+        sky(LIGHTS, "below", SkyDesign::extent, SkyDesign::withExtent, still);
+        sky(LIGHTS, "quality", SkyDesign::render, SkyDesign::withRender, layers);
+        sky(LIGHTS, "rays", SkyDesign::spikes, SkyDesign::withSpikes, sharp);
         turning("turning", SkyTurning::amount, SkyTurning::withAmount, layers);
         turning("speed", SkyTurning::speed, SkyTurning::withSpeed, turns);
-        turning("clock", SkyTurning::clock, SkyTurning::withClock, turns);
         turning("direction", SkyTurning::direction, SkyTurning::withDirection, turns);
+        turning("clock", SkyTurning::clock, SkyTurning::withClock, turns);
         turning("trails", SkyTurning::trails, SkyTurning::withTrails, turns);
         turning("trail_light", SkyTurning::trailLight, SkyTurning::withTrailLight, p -> turns.test(p) && sky(p).turning().trails() > 0);
         turning("pole", SkyTurning::pole, SkyTurning::withPole, turns);
@@ -121,7 +125,7 @@ public final class ProfileSettings {
     static Profile withSky(Profile p, SkyDesign sky) { return p.with(Category.SKY, p.get(Category.SKY).withSky(sky)); }
 
     private static <T> void turning(String id, Function<SkyTurning, T> get, BiFunction<SkyTurning, T, SkyTurning> with, Predicate<Profile> works) {
-        sky(MOTION, id, d -> get.apply(d.turning()), (d, v) -> d.withTurning(with.apply(d.turning(), v)), works);
+        sky(TURNING, id, d -> get.apply(d.turning()), (d, v) -> d.withTurning(with.apply(d.turning(), v)), works);
     }
 
     private static <T> void sky(List<String> path, String id, Function<SkyDesign, T> get, BiFunction<SkyDesign, T, SkyDesign> with,

@@ -2,13 +2,9 @@ package dev.albedo.core.menu;
 
 import dev.albedo.core.Albedo;
 import dev.albedo.core.Category;
-import dev.albedo.core.Colors;
-import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.Rule;
-import dev.albedo.core.texture.PixelTransformer;
 import dev.albedo.core.texture.Thumbnails;
-import dev.albedo.settingsui.api.Swatch;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -74,20 +70,5 @@ final class Owners {
     boolean seeThrough(Profile p, Category c, int exception) {
         Found f = of(p, c);
         return f.seeThrough.get(exception < 0 ? f.ids.size() - 1 : exception);
-    }
-
-    /** The color of the first texture now. */
-    Swatch color(Profile p, Category c, int exception) {
-        List<String> ids = textures(p, c, exception);
-        return ids.isEmpty() ? Swatch.EMPTY : color(p, c, ids.get(0));
-    }
-
-    Swatch color(Profile p, Category c, String id) {
-        Appearance look = p.get(c).lookOf(p.get(c).ruleFor(id));
-        Integer average = mod.catalog(c).get(id);
-        if (look.mode() == Appearance.Mode.HIDDEN) return Swatch.HIDDEN;
-        if (average == null) return Swatch.EMPTY;
-        int now = PixelTransformer.preview(look, average, null);
-        return Colors.alpha(now) == 0 ? Swatch.HIDDEN : Swatch.of(now);
     }
 }

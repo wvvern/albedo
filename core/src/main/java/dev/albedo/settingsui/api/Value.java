@@ -19,7 +19,7 @@ public interface Value<T> {
         set(change.apply(get()));
     }
 
-    /** What Reset brings back. Null when there is no such thing: the row then has no mark and no reset. */
+    /** What Reset brings back. Null when there is no such thing: the control then has no reset. */
     default T base() {
         return null;
     }

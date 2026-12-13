@@ -1,5 +1,7 @@
 package dev.albedo.core.texture;
 
+import dev.albedo.core.Colors;
+
 import java.nio.ByteBuffer;
 
 /**
@@ -104,6 +106,19 @@ public final class ChromaTexels {
 
     public static double amount(int texel) {
         return (texel & 0xFF) / 255.0 * MAX_AMOUNT;
+    }
+
+    /**
+     * A painted pixel with the hue of its texel, as the GPU pass in chroma.glsl makes it.
+     *
+     * @param turns the part of a turn for each speed, as {@link dev.albedo.core.config.Chroma#turns} fills it
+     */
+    static int turned(int painted, int texel, float[] turns) {
+        if (Colors.alpha(painted) == 0 || speed(texel) == 0) return painted;
+        double[] lab = Recolor.lab(painted);
+        double angle = 2 * Math.PI * (hue(texel) + turns[speed(texel)]), amount = amount(texel);
+        int rgb = Recolor.srgb(lab[0], lab[1] + amount * Math.cos(angle), lab[2] + amount * Math.sin(angle));
+        return Colors.withAlpha(rgb, Colors.alpha(painted));
     }
 
     /**

@@ -1,6 +1,7 @@
 // From settings-ui (Apache License 2.0), renamed by its sync tool. Do not edit: the next sync replaces this file.
 package dev.albedo.settingsui.internal.meet;
 
+import dev.albedo.settingsui.api.Icon;
 import dev.albedo.settingsui.api.InstalledMod;
 import dev.albedo.settingsui.api.Text;
 
@@ -21,18 +22,21 @@ import java.util.function.Supplier;
 
 /**
  * The installed mods of the family. The contract between copies of different versions is the map that entry() makes: only types of the JDK, no
- * key ever changes, and what another mod put there can be missing, of a wrong type, or throw.
+ * key ever changes, new ones only join them, and what another mod put there can be missing, of a wrong type, or throw.
  */
 public final class Meeting {
     /** 10203 is version 1.2.3. */
-    static final int VERSION = 100;
+    static final int VERSION = 200;
 
     public final class Mod {
         public final String id, name;
+        /** That of the sliders for a copy that has no icons, or one that this copy does not know. */
+        public final Icon icon;
 
         private Mod(String id, String name) {
             this.id = id;
             this.name = name;
+            this.icon = iconOf(part(id, "icon", String.class));
         }
 
         /** Null when the mod cannot tell; its row then has no switch. */
@@ -79,12 +83,18 @@ public final class Meeting {
         Map<String, Object> entry = new HashMap<>();
         entry.put("version", VERSION);
         entry.put("name", (Supplier<String>) () -> mod.name().get());
+        entry.put("icon", mod.icon().name());
         entry.put("open", open);
         entry.put("on", (BooleanSupplier) mod::isOn);
         entry.put("turn", (Consumer<Boolean>) mod::turn);
         entry.put("home", home);
         entry.put("keys", (Supplier<Map<String, String>>) () -> words(mod.keys()));
         place.put(mod.id(), Collections.unmodifiableMap(entry));
+    }
+
+    private static Icon iconOf(String name) {
+        for (Icon icon : Icon.values()) if (icon.name().equals(name)) return icon;
+        return Icon.SLIDERS;
     }
 
     private static Map<String, String> words(Map<Text, String> keys) {

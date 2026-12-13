@@ -180,6 +180,8 @@ public final class SkyLayer {
         return v == null ? 0 : v;
     }
 
+    public SkyLayer withId(int i) { return new SkyLayer(i, kind, blend, opacity, output, mask, params, transform, kept); }
+
     public SkyLayer withBlend(Blend b) { return new SkyLayer(id, kind, b, opacity, output, mask, params, transform, kept); }
     public SkyLayer withOpacity(int o) { return new SkyLayer(id, kind, blend, o, output, mask, params, transform, kept); }
     public SkyLayer withOutput(Output o) { return new SkyLayer(id, kind, blend, opacity, o, mask, params, transform, kept); }

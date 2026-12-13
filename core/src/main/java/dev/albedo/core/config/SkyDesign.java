@@ -123,6 +123,13 @@ public final class SkyDesign {
         return withLayers(next);
     }
 
+    /** A copy of a layer lies on it. */
+    public SkyDesign withCopied(int index) {
+        List<SkyLayer> next = new ArrayList<SkyLayer>(layers);
+        next.add(index + 1, layers.get(index).withId(nextId()));
+        return withLayers(next);
+    }
+
     public SkyDesign withoutLayer(int index) {
         int gone = layers.get(index).id();
         List<SkyLayer> next = new ArrayList<SkyLayer>();

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- feat: Add a new settings menu, the same for all mods that use it: pages for each kind of texture with a picture of your own textures in the chosen look, the colors in a row beside the color picker, and full use with the keyboard
+- feat: Add a new settings menu, the same for all mods that use it: pages for each kind of texture with a large live preview of your own textures in the chosen look, lists that you put in order by dragging, and full use with the keyboard
 - feat: Open the menu with F9 as one shared key for all mods with this menu, which is now in the key binds of the game. If you had another key for the menu, it moves there once
 - feat: Open the menu from the mod list of Forge 1.8.9 and 1.12.2 too
 - feat: Undo every step in the menu, also a deleted profile, exception, or sky, and reset a single setting to the value of the built-in profile
@@ -25,6 +25,7 @@
 - fix: Keep the true color of specks in a recolored texture: quartz stays white and gold stays gold, where they turned cyan and lime
 - fix: Darken the fog as much as the custom sky at dusk and at night, so far hills no longer glow in front of it
 - fix: Keep opaque blocks opaque: a hidden or see-through grass block is black or in its full color, as other blocks are, where you saw caves through it
+- feat: Copy an exception or a layer of the sky, and hide a layer with one click
 - fix: Keep the layers of a custom sky within reach in a small window
 - fix: Put the sword sweep of 1.12.2 under Particles, as on later versions, and list its damage, end rod, and totem particles by name
 - fix: Keep the old settings when the game stops while it saves them, and refuse a profile whose text nests too deep in place of a crash

@@ -83,6 +83,18 @@ public final class Skies {
         }
     }
 
+    /** Shows a sky with layers: the one before another style, else one of the player, the one that the profile began with, or a ready-made one. */
+    static Profile withLayers(Profile p) {
+        SkyDesign before = p.get(Category.SKY).sky();
+        Choice next = null;
+        for (Choice c : of(p)) {
+            if (c.design == null) continue;
+            if (same(c.design, before)) return choose(p, c);
+            if (next == null || c.kind.ordinal() > next.kind.ordinal()) next = c;
+        }
+        return choose(p, next);
+    }
+
     /** Takes away the sky that shows now, which the player made. After it comes the one that the profile began with, or that of the game. */
     public static Profile removed(Profile p) {
         if (!isOwn(p)) return p;

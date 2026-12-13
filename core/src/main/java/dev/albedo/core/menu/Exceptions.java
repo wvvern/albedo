@@ -49,8 +49,13 @@ public final class Exceptions {
 
         public Profile removed() { return profile.with(category, place().withoutRule(index)); }
 
-        /** @param by -1 for a place higher */
-        public At moved(int by) { return new At(profile.with(category, place().withRuleMoved(index, by)), category, index + by); }
+        Profile movedTo(int to) {
+            CategorySettings cs = place().withoutRule(index);
+            return profile.with(category, cs.withRuleAt(to, rule()));
+        }
+
+        /** A copy with the same look comes after it, for other textures. */
+        Profile copied() { return profile.with(category, place().withRuleAt(index + 1, rule())); }
     }
 
     private Exceptions() {}

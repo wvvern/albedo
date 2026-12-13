@@ -33,7 +33,8 @@ screenshot g03-flat-reload
 # The rainbow runs along the edges of the signs, and their middle keeps its color.
 profilejson {"albedoProfile":1,"name":"signs","profile":{"blocks":{"mode":"solid","color":"#00FF00"},"decorations":{"mode":"solid","color":"#303030","chroma":100,"chromaSpeed":40,"chromaSaturation":100,"chromaEdge":true},"shading":false}}
 wait 40
-color shown #303030 12
+# Where the game draws signs as entities, its light makes them darker.
+color shown #282828 14
 screenshot g05-edges
 wait 40
 screenshot g06-edges-later

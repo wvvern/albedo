@@ -4,6 +4,7 @@ import dev.albedo.core.Albedo;
 import dev.albedo.core.Category;
 import dev.albedo.core.Keys;
 import dev.albedo.core.config.Config;
+import dev.albedo.settingsui.api.Icon;
 import dev.albedo.settingsui.api.InstalledMod;
 import dev.albedo.settingsui.api.Menu;
 import dev.albedo.settingsui.api.Pages;
@@ -18,13 +19,14 @@ public final class AlbedoMenu implements InstalledMod {
     private static final String NO_KEY = "NONE";
 
     private final Albedo mod;
-    final Pictures pictures;
+    final Previews previews;
     final TextureFilter filter;
     final Owners owners;
 
     public AlbedoMenu(Albedo mod) {
         this.mod = mod;
-        pictures = new Pictures(mod.thumbnails(), e -> mod.platform().warn("Cannot make a picture of the menu", e));
+        previews = new Previews(mod.thumbnails(), () -> mod.settings().get().activeProfile(),
+                e -> mod.platform().warn("Cannot make a picture of the menu", e));
         filter = new TextureFilter(mod::catalog, p -> mod.idle(Category.PARTICLES, p.get(Category.PARTICLES)));
         owners = new Owners(mod);
     }
@@ -38,6 +40,8 @@ public final class AlbedoMenu implements InstalledMod {
     @Override public String id() { return Albedo.MOD_ID; }
 
     @Override public Text name() { return word("name"); }
+
+    @Override public Icon icon() { return Icon.PALETTE; }
 
     @Override public boolean isOn() { return mod.config().enabled(); }
 

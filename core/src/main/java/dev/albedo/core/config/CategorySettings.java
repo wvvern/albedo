@@ -142,12 +142,6 @@ public final class CategorySettings {
         return withRules(next);
     }
 
-    public CategorySettings withRuleMoved(int index, int by) {
-        List<Rule> next = new ArrayList<Rule>(rules);
-        Collections.swap(next, index, index + by);
-        return withRules(next);
-    }
-
     /** Adds {@code pattern} to group {@code index}; the same pattern in any other group moves here. */
     public CategorySettings withPatternIn(int index, String pattern) {
         List<Rule> next = new ArrayList<Rule>();

@@ -42,7 +42,7 @@ public final class Places {
             case DECORATIONS:
             case BLOCK_BREAKING: return Setting.path("blocks", id(c));
             case CLOUDS:
-            case WEATHER: return Setting.path("sky", "weather");
+            case WEATHER: return Setting.path(SkyPages.SKY, SkyPages.WEATHER);
             default: return Setting.path(id(c));
         }
     }

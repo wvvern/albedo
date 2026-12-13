@@ -167,15 +167,8 @@ public final class Layout {
         return changed;
     }
 
-    /** A copy of one tile, or of the whole image for null, in its look without a move of its colors. */
-    PixelBuffer.Heap painted(Policy policy, PixelBuffer img, Tile tile) {
-        if (tile != null) return new Layout(tile.key, false, false, false).painted(policy, copy(img, tile), null);
-        PixelBuffer.Heap out = PixelBuffer.Heap.copyOf(img);
-        List<Appearance> looks = new ArrayList<Appearance>();
-        for (Appearance a : looks(policy)) looks.add(a.withEffects(a.bevel(), a.outline(), a.chroma().withSpeed(0)));
-        paint(looks, out, false);
-        return out;
-    }
+    /** One tile as a texture of its own. */
+    static Layout of(Tile tile) { return new Layout(tile.key, false, false, false); }
 
     /** Whether a pixel of the image is see-through and need not stay opaque. */
     boolean seeThrough(PixelBuffer.Heap img) {
@@ -262,7 +255,7 @@ public final class Layout {
         return new int[]{t.x() * width / cols, t.y() * height / rows, (t.x() + t.w()) * width / cols, (t.y() + t.h()) * height / rows};
     }
 
-    private PixelBuffer.Heap copy(PixelBuffer img, Tile t) {
+    PixelBuffer.Heap copy(PixelBuffer img, Tile t) {
         int[] b = bounds(t, img.width(), img.height());
         PixelBuffer.Heap out = new PixelBuffer.Heap(b[2] - b[0], b[3] - b[1]);
         for (int y = 0; y < out.height(); y++) {
