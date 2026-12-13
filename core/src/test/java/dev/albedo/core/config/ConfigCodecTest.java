@@ -73,7 +73,7 @@ class ConfigCodecTest {
                 + " \"blocks\": { \"mode\": \"solid\", \"onlyGroups\": true,"
                 + " \"groups\": [ { \"name\": \"Ground\", \"match\": [\"dirt\", \"gravel\"] } ] } } } }");
         for (Profile p : Config.defaults().withProfile(c.activeProfile()).profiles().values()) {
-            assertEquals(p.renamed(Config.normalizeName(p.name())), ConfigCodec.decodeProfileFile(ConfigCodec.encodeProfileFile(p)));
+            assertEquals(p.renamed(Config.normalizeName(p.name())).withBase(null), ConfigCodec.decodeProfileFile(ConfigCodec.encodeProfileFile(p)));
         }
         Profile imported = ConfigCodec.decodeProfileFile(ConfigCodec.encodeProfileFile(c.activeProfile()));
         assertEquals("mine", imported.name(), "names are normalized");

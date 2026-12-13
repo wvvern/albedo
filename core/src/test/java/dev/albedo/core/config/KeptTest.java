@@ -2,8 +2,15 @@ package dev.albedo.core.config;
 
 import dev.albedo.core.Category;
 import dev.albedo.core.Policy;
+import dev.albedo.core.sky.SkyPresets;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -47,6 +54,62 @@ class KeptTest {
 
     private static CategorySettings settings(Config c, Category category) {
         return c.activeProfile().get(category);
+    }
+
+    /** The code of the version in the name wrote each file, so a save with the same bytes is one that the version still reads. */
+    @ParameterizedTest
+    @ValueSource(strings = {"/config-1.0.0.json", "/config-1.0.1.json"})
+    void aFileOfAReleasedVersionIsWrittenAsItWas(String name) throws IOException {
+        String old = resource(name);
+        Config c = ConfigCodec.decode(old);
+        assertEquals(old, ConfigCodec.encode(c));
+        assertEquals(old, ConfigCodec.encode(ConfigCodec.settled(c)));
+        assertEquals(old, ConfigCodec.encode(c.withEnabled(!c.enabled()).withEnabled(c.enabled())));
+        assertEquals(1, c.format());
+        for (Profile p : c.userProfiles().values()) assertNull(p.base(), "nobody knows what an older profile began as");
+    }
+
+    @Test
+    void aFileOfVersion100LoadsTheSame() throws IOException {
+        Config c = ConfigCodec.decode(resource("/config-1.0.0.json"));
+        assertFalse(c.enabled());
+        assertEquals("Mine", c.activeProfileName());
+        assertEquals(new Config.KeyBinds("F8", "NONE", "F9"), c.keys());
+        assertEquals("quake-black", c.serverRule("mc.hypixel.net").profile());
+        assertNull(c.serverRule("example.org").profile());
+        Profile p = c.activeProfile();
+        assertTrue(p.is(Toggle.FULLBRIGHT) && !p.is(Toggle.SHADING) && !p.is(Toggle.CAPE) && p.is(Toggle.NAME_TAGS));
+        CategorySettings blocks = p.get(Category.BLOCKS);
+        Appearance look = new Appearance(Appearance.Mode.RECOLOR, 0xFF7A5C3A, Appearance.Alpha.BINARY, 60, 20, 30, 40, 10,
+                new Chroma(50, 80, 70, 20, true));
+        assertEquals(look, blocks.appearance());
+        assertTrue(blocks.removeTint());
+        assertEquals(look.withMode(Appearance.Mode.SOLID).withColor(0xFFFF0000).withEffects(0, 10, look.chroma()),
+                blocks.lookOf(blocks.ruleFor("minecraft:dirt")));
+        assertTrue(blocks.lookOf(blocks.ruleFor("minecraft:iron_ore")).isOriginal());
+        assertFalse(blocks.lookOf(blocks.ruleFor("minecraft:glass")).chroma().isOn());
+        assertTrue(p.get(Category.ITEMS).onlyGroups() && p.get(Category.ITEMS).rules().get(0).usesGlobalLook());
+        SkyDesign sky = p.get(Category.SKY).sky();
+        assertEquals(SkyDesign.Celestial.HIDE, sky.celestial());
+        assertEquals(new SkyTurning(40, 3, SkyTurning.Clock.REAL, 60, SkyTurning.Direction.REVERSE, 270, 45, 70), sky.turning());
+        assertEquals(SkyMask.of(7, SkyMask.Mode.DARK), sky.layers().get(1).mask());
+        assertEquals(new Transform(90, -20, 30, 150), sky.layers().get(1).transform());
+        assertEquals(SkyTurning.STILL, c.profiles().get("still").get(Category.SKY).sky().turning());
+    }
+
+    @Test
+    void aFileOfVersion101LoadsTheSame() throws IOException {
+        Config c = ConfigCodec.decode(resource("/config-1.0.1.json"));
+        assertEquals("pastel-custom", c.activeProfileName());
+        assertEquals("evening-walk", c.serverRule("play.example.net").profile());
+        for (String name : new String[]{"quake-white", "quake-black", "minimal", "pastel"}) {
+            assertEquals(Presets.all().get(name).with(Toggle.SHADOWS, false).renamed(name + "-custom").withBase(null),
+                    c.profiles().get(name + "-custom"));
+        }
+        for (SkyPresets.Preset p : SkyPresets.all()) {
+            String name = p.key().equals("dusk") ? "evening-walk" : "sky-" + p.key();
+            assertEquals(p.design(), c.profiles().get(name).get(Category.SKY).sky(), name);
+        }
     }
 
     @Test
@@ -227,11 +290,43 @@ class KeptTest {
     }
 
     @Test
+    void aCopyRemembersTheBuiltInProfile() {
+        Config c = Config.defaults().withActiveProfile("pastel");
+        Config changed = c.withProfile(c.activeProfile().with(Toggle.SHADOWS, false));
+        assertEquals("pastel", changed.activeProfile().base());
+        Config copied = changed.withProfile(changed.activeProfile().renamed("second")).withRenamedProfile("second", "third");
+        assertEquals("pastel", copied.profiles().get("third").base());
+        Config read = ConfigCodec.decode(ConfigCodec.encode(copied));
+        assertEquals(copied, read);
+        assertEquals("pastel", read.profiles().get("third").base());
+
+        Profile third = ConfigCodec.decodeProfileFile(ConfigCodec.encodeProfileFile(read.profiles().get("third")));
+        assertEquals("pastel", read.withImportedProfile(third).activeProfile().base());
+        Profile builtIn = ConfigCodec.decodeProfileFile(ConfigCodec.encodeProfileFile(Presets.all().get("october")));
+        assertEquals("october", c.withImportedProfile(builtIn).activeProfile().base());
+        assertFalse(ConfigCodec.encodeProfileFile(Presets.all().get("october")).contains("base"), "an older version can read it");
+
+        assertNotEquals(third, ConfigCodec.decodeProfileFile("{\"albedoProfile\": 1, \"name\": \"third\", \"profile\": {}}"));
+        assertNotEquals(third, third.withBase("minimal"), "a copy of another profile is a change to save");
+    }
+
+    @Test
+    void aBaseIsOnlyANote() {
+        Config c = profile("{'base': 'gone', 'blocks': {'mode': 'solid'}}");
+        assertTrue(problems.isEmpty(), problems.toString());
+        assertEquals("gone", at(c, "profiles/x/base"));
+        assertTrue(Policy.of(c).sameTextures(Policy.of(profile("{'blocks': {'mode': 'solid'}}"))));
+        Config old = read("{'activeProfile': 'october', 'profiles': {'october': {'fullbright': true}}}");
+        assertEquals("october-custom", old.activeProfileName());
+        assertNull(old.activeProfile().base(), "an own profile from before the built-in one only has its name");
+    }
+
+    @Test
     void aMistakeByHandNamesItsPlaceAndLosesNothingElse() {
         Config c = profile("{'fulbright': true, 'blocks': {'mode': 'solid', 'colour': '#FF0000', 'bevel': 200, 'groups': [{'name': 'No pattern'}]},"
                 + " 'sky': {'mode': 'solid', 'detail': 3, 'layers': []}, 'items': 4}");
         assertEquals(7, problems.size(), problems.toString());
-        assertTrue(problems.get(0).startsWith("x: unknown setting 'fulbright'. Use one of [fullbright, "), problems.get(0));
+        assertTrue(problems.get(0).startsWith("x: unknown setting 'fulbright'. Use one of [base, fullbright, "), problems.get(0));
         assertTrue(problems.toString().contains("x.blocks: unknown setting 'colour'"), problems.toString());
         assertTrue(problems.contains("x.blocks.bevel: use a whole number from 0 to 100"), problems.toString());
         assertTrue(problems.contains("x.blocks.groups[0].match: set it to \"pattern\" or [\"p1\", \"p2\"]"), problems.toString());
@@ -313,5 +408,13 @@ class KeptTest {
             }
             assertNotEquals("missing", at(Config.defaults().withImportedProfile(p), "profiles/n/fog"));
         }
+    }
+
+    private static String resource(String name) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (InputStream in = KeptTest.class.getResourceAsStream(name)) {
+            for (int b = in.read(); b >= 0; b = in.read()) out.write(b);
+        }
+        return new String(out.toByteArray(), StandardCharsets.UTF_8);
     }
 }

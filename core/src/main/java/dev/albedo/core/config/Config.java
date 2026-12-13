@@ -123,8 +123,8 @@ public final class Config {
         // Run after user profiles are inserted so generated -custom names never collide with them.
         Map<String, String> copies = new LinkedHashMap<String, String>();
         for (Profile p : profiles) {
-            // What the mod does not understand would be lost without a copy.
-            if (presets.containsKey(p.name()) && !(p.equals(presets.get(p.name())) && p.kept().isEmpty())) {
+            // A file has no base for a built-in name, and what the mod does not understand would be lost without a copy.
+            if (presets.containsKey(p.name()) && !(p.withBase(p.name()).equals(presets.get(p.name())) && p.kept().isEmpty())) {
                 String copy = freeName(all.keySet(), p.name() + "-custom");
                 all.put(copy, p.renamed(copy));
                 copies.put(p.name(), copy);
@@ -243,7 +243,9 @@ public final class Config {
 
     public Config withImportedProfile(Profile p) {
         String name = freeProfileName(normalizeName(p.name()));
-        return withProfile(p.renamed(name)).withActiveProfile(name);
+        // The file of a built-in profile has no base, so that an older version can read it, but its whole look proves where it is from.
+        Profile builtIn = Presets.all().get(p.name()), own = p.withBase(p.name());
+        return withProfile((own.equals(builtIn) ? own : p).renamed(name)).withActiveProfile(name);
     }
 
     public Config withoutProfile(String name) {

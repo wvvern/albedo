@@ -47,6 +47,7 @@ public final class ConfigCodec {
      */
     static final int FORMAT = 1;
     static final String FORMAT_KEY = "format";
+    private static final String BASE_KEY = "base";
     private static final String SKY_KEY = Category.SKY.key();
     private static final List<String> RECOLOR_KEYS = Arrays.asList("detail", "keepColors", "keepLight");
     private static final List<String> CHROMA_KEYS = Arrays.asList("chromaSpeed", "chromaSaturation", "chromaBrightness", "chromaEdge");
@@ -76,6 +77,7 @@ public final class ConfigCodec {
 
     private static List<String> profileKeys() {
         List<String> out = new ArrayList<String>();
+        out.add(BASE_KEY);
         for (Toggle t : Toggle.values()) out.add(t.key);
         out.addAll(Fields.keys(Arrays.asList(Category.values())));
         return Collections.unmodifiableList(out);
@@ -197,7 +199,7 @@ public final class ConfigCodec {
         Map<Category, CategorySettings> cats = new EnumMap<Category, CategorySettings>(Category.class);
         Set<Category> keeping = EnumSet.noneOf(Category.class);
         for (String key : f.keys()) {
-            if (Toggle.byKey(key) != null) continue;
+            if (key.equals(BASE_KEY) || Toggle.byKey(key) != null) continue;
             Category c = Category.byKey(key);
             // Of "Blocks" and "blocks", the spelling of the encoder counts.
             if (c != null && !key.equals(c.key()) && f.keys().contains(c.key())) c = null;
@@ -209,7 +211,8 @@ public final class ConfigCodec {
         }
         Set<Toggle> on = EnumSet.noneOf(Toggle.class);
         for (Toggle t : Toggle.values()) if (f.bool(t.key, t.defaultOn)) on.add(t);
-        Profile p = new Profile(name, cats, on);
+        String base = f.string(BASE_KEY, "");
+        Profile p = new Profile(name, cats, on).withBase(base.isEmpty() ? null : base);
         return p.withKept(f.kept(encodeSettings(p, keeping)));
     }
 
@@ -357,6 +360,7 @@ public final class ConfigCodec {
     /** @param keeping the categories that keep something, where each value is written because an unknown one can need it */
     private static Map<String, Object> encodeSettings(Profile p, Set<Category> keeping) {
         Map<String, Object> out = new LinkedHashMap<String, Object>();
+        if (p.base() != null && !Config.isBuiltIn(p.name())) out.put(BASE_KEY, p.base());
         for (Toggle t : Toggle.values()) if (p.is(t) != t.defaultOn) out.put(t.key, p.is(t));
         for (Map.Entry<Category, CategorySettings> e : p.configured().entrySet()) {
             CategorySettings cs = e.getValue();

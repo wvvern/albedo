@@ -26,8 +26,8 @@ public final class Presets {
 
     static {
         Map<String, Profile> m = new LinkedHashMap<String, Profile>();
-        for (Profile p : new Profile[]{quake(true), quake(false), minimal(), pastel(), prismatic()}) m.put(p.name(), p);
-        for (String name : THEMES) m.put(name, theme(name));
+        for (Profile p : new Profile[]{quake(true), quake(false), minimal(), pastel(), prismatic()}) m.put(p.name(), p.withBase(p.name()));
+        for (String name : THEMES) m.put(name, theme(name).withBase(name));
         ALL = Collections.unmodifiableMap(m);
     }
 
