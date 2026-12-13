@@ -78,6 +78,21 @@ class TextureStoreTest {
     }
 
     @Test
+    void aHiddenSignReloadsOnceAndNotAfterOffAndOn() {
+        TextureStore store = new TextureStore();
+        FakeUpload sign = new FakeUpload();
+        Policy hidden = policy(Category.DECORATIONS, Appearance.of(Appearance.Mode.HIDDEN));
+        recordNamed(store, "minecraft:block/oak_sign", sign, Policy.DISABLED);
+        assertEquals(1, store.repaint(hidden).seeThrough);
+        assertEquals(0, store.repaint(hidden).seeThrough, "while the reload runs");
+        recordNamed(store, "minecraft:block/oak_sign", sign, hidden);
+        assertEquals(1, store.repaint(Policy.DISABLED).repainted);
+        TextureStore.Result on = store.repaint(hidden);
+        assertEquals(0, on.seeThrough, "the game loaded it see-through");
+        assertEquals(1, on.repainted);
+    }
+
+    @Test
     void repaintsOnlyTexturesWhoseLookChanged() {
         TextureStore store = new TextureStore();
         Policy white = blocks(Appearance.solid(WHITE));

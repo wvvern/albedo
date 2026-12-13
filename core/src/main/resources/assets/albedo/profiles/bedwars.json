@@ -180,7 +180,7 @@
         },
         {
           "name": "No color leaks",
-          "match": "/^(coarse_|rooted_)?dirt$|(^|_)ice(_|$)|lightning_rod|^redstone_lamp(_off)?$|reinforced_deepslate|respawn_anchor_top_off|piston_(side|top$|top_normal)|^crafter|^bell_|brewing_stand|(end_portal_frame|endframe)_(side|top)|scaffolding|^smoker|stonecutter|tripwire_hook|trip_wire_source|respawn_anchor_(side|bottom)|planks|log|^(brick|bricks|door_|trapdoor)|_door_|_trapdoor|nether|crimson|warped|mossy|bookshelf|crafting|prismarine|purpur|copper|amethyst|coral|terracotta|_block$|_block_|grass_block_side|grass_side|podzol|mycelium|mushroom|end_stone|cinnabar|sulfur|resin|^bee|honey|chorus|creaking|_table_|barrel|composter|lectern|loom|jukebox|_sign$|_shelf$|dripstone|sponge|slime|command_block|sculk/",
+          "match": "/^(coarse_|rooted_)?dirt$|(^|_)ice(_|$)|lightning_rod|^redstone_lamp(_off)?$|reinforced_deepslate|respawn_anchor_top_off|piston_(side|top$|top_normal)|^crafter|^bell_|brewing_stand|(end_portal_frame|endframe)_(side|top)|scaffolding|^smoker|stonecutter|tripwire_hook|trip_wire_source|respawn_anchor_(side|bottom)|planks|log|^(brick|bricks|door_|trapdoor)|_door_|_trapdoor|nether|crimson|warped|mossy|bookshelf|crafting|prismarine|purpur|copper|amethyst|coral|terracotta|_block$|_block_|grass_block_side|grass_side|podzol|mycelium|mushroom|end_stone|cinnabar|sulfur|resin|^bee|honey|chorus|creaking|_table_|barrel|composter|lectern|loom|jukebox|_shelf$|dripstone|sponge|slime|command_block|sculk/",
           "mode": "grayscale"
         }
       ]

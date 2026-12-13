@@ -82,6 +82,8 @@ public final class TextureStore {
         final boolean downloaded;
         /** The part of a player that the texture covers, or null. */
         final Teams.Part part;
+        /** The looks that the game loaded the texture with, or null. */
+        final List<Appearance> loaded;
         private volatile Boolean seeThrough;
         /** One reference, so that a reader sees the looks and the GPU hue of one paint. */
         private volatile Painted painted;
@@ -93,6 +95,7 @@ public final class TextureStore {
             this.averages = layout.averages(original);
             this.downloaded = downloaded;
             this.part = TextureClassifier.partOf(layout.key());
+            this.loaded = applied;
             this.painted = new Painted(applied, upload.gpuHue());
         }
 
@@ -248,7 +251,8 @@ public final class TextureStore {
                     needReload++;
                     continue;
                 }
-                if (entry.layout.needsReload(want)) {
+                if (entry.layout.needsReload(want) && !want.equals(entry.loaded)) {
+                    entry.painted(want, now.gpuHue); // one reload for it is enough
                     seeThrough++;
                     continue;
                 }

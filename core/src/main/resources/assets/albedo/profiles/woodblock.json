@@ -193,7 +193,7 @@
         },
         {
           "name": "Wood",
-          "match": "/^(planks_|log_|door_(?!iron)|trapdoor$|bookshelf|chiseled_bookshelf|crafting_table|barrel|ladder|composter|lectern|loom|jukebox|note_?block)|^(?!crimson|warped|stripped_crimson|stripped_warped|iron|.*copper).*(_planks|_log(_top)?|_door_(top|bottom)|_trapdoor|_(hanging_)?sign|_shelf|bamboo_block(_top)?|bamboo_mosaic)$|^bee|^(cartography|fletching|smithing)_table/",
+          "match": "/^(planks_|log_|door_(?!iron)|trapdoor$|bookshelf|chiseled_bookshelf|crafting_table|barrel|ladder|composter|lectern|loom|jukebox|note_?block)|^(?!crimson|warped|stripped_crimson|stripped_warped|iron|.*copper).*(_planks|_log(_top)?|_door_(top|bottom)|_trapdoor|_shelf|bamboo_block(_top)?|bamboo_mosaic)$|^bee|^(cartography|fletching|smithing)_table/",
           "color": "#A98B69",
           "detail": 48,
           "keepLight": 45,
