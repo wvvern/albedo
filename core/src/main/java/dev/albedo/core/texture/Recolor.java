@@ -12,7 +12,7 @@ import java.util.Arrays;
  * keeps the image's light and dark pattern and has the target as its average.
  */
 final class Recolor {
-    /** Color offsets larger than this, such as the specks of an ore, keep their color at any Colors setting. */
+    /** Pixels that are further than this from the mean color, such as the specks of an ore, keep their own color at any Colors setting. */
     private static final double ACCENT_FROM = 0.03, ACCENT_TO = 0.08;
     /** The lightness range near black and near white where a soft shoulder replaces a hard clip. */
     private static final double SHOULDER = 0.05;
@@ -55,10 +55,11 @@ final class Recolor {
                     double w = Colors.alpha(p) / 255.0; // a hole gets the target, a soft edge a part of its offset
                     double[] q = lab(p);
                     double da = q[1] - s.mean[1], db = q[2] - s.mean[2];
-                    double colors = Math.max(keepColors, smoothstep(ACCENT_FROM, ACCENT_TO, Math.hypot(da, db))) * w;
+                    double accent = smoothstep(ACCENT_FROM, ACCENT_TO, Math.hypot(da, db)) * w;
+                    double ca = target[1] + keepColors * w * da, cb = target[2] + keepColors * w * db;
                     double offset = gain * detail * w * (q[0] - s.mean[0]);
                     double l = offset == 0 ? clamp(centerL, 0, 1) : shoulder(centerL + offset);
-                    int rgb = srgb(l, target[1] + colors * da, target[2] + colors * db);
+                    int rgb = srgb(l, ca + accent * (q[1] - ca), cb + accent * (q[2] - cb));
                     cache.store(slot, p, Colors.withAlpha(rgb, PixelTransformer.shapedAlpha(Colors.alpha(p), a)));
                 }
                 img.setArgb(x, y, cache.value(slot, p));

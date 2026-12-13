@@ -11,6 +11,7 @@
 - feat: Add one color picker for every color setting, which opens over the page with a saturation and brightness square, a hue strip, and exact 0-255 boxes for red, green, blue, and opacity
 - feat: List items and blocks in the Particles search, and find particle textures by the name of the particle, such as smoke or redstone
 - fix: Show smoke, dust, and all other particles in the color of the Particles look, because the game darkened or colored them on top of it
+- fix: Keep the true color of specks in a recolored texture: quartz stays white and gold stays gold, where they turned cyan and lime
 - fix: Darken the fog as much as the custom sky at dusk and at night, so far hills no longer glow in front of it
 - fix: Keep the layers of a custom sky within reach in a small window
 - fix: Put the sword sweep of 1.12.2 under Particles, as on later versions, and list its damage, end rod, and totem particles by name

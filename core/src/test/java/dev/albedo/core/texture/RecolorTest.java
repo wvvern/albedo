@@ -132,6 +132,14 @@ class RecolorTest {
     }
 
     @Test
+    void aGraySpeckInAColoredTextureStaysGray() {
+        int[] px = new int[256];
+        for (int i = 0; i < px.length; i++) px[i] = i % 32 == 0 ? 0xFFE6E6E6 : 0xFF6F3535; // quartz in netherrack
+        double[] speck = Recolor.lab(apply(recolor(0xFF5C5B5A, 100, 0, 0), new PixelBuffer.Heap(16, 16, px)).getArgb(0, 0));
+        assertEquals(0, Math.hypot(speck[1], speck[2]), 0.01);
+    }
+
+    @Test
     void aFullColorCacheGivesTheSpareResult() {
         // Two pixels give 8 slots, of which the cache keeps at most 4.
         ColorCache cache = new ColorCache(2);
