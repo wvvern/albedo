@@ -17,6 +17,7 @@
 - fix: Show smoke, dust, and all other particles in the color of the Particles look, because the game darkened or colored them on top of it
 - fix: Keep the true color of specks in a recolored texture: quartz stays white and gold stays gold, where they turned cyan and lime
 - fix: Darken the fog as much as the custom sky at dusk and at night, so far hills no longer glow in front of it
+- fix: Keep opaque blocks opaque: a hidden or see-through grass block is black or in its full color, as other blocks are, where you saw caves through it
 - fix: Keep the layers of a custom sky within reach in a small window
 - fix: Put the sword sweep of 1.12.2 under Particles, as on later versions, and list its damage, end rod, and totem particles by name
 - fix: Keep the old settings when the game stops while it saves them, and refuse a profile whose text nests too deep in place of a crash
