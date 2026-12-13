@@ -107,7 +107,8 @@ public final class BitAtlases<A> {
             if (w <= 0 || h <= 0) return;
             PixelBuffer.Heap kept = store.original(location);
             PixelBuffer.Heap pixels = kept != null ? kept : PixelBuffer.Heap.copyOf(image.get());
-            paint(location, policy, pixels);
+            // A sprite whose original the store does not keep already has its own look.
+            if (kept != null || !look(Layout.of(location).asParticle(), policy).isOriginal()) paint(location, policy, pixels);
             ChromaTexels.place(firstFrame(pixels, w, h), w, h, border, argb, size.width, size.height, x, y);
         });
         backend.upload(id, size.width, size.height, argb);

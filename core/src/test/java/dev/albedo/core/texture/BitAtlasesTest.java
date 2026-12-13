@@ -104,6 +104,14 @@ class BitAtlasesTest {
     }
 
     @Test
+    void aSpriteOverTheBudgetGetsItsOwnLookOnlyOnce() {
+        // The sprites have the pixels that the load gave them, so their own look must not paint them again.
+        bits.update(policy(Appearance.ORIGINAL, group("snowball", Appearance.solid(RED))), new TextureStore(0), () -> atlases,
+                (message, error) -> warnings.add(message));
+        assertArrayEquals(new int[]{GRAY, RED, GRAY, 0}, backend.last());
+    }
+
+    @Test
     void theSwitchOffOrVanillaParticlesNeedNoCopy() {
         update(Policy.of(profile(Appearance.solid(RED), false)));
         update(policy(Appearance.ORIGINAL));
