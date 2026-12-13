@@ -18,13 +18,12 @@ import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 /*import com.mojang.blaze3d.pipeline.RenderPipeline;
 *///?}
 
-import java.util.Arrays;
-
-/** The rectangles of one draw. The game draws them after the frame, so this keeps copies. */
+/** The rectangles of one draw. The game draws them after the frame, and the same again in the next one. */
 final class Quads implements GuiElementRenderState {
     private final TextureSetup texture;
     private final float[] at;
     private final int[] argb;
+    private final int count;
     private final float unit;
     private final ScreenRectangle bounds;
 
@@ -34,11 +33,18 @@ final class Quads implements GuiElementRenderState {
         //?} else {
         /*this.texture = TextureSetup.singleTexture(from.getTextureView());
         *///?}
-        this.at = Arrays.copyOf(at, count * 8);
-        this.argb = Arrays.copyOf(argb, count);
+        this.at = at;
+        this.argb = argb;
+        this.count = count;
         this.unit = unit;
         // All of the screen, so that the game keeps the order of the draws.
         this.bounds = new ScreenRectangle(0, 0, guiWidth, guiHeight);
+    }
+
+    /** The numbers behind an array never change, so it is enough to know which one it is. */
+    boolean isOf(AbstractTexture from, float[] places, int quads, float gui, int guiWidth, int guiHeight) {
+        return at == places && count == quads && unit == gui && bounds.width() == guiWidth && bounds.height() == guiHeight
+            && texture.texure0() == from.getTextureView();
     }
 
     @Override public RenderPipeline pipeline() { return RenderPipelines.GUI_TEXTURED; }
@@ -49,12 +55,12 @@ final class Quads implements GuiElementRenderState {
     //? if >=1.21.9 {
     @Override
     public void buildVertices(VertexConsumer buffer) {
-        GameSurface.corners(buffer, at, argb, 0, argb.length, unit, 0, true);
+        GameSurface.corners(buffer, at, argb, count, unit, 0);
     }
     //?} else {
     /*@Override
     public void buildVertices(VertexConsumer buffer, float z) {
-        GameSurface.corners(buffer, at, argb, 0, argb.length, unit, z, true);
+        GameSurface.corners(buffer, at, argb, count, unit, z);
     }
     *///?}
 }

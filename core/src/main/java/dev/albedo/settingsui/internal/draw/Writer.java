@@ -1,0 +1,93 @@
+// From settings-ui (Apache License 2.0), renamed by its sync tool. Do not edit: the next sync replaces this file.
+package dev.albedo.settingsui.internal.draw;
+
+import dev.albedo.settingsui.internal.draw.Atlas.Spot;
+import dev.albedo.settingsui.internal.draw.Letters.Letter;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/** Writes lines of text. A letter starts at a quarter of a pixel, so that the distances between letters stay even. */
+public final class Writer {
+    /** The height of a line, and the size of the letters. */
+    public static final float LINE = 19.6f;
+    private static final float SIZE = 14, TOP = (LINE - SIZE * (Letters.ASCENT + Letters.DESCENT) / Letters.EM) / 2;
+    private static final int SHIFTS = 4;
+    /** The game's letters are drawn in steps that are whole for its own and for its large ones, which have 16 pixels in place of 8. */
+    private static final int GAME_LINE = 16, GAME_STEP = 2;
+
+    private final Pen pen;
+    /** Without their masks, which are in the atlas. */
+    private final Map<Long, Letters.Picture> pictures = new HashMap<>();
+
+    Writer(Pen pen) {
+        this.pen = pen;
+    }
+
+    /** With digits that are all of one width, so that numbers stay where they are while they change. */
+    public static String digits(String text) {
+        char[] same = text.toCharArray();
+        for (int i = 0; i < same.length; i++) if (same[i] >= '0' && same[i] <= '9') same[i] += Letters.TABULAR - '0';
+        return new String(same);
+    }
+
+    void forget() { pictures.clear(); }
+
+    /** In units. */
+    public float width(String text, Weight weight) { return run(text, weight, 0, 0, 0, false) / pen.scale; }
+
+    /** x, y: the upper left corner of the line. */
+    public void write(String text, Weight weight, float x, float y, int argb) {
+        run(text, weight, x * pen.scale, (int) Math.floor((y + TOP + SIZE * Letters.ASCENT / Letters.EM) * pen.scale), pen.color(argb), true);
+    }
+
+    // The one way through a text, for its width and for its letters, so both always agree.
+    private float run(String text, Weight weight, float x, int baseline, int argb, boolean draw) {
+        Letters letters = Letters.of(weight.ordinal());
+        float unit = SIZE * pen.scale / Letters.EM, at = x;
+        Letter before = null;
+        for (int i = 0; i < text.length();) {
+            Letter letter = letters.get(text.charAt(i));
+            if (letter == null) {
+                int end = foreign(text, i, letters);
+                at += game(text.substring(i, end), Math.round(at), baseline, argb, draw);
+                before = null;
+                i = end;
+                continue;
+            }
+            if (before != null) at += letters.distance(before, letter) * unit;
+            if (draw) letter(letter, weight.ordinal(), text.charAt(i), at, baseline, argb);
+            at += letter.advance * unit;
+            before = letter;
+            i++;
+        }
+        return at - x;
+    }
+
+    /** Where the text goes on in the font of the menu. A space between two foreign words belongs to them. */
+    private static int foreign(String text, int from, Letters letters) {
+        int end = from;
+        for (int i = from; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (letters.get(c) == null) end = i + 1;
+            else if (c != ' ') break;
+        }
+        return end;
+    }
+
+    /** Letters that the font of the menu does not have come from the game, which also joins and turns them. */
+    private float game(String text, int x, int baseline, int argb, boolean draw) {
+        int size = Math.max(1, Math.round(SIZE * pen.scale / GAME_LINE)) * GAME_STEP;
+        if (draw) pen.sheet.gameText(text, false, x, baseline - 7 * size, size, argb);
+        return pen.surface.textWidth(text) * size;
+    }
+
+    private void letter(Letter letter, int weight, int code, float x, int baseline, int argb) {
+        if (letter.isEmpty()) return;
+        int quarters = Math.round(x * SHIFTS), shift = Math.floorMod(quarters, SHIFTS);
+        long key = Images.key(Images.LETTER, weight, shift, code);
+        Letters.Picture picture = pictures.computeIfAbsent(key, unknown -> Letters.draw(letter, SIZE * pen.scale, (float) shift / SHIFTS));
+        Spot spot = pen.images.spot(key, picture.width, picture.height, () -> picture.mask);
+        pen.images.part(pen.sheet, spot, Math.floorDiv(quarters, SHIFTS) + picture.x, baseline + picture.y, argb);
+    }
+}

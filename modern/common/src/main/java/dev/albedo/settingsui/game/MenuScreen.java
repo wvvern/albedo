@@ -9,20 +9,22 @@ import net.minecraft.client.gui.screens.Screen;
 /** Gives the input of the game to the menu. */
 public final class MenuScreen extends Screen {
     //? if >=1.17 {
-    private static final int LEFT_BUTTON = InputConstants.MOUSE_BUTTON_LEFT;
+    private static final int LEFT_BUTTON = InputConstants.MOUSE_BUTTON_LEFT, RIGHT_BUTTON = InputConstants.MOUSE_BUTTON_RIGHT;
     //?} else {
-    /*private static final int LEFT_BUTTON = org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT;
+    /*private static final int LEFT_BUTTON = org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT, RIGHT_BUTTON = org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT;
     *///?}
 
     private final Game.View view;
     private final GameSurface surface;
-    /** Parts of a step of the wheel that a touchpad sends. */
-    private double wheel;
     //? if >=26.1
     private net.minecraft.client.input.PreeditEvent composed;
 
     MenuScreen(Game.View view, GameSurface surface) {
-        super(GameSurface.component(Family.KEY, false));
+        //? if >=1.19 {
+        super(net.minecraft.network.chat.Component.literal(Family.KEY));
+        //?} else {
+        /*super(new net.minecraft.network.chat.TextComponent(Family.KEY));
+        *///?}
         this.view = view;
         this.surface = surface;
     }
@@ -95,10 +97,7 @@ public final class MenuScreen extends Screen {
     *///?}
 
     private boolean scroll(double by) {
-        wheel += by;
-        int rows = (int) wheel;
-        wheel -= rows;
-        if (rows != 0) view.wheel(-rows);
+        view.wheel((float) -by);
         return true;
     }
 
@@ -115,6 +114,7 @@ public final class MenuScreen extends Screen {
 
     private boolean press(double x, double y, int button) {
         if (button == LEFT_BUTTON) view.press((float) x, (float) y);
+        if (button == RIGHT_BUTTON) view.pressRight((float) x, (float) y);
         return true;
     }
 

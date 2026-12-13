@@ -12,6 +12,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.DoubleFunction;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 /** A control with every part that any kind of control can have. */
 public final class ControlData implements Control {
@@ -28,6 +29,8 @@ public final class ControlData implements Control {
     public double min, max, step;
     private DoubleFunction<Text> shown;
     public Icon icon;
+    /** The alpha of the color is a part of the choice. */
+    public boolean isSeeThrough;
     public List<Image> images = Collections.emptyList();
 
     private ControlData(Kind kind, Text name, Value<?> value) {
@@ -58,6 +61,11 @@ public final class ControlData implements Control {
         return control;
     }
 
+    public static Control seeThrough(Control color) {
+        ((ControlData) color).isSeeThrough = true;
+        return color;
+    }
+
     public static Control note(Icon icon, Text word) {
         ControlData control = new ControlData(Kind.NOTE, word, null);
         control.icon = icon;
@@ -75,6 +83,8 @@ public final class ControlData implements Control {
             @Override public Double get() { return asDouble(value.get()); }
 
             @Override public void set(Double next) { value.set((int) Math.round(next)); }
+
+            @Override public void edit(UnaryOperator<Double> change) { value.edit(now -> (int) Math.round(change.apply((double) now))); }
 
             @Override public Double base() { return asDouble(value.base()); }
 

@@ -11,7 +11,7 @@ public interface Pages {
     /** Where all changes go. The same one each time, so that Undo still works when the menu opens again. */
     Store<?> store();
 
-    /** The list at the side. The first one opens first, and in place of a page that is gone. */
+    /** The list at the side. The one that is Place.first opens first, else the one at the top, also in place of a page that is gone. */
     List<Place> places();
 
     /**

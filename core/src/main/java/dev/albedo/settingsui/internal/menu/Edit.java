@@ -7,21 +7,22 @@ import java.util.function.Predicate;
 final class Edit {
     /** What a field is about, made new in each build. */
     static final class Field {
-        final String value, hint;
+        final String value;
         final boolean live;
-        /** Takes a text. False: it is wrong. */
+        /** The most letters. */
+        final int most;
+        /** Takes a text, with each letter when it is live. False: it is wrong. */
         final Predicate<String> put;
-        Runnable enter;
 
-        Field(String value, String hint, boolean live, Predicate<String> put) {
+        Field(String value, boolean live, int most, Predicate<String> put) {
             this.value = value;
-            this.hint = hint;
             this.live = live;
+            this.most = most;
             this.put = put;
         }
     }
 
-    private static final int MOST = 128;
+    static final int SHORT = 128, LONG = 1 << 20;
     private static final char SECTION = 0xA7, DELETE = 0x7F;
 
     final String id;
@@ -29,7 +30,9 @@ final class Edit {
     String text;
     int at;
     /** The whole text is chosen: the next letter replaces it. */
-    boolean all, wrong;
+    boolean all;
+    /** How far the text is moved to the left, in units. */
+    float scroll;
 
     Edit(String id, Field field) {
         this.id = id;
@@ -43,7 +46,7 @@ final class Edit {
         StringBuilder clean = new StringBuilder();
         for (char c : typed.toCharArray()) if (c >= ' ' && c != DELETE && c != SECTION) clean.append(c);
         String before = all ? "" : text.substring(0, at), after = all ? "" : text.substring(at);
-        if (clean.length() == 0 || before.length() + after.length() + clean.length() > MOST) return;
+        if (clean.length() == 0 || before.length() + after.length() + clean.length() > field.most) return;
         change(before + clean + after, before.length() + clean.length());
     }
 
@@ -84,7 +87,7 @@ final class Edit {
     void change(String next, int place) {
         text = next;
         at = place;
-        all = wrong = false;
+        all = false;
         if (field.live) field.put.test(next);
     }
 }

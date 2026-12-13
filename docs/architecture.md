@@ -122,7 +122,7 @@ The menu itself is a library that several mods share. Its sync tool writes a cop
 - `Albedo.settings()` is the only store. Each edit of it is one step of Undo, also an edit of a server or a key.
 - `Session` edits the open profile. The first edit of a built-in profile makes a copy and says its name.
 - `Previews` has all pictures: `TextureView` draws textures side by side, `SkyView` the sky, and `Icons` the small ones in lists. They are in real pixels, so a picture is sharp at any size.
-- `AlbedoPagesTest` uses the pages by the names of their rows and buttons, without the window around them.
+- `AlbedoPagesTest` uses the pages by the names of their rows and buttons, without the window around them. `PagesFitTest` draws every page at four sizes and fails for rows that overlap and words that are cut.
 
 ## What a menu needs
 

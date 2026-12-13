@@ -9,4 +9,7 @@ public interface Place {
 
     /** A line above: here begins a group. */
     Place gap();
+
+    /** The one that opens at first, in place of the one at the top. */
+    Place first();
 }

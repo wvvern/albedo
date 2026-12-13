@@ -6,7 +6,8 @@ public interface Menu {
     /** Opens the page of a path. */
     void go(String... path);
 
-    /** Starts the first field of the row or bar with this id, with its text selected. Also right after go or an edit that adds it. */
+    /** Starts the first field of the row with this id, or the field with this hint,
+        with its text selected. Also right after go or an edit that adds it. */
     void edit(String id);
 
     /** Says something over the page for a moment, such as "Copied". */

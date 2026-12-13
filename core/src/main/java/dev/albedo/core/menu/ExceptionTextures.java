@@ -24,8 +24,6 @@ final class ExceptionTextures {
         void open(Category c, int index);
     }
 
-    private static final String SEARCH = "filter";
-
     private final Session session;
     private final Opener opener;
     private final Value<String> typed = Value.of("");
@@ -62,7 +60,7 @@ final class ExceptionTextures {
             if (all != null) every = Button.of(word("exception.all"), () -> add(c, index, all));
             else if (others.isEmpty() && !own.isEmpty()) every = Button.of(word("exception.remove_all"), () -> remove(c, index));
         }
-        return Page.of(tiles).top(head, Block.bar(SEARCH, Control.search(word("exception.search"), typed), every));
+        return Page.of(tiles).top(head, Block.bar(Control.search(word("exception.search"), typed), every));
     }
 
     private void find(Category c, Rule rule, String pattern) {

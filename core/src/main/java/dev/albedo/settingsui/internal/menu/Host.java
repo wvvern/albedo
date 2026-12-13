@@ -3,6 +3,7 @@ package dev.albedo.settingsui.internal.menu;
 
 import dev.albedo.settingsui.api.InstalledMod;
 import dev.albedo.settingsui.api.Text;
+import dev.albedo.settingsui.internal.draw.Painter;
 import dev.albedo.settingsui.internal.meet.Family;
 import dev.albedo.settingsui.internal.meet.Meeting;
 import dev.albedo.settingsui.internal.port.Game;
@@ -23,8 +24,9 @@ public final class Host {
     final Game game;
     final Looks looks;
     final Meeting meeting;
+    final Painter painter = new Painter();
     final LongSupplier clock;
-    /** The menu that was shown last. */
+    /** The menu whose picture the painter has, or null. */
     MenuView shows;
     private final InstalledMod mod;
     private final BiConsumer<String, Throwable> log;
@@ -52,6 +54,8 @@ public final class Host {
 
     public void keyPressed() { meeting.openHome(); }
 
+    Text name() { return mod.name(); }
+
     public Game game() { return game; }
 
     /** The menu that was shown last, or null. */
@@ -68,7 +72,6 @@ public final class Host {
 
     private void openHome() {
         looks.reload();
-        homeMemory.path = null;
         game.show(new MenuView(this, home::in, homeMemory, null));
     }
 

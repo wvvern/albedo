@@ -26,8 +26,10 @@ public final class RowData implements Row {
     public RowData(Text name, Control... controls) {
         this.name = name;
         this.controls = Collections.unmodifiableList(Arrays.asList(controls));
-        this.id = name == null ? "" : name.isData() ? name.get() : name.key();
+        this.id = name == null ? "" : idOf(name);
     }
+
+    static String idOf(Text name) { return name.isData() ? name.get() : name.key(); }
 
     @Override
     public Row id(String name) {

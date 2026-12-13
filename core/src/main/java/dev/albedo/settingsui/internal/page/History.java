@@ -115,7 +115,7 @@ public final class History<S> implements Store<S> {
     }
 
     /** False when the mod could not save the last change. The next change saves it too. */
-    public boolean isSaved() { return inGesture || !unsaved; }
+    public boolean isSaved() { return !unsaved; }
 
     /** The page where the last undone or repeated step was made. */
     public List<String> path() { return path; }

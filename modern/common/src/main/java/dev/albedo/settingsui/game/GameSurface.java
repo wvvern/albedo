@@ -3,9 +3,7 @@ package dev.albedo.settingsui.game;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.Window;
-//? if <1.21.6 {
-/*import com.mojang.blaze3d.systems.RenderSystem;
-*///?}
+import com.mojang.blaze3d.systems.RenderSystem;
 //? if <1.21.2 {
 /*import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
@@ -15,8 +13,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.albedo.settingsui.internal.port.Surface;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
 //? if >=1.21.11 {
 import net.minecraft.resources.Identifier;
 //?} else {
@@ -29,15 +25,24 @@ import java.util.Map;
 /** Draws the menu. The picture does not depend on the version, only the calls do. */
 public final class GameSurface implements Surface {
     private static final int NUMBERS = 8;
-    private static final int WEAK = 26;
-    /** For tests: the part of the window that the menu gets, in GUI units. 0: all of it. */
+    /** For tests: the part of the window that the menu gets, in real pixels. 0: all of it. */
     public static int width, height;
-    private static final Style UNIFONT = unifont();
+    //? if >=1.21 && <1.21.2 {
+    /*private static final VertexFormat FORMAT = VertexFormat.builder().add("Position", com.mojang.blaze3d.vertex.VertexFormatElement.POSITION)
+        .add("Color", com.mojang.blaze3d.vertex.VertexFormatElement.COLOR).add("UV0", com.mojang.blaze3d.vertex.VertexFormatElement.UV0).build();
+    *///?} elif <1.21 {
+    /*private static final VertexFormat FORMAT = DefaultVertexFormat.POSITION_COLOR_TEX;
+    *///?}
 
     // Own textures for each mod, because each brings its own copy of this class.
     private final String namespace;
     private final Minecraft mc = Minecraft.getInstance();
     private final Map<String, DynamicTexture> textures = new HashMap<>();
+    //? if >=1.21.6 {
+    /** What the last frame drew, which most often is the same again. */
+    private final java.util.List<Quads> drawn = new java.util.ArrayList<>();
+    private int next;
+    //?}
     /** Where letters go now, see Game.typing. */
     float[] typing;
     //? if >=26.1 {
@@ -60,11 +65,13 @@ public final class GameSurface implements Surface {
     /*public GameSurface on(com.mojang.blaze3d.vertex.PoseStack graphics) {
     *///?}
         g = graphics;
+        //? if >=1.21.6
+        next = 0;
         return this;
     }
 
-    @Override public int width() { return width == 0 ? mc.getWindow().getWidth() : width * scale(); }
-    @Override public int height() { return height == 0 ? mc.getWindow().getHeight() : height * scale(); }
+    @Override public int width() { return width == 0 ? mc.getWindow().getWidth() : width; }
+    @Override public int height() { return height == 0 ? mc.getWindow().getHeight() : height; }
     @Override public int scale() { return (int) mc.getWindow().getGuiScale(); }
 
     // The mouse in GUI units, with the part that the game's own whole numbers lose.
@@ -79,21 +86,34 @@ public final class GameSurface implements Surface {
     }
 
     @Override
-    public void upload(String texture, int width, int height, int[] argb) {
+    public void upload(String texture, int width, int height, int[] argb, int left, int top, int right, int bottom) {
         DynamicTexture known = textures.get(texture);
-        if (known != null && (known.getPixels().getWidth() != width || known.getPixels().getHeight() != height)) known = null;
-        NativeImage image = known == null ? new NativeImage(width, height, false) : known.getPixels();
-        for (int i = 0; i < argb.length; i++) {
-            //? if >=1.21.2 {
-            image.setPixel(i % width, i / width, argb[i]);
-            //?} else {
-            /*image.setPixelRGBA(i % width, i / width, argb[i] & 0xFF00FF00 | argb[i] >> 16 & 0xFF | (argb[i] & 0xFF) << 16);
+        if (known == null || known.getPixels().getWidth() != width || known.getPixels().getHeight() != height) known = make(texture, width, height);
+        int w = right - left, h = bottom - top;
+        try (NativeImage part = new NativeImage(w, h, false)) {
+            for (int i = 0; i < w * h; i++) {
+                int color = argb[(top + i / w) * width + left + i % w];
+                //? if >=1.21.2 {
+                part.setPixel(i % w, i / w, color);
+                //?} else {
+                /*part.setPixelRGBA(i % w, i / w, color & 0xFF00FF00 | color >> 16 & 0xFF | (color & 0xFF) << 16);
+                *///?}
+            }
+            //? if >=26.2 {
+            RenderSystem.getDevice().createCommandEncoder().writeToTexture(known.getTexture(), part, 0, 0, left, top);
+            //?} elif >=1.21.6 {
+            /*RenderSystem.getDevice().createCommandEncoder().writeToTexture(known.getTexture(), part, 0, 0, left, top, w, h, 0, 0);
+            *///?} elif >=1.21.5 {
+            /*RenderSystem.getDevice().createCommandEncoder().writeToTexture(known.getTexture(), part, 0, left, top, w, h, 0, 0);
+            *///?} else {
+            /*known.bind();
+            part.upload(0, left, top, false);
             *///?}
         }
-        if (known != null) {
-            known.upload();
-            return;
-        }
+    }
+
+    private DynamicTexture make(String texture, int width, int height) {
+        NativeImage image = new NativeImage(width, height, true);
         //? if >=1.21.5 {
         DynamicTexture made = new DynamicTexture(() -> namespace + " " + texture, image);
         //?} else {
@@ -102,6 +122,7 @@ public final class GameSurface implements Surface {
         textures.put(texture, made);
         // This also closes the one that had the name.
         mc.getTextureManager().register(id(texture), made);
+        return made;
     }
 
     @Override
@@ -117,59 +138,64 @@ public final class GameSurface implements Surface {
     public void quads(String texture, float[] at, int[] argb, int count) {
         float unit = 1f / scale();
         //? if >=1.21.6 {
-        Quads quads = new Quads(textures.get(texture), at, argb, count, unit, g.guiWidth(), g.guiHeight());
+        Quads known = next < drawn.size() ? drawn.get(next) : null, quads = known;
+        if (known == null || !known.isOf(textures.get(texture), at, count, unit, g.guiWidth(), g.guiHeight())) {
+            quads = new Quads(textures.get(texture), at, argb, count, unit, g.guiWidth(), g.guiHeight());
+            while (drawn.size() > next) drawn.remove(drawn.size() - 1);
+            drawn.add(quads);
+        }
+        next++;
         //? if >=26.1 {
         stateOf(g).addGuiElement(quads);
         //?} else {
         /*stateOf(g).submitGuiElement(quads);
         *///?}
         //?} elif >=1.21.2 {
-        /*g.drawSpecial(source -> corners(source.getBuffer(net.minecraft.client.renderer.RenderType.guiTextured(id(texture))), at, argb, 0, count, unit, 0, true));
+        /*g.drawSpecial(source -> corners(source.getBuffer(net.minecraft.client.renderer.RenderType.guiTextured(id(texture))), at, argb, count,
+            unit, 0));
         *///?} elif >=1.17 {
         /*//? if >=1.20
         g.flush();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShaderTexture(0, id(texture));
-        for (int from = 0, to; from < count; from = to) {
-            // This shader throws away what is less than a tenth opaque. That is never a letter, so the one without a texture can draw it.
-            boolean weak = argb[from] >>> 24 < WEAK;
-            to = from + 1;
-            while (to < count && argb[to] >>> 24 < WEAK == weak) to++;
-            VertexFormat format = weak ? DefaultVertexFormat.POSITION_COLOR : DefaultVertexFormat.POSITION_TEX_COLOR;
-            if (weak) RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
-            else RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexColorShader);
-            //? if >=1.21 {
-            com.mojang.blaze3d.vertex.BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, format);
-            corners(buffer, at, argb, from, to, unit, 0, !weak);
-            com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(buffer.buildOrThrow());
-            //?} else {
-            /^Tesselator.getInstance().getBuilder().begin(VertexFormat.Mode.QUADS, format);
-            corners(Tesselator.getInstance().getBuilder(), at, argb, from, to, unit, 0, !weak);
-            Tesselator.getInstance().end();
-            ^///?}
-        }
+        // The usual shader for this throws away what is less than a tenth opaque, as shadows are. This one does not, but it knows fog.
+        RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getRendertypeEyesShader);
+        float fog = RenderSystem.getShaderFogStart();
+        RenderSystem.setShaderFogStart(Float.MAX_VALUE);
+        //? if >=1.21 {
+        com.mojang.blaze3d.vertex.BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, FORMAT);
+        corners(buffer, at, argb, count, unit, 0);
+        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(buffer.buildOrThrow());
+        //?} else {
+        /^Tesselator.getInstance().getBuilder().begin(VertexFormat.Mode.QUADS, FORMAT);
+        corners(Tesselator.getInstance().getBuilder(), at, argb, count, unit, 0);
+        Tesselator.getInstance().end();
+        ^///?}
+        RenderSystem.setShaderFogStart(fog);
         *///?} else {
         /*mc.getTextureManager().bind(id(texture));
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         // The alpha test throws away what is less than a tenth opaque.
         RenderSystem.disableAlphaTest();
-        Tesselator.getInstance().getBuilder().begin(org.lwjgl.opengl.GL11.GL_QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        corners(Tesselator.getInstance().getBuilder(), at, argb, 0, count, unit, 0, true);
+        Tesselator.getInstance().getBuilder().begin(org.lwjgl.opengl.GL11.GL_QUADS, FORMAT);
+        corners(Tesselator.getInstance().getBuilder(), at, argb, count, unit, 0);
         Tesselator.getInstance().end();
         RenderSystem.enableAlphaTest();
         *///?}
     }
 
     //? if >=26.1 {
-    private static final java.lang.reflect.Field STATE = stateOf(net.minecraft.client.gui.GuiGraphicsExtractor.class, net.minecraft.client.renderer.state.gui.GuiRenderState.class);
+    private static final java.lang.reflect.Field STATE = stateOf(net.minecraft.client.gui.GuiGraphicsExtractor.class,
+        net.minecraft.client.renderer.state.gui.GuiRenderState.class);
 
     private static net.minecraft.client.renderer.state.gui.GuiRenderState stateOf(net.minecraft.client.gui.GuiGraphicsExtractor graphics) {
         return (net.minecraft.client.renderer.state.gui.GuiRenderState) read(graphics);
     }
     //?} elif >=1.21.6 {
-    /*private static final java.lang.reflect.Field STATE = stateOf(net.minecraft.client.gui.GuiGraphics.class, net.minecraft.client.gui.render.state.GuiRenderState.class);
+    /*private static final java.lang.reflect.Field STATE = stateOf(net.minecraft.client.gui.GuiGraphics.class,
+        net.minecraft.client.gui.render.state.GuiRenderState.class);
 
     private static net.minecraft.client.gui.render.state.GuiRenderState stateOf(net.minecraft.client.gui.GuiGraphics graphics) {
         return (net.minecraft.client.gui.render.state.GuiRenderState) read(graphics);
@@ -196,39 +222,36 @@ public final class GameSurface implements Surface {
     }
     //?}
 
-    static void corners(VertexConsumer buffer, float[] at, int[] argb, int from, int to, float unit, float z, boolean textured) {
-        for (int i = from; i < to; i++) {
-            int o = i * NUMBERS;
+    static void corners(VertexConsumer buffer, float[] at, int[] argb, int count, float unit, float z) {
+        for (int i = 0; i < count; i++) {
+            int o = i * NUMBERS, color = argb[i];
             for (int corner = 0; corner < 4; corner++) {
                 int x = corner < 2 ? 0 : 2, y = corner == 0 || corner == 3 ? 1 : 3;
                 //? if >=1.21 {
-                buffer.addVertex(at[o + x] * unit, at[o + y] * unit, z);
-                if (textured) buffer.setUv(at[o + 4 + x], at[o + 4 + y]);
-                buffer.setColor(argb[i]);
+                buffer.addVertex(at[o + x] * unit, at[o + y] * unit, z).setColor(color).setUv(at[o + 4 + x], at[o + 4 + y]);
                 //?} else {
-                /*buffer.vertex(at[o + x] * unit, at[o + y] * unit, z);
-                if (textured) buffer.uv(at[o + 4 + x], at[o + 4 + y]);
-                buffer.color(argb[i] >> 16 & 255, argb[i] >> 8 & 255, argb[i] & 255, argb[i] >>> 24).endVertex();
+                /*buffer.vertex(at[o + x] * unit, at[o + y] * unit, z).color(color >> 16 & 255, color >> 8 & 255, color & 255, color >>> 24)
+                    .uv(at[o + 4 + x], at[o + 4 + y]).endVertex();
                 *///?}
             }
         }
     }
 
     @Override
-    public void text(String text, boolean unifont, boolean shadow, int x, int y, int size, int argb, int left, int top, int right, int bottom) {
+    public void text(String text, boolean shadow, int x, int y, int size, int argb, int left, int top, int right, int bottom) {
         int scale = scale();
         float unit = 1f / scale, font = size * unit;
         //? if >=1.21.6 {
         // Scissors here are whole GUI units of the game, so they would also cut what ends at the edge.
-        boolean isInside = x >= left && y >= top && y + 9 * size <= bottom && x + textWidth(text, unifont) * size <= right;
+        boolean isInside = x >= left && y >= top && y + 9 * size <= bottom && x + textWidth(text) * size <= right;
         if (!isInside) g.enableScissor((left + scale - 1) / scale, (top + scale - 1) / scale, right / scale, bottom / scale);
         g.pose().pushMatrix();
         g.pose().translate(x * unit, y * unit);
         g.pose().scale(font, font);
         //? if >=26.1 {
-        g.text(mc.font, component(text, unifont), 0, 0, argb, shadow);
+        g.text(mc.font, text, 0, 0, argb, shadow);
         //?} else {
-        /*g.drawString(mc.font, component(text, unifont), 0, 0, argb, shadow);
+        /*g.drawString(mc.font, text, 0, 0, argb, shadow);
         *///?}
         g.pose().popMatrix();
         if (!isInside) g.disableScissor();
@@ -238,33 +261,22 @@ public final class GameSurface implements Surface {
         g.pose().pushPose();
         g.pose().translate(x * unit, y * unit, 0);
         g.pose().scale(font, font, 1);
-        g.drawString(mc.font, component(text, unifont), 0, 0, argb, shadow);
+        g.drawString(mc.font, text, 0, 0, argb, shadow);
         g.pose().popPose();
         g.flush();
         //?} else {
         /^g.pushPose();
         g.translate(x * unit, y * unit, 0);
         g.scale(font, font, 1);
-        if (shadow) mc.font.drawShadow(g, component(text, unifont), 0, 0, argb);
-        else mc.font.draw(g, component(text, unifont), 0, 0, argb);
+        if (shadow) mc.font.drawShadow(g, text, 0, 0, argb);
+        else mc.font.draw(g, text, 0, 0, argb);
         g.popPose();
         ^///?}
         RenderSystem.disableScissor();
         *///?}
     }
 
-    @Override
-    public int textWidth(String text, boolean unifont) {
-        return unifont ? mc.font.width(component(text, true)) : mc.font.width(text);
-    }
-
-    static Component component(String text, boolean unifont) {
-        //? if >=1.19 {
-        return Component.literal(text).withStyle(unifont ? UNIFONT : Style.EMPTY);
-        //?} else {
-        /*return new net.minecraft.network.chat.TextComponent(text).withStyle(unifont ? UNIFONT : Style.EMPTY);
-        *///?}
-    }
+    @Override public int textWidth(String text) { return mc.font.width(text); }
 
     //? if >=1.21.11 {
     private Identifier id(String texture) {
@@ -279,16 +291,4 @@ public final class GameSurface implements Surface {
         return new ResourceLocation(namespace, "settingsui/" + texture);
     }
     *///?}
-
-    private static Style unifont() {
-        //? if >=1.21.11 {
-        return Style.EMPTY.withFont(new net.minecraft.network.chat.FontDescription.Resource(Identifier.withDefaultNamespace("uniform")));
-        //?} elif >=1.21.9 {
-        /*return Style.EMPTY.withFont(new net.minecraft.network.chat.FontDescription.Resource(ResourceLocation.withDefaultNamespace("uniform")));
-        *///?} elif >=1.21 {
-        /*return Style.EMPTY.withFont(ResourceLocation.withDefaultNamespace("uniform"));
-        *///?} else {
-        /*return Style.EMPTY.withFont(new ResourceLocation("uniform"));
-        *///?}
-    }
 }

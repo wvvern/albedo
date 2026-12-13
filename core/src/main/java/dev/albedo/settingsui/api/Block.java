@@ -14,7 +14,7 @@ public interface Block {
 
     static Block card(List<Row> rows) { return BlockData.card(rows); }
 
-    /** Two rows side by side where there is room, such as a color and a switch for each of 16 teams. */
+    /** Two rows side by side, such as a switch for each of 16 teams. A chip stands before the name. */
     static Block grid(List<Row> rows) { return BlockData.grid(rows); }
 
     /**
@@ -26,17 +26,17 @@ public interface Block {
     /** A list that the player puts in order, by dragging or with the menu of Button.more. */
     static Block ordered(List<Row> rows, Move move) { return BlockData.ordered(rows, move); }
 
-    /** Things of the player of which one is in use, such as profiles. Its icon is Icon.CHECK, that of the others Icon.NONE. */
+    /** Things of the player of which one is in use, such as profiles: the one that is Row.chosen gets a check mark. */
     static Block list(List<Row> rows) { return BlockData.list(rows); }
 
     /** Things to pick from, in columns. The menu asks only for those in view. */
     static Block tiles(int count, IntFunction<Tile> tiles) { return BlockData.tiles(count, tiles); }
 
-    /** Controls without a card, such as a button that adds something, or a field for a search. */
-    static Block bar(Control... controls) { return BlockData.bar(Row.of("bar", controls)); }
-
-    /** The same with an id, for Menu.edit. */
-    static Block bar(String id, Control... controls) { return BlockData.bar(Row.of(id, controls)); }
+    /**
+     * Controls without a card, such as a button that adds something, or a field for a search. Its id is the key of the first name in it, such as
+     * that of the button.
+     */
+    static Block bar(Control... controls) { return BlockData.bar(controls); }
 
     /** There is nothing yet, and what to do about it. */
     static Block empty(Text text, Control... controls) { return BlockData.empty(text, controls); }

@@ -32,7 +32,7 @@ public final class Button implements Control {
         return new Button(name, action, null, null, false, false, false, false, false);
     }
 
-    /** A button that opens something over the page, beside itself. */
+    /** A button that opens something over the page, beside itself. One that opens a menu and has no icon shows an arrow. */
     public static Button opens(Text name, Supplier<Popup> popup) {
         return new Button(name, null, popup, null, false, false, false, false, false);
     }

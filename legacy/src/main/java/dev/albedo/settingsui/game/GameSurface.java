@@ -3,26 +3,39 @@ package dev.albedo.settingsui.game;
 
 import dev.albedo.settingsui.internal.port.Surface;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.TextureUtil;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 
+import java.nio.IntBuffer;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.Supplier;
 
 /** Draws the menu. The picture does not depend on the version, only the calls do. */
 public final class GameSurface implements Surface {
     private static final int NUMBERS = 8;
-    /** For tests: the part of the window that the menu gets, in GUI units. 0: all of it. */
+
+    private static final class Texture {
+        final int id = TextureUtil.glGenTextures(), width, height;
+
+        Texture(int width, int height) {
+            this.width = width;
+            this.height = height;
+            TextureUtil.allocateTexture(id, width, height);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+        }
+    }
+
+    /** For tests: the part of the window that the menu gets, in real pixels. 0: all of it. */
     public static int width, height;
 
     private final Minecraft mc = Minecraft.getMinecraft();
-    private final Map<String, DynamicTexture> textures = new HashMap<>();
-    private final Map<String, int[]> sizes = new HashMap<>();
+    private final Map<String, Texture> textures = new HashMap<>();
     private int scale = 1;
 
     public GameSurface now() {
@@ -30,32 +43,30 @@ public final class GameSurface implements Surface {
         return this;
     }
 
-    @Override public int width() { return width == 0 ? mc.displayWidth : width * scale(); }
-    @Override public int height() { return height == 0 ? mc.displayHeight : height * scale(); }
+    @Override public int width() { return width == 0 ? mc.displayWidth : width; }
+    @Override public int height() { return height == 0 ? mc.displayHeight : height; }
     @Override public int scale() { return scale; }
 
     public float mouseX() { return (float) Mouse.getX() / scale; }
     public float mouseY() { return (float) (mc.displayHeight - 1 - Mouse.getY()) / scale; }
 
     @Override
-    public void upload(String name, int width, int height, int[] argb) {
-        DynamicTexture texture = textures.get(name);
-        int[] size = sizes.get(name);
-        if (texture == null || size[0] != width || size[1] != height) {
-            if (texture != null) texture.deleteGlTexture();
-            texture = new DynamicTexture(width, height);
+    public void upload(String name, int width, int height, int[] argb, int left, int top, int right, int bottom) {
+        Texture texture = textures.get(name);
+        if (texture == null || texture.width != width || texture.height != height) {
+            if (texture != null) TextureUtil.deleteTexture(texture.id);
+            texture = new Texture(width, height);
             textures.put(name, texture);
-            sizes.put(name, new int[] {width, height});
         }
-        System.arraycopy(argb, 0, texture.getTextureData(), 0, argb.length);
-        texture.updateDynamicTexture();
+        int w = right - left;
+        IntBuffer pixels = BufferUtils.createIntBuffer(w * (bottom - top));
+        for (int y = top; y < bottom; y++) pixels.put(argb, y * width + left, w);
+        pixels.flip();
+        GlStateManager.bindTexture(texture.id);
+        GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, left, top, w, bottom - top, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, pixels);
     }
 
-    @Override
-    public void free(String name) {
-        sizes.remove(name);
-        textures.remove(name).deleteGlTexture();
-    }
+    @Override public void free(String name) { TextureUtil.deleteTexture(textures.remove(name).id); }
 
     @Override
     public void quads(String texture, float[] at, int[] argb, int count) {
@@ -65,7 +76,7 @@ public final class GameSurface implements Surface {
         GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
         // The alpha test throws away what is less than a tenth opaque.
         GlStateManager.disableAlpha();
-        GlStateManager.bindTexture(textures.get(texture).getGlTextureId());
+        GlStateManager.bindTexture(textures.get(texture).id);
         GL11.glBegin(GL11.GL_QUADS);
         for (int i = 0; i < count; i++) {
             int o = i * NUMBERS, color = argb[i];
@@ -88,7 +99,7 @@ public final class GameSurface implements Surface {
     }
 
     @Override
-    public void text(String text, boolean unifont, boolean shadow, int x, int y, int size, int argb, int left, int top, int right, int bottom) {
+    public void text(String text, boolean shadow, int x, int y, int size, int argb, int left, int top, int right, int bottom) {
         float unit = 1f / scale, font = size * unit;
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
         GL11.glScissor(left, mc.displayHeight - bottom, Math.max(0, right - left), Math.max(0, bottom - top));
@@ -96,26 +107,10 @@ public final class GameSurface implements Surface {
         GlStateManager.pushMatrix();
         GlStateManager.translate(x * unit, y * unit, 0);
         GlStateManager.scale(font, font, 1);
-        as(unifont, () -> Version.font().drawString(text, 0, 0, argb, shadow));
+        Version.font().drawString(text, 0, 0, argb, shadow);
         GlStateManager.popMatrix();
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
     }
 
-    @Override
-    public int textWidth(String text, boolean unifont) {
-        return as(unifont, () -> Version.font().getStringWidth(text));
-    }
-
-    private int as(boolean unifont, Supplier<Integer> call) {
-        FontRenderer font = Version.font();
-        boolean unicode = font.getUnicodeFlag(), bidi = font.getBidiFlag();
-        font.setUnicodeFlag(unicode || unifont);
-        font.setBidiFlag(bidi || unifont);
-        try {
-            return call.get();
-        } finally {
-            font.setUnicodeFlag(unicode);
-            font.setBidiFlag(bidi);
-        }
-    }
+    @Override public int textWidth(String text) { return Version.font().getStringWidth(text); }
 }

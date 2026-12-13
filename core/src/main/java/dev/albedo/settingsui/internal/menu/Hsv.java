@@ -1,12 +1,8 @@
 // From settings-ui (Apache License 2.0), renamed by its sync tool. Do not edit: the next sync replaces this file.
 package dev.albedo.settingsui.internal.menu;
 
-import dev.albedo.settingsui.api.Image;
-
 /** A color as hue, saturation and value, each from 0 to 1. */
 final class Hsv {
-    private static final int SQUARE_WIDTH = 128, SQUARE_HEIGHT = 56, OPAQUE = 0xFF000000;
-
     final float hue, saturation, value;
 
     Hsv(float hue, float saturation, float value) {
@@ -37,21 +33,11 @@ final class Hsv {
         return Math.round(255 * (value - value * saturation * Math.max(0, Math.min(Math.min(k, 4 - k), 1))));
     }
 
-    /** More color to the right, brighter to the top. */
-    static Image square(float hue) {
-        int[] argb = new int[SQUARE_WIDTH * SQUARE_HEIGHT];
-        for (int y = 0; y < SQUARE_HEIGHT; y++) {
-            for (int x = 0; x < SQUARE_WIDTH; x++) {
-                argb[y * SQUARE_WIDTH + x] = OPAQUE | new Hsv(hue, x / (SQUARE_WIDTH - 1f), 1 - y / (SQUARE_HEIGHT - 1f)).rgb();
-            }
-        }
-        return new Image(SQUARE_WIDTH, SQUARE_HEIGHT, argb);
-    }
+    static String code(int rgb) { return String.format("#%06X", rgb); }
 
-    /** "#abc" and "AABBCC" too. Null for anything else. */
+    /** "AABBCC" too. Null for anything else. */
     static Integer read(String text) {
         String digits = text.trim().replace("#", "");
-        if (digits.matches("[0-9a-fA-F]{3}")) digits = digits.replaceAll("(.)", "$1$1");
         return digits.matches("[0-9a-fA-F]{6}") ? Integer.valueOf(digits, 16) : null;
     }
 }

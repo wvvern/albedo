@@ -46,7 +46,7 @@ final class AlbedoPages implements Pages {
         return Arrays.asList(
                 Place.of(word("profiles"), Icon.USER, ProfilePages.PROFILES),
                 Place.of(word("servers"), Icon.SERVER, ServerPages.SERVERS),
-                look(Category.BLOCKS, Icon.BOX).gap(),
+                look(Category.BLOCKS, Icon.BOX).first().gap(),
                 look(Category.ITEMS, Icon.SWORD),
                 look(Category.PARTICLES, Icon.SPARKLES),
                 look(Category.ENTITIES, Icon.GHOST),

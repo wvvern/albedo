@@ -47,7 +47,8 @@ public final class SettingsMenu {
         }
     }
 
-    /** logger: gets a text and a problem, which can be null. NeoForge starts the mods before there is a game, so the menu comes with the first tick. */
+    /** logger: gets a text and a problem, which can be null. NeoForge starts the mods before there is a game,
+        so the menu comes with the first tick. */
     public static void join(InstalledMod mod, BiConsumer<String, Throwable> logger) {
         joined = mod;
         host = null;

@@ -18,7 +18,7 @@ public interface MenuGame {
     /** Opens the settings of the mod that joined last. */
     void open();
 
-    /** Gives the menu a part of the window, in GUI units. 0: all of it. */
+    /** Gives the menu a part of the window, in real pixels, and sets the scale of the game. 0: all of it. */
     void size(int width, int height, int scale);
 
     /** "Mod settings = F9, 1 entry" for the shared key as the controls of the game show it. */

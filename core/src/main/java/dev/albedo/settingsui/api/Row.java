@@ -19,10 +19,10 @@ public interface Row {
     /** What a click on the name does. */
     Row opens(Runnable open);
 
-    /** The thing whose settings stand beside the list. */
+    /** The one that is in use, or whose settings stand beside the list. */
     Row chosen(boolean chosen);
 
-    /** Rows below this one that the player can open and close. The menu remembers it. */
+    /** Rows below this one that the player can open and close, which the menu remembers. Their controls stand below those of this row. */
     Row inside(Row... rows);
 
     /** A technical name, such as the id of a sound, under the mouse. */

@@ -47,11 +47,11 @@ final class ProfilePages {
             more.add(Button.of(word("profile.export"), () -> export(p)).icon(Icon.SHARE));
             if (own) more.add(Button.of(word("delete"), () -> delete(name)).icon(Icon.TRASH).red().gap());
             rows.add(Row.of(Text.data(name), Button.more(more.toArray(new Button[0]))).id("profile/" + name)
-                    .icon(name.equals(config.activeProfileName()) ? Icon.CHECK : Icon.NONE)
+                    .chosen(name.equals(config.activeProfileName()))
                     .opens(() -> session.store.edit(now -> now.withActiveProfile(name))));
         }
         Popup paste = Popup.paste(word("profile.import"), word("profile.paste"), this::load);
-        return Page.of(Block.list(rows), Block.bar("new", Button.of(word("profile.add"), this::add).icon(Icon.PLUS),
+        return Page.of(Block.list(rows), Block.bar(Button.of(word("profile.add"), this::add).icon(Icon.PLUS),
                 Button.opens(word("profile.import"), () -> paste).icon(Icon.IMPORT)));
     }
 

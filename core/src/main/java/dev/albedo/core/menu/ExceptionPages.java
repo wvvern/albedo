@@ -25,7 +25,8 @@ import static dev.albedo.core.menu.AlbedoMenu.word;
 final class ExceptionPages {
     static final String EXCEPTIONS = "exceptions";
     private static final int MOST_NAME = 32, MOST_PICTURES = 5;
-    private static final String NAME = "name";
+    /** The field with the name of the open exception. */
+    private static final String NAME = "albedo.name_hint";
 
     private final Session session;
     private final LookPages looks;
@@ -58,7 +59,7 @@ final class ExceptionPages {
         }
         Button add = Button.of(word("exception.add"), () -> add(place)).icon(Icon.PLUS);
         if (blocks.isEmpty()) return Page.of(Block.empty(word("exception.none"), add.main()));
-        blocks.add(Block.bar("add", add));
+        blocks.add(Block.bar(add));
         return Page.of(blocks);
     }
 
@@ -125,7 +126,7 @@ final class ExceptionPages {
         Value<String> name = session.profile.part(p -> p.get(c).rules().get(index).name(), (p, text) -> text.length() > MOST_NAME ? p
                 : p.with(c, p.get(c).withRule(index, p.get(c).rules().get(index).withName(text))));
         Runnable list = () -> session.menu.go(Places.path(c).get(0), EXCEPTIONS);
-        Block head = Block.bar(NAME, Button.of(word("exceptions"), list).icon(Icon.LEFT), Control.field(word("name_hint"), name),
+        Block head = Block.bar(Button.of(word("exceptions"), list).icon(Icon.LEFT), Control.field(word("name_hint"), name),
                 Control.choice(part(), Arrays.asList(false, true), shows -> word(shows ? "exception.textures" : "exception.look")),
                 Button.of(word("delete"), () -> {
                     delete(c, index);

@@ -14,12 +14,15 @@ public interface Game {
 
         void press(float x, float y);
 
+        /** The right button. */
+        void pressRight(float x, float y);
+
         void drag(float x, float y);
 
         void release();
 
-        /** rows: below 0 to the top. */
-        void wheel(int rows);
+        /** steps: of the wheel, below 0 to the top. A touchpad sends parts of one. */
+        void wheel(float steps);
 
         /** Returns false for a key that the menu does not use. */
         boolean key(String key, boolean ctrl, boolean shift);

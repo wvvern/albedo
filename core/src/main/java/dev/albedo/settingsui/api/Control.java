@@ -30,11 +30,14 @@ public interface Control {
         return ControlData.slider(value, min, max, step, shown);
     }
 
-    /** A color as 0xAARRGGBB, with its code. The alpha stays as it is. */
+    /** A color as 0xAARRGGBB, with its code. The alpha stays as it is, see seeThrough. */
     static Control color(Value<Integer> argb) { return ControlData.of(ControlData.Kind.COLOR, argb); }
 
     /** Only the color, for several of them in a row. name: for the narrator. */
     static Control chip(Text name, Value<Integer> argb) { return ControlData.named(ControlData.Kind.CHIP, name, argb); }
+
+    /** A color or a chip whose alpha the player can change too. */
+    static Control seeThrough(Control color) { return ControlData.seeThrough(color); }
 
     /** A key such as "key.keyboard.f6", or null for none. use: the same words as for this key in InstalledMod.keys(). */
     static Control key(Text use, Value<String> key) { return ControlData.named(ControlData.Kind.KEY, use, key); }

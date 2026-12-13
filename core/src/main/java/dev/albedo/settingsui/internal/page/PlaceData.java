@@ -13,7 +13,7 @@ public final class PlaceData implements Place {
     public final Text name;
     public final Icon icon;
     public final List<String> path;
-    public boolean gap;
+    public boolean gap, first;
 
     public PlaceData(Text name, Icon icon, String[] path) {
         this.name = name;
@@ -24,6 +24,12 @@ public final class PlaceData implements Place {
     @Override
     public Place gap() {
         gap = true;
+        return this;
+    }
+
+    @Override
+    public Place first() {
+        first = true;
         return this;
     }
 }

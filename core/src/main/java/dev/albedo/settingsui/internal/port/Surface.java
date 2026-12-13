@@ -1,8 +1,12 @@
 // From settings-ui (Apache License 2.0), renamed by its sync tool. Do not edit: the next sync replaces this file.
 package dev.albedo.settingsui.internal.port;
 
-/** What each Minecraft version must do to show the menu. Places are real pixels from the top left corner of the window. */
+/**
+ * Draws on the window, with real pixels from its top left corner. Textures have hard pixels. Arrays that came with a call do not change until
+ * the end of the frame.
+ */
 public interface Surface {
+    /** What the menu gets, in real pixels. */
     int width();
 
     int height();
@@ -10,19 +14,17 @@ public interface Surface {
     /** Real pixels for each GUI unit of the game. */
     int scale();
 
-    /** Makes a texture with hard pixels, or replaces the one with this name, which can have had another size. argb: rows from the top. */
-    void upload(String texture, int width, int height, int[] argb);
+    /** Makes a texture, or sends the part of it that changed. argb: all pixels, rows from the top. */
+    void upload(String texture, int width, int height, int[] argb, int left, int top, int right, int bottom);
 
     void free(String texture);
 
-    /** Draws count rectangles in their order. Each has 8 numbers in at (x0, y0, x1, y1, then u0, v0, u1, v1 from 0 to 1) and one color. */
+    /** Rectangles of one texture. at: left, top, right, bottom, then the same in the texture from 0 to 1. argb: one color for each. */
     void quads(String texture, float[] at, int[] argb, int count);
 
-    /**
-     * size: real pixels for each pixel of the font. unifont: the game's font of fine pixels for all languages, else its usual font, which can
-     * have a shadow. Nothing outside of the clip changes.
-     */
-    void text(String text, boolean unifont, boolean shadow, int x, int y, int size, int argb, int left, int top, int right, int bottom);
+    /** The game's font, size: real pixels for each of its own. Only what is inside of left, top, right and bottom shows. */
+    void text(String text, boolean shadow, int x, int y, int size, int argb, int left, int top, int right, int bottom);
 
-    int textWidth(String text, boolean unifont);
+    /** In pixels of the font. */
+    int textWidth(String text);
 }

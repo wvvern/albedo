@@ -157,20 +157,20 @@ class AlbedoPagesTest {
 
     @Test
     void aNewExceptionGetsItsNameFromItsFirstTexture() {
-        menu.open("profiles").press("new", "New profile").open("blocks/exceptions").press("empty", "Add exception");
+        menu.open("profiles").press("albedo.profile.add", "New profile").open("blocks/exceptions").press("empty", "Add exception");
         assertEquals("blocks/exceptions/blocks.0", menu.path());
-        assertEquals("name", menu.editing);
-        menu.set("filter", "wool");
+        assertEquals("albedo.name_hint", menu.editing);
+        menu.set("albedo.exception.search", "wool");
         assertEquals(new HashSet<String>(Arrays.asList("White wool", "Red wool")), new HashSet<String>(menu.tiles()));
-        menu.press("filter", "Add all");
+        menu.press("albedo.exception.search", "Add all");
         assertEquals("Wool", rule(0).name());
         assertEquals(Collections.singletonList("*wool*"), rule(0).patterns());
         assertEquals(Arrays.asList("All with \"wool\"*"), menu.tiles());
-        menu.press("filter", "Remove all");
+        menu.press("albedo.exception.search", "Remove all");
         assertEquals(Collections.emptyList(), rule(0).patterns());
         menu.tile("Red wool");
         assertEquals(Collections.singletonList("red_wool"), rule(0).patterns());
-        menu.press("name", "Delete");
+        menu.press("albedo.exceptions", "Delete");
         assertEquals("blocks/exceptions", menu.path());
         assertEquals("Wool deleted", menu.said);
         menu.undo();
@@ -181,20 +181,21 @@ class AlbedoPagesTest {
     void anExceptionWithoutTexturesOpensOnThem() {
         menu.open("blocks/exceptions/blocks.0");
         assertTrue(menu.has("blocks.style"));
-        menu.choose("name", "Textures");
-        assertTrue(menu.has("filter"));
-        menu.open("blocks/exceptions").press("add", "Add exception");
-        assertTrue(menu.has("filter"));
-        menu.choose("name", "Look");
+        menu.choose("albedo.exceptions", "Textures");
+        assertTrue(menu.has("albedo.exception.search"));
+        menu.open("blocks/exceptions").press("albedo.exception.add", "Add exception");
+        assertTrue(menu.has("albedo.exception.search"));
+        menu.choose("albedo.exceptions", "Look");
         assertTrue(menu.has("blocks.style"));
-        menu.set("name", "Mine");
+        menu.set("albedo.exceptions", "Mine");
         assertEquals("Mine", rule(0).name());
         assertEquals("Mine", menu.page().title.get());
     }
 
     @Test
     void aTextureOfATabTakesTheNewExceptionWithIt() {
-        menu.open("blocks/exceptions").press("add", "Add exception").set("filter", "water_still").tile("Water still");
+        menu.open("blocks/exceptions").press("albedo.exception.add", "Add exception")
+                .set("albedo.exception.search", "water_still").tile("Water still");
         assertEquals("blocks/exceptions/fluids.0", menu.path());
         assertEquals("Water still", now().get(Category.FLUIDS).rules().get(0).name());
         assertEquals(Arrays.asList("Water still*"), menu.tiles());
@@ -227,7 +228,7 @@ class AlbedoPagesTest {
 
     @Test
     void anExpressionThatIsNotValidIsSaid() {
-        menu.open("blocks/exceptions").press("add", "Add exception").set("filter", "/(/");
+        menu.open("blocks/exceptions").press("albedo.exception.add", "Add exception").set("albedo.exception.search", "/(/");
         assertEquals(Collections.emptyList(), menu.tiles());
         assertEquals("Not a valid expression", menu.page().blocks.get(0).text.get());
     }
@@ -235,7 +236,8 @@ class AlbedoPagesTest {
     @Test
     void aTextureThatIsNotLoadedCanBeTyped() {
         for (String name : new String[]{"creeper/creeper", "othermod:block/thing", "/flame/"}) {
-            menu.open("mobs/exceptions").press(menu.has("add") ? "add" : "empty", "Add exception").set("filter", name).press("empty", "Add " + name);
+            String button = menu.open("mobs/exceptions").has("empty") ? "empty" : "albedo.exception.add";
+            menu.press(button, "Add exception").set("albedo.exception.search", name).press("empty", "Add " + name);
             assertEquals(Collections.singletonList(name), now().get(Category.ENTITIES).rules().get(0).patterns());
         }
     }
@@ -256,7 +258,7 @@ class AlbedoPagesTest {
         assertEquals(Arrays.asList("Sky", "Sun and horizon", "Turning", "Clouds and rain"), menu.tabs());
         menu.press("sky.style", "Galaxy");
         int layers = sky().layers().size();
-        menu.press("add", "Glow");
+        menu.press("albedo.layer.add", "Glow");
         assertEquals(layers + 1, sky().layers().size());
         assertEquals(SkyLayer.Blend.ADD, top().blend());
         assertTrue(menu.row("layer/" + top().id()).chosen);
@@ -292,7 +294,7 @@ class AlbedoPagesTest {
     @Test
     void aMaskNeverPointsUp() {
         use("blue-hour");
-        menu.open("sky").press("add", "Noise");
+        menu.open("sky").press("albedo.layer.add", "Noise");
         int id = top().id(), last = sky().layers().size() - 1;
         menu.choose("albedo.layer.where", menu.options("albedo.layer.where").get(1));
         assertFalse(top().mask().isNone());
@@ -305,7 +307,7 @@ class AlbedoPagesTest {
     @Test
     void aNewLayerGoesBackToThePlaceWhereItBegan() {
         use("blue-hour");
-        menu.open("sky").press("add", "Galaxy");
+        menu.open("sky").press("albedo.layer.add", "Galaxy");
         SkyLayer began = top();
         for (String axis : new String[]{"yaw", "pitch"}) {
             String id = "place/albedo.axis." + axis;
@@ -341,7 +343,7 @@ class AlbedoPagesTest {
         assertEquals("quake-white", albedo.config().activeProfileName());
         assertEquals("quake-white", albedo.config().servers().get("test.net").profile());
         assertFalse(albedo.config().profiles().containsKey("my-one"));
-        menu.press("new", "New profile");
+        menu.press("albedo.profile.add", "New profile");
         assertEquals("my-profile", albedo.config().activeProfileName());
         menu.row("profile/minimal").open.run();
         assertEquals("minimal", albedo.config().activeProfileName());
@@ -351,10 +353,10 @@ class AlbedoPagesTest {
     void anExportedProfileCanBeImported() {
         menu.open("profiles").press("profile/pastel", "Export");
         assertEquals("pastel copied and saved", menu.said);
-        assertTrue(menu.button("new", "Import").popup().get().take().test(platform.clipboard));
+        assertTrue(menu.button("albedo.profile.add", "Import").popup().get().take().test(platform.clipboard));
         assertEquals("pastel-2", albedo.config().activeProfileName());
         for (String wrong : new String[]{"hello", ""}) {
-            assertFalse(menu.button("new", "Import").popup().get().take().test(wrong));
+            assertFalse(menu.button("albedo.profile.add", "Import").popup().get().take().test(wrong));
             assertEquals("This is not a profile", menu.said);
         }
         assertEquals("pastel-2", albedo.config().activeProfileName());
@@ -363,13 +365,13 @@ class AlbedoPagesTest {
     @Test
     void aServerGetsAProfileOrNoAlbedo() {
         CoreFixture.playOn("play.example.com");
-        menu.open("servers").press("add", "Add server");
+        menu.open("servers").press("albedo.server.add", "Add server");
         assertEquals("quake-white", albedo.storedConfig().servers().get("play.example.com").profile());
         assertEquals("server/0", menu.editing);
         menu.choose("server/0", "Albedo off");
         assertNull(albedo.storedConfig().servers().get("play.example.com").profile());
         assertFalse(albedo.config().enabled());
-        menu.press("add", "Add server");
+        menu.press("albedo.server.add", "Add server");
         assertEquals(1, albedo.config().servers().size(), "an empty row is no server");
         menu.set("server/1", "Other.example.com:25565");
         assertEquals("Other.example.com:25565", menu.control("server/1").value().get(), "what the player types stays");
@@ -382,7 +384,7 @@ class AlbedoPagesTest {
 
     @Test
     void anEmptyRowOfAServerTakesANewProfileWhenItsOwnIsGone() {
-        menu.choose("blocks.style", "Tint").open("servers").press("add", "Add server");
+        menu.choose("blocks.style", "Tint").open("servers").press("albedo.server.add", "Add server");
         menu.page();
         albedo.settings().edit(c -> c.withRenamedProfile("quake-white-custom", "other"));
         menu.set("server/0", "x.net");
@@ -393,7 +395,7 @@ class AlbedoPagesTest {
     @Test
     void aServerThatIsThereTwiceHasTheFirstProfile() {
         albedo.apply(Config.defaults().withServer(new ServerRule("a.net", "minimal")));
-        menu.open("servers").press("add", "Add server").set("server/1", "a.net").choose("server/1", "pastel");
+        menu.open("servers").press("albedo.server.add", "Add server").set("server/1", "a.net").choose("server/1", "pastel");
         assertEquals("minimal", albedo.config().servers().get("a.net").profile());
         menu.press("server/0", "Delete");
         assertEquals("pastel", albedo.config().servers().get("a.net").profile());

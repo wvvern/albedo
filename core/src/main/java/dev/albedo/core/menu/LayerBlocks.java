@@ -59,7 +59,7 @@ final class LayerBlocks {
         Button add = sky.isFull() ? Button.of(word("layer.add"), null) : Button.opens(word("layer.add"), this::kinds);
         List<Block> list = new ArrayList<Block>();
         if (!rows.isEmpty()) list.add(Block.ordered(rows, (from, to) -> move(layers.get(top - from).id(), top - to)));
-        list.add(Block.bar("add", add.icon(Icon.PLUS)));
+        list.add(Block.bar(add.icon(Icon.PLUS)));
         return Block.split(list, at < 0 ? Collections.<Block>emptyList() : settings(sky, at));
     }
 
@@ -162,7 +162,9 @@ final class LayerBlocks {
             Text name = Text.of(Texts.param(kind, p));
             Value<Integer> number = value.part(l -> l.param(p), (l, v) -> l.withParam(p, v));
             if (p.isColor()) {
-                colors.add(Control.chip(name, number));
+                Control chip = Control.chip(name, number);
+                // The jets of a galaxy are light, which has no opacity.
+                colors.add(p == SkyLayer.Param.COLOR_3 ? chip : Control.seeThrough(chip));
             } else {
                 rows.add(Row.of(name, Control.slider(number, p.min(), p.max(), p == SkyLayer.Param.TILT ? Text::degrees : Text::percent)).id(p.key));
             }

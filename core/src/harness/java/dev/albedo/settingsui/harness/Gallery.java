@@ -206,7 +206,7 @@ public final class Gallery implements InstalledMod {
             for (String each : all.get()) {
                 Button remove = Button.of(word("Delete"), () -> {
                     all.edit(list -> with(list, next -> next.remove(each)));
-                    menu.sayWithUndo(Text.of("%s deleted", each));
+                    menu.sayWithUndo(Text.data(each + " deleted"));
                 }).icon(Icon.TRASH).red().gap();
                 Button rename = Button.opens(word("Rename"), () -> Popup.ask(word("Rename"), word("Name"), each, name -> {
                     if (name.isEmpty()) return false;
@@ -215,7 +215,7 @@ public final class Gallery implements InstalledMod {
                 })).icon(Icon.PENCIL);
                 rows.add(Row.of(Text.data(each), Button.more(rename, Button.of(word("Export"), () -> menu.say(word("Copied"))).icon(Icon.SHARE),
                     remove))
-                    .icon(each.equals(current.get()) ? Icon.CHECK : Icon.NONE).opens(() -> current.set(each)));
+                    .chosen(each.equals(current.get())).opens(() -> current.set(each)));
             }
             return Page.of(Block.list(rows), Block.bar(
                 Button.of(word("New profile"), () -> all.edit(list -> with(list, next -> next.add("Profile " + made++)))).icon(Icon.PLUS),
@@ -267,7 +267,8 @@ public final class Gallery implements InstalledMod {
             moving.add(Row.of(word("Rainbow"), Control.toggle(rainbow)));
             if (rainbow.get()) moving.add(percent("Strength", of, 60));
             return Arrays.asList(Block.card(color), Block.card(
-                outline.get() ? Row.of(word("Outline"), Control.color(value(of + " outline color", 0xFF101014)), Control.toggle(outline))
+                outline.get() ? Row.of(word("Outline"), Control.seeThrough(Control.color(value(of + " outline color", 0xFF101014))),
+                    Control.toggle(outline))
                     : Row.of(word("Outline"), Control.toggle(outline)),
                 Row.of(word("Raised edge"), Control.toggle(value(of + " edge", null))),
                 Row.of(word("See-through"), Control.choice(value(of + " see", "Normal"), Arrays.asList("Normal", "Hard edge", "Solid"), Text::of))),
@@ -284,7 +285,7 @@ public final class Gallery implements InstalledMod {
                 String added = String.valueOf(made++);
                 all.edit(list -> with(list, next -> next.add(added)));
                 menu.go("blocks", "exceptions", added);
-                menu.edit("name");
+                menu.edit("Name");
             }).icon(Icon.PLUS);
             if (all.get().isEmpty()) return Page.of(Block.empty(word("No exceptions yet"), add.main()));
             List<Row> rows = new ArrayList<>();
@@ -300,7 +301,7 @@ public final class Gallery implements InstalledMod {
         private Button remove(Value<List<String>> all, String each) {
             return Button.of(word("Delete"), () -> {
                 all.edit(list -> with(list, next -> next.remove(each)));
-                menu.sayWithUndo(Text.of("%s deleted", nameOf(each).get()));
+                menu.sayWithUndo(Text.data(nameOf(each).get() + " deleted"));
             }).icon(Icon.TRASH).red().gap();
         }
 
@@ -308,7 +309,7 @@ public final class Gallery implements InstalledMod {
 
         private Page exception(String each) {
             if (!value("exceptions", Arrays.asList("1", "2", "3")).get().contains(each)) return null;
-            Block head = Block.bar("name", Button.of(word("Exceptions"), () -> menu.go("blocks", "exceptions")).icon(Icon.LEFT),
+            Block head = Block.bar(Button.of(word("Exceptions"), () -> menu.go("blocks", "exceptions")).icon(Icon.LEFT),
                 Control.field(word("Name"), nameOf(each)), Control.choice(part, Arrays.asList("Look", "Textures"), Text::of),
                 Button.of(word("Delete"), () -> menu.go("blocks", "exceptions")).small(Icon.TRASH));
             Text title = Text.data(nameOf(each).get());
@@ -316,7 +317,7 @@ public final class Gallery implements InstalledMod {
             List<Integer> found = IntStream.range(0,
                 TEXTURES).filter(i -> ("texture " + i).contains(filter.get())).boxed().collect(Collectors.toList());
             Block tiles = found.isEmpty() ? Block.empty(word("Nothing found")) : Block.tiles(found.size(), i -> tile(each, found.get(i)));
-            return Page.of(tiles).title(title).top(head, Block.bar("filter", Control.search(word("Search"), filter), Button.of(word("Add all"),
+            return Page.of(tiles).title(title).top(head, Block.bar(Control.search(word("Search"), filter), Button.of(word("Add all"),
                 null)));
         }
 
@@ -340,7 +341,7 @@ public final class Gallery implements InstalledMod {
         private Drawing bars() {
             return (canvas, width, height) -> {
                 int step = Math.round(8 * canvas.scale()), moved = (int) (System.nanoTime() / 50_000_000 % 16);
-                for (int x = 0; x * step < width; x++) canvas.fill(x * step, 0, (x + 1) * step, height, 0xFF000000 | (x + moved) % 16 * 0x100804);
+                for (int x = 0; x * step < width; x++) canvas.fill(x * step, 0, step, height, 0xFF000000 | (x + moved) % 16 * 0x100804);
             };
         }
 
@@ -385,7 +386,7 @@ public final class Gallery implements InstalledMod {
             canvas.fill(0, 0, width, height, 0xFF0A1230);
             for (int i = 0; i < 90; i++) {
                 int x = i * 7919 % width, y = i * 104729 % height;
-                canvas.fill(x, y, x + size, y + size, 0xC0FFFFFF);
+                canvas.fill(x, y, size, size, 0xC0FFFFFF);
             }
         }
 
@@ -409,10 +410,10 @@ public final class Gallery implements InstalledMod {
             return Page.of(Block.rows(40, i -> {
                 Row row = Row.of(Text.data("Font " + i), i == 0 ? Control.note(Icon.CHECK, word("Added")) : Button.of(word("Add"), () -> {
                     menu.go("fonts");
-                    menu.sayWithUndo(Text.of("%s added", "Font " + i));
+                    menu.sayWithUndo(Text.data("Font " + i + " added"));
                 }).icon(Icon.PLUS));
                 return row.sample((size, room) -> sample(i, size));
-            })).title(word("Add font")).top(Block.bar("search", Button.of(word("Fonts"), () -> menu.go("fonts")).icon(Icon.LEFT),
+            })).title(word("Add font")).top(Block.bar(Button.of(word("Fonts"), () -> menu.go("fonts")).icon(Icon.LEFT),
                 Control.search(word("Search"), filter), Control.picker(value("language", "English"), languages, Text::data),
                 Button.of(word("Open folder"), () -> menu.say(Text.data("/home/player/fonts"))).icon(Icon.FOLDER)));
         }
@@ -439,19 +440,19 @@ public final class Gallery implements InstalledMod {
             Value<Integer> value = value(of + " volume", of.equals("Mobs") ? 0 : 100);
             boolean off = value.get() == 0;
             Button mute = Button.of(word(off ? "Unmute" : "Mute"), () -> value.set(off ? 100 : 0)).small(off ? Icon.MUTE : Icon.VOLUME);
-            Button play = plays ? Button.of(word("Play"), () -> menu.say(word("Played"))).small(Icon.PLAY) : Button.of(word("Play"),
-                null).small(Icon.NONE);
-            Row row = Row.of(word(of), Control.slider(value, 0, 100, Text::percent), off ? mute.red() : mute, play);
+            Control slider = Control.slider(value, 0, 100, Text::percent), sound = off ? mute.red() : mute;
+            Button play = Button.of(word("Play"), () -> menu.say(word("Played"))).small(Icon.PLAY);
+            Row row = plays ? Row.of(word(of), slider, sound, play) : Row.of(word(of), slider, sound);
             return off ? row.quiet() : row;
         }
 
         private Page sounds() {
             List<String> found = SOUNDS.stream().filter(each -> each.contains(sound.get())).collect(Collectors.toList());
             return Page.of(found.isEmpty() ? Block.empty(word("Nothing found")) : Block.rows(found.size(), i ->
-                volume(found.get(i), true).detail("block.example." + found.get(i)))).top(Block.bar("filter", Control.search(word("Search"), sound)));
+                volume(found.get(i), true).detail("block.example." + found.get(i)))).top(Block.bar(Control.search(word("Search"), sound)));
         }
     }
 
     /** The pages below the places and tabs, for the walk. */
-    static List<List<String>> paths() { return Arrays.asList(Arrays.asList("blocks", "exceptions", "1"), Arrays.asList("fonts", "add")); }
+    public static List<List<String>> paths() { return Arrays.asList(Arrays.asList("blocks", "exceptions", "1"), Arrays.asList("fonts", "add")); }
 }

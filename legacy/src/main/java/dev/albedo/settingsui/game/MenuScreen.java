@@ -11,7 +11,7 @@ import java.io.IOException;
 
 /** Gives the input of the game to the menu. */
 public final class MenuScreen extends GuiScreen {
-    private static final int LEFT_BUTTON = 0;
+    private static final int LEFT_BUTTON = 0, RIGHT_BUTTON = 1;
     private final Game.View view;
     private final GameSurface surface;
     private final GuiScreen parent;
@@ -61,6 +61,7 @@ public final class MenuScreen extends GuiScreen {
     @Override
     protected void mouseClicked(int x, int y, int button) {
         if (button == LEFT_BUTTON) view.press(surface.mouseX(), surface.mouseY());
+        if (button == RIGHT_BUTTON) view.pressRight(surface.mouseX(), surface.mouseY());
     }
 
     @Override

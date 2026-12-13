@@ -2,6 +2,7 @@
 package dev.albedo.settingsui.internal.page;
 
 import dev.albedo.settingsui.api.Block;
+import dev.albedo.settingsui.api.Button;
 import dev.albedo.settingsui.api.Control;
 import dev.albedo.settingsui.api.Drawing;
 import dev.albedo.settingsui.api.Row;
@@ -52,7 +53,14 @@ public final class BlockData implements Block {
 
     public static Block grid(List<Row> rows) { return of(Kind.GRID, rows); }
 
-    public static Block bar(Row row) { return of(Kind.BAR, Collections.singletonList(row)); }
+    public static Block bar(Control... controls) {
+        String id = "bar";
+        for (int i = controls.length - 1; i >= 0; i--) {
+            Text name = controls[i] instanceof Button ? ((Button) controls[i]).name() : ((ControlData) controls[i]).name;
+            if (name != null) id = RowData.idOf(name);
+        }
+        return of(Kind.BAR, Collections.singletonList(Row.of(id, controls)));
+    }
 
     public static Block rows(int count, IntFunction<Row> rows) {
         BlockData block = new BlockData(Kind.ROWS);
