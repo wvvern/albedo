@@ -1,7 +1,6 @@
 package dev.albedo.core.config;
 
 import java.util.EnumSet;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 
@@ -19,11 +18,7 @@ public final class Appearance {
         /** Fully transparent, so the thing disappears. */
         HIDDEN,
         /** A custom sky made of layers ({@link SkyDesign}), only for the sky and never given to a texture. */
-        LAYERS;
-
-        public static Mode byKey(String s) {
-            return valueOf(s.trim().toUpperCase(Locale.ROOT));
-        }
+        LAYERS
     }
 
     public enum Alpha implements FileKey {

@@ -148,4 +148,9 @@ wait 40
 screenshot sharp-18-dusk-swirl-on-fov30
 skycompare
 wait 40
+# The waves of the aurora, which no sky above has.
+sky aurora
+wait 160
+skycompare
+wait 40
 quit
