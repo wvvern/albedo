@@ -50,15 +50,27 @@ class ChromaCodecTest {
     }
 
     @Test
-    void theOptionsOfAChromaThatIsOffAreNotWrittenAndNotAnError() {
-        Config off = withBlocks(new CategorySettings(solid(new Chroma(0, 80, 70, 20)), false, Collections.<Rule>emptyList()));
-        assertFalse(ConfigCodec.encode(off).contains("chromaSpeed"), "Chroma off keeps the file readable for older versions");
+    void theOptionsStayWhileChromaIsOff() {
+        Chroma off = new Chroma(0, 80, 70, 20, true);
+        Rule own = new Rule("Own", Collections.singletonList("stone"), solid(off.withSpeed(10)), EnumSet.of(Appearance.Field.CHROMA));
+        Rule follows = new Rule("Follows", Collections.singletonList("dirt"), solid(Chroma.OFF), EnumSet.of(Appearance.Field.COLOR));
+        for (int bevel : new int[]{0, 30}) {
+            CategorySettings cs = new CategorySettings(solid(off).withEffects(bevel, 0, off), false, Collections.<Rule>emptyList());
+            Config c = withBlocks(cs);
+            assertEquals(c, ConfigCodec.decode(ConfigCodec.encode(c)), "bevel " + bevel);
+            Config groups = withBlocks(cs.withRuleAt(0, own).withRuleAt(1, follows));
+            assertEquals(off.withSpeed(10), ConfigCodec.decode(ConfigCodec.encode(groups)).activeProfile().get(Category.BLOCKS)
+                    .rules().get(0).lookIn(cs.appearance()).chroma(), "bevel " + bevel);
+            assertEquals(off, ConfigCodec.decode(ConfigCodec.encode(groups)).activeProfile().get(Category.BLOCKS)
+                    .rules().get(1).lookIn(cs.appearance()).chroma(), "bevel " + bevel);
+        }
+        Config defaults = withBlocks(new CategorySettings(solid(Chroma.OFF), false, Collections.<Rule>emptyList()));
+        assertFalse(ConfigCodec.encode(defaults).contains("chroma"), "nothing to keep");
+    }
 
-        // A hand edit that turns Chroma off but keeps an option must not reset all settings.
-        Appearance a = blocks("{ \"mode\": \"solid\", \"chroma\": 0, \"chromaSpeed\": 80 }");
-        assertEquals(Chroma.OFF, a.chroma());
-
-        // An ignored option also does not make Chroma a field of its own, so the group keeps following its category.
+    @Test
+    void leftOverOptionsDoNotMakeChromaAFieldOfTheGroup() {
+        assertEquals(Chroma.OFF.withSpeed(80), blocks("{ \"mode\": \"solid\", \"chroma\": 0, \"chromaSpeed\": 80 }").chroma());
         Rule group = ConfigCodec.decode("{ \"profiles\": { \"x\": { \"blocks\": { \"mode\": \"solid\", \"groups\": "
                 + "[ { \"match\": \"stone\", \"mode\": \"recolor\", \"chromaSpeed\": 80 } ] } } }, \"activeProfile\": \"x\" }")
                 .activeProfile().get(Category.BLOCKS).rules().get(0);

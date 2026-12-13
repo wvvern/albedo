@@ -302,8 +302,7 @@ public final class ConfigCodec {
         Chroma out = parent.withStrength(percent(f, "chroma", parent.strength()));
         // Options of a strength that is not understood can mean something else.
         if (f.refused("chroma")) for (String key : CHROMA_KEYS) f.keepWith("chroma", key, null);
-        // A hand edit that turns Chroma off can leave the options in the file, where they mean nothing.
-        if (!out.isOn() || f.refused("chroma")) return out;
+        if (f.refused("chroma")) return out;
         return out.withOptions(percent(f, "chromaSpeed", parent.speed()), percent(f, "chromaSaturation", parent.saturation()),
                 percent(f, "chromaBrightness", parent.brightness())).withEdge(f.bool("chromaEdge", parent.edge()));
     }
@@ -449,8 +448,8 @@ public final class ConfigCodec {
         if (a.bevel() != base.bevel()) m.put("bevel", a.bevel());
         if (a.outline() != base.outline()) m.put("outline", a.outline());
         Chroma c = a.chroma(), b = base.chroma();
-        if (c.strength() != b.strength()) m.put("chroma", c.strength());
-        if (!c.isOn()) return;
+        // The options beside a 0 count only with the 0, also for version 1.0.1, which ignores them.
+        if (c.strength() != b.strength() || !c.isOn() && !c.equals(b)) m.put("chroma", c.strength());
         if (c.speed() != b.speed()) m.put("chromaSpeed", c.speed());
         if (c.saturation() != b.saturation()) m.put("chromaSaturation", c.saturation());
         if (c.brightness() != b.brightness()) m.put("chromaBrightness", c.brightness());
@@ -466,9 +465,7 @@ public final class ConfigCodec {
     // Replace unused recolor/effect fields with base values so they are omitted from JSON.
     private static Appearance unused(Appearance a, Appearance from, boolean recolor, boolean effects) {
         Appearance out = recolor ? a : a.withRecolor(from.detail(), from.keepColors(), from.keepLight());
-        if (!effects) return out.withEffects(from.bevel(), from.outline(), from.chroma());
-        // The Chroma options are not written while Chroma is off, so a read gives them from the parent.
-        return out.chroma().isOn() ? out : out.withEffects(out.bevel(), out.outline(), from.chroma().withStrength(0));
+        return effects ? out : out.withEffects(from.bevel(), from.outline(), out.chroma().withStrength(from.chroma().strength()));
     }
 
     private static List<String> plus(List<String> base, String... more) {

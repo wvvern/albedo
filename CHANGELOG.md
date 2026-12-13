@@ -13,6 +13,7 @@
 - feat: List items and blocks in the Particles search, and find particle textures by the name of the particle, such as smoke or redstone
 - feat: Keep settings from a newer version of Albedo in the config file, and name them in the log, in place of refusing the whole file. Versions 1.0.1 and older still refuse a file that uses new settings, such as a new copy of a built-in profile
 - fix: Keep each config file that has a syntax error as its own copy, and say "Not saved" when the settings could not be saved
+- fix: Keep the Chroma speed, color, light, and edge settings of a look whose Chroma is at 0, where a restart set them back
 - fix: Show smoke, dust, and all other particles in the color of the Particles look, because the game darkened or colored them on top of it
 - fix: Keep the true color of specks in a recolored texture: quartz stays white and gold stays gold, where they turned cyan and lime
 - fix: Darken the fog as much as the custom sky at dusk and at night, so far hills no longer glow in front of it
