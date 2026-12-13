@@ -14,6 +14,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -45,7 +46,8 @@ public final class ProfileSettings {
             if (c == Category.PLAYERS) teams();
         }
         for (Toggle t : SWITCHES) {
-            add(new Setting<Boolean>(WORLD, "world." + t.key, "albedo.world." + t.key, p -> p.is(t), (p, v) -> p.with(t, v), p -> true));
+            add(new Setting<Boolean>(WORLD, "world." + t.key, "albedo.world." + t.name().toLowerCase(Locale.ROOT),
+                    p -> p.is(t), (p, v) -> p.with(t, v), p -> true));
         }
     }
 
