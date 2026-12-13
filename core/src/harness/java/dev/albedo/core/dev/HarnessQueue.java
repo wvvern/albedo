@@ -54,7 +54,10 @@ final class HarnessQueue {
     private final Deque<Command> commands = new ArrayDeque<Command>();
     private Phase phase = Phase.RUN;
     private int ticksLeft;
-    /** Whether the game drew a frame since the wait began. After a long frame it runs several ticks in a row and draws none between them. */
+    /**
+     * Whether the game drew a frame since the last tick that counted. After a long frame it runs several ticks in a row and
+     * draws none between them.
+     */
     private boolean drawn;
     private int burstLeft;
     private String burstName;
@@ -71,7 +74,7 @@ final class HarnessQueue {
         return phase;
     }
 
-    /** Holds the next commands back for this many ticks and one frame at least, where a count below 0 holds them back for good. */
+    /** Holds the next commands back for this many ticks that each follow a drawn frame, where a count below 0 holds them back for good. */
     void waitTicks(int ticks) {
         if (ticks == 0) return;
         phase = Phase.WAIT_TICKS;
@@ -110,8 +113,10 @@ final class HarnessQueue {
                 phase = Phase.RUN;
                 break;
             case WAIT_TICKS:
+                if (!drawn) return;
+                drawn = false;
                 if (ticksLeft > 0) ticksLeft--;
-                if (ticksLeft == 0 && drawn) phase = Phase.RUN;
+                if (ticksLeft == 0) phase = Phase.RUN;
                 return;
             case BURST:
                 return;

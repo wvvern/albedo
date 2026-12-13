@@ -72,6 +72,7 @@ screenshot t07-none
 mod off
 overlay ACTION BAR
 wait 5
+screenshot t08-mod-off
 color shown #FF55FF
 color shown #55FFFF
 color shown #EC00B8
@@ -81,14 +82,14 @@ mod on
 wait 5
 color hidden #FF55FF
 color hidden #55FFFF
-screenshot t08-albedo-message
+screenshot t09-albedo-message
 settings open
 wait 20
 ui click World
 wait 10
 ui pointer off
 wait 10
-screenshot t09-settings
+screenshot t10-settings
 settings close
 legacy: run difficulty peaceful
 quit

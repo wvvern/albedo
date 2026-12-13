@@ -90,10 +90,13 @@ class HarnessQueueTest {
     }
 
     @Test
-    void waitHoldsTheNextCommandsUntilAFrameIsDrawn() {
+    void aWaitCountsOnlyTheTicksAfterADrawnFrame() {
         queue.addAll(Arrays.asList("wait 2", "a"));
         for (int i = 0; i < 9; i++) queue.advance(runner);
         assertEquals(Collections.singletonList("wait 2"), runner.ran, "ticks in a row with no frame");
+        queue.nextFrame();
+        for (int i = 0; i < 9; i++) queue.advance(runner);
+        assertEquals(Collections.singletonList("wait 2"), runner.ran, "one frame counts one tick");
         queue.nextFrame();
         ticks(2);
         assertEquals(Arrays.asList("wait 2", "a"), runner.ran);

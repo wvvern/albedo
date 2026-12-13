@@ -61,11 +61,11 @@ hud on
 key F5
 key F5
 wait 20
-color shown #3C0050 32
+color shown #3C0050 28
 screenshot m05-arm
 mod off
 wait 10
-color hidden #3C0050 32
+color hidden #3C0050 28
 mod on
 hud off
 key F5
@@ -130,11 +130,11 @@ run clear @p
 profilejson {"albedoProfile":1,"name":"teams","profile":{"players":{"teams":{"on":true,"mode":"solid","parts":["armor"],"colors":{"blue":"#3C0050"}}}}}
 fullbright on
 wait 20
-modern: color hidden #3C0050 32
+modern: color hidden #3C0050 28
 modern: run item replace entity @p armor.chest with minecraft:elytra
 legacy: run replaceitem entity @p slot.armor.chest minecraft:elytra
 wait 20
-modern: color shown #3C0050 32
+modern: color shown #3C0050 28
 modern: screenshot m10-elytra
 # 1.8.9 has no elytra, so legacy has no color check here.
 legacy: screenshot m10-elytra

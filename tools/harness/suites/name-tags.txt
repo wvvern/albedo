@@ -1,4 +1,4 @@
-# Player name tags off hides the aqua name and the green score of a player, and no other name. Gold is an armor stand (a
+# Player name tags off hides the pink name and the green score of a player, and no other name. Gold is an armor stand (a
 # hologram), red a pig, blue a mannequin (1.21.9 and later). The player on the right sneaks, so its name is faint: compare the shots.
 # python -m tools harness fabric-26.3 forge-1.8.9 --suite name-tags --out build/name-tags
 # 26.3 draws the names darker than their color, so the color checks allow a step of 48. 1.8.9 shows the name of a mob only
@@ -10,12 +10,12 @@ hud on
 profile minimal
 fullbright on
 modern: run team add albedo
-modern: run team modify albedo color aqua
+modern: run team modify albedo color light_purple
 modern: run team join albedo Dummy
 modern: run scoreboard objectives add hp dummy {"text":"HP","color":"green"}
 modern: run scoreboard objectives setdisplay below_name hp
 legacy: run scoreboard teams add albedo
-legacy: run scoreboard teams option albedo color aqua
+legacy: run scoreboard teams option albedo color light_purple
 legacy: run scoreboard teams join albedo Dummy
 legacy: run scoreboard objectives add hp dummy &aHPHPHP
 legacy: run scoreboard objectives setdisplay belowName hp
@@ -28,7 +28,7 @@ legacy: run summon Pig -2.5 4 1.5 {NoAI:1,CustomName:"&cMOB",CustomNameVisible:1
 player Dummy
 player Sneaker sneaking
 wait 40
-color shown #55FFFF 48
+color shown #FF55FF 48
 color shown #55FF55 48
 color shown #FFAA00 48
 modern: color shown #FF5555 48
@@ -36,21 +36,25 @@ color shown #5555FF 48
 screenshot n01-all
 nameTags off
 wait 5
-color hidden #55FFFF 48
-color hidden #55FF55 48
+color hidden #FF55FF 48
 color shown #FFAA00 48
 modern: color shown #FF5555 48
 color shown #5555FF 48
 screenshot n02-no-player-names
+# 26.1 draws the score below the names of mobs too, so they go before the check of the score.
+modern: run kill @e[type=!player]
+legacy: run kill @e[type=!Player]
+wait 30
+color hidden #55FF55 48
 mod off
 wait 5
-color shown #55FFFF 48
+color shown #FF55FF 48
 mod on
 wait 5
-color hidden #55FFFF 48
+color hidden #FF55FF 48
 nameTags on
 wait 5
-color shown #55FFFF 48
+color shown #FF55FF 48
 color shown #55FF55 48
 screenshot n03-again
 quit
