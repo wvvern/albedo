@@ -28,6 +28,8 @@ project.expandMetadata([
         minecraft_range: project.minecraft_range_neoforge,
         neoforge_range : project.neoforge_range,
         pack_format    : project.findProperty('pack_format') ?: '',
+        // The mod list of 26.2 shows a logoFile only as a wide banner.
+        icon_key       : stonecutter.eval(stonecutter.current.version, '>=26.2') ? 'iconFile' : 'logoFile',
 ], ['META-INF/*.toml', 'pack.mcmeta'])
 processResources {
     if (newToml) exclude 'pack.mcmeta' else rename 'neoforge.mods.toml', 'mods.toml'

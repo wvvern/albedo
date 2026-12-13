@@ -7,7 +7,7 @@
     "mcversion": "${mcversion}",
     "url": "${mod_homepage}",
     "authorList": ["${mod_author}"],
-    "logoFile": "assets/albedo/icon.png",
+    "logoFile": "albedo-icon.png",
     "credits": ""
   }
 ]

@@ -14,6 +14,8 @@
 - fix: Put the sword sweep of 1.12.2 under Particles, as on later versions, and list its damage, end rod, and totem particles by name
 - fix: Keep the old settings when the game stops while it saves them, and refuse a profile whose text nests too deep in place of a crash
 - fix: Stop a slider from following the mouse after a very fast click on it
+- fix: Stop the mod list of Forge 1.16.5-1.19.2 from crashing the game when you select Albedo
+- fix: Show the icon of Albedo in the mod list of NeoForge 26.2 and later
 - fix: Delete the settings screen's sky preview textures only once on 1.16.5-1.19.4, so reopening the screen cannot remove another texture
 
 ## 1.0.1
