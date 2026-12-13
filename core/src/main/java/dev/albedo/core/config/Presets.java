@@ -1,6 +1,7 @@
 package dev.albedo.core.config;
 
 import dev.albedo.core.Category;
+import dev.albedo.core.sky.SkyPresets;
 
 import java.util.Collections;
 import java.util.EnumMap;
@@ -18,7 +19,7 @@ public final class Presets {
 
     static {
         Map<String, Profile> m = new LinkedHashMap<String, Profile>();
-        for (Profile p : new Profile[]{quake(true), quake(false), minimal(), pastel()}) m.put(p.name(), p);
+        for (Profile p : new Profile[]{quake(true), quake(false), minimal(), pastel(), prismatic()}) m.put(p.name(), p);
         ALL = Collections.unmodifiableMap(m);
     }
 
@@ -83,6 +84,16 @@ public final class Presets {
         Set<Toggle> on = Profile.defaultToggles();
         on.add(Toggle.FULLBRIGHT);
         return new Profile("pastel", c, on);
+    }
+
+    /** The white world of quake-white with a rainbow that runs fast along the edges of the blocks, under the Dusk sky. */
+    static Profile prismatic() {
+        Profile white = quake(true);
+        CategorySettings blocks = white.get(Category.BLOCKS);
+        Chroma edges = new Chroma(47, Chroma.MAX_SPEED, 59, Chroma.DEFAULT_BRIGHTNESS, true);
+        return white.renamed("prismatic")
+                .with(Category.BLOCKS, blocks.withAppearance(blocks.appearance().withEffects(0, 0, edges)))
+                .with(Category.SKY, plain(Appearance.of(Appearance.Mode.LAYERS), false).withSky(SkyPresets.DUSK));
     }
 
     /** A Recolor look that keeps the alpha, with no effects. */
