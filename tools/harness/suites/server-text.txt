@@ -89,9 +89,7 @@ color hidden #55FFFF
 screenshot t09-albedo-message
 settings open
 wait 20
-ui click World
-wait 10
-ui pointer off
+menu open world
 wait 10
 screenshot t10-settings
 settings close

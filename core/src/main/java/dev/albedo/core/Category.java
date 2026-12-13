@@ -45,11 +45,6 @@ public enum Category implements FileKey {
         }
     }
 
-    /** Whether groups of individual textures make sense (not for the sky, clouds and weather). */
-    public boolean hasGroups() {
-        return this != SKY && this != CLOUDS && this != WEATHER;
-    }
-
     /**
      * Whether Chroma can be here: the GPU pass moves the colors of atlas sprites only, and mobs and players use
      * stand-alone textures on every version (of mobs, only the armor trims are sprites).

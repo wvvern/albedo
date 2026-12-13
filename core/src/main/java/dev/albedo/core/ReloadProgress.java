@@ -1,4 +1,4 @@
-package dev.albedo.core.ui;
+package dev.albedo.core;
 
 /** The progress of a full resource reload: one step for each reload listener, with the texture loads of each step. */
 public final class ReloadProgress {

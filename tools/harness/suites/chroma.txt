@@ -60,9 +60,7 @@ effects blocks chroma 100 speed 30 saturation 80 brightness 40
 wait 20
 settings open
 wait 20
-ui click Effects
-wait 10
-ui pointer off
+menu open blocks
 wait 10
 screenshot c09-settings-effects
 settings close

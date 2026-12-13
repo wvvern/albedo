@@ -78,9 +78,7 @@ wait 60
 # The switch on the Particles page.
 settings open
 wait 20
-ui click Particles
-wait 10
-ui pointer off
+menu open particles
 wait 10
 screenshot b06-settings
 settings close

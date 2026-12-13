@@ -1,4 +1,4 @@
-package dev.albedo.core.ui;
+package dev.albedo.core;
 
 import org.junit.jupiter.api.Test;
 

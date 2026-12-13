@@ -4,7 +4,7 @@ Albedo uses a ports-and-adapters layout. Almost all logic lives in `core/` with 
 
 | Module | Contents |
 |--------|----------|
-| `core/` | Plain Java 8. Config, `Policy`, texture classification and pixel math, custom sky baking and shaders, the pages of the settings menu (`menu/`), the copy of the shared menu (`dev.albedo.settingsui`), the old settings UI (`ui/`), unit tests (`test/`), and the test harness (`src/harness/`). Compiled into every jar, except `src/harness/` (replaced by the no-op `DevMode` stub in `src/release/`). |
+| `core/` | Plain Java 8. Config, `Policy`, texture classification and pixel math, custom sky baking and shaders, the pages of the settings menu (`menu/`), the copy of the shared menu (`dev.albedo.settingsui`), unit tests (`test/`), and the test harness (`src/harness/`). Compiled into every jar, except `src/harness/` (replaced by the no-op `DevMode` stub in `src/release/`). |
 | `modern/` | Minecraft 1.16.5 through 26.3 on Fabric, NeoForge, and Forge (up to 1.20.4), Mojang mappings, managed with Stonecutter. `common/` holds the adapter, mixins, and harness shims (`harness/`, called only from `ModernHarnessHost`); loader subprojects contain only the entrypoint and config screen hook. |
 | `legacy/` | Minecraft 1.8.9 and 1.12.2 on Forge with MCP mappings. Shared adapter code lives in `legacy/src`; per-version folders in `legacy/versions/<mc>/` hold `Game` (static wrappers for renamed game members), `SpriteUpload`, version-specific mixins, and `harness/HarnessGame`. |
 
@@ -13,11 +13,9 @@ No single toolchain builds both 1.8.9 Forge and 26.x, so `modern/` and `legacy/`
 ## Ports and adapters
 
 - Core makes all rendering and configuration decisions: config loading, groups, texture matching, colors, pixel math, presets, keybindings, and reloads. `Policy` captures an immutable snapshot of all render decisions for one config state.
-- `Platform` is the port to the game (config directory, logging, resource reload, chunk rebuild, texture repaint upload, messages, keys, clipboard, settings screen).
-- `DevHooks` is the narrow interface exposed to the game (`tick`, `frame`, `screenInput`, `hookRan`, `skySeconds`, and Chroma timing hooks). In release jars `DevMode.hooks()` always returns `DevHooks.NONE`; in harness builds `DevMode` starts `dev/Harness` when `-Dalbedo.harness=<dir>` is set.
+- `Platform` is the port to the game (config directory, logging, resource reload, chunk rebuild, texture repaint upload, texture files for the pictures of the menu, messages, keys, clipboard, settings screen).
+- `DevHooks` is the narrow interface exposed to the game (`tick`, `frame`, `hookRan`, `skySeconds`, and Chroma timing hooks). In release jars `DevMode.hooks()` always returns `DevHooks.NONE`; in harness builds `DevMode` starts `dev/Harness` when `-Dalbedo.harness=<dir>` is set.
 - `dev/HarnessHost` is the port from `dev/Harness` to the game (worlds, input, frame readback, sky draws, GPU timers, hook names). `ModernHarnessHost` and `LegacyHarnessHost` implement it, and `Harness` instantiates whichever host exists on the classpath.
-- `ui/Canvas` is the drawing port (`fill`, `text`, `image`, text metrics) for the immediate-mode settings screen in core; each version's screen class forwards draw and input events.
-- `ui/ScreenInput` supplies scripted UI input for the settings screen (`ScreenInput.NONE` in release jars; `ui/ScriptedInput` via `ui/ScriptPort` in harness builds).
 - `texture/ChromaTexels.Source` supplies sprite Chroma texels to `ChromaTexels.Atlas`, and `texture/ChromaFrames.Host` bridges the Chroma frame schedule back to core. Adapters pass `Albedo::chromaTexels` and `ChromaHost.INSTANCE` so `texture` does not depend on `Albedo`.
 - Each adapter (`ModernPlatform`, `LegacyPlatform`) implements the ports, wraps decoded pixels in `PixelBuffer`, and routes mixin callbacks through `ModernHooks` or `LegacyHooks`.
 - No loader API is required (including Fabric API); mixins handle ticks, keys, and config integration directly.

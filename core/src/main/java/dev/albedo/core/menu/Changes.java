@@ -3,12 +3,10 @@ package dev.albedo.core.menu;
 import dev.albedo.core.Category;
 import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.CategorySettings;
-import dev.albedo.core.config.OwnSkies;
 import dev.albedo.core.config.Presets;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.Rule;
 import dev.albedo.core.config.SkyDesign;
-import dev.albedo.core.config.Toggle;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -133,16 +131,5 @@ public final class Changes {
             for (int j = 0; j < pairs.length; j++) if (pairs[j] == b) out.set(i, cs.rules().get(j));
         }
         return cs.withRules(out);
-    }
-
-    /** The profile with all that its base has, where the skies of the player stay. */
-    public static Profile resetAll(Profile now) {
-        Profile base = Presets.baseOf(now);
-        if (base == null) return now;
-        OwnSkies own = Skies.reset(now, base).get(Category.SKY).ownSkies();
-        Profile out = now;
-        for (Category c : Category.values()) out = out.with(c, base.get(c));
-        for (Toggle t : Toggle.values()) out = out.with(t, base.is(t));
-        return out.with(Category.SKY, out.get(Category.SKY).withOwnSkies(own));
     }
 }

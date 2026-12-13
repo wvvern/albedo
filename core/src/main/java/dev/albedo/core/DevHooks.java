@@ -4,7 +4,6 @@ import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.TeamColor;
 import dev.albedo.core.config.Teams;
 import dev.albedo.core.texture.ChromaFrames;
-import dev.albedo.core.ui.ScreenInput;
 
 import java.util.Map;
 
@@ -16,9 +15,6 @@ public interface DevHooks {
 
     /** Called on the render thread at the end of each frame. */
     default void frame(double seconds) {}
-
-    /** A new input source for a settings screen. */
-    default ScreenInput screenInput() { return ScreenInput.NONE; }
 
     /** One run of a hook that can miss its target with no error, from any thread; see {@link DevMode#hookRan}. */
     default void hookRan(String hook) {}

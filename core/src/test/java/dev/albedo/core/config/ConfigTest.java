@@ -106,13 +106,11 @@ class ConfigTest {
         CategorySettings everything = new CategorySettings(white, false, false, Collections.singletonList(keep));
         assertTrue(look(everything, "minecraft:diamond_ore").isOriginal());
         assertEquals(white, look(everything, "minecraft:stone"));
-        assertEquals(keep, everything.blocksScopeSwitch(), "a vanilla group means nothing under 'only groups'");
 
         // Only groups: unlisted stays vanilla, a global-look group takes the look (whitelist).
         CategorySettings only = new CategorySettings(white, false, true, Collections.singletonList(globalLook));
         assertTrue(look(only, "minecraft:stone").isOriginal());
         assertEquals(white, look(only, "minecraft:gravel"));
-        assertEquals(globalLook, only.blocksScopeSwitch(), "a global-look group means nothing under 'everything'");
 
         // Both survive the file, including the "global look" (no look fields) and "onlyGroups".
         Config withGroups = ConfigFixtures.with(Category.BLOCKS, only);

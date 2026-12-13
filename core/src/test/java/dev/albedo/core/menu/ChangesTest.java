@@ -116,7 +116,6 @@ class ChangesTest {
             for (Change c : Changes.of(p)) all = c.reset(all);
             for (Change c : Changes.of(all)) all = c.reset(all); // an index can move when another one goes
             assertEquals(HOUR, all);
-            assertEquals(HOUR, Changes.resetAll(p));
         }
         Change gone = Changes.of(HOUR.with(Category.BLOCKS, cs.withoutRules())).get(0);
         assertEquals(base.size(), gone.count());

@@ -1,12 +1,19 @@
 package dev.albedo.modern.harness;
 
+//? if >=1.17
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Window;
-import dev.albedo.modern.KeyCodes;
 import dev.albedo.modern.mixin.MouseHandlerInvoker;
 import net.minecraft.client.Minecraft;
 
 /** Development-only: mouse input for the test harness through the game's own path to the screen. */
 public final class HarnessMouse {
+    //? if >=1.17 {
+    private static final int LEFT_BUTTON = InputConstants.MOUSE_BUTTON_LEFT;
+    //?} else {
+    /*private static final int LEFT_BUTTON = org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT;
+    *///?}
+
     private HarnessMouse() {}
 
     /** Calls the window callbacks of the mouse handler for a move to a GUI pixel and a press or release of the left button. */
@@ -25,9 +32,9 @@ public final class HarnessMouse {
         /*mouse.albedo$onMove(handle, x, y);
         *///?}
         //? if >=1.21.9 {
-        mouse.albedo$onButton(handle, new net.minecraft.client.input.MouseButtonInfo(KeyCodes.MOUSE_BUTTON_LEFT, 0), action);
+        mouse.albedo$onButton(handle, new net.minecraft.client.input.MouseButtonInfo(LEFT_BUTTON, 0), action);
         //?} else {
-        /*mouse.albedo$onPress(handle, KeyCodes.MOUSE_BUTTON_LEFT, action, 0);
+        /*mouse.albedo$onPress(handle, LEFT_BUTTON, action, 0);
         *///?}
     }
 }

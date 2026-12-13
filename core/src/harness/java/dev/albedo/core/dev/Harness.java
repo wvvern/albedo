@@ -17,9 +17,6 @@ import dev.albedo.core.dev.HarnessQueue.Outcome;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyProgram;
 import dev.albedo.core.texture.ChromaFrames;
-import dev.albedo.core.ui.ScreenInput;
-import dev.albedo.core.ui.ScriptPort;
-import dev.albedo.core.ui.ScriptedInput;
 import dev.albedo.settingsui.harness.MenuCommands;
 
 import java.io.File;
@@ -33,9 +30,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Queue;
 import java.util.Set;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -123,9 +118,7 @@ public final class Harness implements DevHooks {
     private final HarnessHost host;
     private final HarnessQueue queue = new HarnessQueue();
     private final HarnessQueue.Runner runner;
-    private final RealClick realClick = new RealClick();
     private final MenuCommands menu;
-    private final UiScript ui = new UiScript(realClick);
     private final HarnessSkyChecks sky;
     private final SkyClockHold clock = new SkyClockHold();
     private final ChromaTiming chroma;
@@ -165,31 +158,6 @@ public final class Harness implements DevHooks {
                 return execute(command);
             }
         };
-    }
-
-    /** The {@code ui} commands for the settings screen, and the {@code realclick} that they ask for. */
-    private static final class UiScript implements ScriptPort {
-        final Queue<String> commands = new ConcurrentLinkedQueue<String>();
-        private final RealClick click;
-
-        UiScript(RealClick click) {
-            this.click = click;
-        }
-
-        @Override public boolean waiting() { return !commands.isEmpty(); }
-
-        @Override public String poll() { return commands.poll(); }
-
-        @Override public void log(String line) { HarnessLog.log(line); }
-
-        @Override public void fail(String reason) { HarnessLog.fail(reason); }
-
-        @Override public void realClick(int[] at) { click.request(at); }
-    }
-
-    @Override
-    public ScreenInput screenInput() {
-        return new ScriptedInput(ui);
     }
 
     /**
@@ -241,7 +209,6 @@ public final class Harness implements DevHooks {
         writeStatus(host.inWorld() ? "world" : "menu");
         takeCommandFile();
         if (host.loading()) return;
-        realClick.tick(host);
         queue.advance(runner);
     }
 
@@ -290,7 +257,6 @@ public final class Harness implements DevHooks {
             command.tries(Integer.MAX_VALUE);
             return h.menu.run(command.arg) ? Outcome.DONE : Outcome.RETRY;
         });
-        put(v, "ui", (h, arg) -> h.ui.commands.add(arg));
         put(v, "type", Harness::type);
         put(v, "key", (h, arg) -> {
             h.key(arg, true);

@@ -43,10 +43,6 @@ def for_build(line: str, target: Target) -> str | None:
     return line[prefix.end() :] if (prefix.group(1) == "legacy") == target.legacy else None
 
 
-def legacy_click(line: str) -> str:
-    return re.sub(r"^ui realclick\b", "ui click", line)
-
-
 def entity_ids_of_1_12(line: str) -> str | None:
     """1.12.2 uses snake_case entity IDs and removed `/achievement`."""
     if line.startswith("run achievement "):
@@ -131,7 +127,6 @@ def modern_before(version: str) -> Callable[[Target], bool]:
 
 
 RULES = (
-    Rule(lambda target: target.legacy, legacy_click),
     Rule(legacy_1_12, wither_of_1_12),
     Rule(legacy_1_12, entity_ids_of_1_12),
     Rule(legacy_1_12, particle_arguments_of_1_12),

@@ -28,6 +28,7 @@ run time set 6000
 profile quake-white
 wait 200
 settings open
+menu open blocks
 wait 40
 screenshot 06-settings
 settings close

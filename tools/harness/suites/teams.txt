@@ -140,11 +140,7 @@ modern: screenshot m10-elytra
 legacy: screenshot m10-elytra
 settings open
 wait 20
-ui click Players
-wait 10
-ui click Teams
-wait 10
-ui pointer off
+menu open players/teams
 wait 10
 screenshot m11-settings
 settings close

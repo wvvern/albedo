@@ -1,6 +1,6 @@
 package dev.albedo.legacy;
 
-import dev.albedo.core.ui.ReloadProgress;
+import dev.albedo.core.ReloadProgress;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;

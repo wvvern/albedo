@@ -11,7 +11,7 @@ BEFORE_NEW_GROUND = FORGE_1_17_1
 
 class ComposeTest(unittest.TestCase):
     def test_the_newest_version_runs_the_lines_as_they_are(self):
-        lines = ["# a comment", "run setblock 8 -60 -4 short_grass", "ui realclick Copy", "wait 5"]
+        lines = ["# a comment", "run setblock 8 -60 -4 short_grass", "menu click undo", "wait 5"]
         self.assertEqual(lines, compose(lines, NEWEST))
 
     def test_the_hook_counters_are_logged_before_each_quit(self):
@@ -22,9 +22,6 @@ class ComposeTest(unittest.TestCase):
         lines = ["modern: key F6", "legacy: key F9", "key A"]
         self.assertEqual(["key F6", "key A"], compose(lines, NEWEST))
         self.assertEqual(["key F9", "key A"], compose(lines, LEGACY_1_8_9))
-
-    def test_a_legacy_target_clicks_with_no_real_click(self):
-        self.assertEqual(["ui click + New group"], compose(["ui realclick + New group"], LEGACY_1_12_2))
 
     def test_short_grass_has_its_old_name_before_1_20_3(self):
         self.assertEqual(["run setblock 8 -60 -4 grass"], compose(["run setblock 8 -60 -4 short_grass"], BEFORE_NEW_GRASS))

@@ -158,7 +158,7 @@ class KeptTest {
         CategorySettings blocks = settings(c, Category.BLOCKS).withAppearance(Appearance.ORIGINAL).withRuleMoved(0, 1);
         blocks = blocks.withRule(0, blocks.rules().get(0).withName("Stone").withPatterns(Arrays.asList("a", "b"))
                 .withLook(Appearance.solid(0xFF00FF00), blocks.appearance()));
-        blocks = blocks.withRuleAt(0, blocks.newGroup("New", Collections.singletonList("x")));
+        blocks = blocks.withRuleAt(0, new Rule("New", Collections.singletonList("x"), Appearance.ORIGINAL, false));
         SkyDesign sky = settings(c, Category.SKY).sky().withTurning(SkyTurning.DEFAULT);
         SkyLayer stars = sky.layers().get(0), blur = sky.layers().get(1);
         sky = sky.withLayer(0, stars.withTransform(Transform.IDENTITY).withOpacity(5).withBlend(SkyLayer.Blend.ADD)

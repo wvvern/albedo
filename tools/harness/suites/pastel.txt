@@ -12,9 +12,7 @@ frames 3 p03-row
 wait 20
 settings open
 wait 20
-ui click Effects
-wait 10
-ui pointer off
+menu open blocks
 wait 10
 screenshot p04-settings-effects
 settings close

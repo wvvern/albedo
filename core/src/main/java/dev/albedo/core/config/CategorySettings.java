@@ -2,7 +2,6 @@ package dev.albedo.core.config;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumSet;
 import java.util.List;
 
 /**
@@ -11,8 +10,6 @@ import java.util.List;
  */
 public final class CategorySettings {
     public static final CategorySettings UNTOUCHED = new CategorySettings(Appearance.ORIGINAL, false, false, Collections.<Rule>emptyList());
-    /** Colors handed to new groups in turn, so each new group stands out. */
-    private static final int[] GROUP_COLORS = {0xFF6D4C41, 0xFF43A047, 0xFF1E88E5, 0xFFE53935, 0xFFFDD835, 0xFF8E24AA};
 
     private final Appearance appearance;
     private final boolean removeTint;
@@ -126,12 +123,6 @@ public final class CategorySettings {
         return new CategorySettings(appearance, removeTint, onlyGroups, rules, sky, itemBits, teams, value);
     }
 
-    public Rule newGroup(String name, List<String> patterns) {
-        if (onlyGroups) return new Rule(name, patterns, appearance, true);
-        Appearance look = appearance.withMode(Appearance.Mode.SOLID).withColor(GROUP_COLORS[rules.size() % GROUP_COLORS.length]);
-        return new Rule(name, patterns, look, EnumSet.of(Appearance.Field.MODE, Appearance.Field.COLOR));
-    }
-
     public CategorySettings withRule(int index, Rule r) {
         List<Rule> next = new ArrayList<Rule>(rules);
         next.set(index, r);
@@ -167,17 +158,6 @@ public final class CategorySettings {
             next.add(rules.get(i).withPatterns(p));
         }
         return withRules(next);
-    }
-
-    /**
-     * A group whose look would mean nothing under the other scope ("vanilla" when only groups change, "global look"
-     * when everything changes) blocks switching scope; returns it, or null if switching is safe.
-     */
-    public Rule blocksScopeSwitch() {
-        for (Rule r : rules) {
-            if (onlyGroups ? r.usesGlobalLook() : !r.usesGlobalLook() && r.lookIn(appearance).isOriginal()) return r;
-        }
-        return null;
     }
 
     @Override
