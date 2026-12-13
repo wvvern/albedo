@@ -3,18 +3,13 @@ package dev.albedo.core.texture;
 import dev.albedo.core.Category;
 import dev.albedo.core.Policy;
 import dev.albedo.core.config.Appearance;
-import dev.albedo.core.config.CategorySettings;
 import dev.albedo.core.config.Chroma;
-import dev.albedo.core.config.Profile;
-import dev.albedo.core.config.Rule;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
-import java.util.Collections;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 
+import static dev.albedo.core.texture.TextureFixtures.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ParticleTintsTest {
@@ -38,12 +33,6 @@ class ParticleTintsTest {
         return ParticleTints.key(location, bits);
     }, location -> chroma);
 
-    private static Policy policy(Appearance look, Rule... groups) {
-        Map<Category, CategorySettings> c = new EnumMap<Category, CategorySettings>(Category.class);
-        c.put(Category.PARTICLES, new CategorySettings(look, false, Arrays.asList(groups)));
-        return Policy.of(new Profile("test", c, Profile.defaultToggles()));
-    }
-
     private float[] drawn(Policy policy, String location) {
         Fake p = new Fake();
         tints.begin(policy, p, location, p.color[0], p.color[1], p.color[2]);
@@ -59,37 +48,37 @@ class ParticleTintsTest {
 
     @Test
     void aPickedColorLosesTheColorOfTheParticle() {
-        assertGray(1, drawn(policy(Appearance.solid(0xFFFF0000)), SMOKE));
-        assertGray(1, drawn(policy(Appearance.of(Appearance.Mode.RECOLOR)), SMOKE));
+        assertGray(1, drawn(particles(Appearance.solid(0xFFFF0000)), SMOKE));
+        assertGray(1, drawn(particles(Appearance.of(Appearance.Mode.RECOLOR)), SMOKE));
     }
 
     @Test
     void grayscaleKeepsOnlyTheBrightness() {
-        assertGray(0.25f * 0.299f + 0.2f * 0.587f + 0.1f * 0.114f, drawn(policy(Appearance.of(Appearance.Mode.GRAYSCALE)), SMOKE));
+        assertGray(0.25f * 0.299f + 0.2f * 0.587f + 0.1f * 0.114f, drawn(particles(Appearance.of(Appearance.Mode.GRAYSCALE)), SMOKE));
     }
 
     @Test
     void theOtherLooksKeepTheColorUnlessChromaColorsTheTexture() {
         assertSame(DARK, drawn(Policy.DISABLED, SMOKE));
-        assertSame(DARK, drawn(policy(Appearance.ORIGINAL), SMOKE));
+        assertSame(DARK, drawn(particles(Appearance.ORIGINAL), SMOKE));
         Appearance average = Appearance.of(Appearance.Mode.AVERAGE);
-        assertSame(DARK, drawn(policy(average), SMOKE));
-        assertGray(1, drawn(policy(average.withEffects(0, 0, Chroma.OFF.withStrength(50))), SMOKE));
+        assertSame(DARK, drawn(particles(average), SMOKE));
+        assertGray(1, drawn(particles(average.withEffects(0, 0, Chroma.of(50))), SMOKE));
     }
 
     @Test
     void chromaCountsOnlyWhereTheTextureHasIt() {
-        Policy policy = policy(Appearance.of(Appearance.Mode.AVERAGE).withEffects(0, 0, Chroma.OFF.withStrength(50)));
+        Policy policy = particles(Appearance.of(Appearance.Mode.AVERAGE).withEffects(0, 0, Chroma.of(50)));
         chroma = false;
         assertSame(DARK, drawn(policy, SMOKE), "a sheet gets the average color and no Chroma");
-        Appearance gray = Appearance.of(Appearance.Mode.GRAYSCALE).withEffects(0, 0, Chroma.OFF.withStrength(50));
-        assertGray(PixelTransformer.luma(DARK[0], DARK[1], DARK[2]), drawn(policy(gray), SMOKE));
-        assertGray(1, drawn(policy(Appearance.solid(0xFFFF0000).withEffects(0, 0, Chroma.OFF.withStrength(50))), SMOKE));
+        Appearance gray = Appearance.of(Appearance.Mode.GRAYSCALE).withEffects(0, 0, Chroma.of(50));
+        assertGray(PixelTransformer.luma(DARK[0], DARK[1], DARK[2]), drawn(particles(gray), SMOKE));
+        assertGray(1, drawn(particles(Appearance.solid(0xFFFF0000).withEffects(0, 0, Chroma.of(50))), SMOKE));
     }
 
     @Test
     void theStartOfTheGpuPassLooksUpTheTexturesAgain() {
-        Policy policy = policy(Appearance.of(Appearance.Mode.AVERAGE).withEffects(0, 0, Chroma.OFF.withStrength(50)));
+        Policy policy = particles(Appearance.of(Appearance.Mode.AVERAGE).withEffects(0, 0, Chroma.of(50)));
         chroma = false;
         assertSame(DARK, drawn(policy, SMOKE));
         chroma = true;
@@ -103,7 +92,7 @@ class ParticleTintsTest {
     @Test
     void aParticleThatDrawsTwiceInARowKeepsItsOwnColor() {
         for (Appearance look : new Appearance[]{Appearance.solid(0xFFFF0000), Appearance.of(Appearance.Mode.GRAYSCALE)}) {
-            Policy policy = policy(look);
+            Policy policy = particles(look);
             Fake p = new Fake();
             for (int i = 0; i < 3; i++) tints.begin(policy, p, SMOKE, p.color[0], p.color[1], p.color[2]);
             float[] again = p.color;
@@ -116,7 +105,7 @@ class ParticleTintsTest {
     @Test
     void aColorThatTheParticleSetBetweenTwoDrawsCounts() {
         float[] fresh = {0.5f, 0.1f, 0.3f};
-        Policy policy = policy(Appearance.of(Appearance.Mode.GRAYSCALE));
+        Policy policy = particles(Appearance.of(Appearance.Mode.GRAYSCALE));
         for (Policy second : new Policy[]{policy, Policy.DISABLED}) {
             Fake p = new Fake();
             tints.begin(policy, p, SMOKE, DARK[0], DARK[1], DARK[2]);
@@ -131,15 +120,14 @@ class ParticleTintsTest {
 
     @Test
     void theGroupOfTheTextureDecides() {
-        Rule vanilla = new Rule("Vanilla smoke", Collections.singletonList("generic_*"), Appearance.ORIGINAL, false);
-        Policy policy = policy(Appearance.solid(0xFFFF0000), vanilla);
+        Policy policy = particles(Appearance.solid(0xFFFF0000), group("generic_*", Appearance.ORIGINAL));
         assertSame(DARK, drawn(policy, SMOKE));
         assertGray(1, drawn(policy, "minecraft:particle/flame"));
     }
 
     @Test
     void bitsOfItemsAndBlocksChangeOnlyWhileTheyHaveTheLookOfTheParticles() {
-        Policy policy = policy(Appearance.solid(0xFFFF0000));
+        Policy policy = particles(Appearance.solid(0xFFFF0000));
         assertSame(DARK, drawn(policy, STONE));
         bits = true;
         tints.clear();
@@ -148,7 +136,7 @@ class ParticleTintsTest {
 
     @Test
     void theNextParticleGivesTheOneBeforeItsColorBack() {
-        Policy policy = policy(Appearance.solid(0xFFFF0000));
+        Policy policy = particles(Appearance.solid(0xFFFF0000));
         Fake first = new Fake(), second = new Fake();
         tints.begin(policy, first, SMOKE, DARK[0], DARK[1], DARK[2]);
         tints.begin(policy, second, SMOKE, DARK[0], DARK[1], DARK[2]);
