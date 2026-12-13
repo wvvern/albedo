@@ -42,8 +42,8 @@ import java.util.List;
 /** Development-only: what the test harness needs from the game (see {@link Harness}). */
 public final class LegacyHarnessHost implements HarnessHost {
     /** The Windows virtual key of a typed character that has no key of its own. */
-    private static final int X11_LEFT_BUTTON = 1;
     private static final int VK_PACKET = 0xE7;
+    private static final int X11_LEFT_BUTTON = 1;
     /** Parts of the lParam of a Windows key message: repeat count 1, the extended key, the bits of a key that goes up, the scancode. */
     private static final long REPEAT_ONE = 1L, EXTENDED_KEY = 1L << 24, KEY_UP_BITS = 3L << 30;
     private static final int SCANCODE_SHIFT = 16;

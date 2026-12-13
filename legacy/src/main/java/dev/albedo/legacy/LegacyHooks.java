@@ -8,6 +8,7 @@ import dev.albedo.core.config.Toggle;
 import dev.albedo.core.menu.AlbedoMenu;
 import dev.albedo.core.texture.ParticleTints;
 import dev.albedo.core.texture.TextureStore;
+import dev.albedo.settingsui.game.MenuScreen;
 import dev.albedo.settingsui.game.SettingsMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ThreadDownloadImageData;
@@ -73,6 +74,18 @@ public final class LegacyHooks {
         Albedo albedo = Albedo.get();
         if (albedo != null) albedo.clientTick(Minecraft.getMinecraft().currentScreen != null);
         SettingsMenu.tick();
+    }
+
+    /** The game quits without closing its screen, which would lose the last change in the menu. */
+    public static void shutdown() {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (!(mc.currentScreen instanceof MenuScreen)) return;
+        try {
+            mc.displayGuiScreen(null);
+        } catch (RuntimeException e) { // the game must still quit
+            Albedo albedo = Albedo.get();
+            if (albedo != null) albedo.platform().warn("Cannot close the menu", e);
+        }
     }
 
     /** Twin of modern {@code ModernHooks.frameStart}. */
