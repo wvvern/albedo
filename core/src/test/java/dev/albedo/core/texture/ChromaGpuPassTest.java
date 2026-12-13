@@ -57,10 +57,10 @@ class ChromaGpuPassTest {
             int count = 0;
             for (int color : colors) {
                 PixelBuffer.Heap still = filled(16, 16, color), neutral = filled(16, 16, color);
-                Effects.apply(a.withEffects(a.bevel(), a.outline(), still(a.chroma())), still, id, true, true, true);
-                Effects.apply(a, neutral, id, true, true, true);
+                Effects.apply(a.withEffects(a.bevel(), a.outline(), still(a.chroma())), still, id, true, Faces.WHOLE, true);
+                Effects.apply(a, neutral, id, true, Faces.WHOLE, true);
                 int[] texels = new int[16 * 16];
-                assertTrue(Effects.texels(a, id, Effects.edgeMask(filled(16, 16, color), id, 16), 16, 16, texels));
+                assertTrue(Effects.texels(a, id, Faces.WHOLE, Effects.edgeMask(filled(16, 16, color), Faces.WHOLE, 16), 16, 16, texels));
                 for (int i = 0; i < texels.length; i++) {
                     int cpu = still.argb()[i], gpu = gpuPass(neutral.argb()[i], texels[i], 0);
                     String where = Integer.toHexString(color) + " with " + Arrays.toString(edges) + " at " + i + ": "
@@ -83,13 +83,13 @@ class ChromaGpuPassTest {
         String id = "minecraft:block/stone";
         Appearance still = solid(GRAY, 0, 0, 100);
         PixelBuffer.Heap b = filled(4, 4, GRAY);
-        Effects.apply(still, b, id, false, false, true);
+        Effects.apply(still, b, id, false, null, true);
         double[] stillLab = Recolor.lab(b.getArgb(1, 1));
         assertTrue(Math.hypot(stillLab[1], stillLab[2]) > 0.1, "at Speed 0 the CPU paints the hue");
-        assertFalse(Effects.texels(still, id, null, 4, 4, new int[16]), "still colors have no GPU texels");
+        assertFalse(Effects.texels(still, id, Faces.WHOLE, null, 4, 4, new int[16]), "still colors have no GPU texels");
         Appearance moving = moving(GRAY);
         PixelBuffer.Heap neutral = filled(4, 4, WHITE);
-        Effects.apply(moving, neutral, id, false, false, true);
+        Effects.apply(moving, neutral, id, false, null, true);
         double[] lab = Recolor.lab(neutral.getArgb(1, 1));
         assertTrue(Math.hypot(lab[1], lab[2]) < 0.01, "the CPU leaves the hue to the pass");
     }
@@ -98,7 +98,7 @@ class ChromaGpuPassTest {
     void theOutlineBorderGetsLessHue() {
         int[] texels = new int[16 * 16];
         Appearance a = Appearance.solid(WHITE).withEffects(0, 100, Chroma.of(100));
-        assertTrue(Effects.texels(a, "minecraft:block/stone", Effects.edgeMask(filled(16, 16, WHITE), "minecraft:block/stone", 16), 16, 16, texels));
+        assertTrue(Effects.texels(a, "minecraft:block/stone", Faces.WHOLE, Effects.edgeMask(filled(16, 16, WHITE), Faces.WHOLE, 16), 16, 16, texels));
         assertEquals(ChromaTexels.amount(texels[8 * 16 + 8]) / 2, ChromaTexels.amount(texels[0]), 0.002);
         assertEquals(ChromaTexels.amount(texels[8 * 16 + 8]), ChromaTexels.amount(texels[16 + 1]), 1e-9, "the second ring has the full hue");
         assertEquals(Effects.hue("minecraft:block/stone") / (2 * Math.PI), ChromaTexels.hue(texels[0]), 1e-4);
@@ -110,9 +110,9 @@ class ChromaGpuPassTest {
         Appearance a = moving(GRAY);
         String id = "minecraft:block/stone";
         PixelBuffer.Heap neutral = filled(1, 1, GRAY);
-        Effects.apply(a, neutral, id, false, false, true);
+        Effects.apply(a, neutral, id, false, null, true);
         int[] texel = new int[1];
-        Effects.texels(a, id, null, 1, 1, texel);
+        Effects.texels(a, id, Faces.WHOLE, null, 1, 1, texel);
         Set<Integer> colors = new HashSet<Integer>();
         double before = Double.NaN;
         for (int frame = 0; frame < 120; frame++) {

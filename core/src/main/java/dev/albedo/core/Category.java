@@ -59,11 +59,11 @@ public enum Category implements FileKey {
     }
 
     /**
-     * Whether Outline means something here, which follows the shape of block and item textures, while the textures of
-     * mobs, players and block entities are UV maps and particles are too small.
+     * Whether Outline means something here, which follows the shape of blocks, items, pictures and signs, while mobs, players
+     * and chests have many parts and particles are too small.
      */
     public boolean hasOutline() {
-        return hasBevel() || this == ITEMS;
+        return hasBevel() || this == ITEMS || this == DECORATIONS;
     }
 
     public static Category byKey(String key) {

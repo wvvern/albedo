@@ -9,10 +9,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CategoryTest {
 
     @Test
-    void onlyBlocksAndFluidsGetBevelAndItemsAlsoGetOutline() {
+    void onlyBlocksAndFluidsGetBevelAndItemsAndSignsAlsoGetOutline() {
         for (Category c : Category.values()) {
             assertEquals(c == Category.BLOCKS || c == Category.FLUIDS, c.hasBevel(), c.key());
-            assertEquals(c == Category.BLOCKS || c == Category.FLUIDS || c == Category.ITEMS, c.hasOutline(), c.key());
+            assertEquals(c.hasBevel() || c == Category.ITEMS || c == Category.DECORATIONS, c.hasOutline(), c.key());
         }
     }
 

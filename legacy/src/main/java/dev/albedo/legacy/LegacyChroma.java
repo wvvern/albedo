@@ -7,20 +7,27 @@ import dev.albedo.core.texture.ChromaFrames;
 import dev.albedo.core.texture.ChromaTexels;
 import dev.albedo.legacy.mixin.TextureMapAccessor;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.ITextureObject;
+import net.minecraft.client.renderer.texture.SimpleTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.util.ResourceLocation;
 
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * The Chroma pass of the block atlas on 1.8.9 and 1.12.2 with an OpenGL 2.0 program and a framebuffer, with the schedule of
+ * The Chroma pass of the block atlas and of the signs on 1.8.9 and 1.12.2 with an OpenGL 2.0 program and a framebuffer, with the schedule of
  * {@link ChromaFrames}.
  */
 public final class LegacyChroma {
     private static final String BLOCK_ATLAS = "the block atlas";
+    /** The only texture without an atlas that has a rainbow on later versions, which draw the signs from an atlas. */
+    private static final ResourceLocation SIGN = new ResourceLocation("textures/entity/sign.png");
 
-    private static final ChromaFrames<TextureMap> FRAMES = new ChromaFrames<TextureMap>(new Backend(), ChromaHost.INSTANCE);
+    private static final ChromaFrames<AbstractTexture> FRAMES = new ChromaFrames<AbstractTexture>(new Backend(), ChromaHost.INSTANCE);
     /** The OptiFine Multitexture setting of the last frame, with which the blocks draw from a texture of each sprite. */
     private static boolean lastMultiTexture;
 
@@ -29,6 +36,11 @@ public final class LegacyChroma {
     /** Whether the pass adds the hue of the moving sprites of the block atlas. */
     static boolean gpuHue() {
         return FRAMES.gpuHue();
+    }
+
+    /** The same for a texture without an atlas. */
+    static boolean gpuHue(ResourceLocation location) {
+        return location.equals(SIGN) && gpuHue();
     }
 
     /** Draws the colors of this frame into the atlas, before the frame draws anything. */
@@ -41,7 +53,7 @@ public final class LegacyChroma {
             lastMultiTexture = multiTexture;
             albedo.chromaGpu(!multiTexture);
         }
-        FRAMES.frameStart(LegacyChroma::atlases);
+        FRAMES.frameStart(LegacyChroma::textures);
     }
 
     /** Gives the atlas back its painted colors at the end of a frame, after the harness saw the frame. */
@@ -60,7 +72,15 @@ public final class LegacyChroma {
         return atlas == null ? Collections.<Object, TextureMap>emptyMap() : Collections.<Object, TextureMap>singletonMap(BLOCK_ATLAS, atlas);
     }
 
-    private static final class Backend implements ChromaFrames.Backend<TextureMap> {
+    /** The atlas, and the signs after the game drew one. */
+    private static Map<Object, AbstractTexture> textures() {
+        Map<Object, AbstractTexture> out = new LinkedHashMap<Object, AbstractTexture>(atlases());
+        ITextureObject sign = Minecraft.getMinecraft().getTextureManager().getTexture(SIGN);
+        if (sign instanceof SimpleTexture) out.put(SIGN, (SimpleTexture) sign);
+        return out;
+    }
+
+    private static final class Backend implements ChromaFrames.Backend<AbstractTexture> {
         private LegacyChromaTarget.Program program;
 
         @Override
@@ -70,24 +90,29 @@ public final class LegacyChroma {
         }
 
         @Override
-        public ChromaFrames.Size size(TextureMap atlas) {
-            return LegacyChromaTarget.sizeOf(program == null ? 0 : program.framebuffer(), atlas.getGlTextureId());
+        public ChromaFrames.Size size(AbstractTexture texture) {
+            return LegacyChromaTarget.sizeOf(program == null ? 0 : program.framebuffer(), texture);
         }
 
         @Override
-        public ChromaFrames.Target<TextureMap> create(TextureMap atlas, ChromaFrames.Size size) {
-            return new LegacyChromaTarget(program, atlas.getGlTextureId(), size);
+        public ChromaFrames.Target<AbstractTexture> create(AbstractTexture texture, ChromaFrames.Size size) {
+            return new LegacyChromaTarget(program, texture.getGlTextureId(), size);
         }
 
-        /** The atlas itself, so that only a paint change or a new texture makes the texels again. */
+        /** The texture itself, so that only a paint change or a new texture makes the texels again. */
         @Override
-        public Object layout(TextureMap atlas) {
-            return atlas;
+        public Object layout(AbstractTexture texture) {
+            return texture;
         }
 
         @Override
-        public void sprites(String atlasName, TextureMap atlas, ChromaTexels.Atlas texels) {
-            for (TextureAtlasSprite sprite : ((TextureMapAccessor) atlas).albedo$sprites().values()) {
+        public void sprites(String name, AbstractTexture texture, ChromaTexels.Atlas texels) {
+            if (!(texture instanceof TextureMap)) {
+                ChromaFrames.Size size = size(texture);
+                texels.sprite(name, 0, 0, size.width, size.height, 0);
+                return;
+            }
+            for (TextureAtlasSprite sprite : ((TextureMapAccessor) texture).albedo$sprites().values()) {
                 texels.sprite(sprite.getIconName(), sprite.getOriginX(), sprite.getOriginY(), sprite.getIconWidth(), sprite.getIconHeight(), 0);
             }
         }

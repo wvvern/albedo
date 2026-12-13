@@ -68,7 +68,7 @@ final class LegacyBits {
         @Override
         public ChromaFrames.Size size(TextureMap atlas) {
             if (sprites(atlas).isEmpty()) return null;
-            ChromaFrames.Size size = LegacyChromaTarget.sizeOf(0, atlas.getGlTextureId());
+            ChromaFrames.Size size = LegacyChromaTarget.sizeOf(0, atlas);
             return size.present() ? size : null;
         }
 

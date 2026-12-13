@@ -13,7 +13,7 @@ Because textures are processed as they load, modded blocks and resource packs wo
 - **Profiles:** Start from built-in presets (`quake-white`, `quake-black`, `minimal`, `pastel`, `prismatic`, `blue-hour`, `bedwars`, `woodblock`, `october`) or create your own. Import and export profiles as JSON.
 - **Looks:** Give blocks, fluids, items, mobs, players, particles, weather, and more a look of their own: one flat color, a tint that keeps the detail, the average color of each texture, gray, or hidden.
 - **Team colors:** Give players the color of their team, with your own color for each team and a filter for enemies, parts, and colors.
-- **Effects:** Add a raised edge to blocks, an outline to blocks and items, or a rainbow that moves over whole textures or only along their outlines.
+- **Effects:** Add a raised edge to blocks, an outline to blocks, items, and signs, or a rainbow that moves over whole textures or only along their outlines.
 - **Exceptions:** Choose textures from a list with a search, or with patterns (e.g. `dirt`, `grass_block*`), and give them their own look.
 
 ### Custom Skies

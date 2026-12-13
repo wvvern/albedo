@@ -6,6 +6,7 @@ import dev.albedo.core.shader.ShaderSource;
 import dev.albedo.core.texture.ChromaFrames;
 import dev.albedo.core.texture.ChromaTexels;
 import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureMap;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.ContextCapabilities;
@@ -20,10 +21,10 @@ import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 
 /**
- * The GL texture of the block atlas with its pristine copy and its texels, into which the Chroma pass draws, where
+ * The GL texture of the block atlas or the signs with its pristine copy and its texels, into which the Chroma pass draws, where
  * withState, sizeOf, baseLevel and copy are twins of FixedChromaPass and a fix lands in both.
  */
-final class LegacyChromaTarget implements ChromaFrames.Target<TextureMap> {
+final class LegacyChromaTarget implements ChromaFrames.Target<AbstractTexture> {
     /** The Chroma program, which takes its uniforms and makes the framebuffer of the pass when it compiled. */
     static final class Program extends LegacyGlProgram {
         private int turnsUniform;
@@ -83,8 +84,8 @@ final class LegacyChromaTarget implements ChromaFrames.Target<TextureMap> {
     }
 
     @Override
-    public boolean sameTexture(TextureMap atlas) {
-        return atlas.getGlTextureId() == live && size.equals(sizeOf(framebuffer, live));
+    public boolean sameTexture(AbstractTexture texture) {
+        return texture.getGlTextureId() == live && size.equals(sizeOf(framebuffer, texture));
     }
 
     @Override
@@ -233,15 +234,15 @@ final class LegacyChromaTarget implements ChromaFrames.Target<TextureMap> {
         }
     }
 
-    /** The width, height and number of mip levels of a GL texture, with the framebuffer of the pass or 0. */
-    static ChromaFrames.Size sizeOf(int framebuffer, int texture) {
+    /** The width, height and number of mip levels of a texture, where only an atlas has more than one, with the framebuffer of the pass or 0. */
+    static ChromaFrames.Size sizeOf(int framebuffer, AbstractTexture texture) {
         int[] out = new int[3];
         withState(framebuffer, () -> {
             GL13.glActiveTexture(GL13.GL_TEXTURE0);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture.getGlTextureId());
             out[0] = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
             out[1] = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
-            out[2] = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL) + 1;
+            out[2] = texture instanceof TextureMap ? GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL) + 1 : 1;
         });
         return ChromaFrames.Size.clamped(out[0], out[1], out[2]);
     }

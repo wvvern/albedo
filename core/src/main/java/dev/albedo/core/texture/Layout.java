@@ -201,21 +201,22 @@ public final class Layout {
     boolean chromaTexels(List<Appearance> looks, PixelBuffer.Heap original, int w, int h, int[] out) {
         Appearance a = looks.get(0);
         if (!tiles.isEmpty() || !a.chromaMoves()) return false;
-        boolean lined = (a.outline() > 0 || a.chroma().edge()) && edges() && key.category().hasOutline();
-        return Effects.texels(a, key.id(), lined ? line(a, original, w, h) : null, w, h, out);
+        Faces faces = edges() ? Faces.of(key) : null;
+        boolean lined = faces != null && (a.outline() > 0 || a.chroma().edge());
+        return Effects.texels(a, key.id(), faces, lined ? line(a, faces, original, w, h) : null, w, h, out);
     }
 
     /**
      * The {@link Effects#edgeMask} of the image with the style of the look, sampled to {@code w} by {@code h} pixels so
      * that it fits the frame in the atlas, or null when a frame is too small for a line.
      */
-    private boolean[] line(Appearance a, PixelBuffer.Heap original, int w, int h) {
+    private static boolean[] line(Appearance a, Faces faces, PixelBuffer.Heap original, int w, int h) {
         PixelBuffer.Heap styled = original.copy();
         PixelTransformer.apply(a, styled);
-        int sw = styled.width(), sh = Effects.frameHeight(styled);
+        int sw = styled.width(), sh = faces.frameHeight(styled);
         int min = Effects.MIN_LINE_FRAME;
         if (sw < min || sh < min || w < min || h < min) return null;
-        boolean[] mask = Effects.edgeMask(styled, key.id(), sh), out = new boolean[w * h];
+        boolean[] mask = Effects.edgeMask(styled, faces, sh), out = new boolean[w * h];
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) out[y * w + x] = mask[y * sh / h * sw + x * sw / w];
         }
@@ -227,15 +228,14 @@ public final class Layout {
         return tiles.isEmpty() && !connected;
     }
 
-    /** The style of a look and then its effects, where only block and fluid tiles get Bevel, and items get Outline too. */
+    /** The style of a look and then its effects, where only block and fluid tiles get Bevel, and what has {@link Faces} gets Outline. */
     private static boolean look(Appearance a, PixelBuffer img, TextureKey key, boolean edges, boolean gpuHue) {
         boolean changed = PixelTransformer.apply(a, img);
         return effects(a, img, key, edges, gpuHue) || changed;
     }
 
     private static boolean effects(Appearance a, PixelBuffer img, TextureKey key, boolean edges, boolean gpuHue) {
-        Category c = key.category();
-        return Effects.apply(a, img, key.id(), edges && c.hasBevel(), edges && c.hasOutline(), gpuHue);
+        return Effects.apply(a, img, key.id(), edges && key.category().hasBevel(), edges ? Faces.of(key) : null, gpuHue);
     }
 
     /**

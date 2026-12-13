@@ -18,7 +18,7 @@ Because textures are processed as they load, modded blocks and resource packs wo
 - **Looks:** Give blocks, fluids, items, mobs, players, particles, weather, and more a look of their own: one flat color, a tint that keeps the detail, the average color of each texture, gray, or hidden.
 - **Item and block bits:** Let snowball hits, food crumbs, and block breaking bits follow the Particles look with one switch.
 - **Team colors:** Give players the color of their team, with your own color for each team and a filter for enemies, parts, and colors. Lobbies that color names by rank show those colors too; turn single colors off, or use a per-server rule.
-- **Effects:** Add a raised edge to blocks, an outline to blocks and items, or a rainbow that moves over whole textures or only along their outlines.
+- **Effects:** Add a raised edge to blocks, an outline to blocks, items, and signs, or a rainbow that moves over whole textures or only along their outlines.
 - **Exceptions:** Choose textures from a list with a search, or with patterns (e.g. `dirt`, `grass_block*`), and give them their own look.
 
 ### Custom Skies

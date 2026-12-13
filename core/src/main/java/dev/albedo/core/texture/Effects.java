@@ -22,7 +22,7 @@ final class Effects {
     private static final double EDGE_RUSH = 4, EDGE_RAMP = 0.08;
     private static final double EDGE_SPEED = 360 / (1 + (EDGE_RUSH - 1) * EDGE_RAMP);
     static final int MIN_LINE_FRAME = 4;
-    private static final float BEVEL_WIDTH = 3 / 16f, LINE_WIDTH = 1 / 16f;
+    private static final float BEVEL_WIDTH = 3 / 16f;
     private static final int SAMPLE_CELLS = 16;
     private static final double DARK_TILE = 0.45;
     private static final double TAU = 2 * Math.PI;
@@ -53,32 +53,32 @@ final class Effects {
     /**
      * @param id the texture id, which gives Chroma its hue
      * @param tile whether the image is square block tiles (one per frame of an animation strip) that get Bevel
-     * @param outline whether each frame gets Outline along the edge of its shape
+     * @param faces where Outline and the rainbow of the edges go, or null for a texture without them
      * @param gpuHue whether a GPU pass adds the hue of moving Chroma colors in each frame; a texture without it gets no Chroma,
      *     because its colors cannot move
      * @return true if the image was changed
      */
-    static boolean apply(Appearance a, PixelBuffer img, String id, boolean tile, boolean outline, boolean gpuHue) {
+    static boolean apply(Appearance a, PixelBuffer img, String id, boolean tile, Faces faces, boolean gpuHue) {
         Chroma c = a.chroma();
         boolean chroma = c.isOn() && gpuHue;
         if (!a.changesPixels() || a.bevel() == 0 && a.outline() == 0 && !chroma || img.width() == 0 || img.height() == 0) return false;
-        int w = img.width(), frameH = tile || outline ? frameHeight(img) : img.height();
+        int w = img.width(), frameH = faces == null ? img.height() : faces.frameHeight(img);
         int frames = img.height() / frameH;
         // At Speed 0 the CPU paints the hue, because the pass adds none.
         ChromaTarget target = chroma ? new ChromaTarget(c, !a.chromaMoves()) : null;
         // Outline and Edge use one line for all frames, because the texels of the GPU pass are the same for all frames of a sprite.
         boolean edgeOn = chroma && c.edge();
         boolean lined = w >= MIN_LINE_FRAME && frameH >= MIN_LINE_FRAME;
-        boolean[] line = outline && lined && (edgeOn || a.outline() > 0) ? edgeMask(img, id, frameH) : null;
+        boolean[] line = faces != null && lined && (edgeOn || a.outline() > 0) ? edgeMask(img, faces, frameH) : null;
         boolean[] edge = edgeOn ? line : null;
         // Each frame of a block animation gets the next part of the colors, which only the CPU can do for the same reason.
         for (int f = 0; f < frames; f++) {
             int y0 = f * frameH;
-            if (chroma) chroma(img, y0, frameH, HueKey.turns(id), tile ? TAU * f / frames : 0, edge, target);
-            if (!tile && !outline || !lined) continue;
+            if (chroma) chroma(img, y0, frameH, HueKey.turns(id), tile ? TAU * f / frames : 0, edge, faces, target);
+            if (faces == null || !lined) continue;
             double tileL = meanLightness(img, y0, frameH);
             if (tile && a.bevel() > 0) bevel(img, y0, frameH, tileL, a.bevel() / 100.0);
-            if (outline && a.outline() > 0) outline(img, line, y0, tileL, a.outline() / 100.0);
+            if (a.outline() > 0) outline(img, line, y0, tileL, a.outline() / 100.0);
         }
         return true;
     }
@@ -87,10 +87,11 @@ final class Effects {
      * Puts the {@link ChromaTexels} of one frame of {@code w} by {@code h} pixels into {@code out}, which tell a GPU pass
      * how much hue to add to each pixel that {@link #apply} painted with {@code gpuHue}.
      *
+     * @param faces the faces of the sprite, or null as in {@link #apply}
      * @param line the pixels of the {@link #edgeMask} of the sprite, or null when the frame has no line
      * @return false when the colors of the look do not move, which leaves {@code out} as it is
      */
-    static boolean texels(Appearance a, String id, boolean[] line, int w, int h, int[] out) {
+    static boolean texels(Appearance a, String id, Faces faces, boolean[] line, int w, int h, int[] out) {
         if (!a.chromaMoves()) return false;
         Chroma c = a.chroma();
         double amount = MAX_CHROMA * c.saturation() / 100.0 * c.strength() / 100.0;
@@ -102,7 +103,7 @@ final class Effects {
         boolean edgeOnly = c.edge() && line != null;
         for (int i = 0; i < w * h; i++) {
             // A texel of speed 0 keeps the color that the CPU painted.
-            if (edgeOnly) out[i] = line[i] ? ChromaTexels.pack(c.speed(), edgeHue(turns, i % w, i / w, w, h) / TAU, onLine) : 0;
+            if (edgeOnly) out[i] = line[i] ? ChromaTexels.pack(c.speed(), edgeHueAt(turns + faces.turns(i % w, i / w, w, h)) / TAU, onLine) : 0;
             else out[i] = line != null && line[i] ? edge : inner;
         }
         return true;
@@ -122,10 +123,6 @@ final class Effects {
         return Math.toRadians(MUDDY_TO + (turns - Math.floor(turns)) * (360 - (MUDDY_TO - MUDDY_FROM)));
     }
 
-    private static double edgeHue(double turns, int x, int y, int w, int h) {
-        return edgeHueAt(turns + Math.atan2(y + 0.5 - h / 2.0, x + 0.5 - w / 2.0) / TAU);
-    }
-
     private static double edgeHueAt(double turns) {
         // u is offset from the center of the muddy band in [-0.5, 0.5].
         double u = turns - Math.floor(turns) - 0.5;
@@ -134,7 +131,8 @@ final class Effects {
         return Math.toRadians((MUDDY_FROM + MUDDY_TO) / 2 + EDGE_SPEED * (u + (EDGE_RUSH - 1) * rush));
     }
 
-    private static void chroma(PixelBuffer img, int y0, int frameH, double turns, double offset, boolean[] edge, ChromaTarget target) {
+    private static void chroma(PixelBuffer img, int y0, int frameH, double turns, double offset, boolean[] edge, Faces faces,
+                               ChromaTarget target) {
         double hue = hueAt(turns) + offset;
         // Pixel art repeats few colors, so each color is converted once per frame where the hue is the same for all pixels.
         ColorCache cache = new ColorCache(img.width() * frameH);
@@ -146,7 +144,7 @@ final class Effects {
                 int rgb = p | 0xFF000000, out;
                 if (edge != null) {
                     if (!edge[(y - y0) * w + x]) continue;
-                    out = target.color(rgb, edgeHue(turns, x, y - y0, w, frameH) + offset);
+                    out = target.color(rgb, edgeHueAt(turns + faces.turns(x, y - y0, w, frameH)) + offset);
                 } else {
                     int slot = cache.slot(rgb);
                     if (!cache.has(slot)) cache.store(slot, rgb, target.color(rgb, hue));
@@ -180,29 +178,29 @@ final class Effects {
     }
 
     /** Union of outline masks across all animation frames so GPU Chroma texels share one edge mask. */
-    static boolean[] edgeMask(PixelBuffer img, String id, int frameH) {
+    static boolean[] edgeMask(PixelBuffer img, Faces faces, int frameH) {
         boolean[] out = new boolean[img.width() * frameH];
         for (int y0 = 0; y0 + frameH <= img.height(); y0 += frameH) {
-            boolean[] line = line(img, id, y0, frameH);
+            boolean[] line = line(img, faces, y0, frameH);
             for (int i = 0; i < out.length; i++) out[i] |= line[i];
         }
         return out;
     }
 
-    private static boolean[] line(PixelBuffer img, String id, int y0, int frameH) {
-        int w = img.width(), n = w * frameH, width = Math.max(1, Math.round(w * LINE_WIDTH));
+    private static boolean[] line(PixelBuffer img, Faces faces, int y0, int frameH) {
+        int w = img.width(), n = w * frameH, width = faces.lineWidth(w);
         boolean[] edge = new boolean[n], nearInRow = new boolean[n], out = new boolean[n];
-        // An overlay lies on another texture of its block or item, so its transparent pixels are not the edge of a shape.
-        if (!id.endsWith("_overlay")) {
-            for (int i = 0; i < n; i++) edge[i] = Colors.alpha(img.getArgb(i % w, y0 + i / w)) == 0;
-        }
-        for (int y = 0; y < frameH; y++) {
-            spread(edge, nearInRow, y * w, 1, w, width);
-            spread(edge, nearInRow, y * w + w - 1, -1, w, width);
-        }
-        for (int x = 0; x < w; x++) {
-            spread(nearInRow, out, x, w, frameH, width);
-            spread(nearInRow, out, (frameH - 1) * w + x, -w, frameH, width);
+        if (faces.cutout) for (int i = 0; i < n; i++) edge[i] = Colors.alpha(img.getArgb(i % w, y0 + i / w)) == 0;
+        for (int[] f : faces.in(w, frameH)) {
+            int first = f[1] * w + f[0];
+            for (int y = 0; y < f[3]; y++) {
+                spread(edge, nearInRow, first + y * w, 1, f[2], width);
+                spread(edge, nearInRow, first + y * w + f[2] - 1, -1, f[2], width);
+            }
+            for (int x = 0; x < f[2]; x++) {
+                spread(nearInRow, out, first + x, w, f[3], width);
+                spread(nearInRow, out, first + (f[3] - 1) * w + x, -w, f[3], width);
+            }
         }
         return out;
     }

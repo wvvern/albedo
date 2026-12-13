@@ -14,6 +14,7 @@
 - feat: Add a Player name tags switch that hides the names and scores above players. Holograms and the names of mobs stay; server NPCs that are player entities lose their own tag
 - feat: Player armor also hides blocks, heads, banners, and other items that players wear on their head, such as the glass some servers put there
 - feat: Add an Item and block bits switch on the Particles page, so snowball hits, food crumbs, and block breaking bits use the Particles look while items and blocks keep their own
+- feat: Add an outline and the rainbow along the edges to signs, paintings, banners, and item frames. Signs on 1.8.9 and 1.12.2 can have the rainbow now too
 - feat: Add one color picker for every color setting, which opens over the page with a saturation and brightness square, a hue strip, and exact 0-255 boxes for red, green, blue, and opacity
 - feat: List items and blocks in the Particles search, and find particle textures by the name of the particle, such as smoke or redstone
 - feat: Keep settings from a newer version of Albedo in the config file, and name them in the log, in place of refusing the whole file. Versions 1.0.1 and older still refuse a file that uses new settings, such as a new copy of a built-in profile

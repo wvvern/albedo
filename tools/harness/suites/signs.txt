@@ -30,6 +30,13 @@ reload
 wait 200
 color shown #FF00AA 80
 screenshot g03-flat-reload
+# The rainbow runs along the edges of the signs, and their middle keeps its color.
+profilejson {"albedoProfile":1,"name":"signs","profile":{"blocks":{"mode":"solid","color":"#00FF00"},"decorations":{"mode":"solid","color":"#303030","chroma":100,"chromaSpeed":40,"chromaSaturation":100,"chromaEdge":true},"shading":false}}
+wait 40
+color shown #303030 12
+screenshot g05-edges
+wait 40
+screenshot g06-edges-later
 profilejson {"albedoProfile":1,"name":"signs","profile":{"blocks":{"mode":"solid","color":"#00FF00"},"decorations":{"mode":"hidden"}}}
 # From 26.2 on this is a resource reload.
 wait 300

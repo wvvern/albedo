@@ -71,7 +71,7 @@ final class HarnessConfigCommands {
         }
         if (bevel > 0 && !category.hasBevel()) throw new IllegalArgumentException("only blocks and fluids have bevel");
         if ((outline > 0 || edge > 0) && !category.hasOutline()) {
-            throw new IllegalArgumentException("only blocks, fluids and items have outline and edge");
+            throw new IllegalArgumentException("only blocks, fluids, items and decorations have outline and edge");
         }
         CategorySettings settings = profile.get(category);
         Chroma c = new Chroma(chroma, speed, saturation, brightness, edge > 0);

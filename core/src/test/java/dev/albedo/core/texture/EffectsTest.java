@@ -190,7 +190,7 @@ class EffectsTest {
     @Test
     void edgeChromaHasNoJumpInItsHue() {
         int[] texels = new int[64 * 64];
-        assertTrue(Effects.texels(edgeChroma(50), "minecraft:block/stone", null, 64, 64, texels));
+        assertTrue(Effects.texels(edgeChroma(50), "minecraft:block/stone", Faces.WHOLE, null, 64, 64, texels));
         // The pixels of the line in order around the frame: the top row, the right column, the bottom row and the left column.
         int[] ring = new int[4 * 63];
         for (int i = 0; i < 63; i++) {
@@ -222,7 +222,7 @@ class EffectsTest {
         Layout layout = Layout.of("minecraft:item/stick");
         paint(layout, Collections.singletonList(edgeChroma(0)), img);
         paint(layout, Collections.singletonList(solid(WHITE, 0, 0, 0)), plain);
-        boolean[] union = Effects.edgeMask(plain, "minecraft:item/stick", 16);
+        boolean[] union = Effects.edgeMask(plain, Faces.WHOLE, 16);
         for (int i = 0; i < 16 * 32; i++) {
             int at = i % (16 * 16);
             assertEquals(Colors.alpha(plain.argb()[i]), Colors.alpha(img.argb()[i]), "alpha stays at " + i);
@@ -250,7 +250,7 @@ class EffectsTest {
         String stone = "minecraft:block/stone";
         assertEquals(painted(chroma, stone, 2, 2).getArgb(1, 1), painted(edgeChroma(0), stone, 2, 2).getArgb(1, 1));
         int[] texels = new int[4];
-        assertTrue(Effects.texels(edgeChroma(50), "minecraft:block/stone", null, 2, 2, texels));
+        assertTrue(Effects.texels(edgeChroma(50), "minecraft:block/stone", Faces.WHOLE, null, 2, 2, texels));
         assertTrue(ChromaTexels.speed(texels[0]) > 0, "a frame with no line gets the hue everywhere");
     }
 
@@ -284,7 +284,7 @@ class EffectsTest {
     @Test
     void aTextureWithoutTheGpuPassGetsNoChroma() {
         PixelBuffer.Heap img = filled(4, 4, GRAY);
-        assertFalse(Effects.apply(solid(GRAY, 0, 0, 100), img, "minecraft:block/stone", false, false, false));
+        assertFalse(Effects.apply(solid(GRAY, 0, 0, 100), img, "minecraft:block/stone", false, null, false));
         assertEquals(GRAY, img.getArgb(1, 1), "the colors of a stand-alone texture cannot move");
         // The tiles of a sheet, such as the 1.8.9 particles, have no GPU pass either.
         PixelBuffer.Heap sheet = filled(128, 128, GRAY);
@@ -300,10 +300,10 @@ class EffectsTest {
         assertEquals(0x80, Colors.alpha(img.getArgb(0, 0)));
         for (Appearance.Mode m : new Appearance.Mode[]{Appearance.Mode.ORIGINAL, Appearance.Mode.HIDDEN}) {
             Appearance a = Appearance.of(m).withEffects(100, 100, Chroma.of(100));
-            assertFalse(Effects.apply(a, filled(16, 16, GRAY), "minecraft:block/stone", true, true, true), m.name());
+            assertFalse(Effects.apply(a, filled(16, 16, GRAY), "minecraft:block/stone", true, Faces.WHOLE, true), m.name());
         }
         PixelBuffer.Heap tiny = filled(1, 1, GRAY);
-        Effects.apply(solid(GRAY, 100, 100, 100), tiny, "minecraft:stone", true, true, true); // no exception on a 1x1 image
+        Effects.apply(solid(GRAY, 100, 100, 100), tiny, "minecraft:stone", true, Faces.WHOLE, true); // no exception on a 1x1 image
     }
 
     @Test
@@ -313,7 +313,7 @@ class EffectsTest {
         String[] ids = {"minecraft:block/stone", "minecraft:block/dirt", "minecraft:block/oak_planks"};
         for (int i = 0; i < ids.length; i++) {
             PixelBuffer.Heap img = filled(2, 2, i == 1 ? 0xFF000000 : WHITE);
-            Effects.apply(solid(i == 1 ? 0xFF000000 : WHITE, 0, 0, 100), img, ids[i], false, false, true);
+            Effects.apply(solid(i == 1 ? 0xFF000000 : WHITE, 0, 0, 100), img, ids[i], false, null, true);
             assertEquals(Integer.toHexString(expected[i]), Integer.toHexString(img.getArgb(0, 0)), ids[i]);
         }
     }
@@ -332,7 +332,7 @@ class EffectsTest {
 
     private static int chromaPixel(Chroma c, int color) {
         PixelBuffer.Heap img = filled(1, 1, color);
-        Effects.apply(Appearance.solid(color).withEffects(0, 0, still(c)), img, "minecraft:block/stone", false, false, true);
+        Effects.apply(Appearance.solid(color).withEffects(0, 0, still(c)), img, "minecraft:block/stone", false, null, true);
         return img.getArgb(0, 0);
     }
 }

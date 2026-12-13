@@ -287,7 +287,7 @@ public final class ConfigCodec {
             refuse(f, Collections.singletonList("chroma"), "has no meaning here, because this category has no recolor style");
         }
         if (!category.hasBevel()) refuse(f, Collections.singletonList("bevel"), "works only on blocks and fluids");
-        if (!category.hasOutline()) refuse(f, Arrays.asList("outline", "chromaEdge"), "works only on blocks, fluids and items");
+        if (!category.hasOutline()) refuse(f, Arrays.asList("outline", "chromaEdge"), "works only on blocks, fluids, items and signs");
         // Mobs and players cannot have Chroma; older files can, so drop it.
         Chroma chroma = category.hasChroma() ? decodeChroma(f, parent.chroma()) : Chroma.OFF;
         return new Appearance(f.choice("mode", parent.mode(), modes), f.color("color", parent.color()), f.choice("alpha", parent.alpha()),
