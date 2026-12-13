@@ -1,0 +1,151 @@
+package dev.albedo.core;
+
+import dev.albedo.core.config.Appearance;
+import dev.albedo.core.config.CategorySettings;
+import dev.albedo.core.config.Config;
+import dev.albedo.core.config.Profile;
+import dev.albedo.core.config.ServerRule;
+import dev.albedo.core.config.Toggle;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** The settings while a menu changes them: each change shows there, a finished one is saved, and the world waits until the menu is left. */
+class AlbedoHeldTest {
+    private final Albedo albedo = CoreFixture.albedo();
+    private final FakePlatform p = CoreFixture.platform();
+
+    @BeforeEach
+    void defaults() {
+        CoreFixture.reset();
+        albedo.apply(CoreFixture.withOwnProfile());
+        p.reset();
+    }
+
+    @AfterEach
+    void leave() {
+        albedo.left();
+    }
+
+    private static Config blocks(Config c, int argb) {
+        Profile profile = c.activeProfile();
+        CategorySettings blocks = profile.get(Category.BLOCKS);
+        return c.withProfile(profile.with(Category.BLOCKS, blocks.withAppearance(Appearance.solid(argb))));
+    }
+
+    private int work() { return p.uploads + p.reloads + p.rebuilds; }
+
+    @Test
+    void theWorldIsPaintedOnceWhenTheMenuIsLeft() throws IOException {
+        Config before = albedo.config();
+        Policy world = Albedo.currentPolicy();
+        Config red = null;
+        for (int i = 0; i < 5; i++) {
+            red = blocks(albedo.config(), 0xFFFF0000 + i);
+            albedo.show(red);
+            assertEquals(red, albedo.config());
+            albedo.clientTick(true);
+        }
+        assertEquals(before, CoreFixture.saved(), "a change that goes on is not saved");
+        assertTrue(albedo.keep());
+        assertEquals(red, CoreFixture.saved());
+        assertEquals(red, albedo.config());
+        Config dark = red.withProfile(red.activeProfile().with(Toggle.SHADING, false));
+        albedo.show(dark);
+        assertTrue(albedo.keep());
+        assertEquals(0, work());
+        assertSame(world, Albedo.currentPolicy(), "a texture that loads now gets the look of the world around it");
+
+        albedo.left();
+        assertTrue(p.uploads > 0);
+        assertEquals(1, p.rebuilds);
+        assertFalse(Albedo.currentPolicy().shows(Toggle.SHADING));
+        p.resetCounters();
+        albedo.left();
+        assertEquals(0, work());
+    }
+
+    @Test
+    void aMenuThatChangesNothingInTheEndPaintsNothing() {
+        Config before = albedo.config();
+        albedo.show(blocks(before, 0xFFFF0000));
+        albedo.keep();
+        albedo.show(before);
+        albedo.keep();
+        albedo.left();
+        assertEquals(0, work());
+    }
+
+    @Test
+    void leavingInTheMiddleOfAChangeSavesIt() throws IOException {
+        Config red = blocks(albedo.config(), 0xFFFF0000);
+        albedo.show(red);
+        albedo.left();
+        assertEquals(red, CoreFixture.saved());
+        assertTrue(p.uploads > 0);
+    }
+
+    @Test
+    void whatHappensOutsideOfTheMenuWaitsForTheWorldToo() throws IOException {
+        albedo.show(blocks(albedo.config(), 0xFFFF0000));
+        albedo.keep();
+        File file = new File(CoreFixture.dir(), "albedo/config.json");
+        String text = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+        Files.write(file.toPath(), text.replace("#FF0000", "#00FF00").getBytes(StandardCharsets.UTF_8));
+        assertTrue(file.setLastModified(file.lastModified() - 5000));
+        for (int i = 0; i < 20; i++) albedo.clientTick(true);
+        assertEquals(0xFF00FF00, albedo.config().activeProfile().get(Category.BLOCKS).appearance().color());
+        albedo.toggle();
+        assertFalse(albedo.config().enabled());
+        assertEquals(0, work());
+        albedo.left();
+        assertTrue(p.uploads > 0);
+        assertSame(Policy.DISABLED, Albedo.currentPolicy());
+    }
+
+    @Test
+    void onAServerWithItsOwnProfileTheMenuChangesThisVisitAndNotTheUsualProfile() throws IOException {
+        albedo.apply(albedo.storedConfig().withServer(new ServerRule("test.net", "quake-black")));
+        CoreFixture.playOn("test.net");
+        assertEquals("quake-black", albedo.config().activeProfileName());
+        albedo.show(albedo.config().withActiveProfile("pastel"));
+        albedo.keep();
+        assertEquals("pastel", albedo.config().activeProfileName());
+        assertEquals("test", CoreFixture.saved().activeProfileName());
+        albedo.left();
+        CoreFixture.playOn(null);
+        assertEquals("test", albedo.config().activeProfileName());
+    }
+
+    @Test
+    void aFileThatCannotBeWrittenIsSaidAndWrittenWithTheNextChange() throws IOException {
+        File file = new File(CoreFixture.dir(), "albedo/config.json");
+        Config red = blocks(albedo.config(), 0xFFFF0000);
+        Files.delete(file.toPath());
+        assertTrue(file.mkdir());
+        Files.write(file.toPath().resolve("full"), new byte[1]);
+        try {
+            albedo.show(red);
+            assertFalse(albedo.keep());
+            assertTrue(albedo.unsaved());
+        } finally {
+            Files.delete(file.toPath().resolve("full"));
+            Files.delete(file.toPath());
+            Files.deleteIfExists(file.toPath().resolveSibling("config.invalid.json"));
+        }
+        assertTrue(albedo.keep());
+        assertEquals(red, CoreFixture.saved());
+        assertNotEquals(Config.defaults(), red);
+    }
+}

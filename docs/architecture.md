@@ -102,6 +102,8 @@ Every settings change (UI, keybinding, harness, or config file) goes through `Al
 4. If tints or shading changed (`Policy.sameMeshes`), `Platform.rebuildChunks` rebuilds chunk meshes.
 5. `Platform.reloadResources` runs only if an upload fails or `TextureStore` exceeded its memory budget.
 
+A menu that changes the settings itself uses `Albedo.show` for each move of a control, `keep` when a change is finished (this writes the file), and `left` when it is gone. Between the first `show` and `left` the world keeps its `Policy`, also when the file, a key, or a server changes the settings, so that everything above runs once at most.
+
 Invariants and traps:
 
 - A resource reload replaces sprite and texture instances. Each upload verifies the current texture object matches the one captured at load time; if not, upload returns `false` and the store drops the stale entry.

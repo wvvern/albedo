@@ -42,6 +42,10 @@ public final class Albedo {
     private boolean unsaved;
     private volatile Config effective;
     private volatile Policy policy = Policy.DISABLED;
+    /** Whether a menu changes the settings, so that the world keeps its policy until {@link #left}. */
+    private boolean held;
+    /** Whether the menu showed something that the file does not have. */
+    private boolean unkept;
     private final ServerVisit visit = new ServerVisit();
     private final TextureStore store = new TextureStore();
     private final SkyBaker skyBaker;
@@ -92,6 +96,10 @@ public final class Albedo {
 
     private void update() {
         effective = visit.effective(config);
+        if (!held) takePolicy();
+    }
+
+    private void takePolicy() {
         policy = Policy.of(effective);
         skyBaker.request(policy.skyDesign());
     }
@@ -284,11 +292,49 @@ public final class Albedo {
         if (saved.equals(previous)) saved = previous;
         Policy old = policy;
         setConfig(saved);
-        if (!unsaved && effective.equals(before) && saved.equals(previous)) return RefreshResult.painted(0, false, 0);
-        unsaved = !file.save(saved);
-        if (!unsaved) setConfig(ConfigCodec.settled(saved));
-        if (unsaved) showMessage("settings not saved (see the log)");
+        if (!unsaved && !unkept && effective.equals(before) && saved.equals(previous)) return RefreshResult.painted(0, false, 0);
+        if (!save()) showMessage("settings not saved (see the log)");
         else if (!effective.state().equals(before.state())) showMessage(effective.state().toString());
+        return refresh(old);
+    }
+
+    private boolean save() {
+        unsaved = !file.save(config);
+        unkept = false;
+        if (!unsaved) setConfig(ConfigCodec.settled(config));
+        return !unsaved;
+    }
+
+    /**
+     * Takes settings that a menu made from {@link #config}, as often as a slider moves: nothing is saved before {@link #keep}, and the
+     * world stays as it is until {@link #left}.
+     */
+    public void show(Config next) {
+        if (next.equals(effective)) return;
+        held = true;
+        unkept = true;
+        Config.State stored = config.state(), shown = next.state();
+        // A rename of the shown profile also renames the stored one when they are the same profile.
+        if (!next.profiles().containsKey(stored.profile) && stored.profile.equals(effective.activeProfileName())) {
+            stored = new Config.State(stored.enabled, next.activeProfileName());
+        }
+        // The on or off state and the profile go into the file only if the player changed them, because a server can have its own.
+        Config saved = next.withState(stored);
+        setConfig(shown.equals(effective.state()) ? saved : visit.choose(saved, shown));
+    }
+
+    /** Saves what the menu shows, and returns whether the file has it now. */
+    public boolean keep() {
+        return !unkept && !unsaved || save();
+    }
+
+    /** The menu is gone, for whatever reason: the world takes the settings, with one repaint at most. */
+    public RefreshResult left() {
+        if (unkept) save();
+        if (!held) return RefreshResult.painted(0, false, 0);
+        held = false;
+        Policy old = policy;
+        takePolicy();
         return refresh(old);
     }
 
@@ -308,6 +354,7 @@ public final class Albedo {
     }
 
     private RefreshResult refresh(Policy old) {
+        if (old == policy && !stale) return RefreshResult.painted(0, false, 0);
         // Clear before reading policy so any texture recorded concurrently sets stale again.
         stale = false;
         Policy now = policy;
@@ -349,7 +396,7 @@ public final class Albedo {
     private boolean reload() {
         try {
             setConfig(file.load());
-            unsaved = false;
+            unsaved = unkept = false;
             return true;
         } catch (IOException | RuntimeException e) {
             file.warnInvalid(e);
