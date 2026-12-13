@@ -18,7 +18,6 @@ import dev.albedo.core.texture.TextureStore;
 import dev.albedo.core.texture.Thumbnails;
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -273,6 +272,11 @@ class PicturesTest {
         assertEquals(1, pictures.skyColor(sky(100)).width());
         assertEquals(255, pictures.skyColor(sky(100)).argb()[0] >>> 24);
         assertTrue(work.isEmpty());
+        PixelBuffer.Heap before = pictures.skyColor(sky(100));
+        Profile other = with(sky(100), Category.BLOCKS, Appearance.solid(RED));
+        pictures.skyColor(other);
+        finish();
+        assertSame(before, pictures.skyColor(other), "only another sky needs a bake");
     }
 
     @Test
@@ -295,7 +299,7 @@ class PicturesTest {
     void aPhotoThatCannotBeReadIsNone() {
         List<Throwable> errors = new ArrayList<Throwable>();
         Pictures of = new Pictures(textures, in -> {
-            throw new IOException("broken");
+            throw new NoClassDefFoundError("no reader");
         }, work::add, errors::add);
         Profile p = Presets.all().get("bedwars");
         assertTrue(of.photos().has(p));

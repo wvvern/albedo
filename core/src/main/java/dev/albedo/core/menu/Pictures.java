@@ -75,7 +75,7 @@ public final class Pictures {
         world = new Picture(this, worker, (p, size, t) -> scenes.world(p, size));
         teams = new Picture(this, worker, (p, size, t) -> wall(size.w, size.h, teamPlayers(p)));
         sky = new Picture(this, worker, (p, size, t) -> skies.around(textures, p, size.w, size.h));
-        skyColor = new Picture(this, worker, (p, size, t) -> Skyline.average(p.get(Category.SKY).sky()));
+        skyColor = new Picture(this, worker, (p, size, t) -> skies.average(p.get(Category.SKY).sky()));
         for (Category c : Places.ALL) walls.put(c, picture(p -> shown(p, c)));
     }
 

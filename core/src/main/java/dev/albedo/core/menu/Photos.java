@@ -65,7 +65,7 @@ public final class Photos {
             synchronized (photos) {
                 photos.put(name, photo);
             }
-        } catch (IOException | RuntimeException e) {
+        } catch (IOException | RuntimeException | LinkageError e) {
             synchronized (photos) {
                 broken.add(name);
             }

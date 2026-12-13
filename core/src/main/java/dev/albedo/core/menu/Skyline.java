@@ -37,6 +37,8 @@ final class Skyline {
     private static final int CARDS = 48;
 
     private SkyImage baked;
+    private SkyDesign averageOf;
+    private PixelBuffer.Heap average;
     /** {@link #MAKING} for one that is not ready. */
     private final Map<SkyDesign, PixelBuffer.Heap> cards = new LinkedHashMap<SkyDesign, PixelBuffer.Heap>(16, 0.75f, true) {
         @Override
@@ -88,7 +90,8 @@ final class Skyline {
     }
 
     /** One pixel with the average color of a sky down to the horizon. Its small bake leaves the time of a drag to the large picture. */
-    static PixelBuffer.Heap average(SkyDesign design) {
+    PixelBuffer.Heap average(SkyDesign design) {
+        if (design.equals(averageOf)) return average;
         SkyImage img = SkyBaker.bake(design, AVERAGE_W, AVERAGE_H, () -> false);
         float part = (SkyImage.TOP - SkyImage.layersBottom(SkyDesign.Extent.HORIZON)) / (SkyImage.TOP - SkyImage.BOTTOM);
         int n = Math.max(1, Math.round(part * AVERAGE_H)) * AVERAGE_W;
@@ -99,7 +102,8 @@ final class Skyline {
             green += Colors.green(argb);
             blue += Colors.blue(argb);
         }
-        return new PixelBuffer.Heap(1, 1, new int[]{Colors.argb(255, (int) (red / n), (int) (green / n), (int) (blue / n))});
+        averageOf = design;
+        return average = new PixelBuffer.Heap(1, 1, new int[]{Colors.argb(255, (int) (red / n), (int) (green / n), (int) (blue / n))});
     }
 
     PixelBuffer.Heap around(Thumbnails textures, Profile p, int w, int h) {
