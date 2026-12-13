@@ -1,6 +1,7 @@
 # The text that servers put on the screen: each part has its own color, and its switch hides that part only, at once.
 # Magenta is the title, gold the subtitle, aqua the action bar, pink the boss bar and red the scores of the scoreboard.
 # python -m tools harness fabric-26.3 forge-1.8.9 --suite server-text --out build/server-text
+# The game fades the action bar out after three seconds, so each check of it follows a new message.
 # The chat of the scene goes.
 wait 200
 hud on
@@ -30,6 +31,7 @@ color shown #EC00B8
 color shown #FF5555
 screenshot t01-all
 titles off
+overlay ACTION BAR
 wait 5
 color hidden #FF55FF
 color hidden #FFAA00
@@ -70,6 +72,8 @@ color hidden #EC00B8
 screenshot t07-none
 # With the mod off everything shows again, and what still runs was not lost.
 mod off
+# The textures load again, which can hold the game up for longer than the message stays.
+wait 20
 overlay ACTION BAR
 wait 5
 screenshot t08-mod-off
