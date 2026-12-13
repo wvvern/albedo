@@ -30,14 +30,14 @@ wait 10
 menu at blocks
 screenshot 03-undone
 # A new exception: its textures, then its look.
-menu open blocks/exceptions
+menu open items/exceptions
 wait 10
-menu click albedo.exception.add/0
+menu click empty/0
 wait 10
-menu at blocks/exceptions/blocks.0
+menu at items/exceptions/items.0
 menu click albedo.exception.search/0
 wait 5
-type wool
+type sword
 wait 10
 screenshot 04-textures
 menu click albedo.exception.search/1
@@ -47,7 +47,7 @@ wait 20
 screenshot 05-look
 menu click albedo.exceptions/3
 wait 10
-menu at blocks/exceptions
+menu at items/exceptions
 # A sky with layers.
 menu open sky
 wait 60
@@ -64,7 +64,13 @@ wait 10
 menu click server/0/1
 wait 10
 screenshot 07-server
-key END
+menu click menu/0
+wait 10
+# Albedo off is the last one, and one step up from the first.
+menu click server/0/1
+wait 10
+key UP
+wait 5
 key ENTER
 wait 10
 screenshot 08-server-off
