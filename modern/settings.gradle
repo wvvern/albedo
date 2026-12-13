@@ -27,6 +27,10 @@ rootProject.name = 'albedo-modern'
 // Harness runs (-Pharness) and jars (-PharnessJar) compile harness-sources.txt into build-harness/
 // alongside release outputs in build/, avoiding recompiles when switching modes.
 def includeHarness = ['harness', 'harnessJar'].any { gradle.startParameter.projectProperties.containsKey(it) }
+// With one cache for both, Gradle forgets which files in build/ are its own, and deleted classes stay there and ship.
+if (includeHarness != (gradle.startParameter.projectCacheDir?.name == '.gradle-harness')) {
+    throw new GradleException('--project-cache-dir .gradle-harness goes with -Pharness or -PharnessJar, and only with them')
+}
 gradle.beforeProject { p ->
     p.ext.includeHarness = includeHarness
     if (includeHarness && p.parent != null && p.parent != p.rootProject) p.layout.buildDirectory = p.file('build-harness')

@@ -1,4 +1,4 @@
-"""Static release jar validation: harness exclusion, mixin lists, class versions, and loader metadata."""
+"""Static release jar validation: the source of each entry, references, mixin lists, licenses, class versions, and loader metadata."""
 
 import argparse
 import json
@@ -7,8 +7,9 @@ import tomllib
 import zipfile
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
+from fnmatch import fnmatchcase
 from functools import cache, cached_property
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import IO, Any
 
 from tools import project
@@ -19,17 +20,16 @@ from tools.report import Problem, ToolError
 NEWEST_MIXIN_LEVEL = 21
 CLASS_VERSION_OFFSET = 44
 HARNESS_SOURCES = project.ROOT / "harness-sources.txt"
-HARNESS_MARKERS = (b"dev/albedo/core/dev/", b"dev.albedo.core.dev", b"albedo.harness")
-CORE_HARNESS_PATTERNS = (
-    "dev/albedo/core/dev/**",
-    "dev/albedo/core/ui/ScriptedInput.java",
-    "dev/albedo/core/ui/ScriptPort.java",
-    "assets/albedo/shaders/core/sky_equirect.vsh",
-    "assets/albedo/shaders/core/sky_equirect.fsh",
-    "assets/albedo/shaders/core/sky_equirect_classic.vsh",
-    "assets/albedo/shaders/core/sky_equirect_classic.fsh",
-    "assets/albedo/shaders/include/sky_equirect.glsl",
+LICENSES = ("LICENSE",)
+LEGACY_LICENSES = (*LICENSES, "META-INF/licenses/Mixin-LICENSE.txt", "META-INF/licenses/ASM-LICENSE.txt")
+# The entries that the build makes, or takes from the shaded Mixin runtime of a legacy jar. Each other entry has a release source.
+MADE = re.compile(r"META-INF/MANIFEST\.MF|LICENSE|META-INF/mods\.toml")
+LEGACY_MADE = re.compile(
+    r"META-INF/MANIFEST\.MF|LICENSE|META-INF/licenses/Mixin-LICENSE\.txt|mixins\.albedo\.refmap\.json"
+    r"|META-INF/services/org\.spongepowered\.asm\.service\.\w+|org/spongepowered/(asm|tools/agent)/.+"
 )
+CLASS_SUFFIX = re.compile(r"(\$.*)?\.class$")
+NAME_IN_MOD = re.compile(rb"dev([/.])albedo\1[\w$/.]+")
 
 
 class Jar:
@@ -42,6 +42,10 @@ class Jar:
 
     def __exit__(self, *_: object) -> None:
         self.zip.close()
+
+    @cached_property
+    def files(self) -> list[str]:
+        return sorted(name for name in self.names if not name.endswith("/"))
 
     def text(self, name: str) -> str:
         return self.zip.read(name).decode("utf-8")
@@ -65,6 +69,7 @@ class Subject:
     target: Target
     node_properties: dict[str, str]
     build: dict[str, str]
+    sources: frozenset[str]
 
     @property
     def mixin_level(self) -> str:
@@ -99,48 +104,45 @@ def forge_mixins(subject: Subject) -> Iterator[str]:
         yield f"the jar has {config}, which only a Forge jar below 1.19 needs"
 
 
-def no_dev_mixin(subject: Subject) -> Iterator[str]:
-    if "albedo.dev.mixins.json" in subject.jar.names or subject.jar.children("dev/albedo/forge/dev/"):
-        yield "the jar has the mixin of the dev run"
-
-
-def harness_class(patterns: Iterable[str]) -> re.Pattern[str]:
-    """Compile harness-sources.txt Ant patterns (dir/**, **/Prefix*.java, file.java, or resource) into a jar entry regex."""
-    parts = []
-    for pattern in patterns:
-        prefix = pattern.startswith("**/") and pattern.endswith("*.java")
-        folder = pattern.endswith("/**")
-        fixed = pattern[3:-6] if prefix else pattern.removesuffix("/**") if folder else pattern
-        # Reject unsupported Ant wildcards so a silent non-match can never pass a leaked file.
-        if "*" in fixed or "?" in fixed or (prefix and "/" in fixed):
-            raise ToolError(f"{pattern} in {HARNESS_SOURCES.name}: use dir/**, **/Prefix*.java, one source file or one resource")
-        if prefix:
-            parts.append(r"(.*/)?" + re.escape(fixed) + r"[^/]*\.class")
-        elif folder:
-            parts.append(re.escape(pattern[:-2]) + ".*")
-        elif pattern.endswith(".java"):
-            parts.append(re.escape(pattern.removesuffix(".java")) + r"(\$.*)?\.class")
-        else:
-            parts.append(re.escape(pattern))
-    return re.compile("|".join(parts))
-
-
 @cache
-def harness_classes() -> re.Pattern[str]:
-    lines = HARNESS_SOURCES.read_text(encoding="utf-8").splitlines()
-    return harness_class((*CORE_HARNESS_PATTERNS, *(line for line in lines if line and not line.startswith("#"))))
+def release_sources(target: Target) -> frozenset[str]:
+    """The files that the release build of a target compiles or packs, each with its path below src/<set>/<java or resources>."""
+    adapters = (project.LEGACY, target.project_dir) if target.legacy else (project.MODERN / "common", project.MODERN / target.loader)
+    core = project.ROOT / "core/src"
+    source_sets = (core / "main", core / "release", *(adapter / "src/main" for adapter in adapters))
+    files = {"/".join(file.relative_to(folder).parts[1:]) for folder in source_sets for file in folder.rglob("*") if file.is_file()}
+    harness = [line for line in HARNESS_SOURCES.read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
+    return frozenset(file for file in files if not any(fnmatchcase(file, pattern) for pattern in harness))
 
 
-def no_harness(subject: Subject) -> Iterator[str]:
-    found = sorted(name for name in subject.jar.names if harness_classes().fullmatch(name))
+def entries_without_source(subject: Subject) -> Iterator[str]:
+    """Find whatever the release sources do not explain: harness and test files, old build output, nested jars, services."""
+    made = LEGACY_MADE if subject.target.legacy else MADE
+    found = [name for name in subject.jar.files if CLASS_SUFFIX.sub(".java", name) not in subject.sources and not made.fullmatch(name)]
     if found:
-        yield f"the jar has {len(found)} files of the test harness, such as {found[0]}"
-    for name in sorted(subject.jar.names):
-        if name.endswith(".class") and name not in found:
-            data = subject.jar.zip.read(name)
-            if any(marker in data for marker in HARNESS_MARKERS):
-                yield f"{name} references the test harness"
-                return
+        yield f"the jar has {len(found)} entries with no release source, such as {found[0]}"
+
+
+def names_of_missing_code(subject: Subject) -> Iterator[str]:
+    """Find a name of a class or package of the mod that is not in the jar, or any name of the harness, also inside a string."""
+    classes = {name.removesuffix(".class") for name in subject.jar.files if name.endswith(".class")}
+    packages = {parent.as_posix() for name in classes for parent in PurePosixPath(name).parents}
+    for name in subject.jar.files:
+        if name.startswith("org/"):
+            continue
+        data = subject.jar.zip.read(name)
+        if b"harness" in data.lower():
+            yield f"{name} names the test harness"
+            return
+        for path in sorted({match.group().decode().replace(".", "/").rstrip("/") for match in NAME_IN_MOD.finditer(data)}):
+            if path not in classes and path not in packages:
+                yield f"{name} names {path}, which is not in the jar"
+
+
+def licenses(subject: Subject) -> Iterator[str]:
+    for name in LEGACY_LICENSES if subject.target.legacy else LICENSES:
+        if name not in subject.jar.names:
+            yield f"the jar has no {name}"
 
 
 def class_versions(subject: Subject) -> Iterator[str]:
@@ -154,8 +156,8 @@ def class_versions(subject: Subject) -> Iterator[str]:
                 return
 
 
-def dependency_ranges(mods_toml: str) -> dict[str, str]:
-    groups = tomllib.loads(mods_toml).get("dependencies", {}).values()
+def dependency_ranges(mods_toml: dict[str, Any]) -> dict[str, str]:
+    groups = mods_toml.get("dependencies", {}).values()
     return {dependency["modId"]: dependency["versionRange"] for group in groups for dependency in group}
 
 
@@ -164,24 +166,35 @@ def expect(file: str, what: str, actual: str | None, wanted: str) -> Iterator[st
         yield f"{file} has the {what} {actual}, not {wanted}"
 
 
+def icon(subject: Subject, file: str, name: str | None) -> Iterator[str]:
+    # The mod list of Forge 1.16.5 to 1.19.2 stops the game when the name of the icon has a folder.
+    if name not in subject.jar.names or "/" in name:
+        yield f"{file} has the icon {name}, which is not a file at the root of the jar"
+
+
 def loader_metadata(subject: Subject) -> Iterator[str]:
     jar, loader, node = subject.jar, subject.target.loader, subject.node_properties
     if loader == "fabric":
-        depends = jar.json("fabric.mod.json").get("depends", {})
+        mod = jar.json("fabric.mod.json")
+        depends = mod.get("depends", {})
         yield from expect("fabric.mod.json", "minecraft range", depends.get("minecraft"), node["minecraft_range_fabric"])
         yield from expect("fabric.mod.json", "fabricloader range", depends.get("fabricloader"), f">={subject.build['fabric_loader_min']}")
+        yield from icon(subject, "fabric.mod.json", mod.get("icon"))
         return
     # NeoForge 1.20.4 still uses META-INF/mods.toml.
     file = "META-INF/neoforge.mods.toml" if "META-INF/neoforge.mods.toml" in jar.names else "META-INF/mods.toml"
-    ranges = dependency_ranges(jar.text(file))
+    content = tomllib.loads(jar.text(file))
+    mod, ranges = content["mods"][0], dependency_ranges(content)
     yield from expect(file, "minecraft range", ranges.get("minecraft"), node[f"minecraft_range_{loader}"])
     yield from expect(file, f"{loader} range", ranges.get(loader), node[f"{loader}_range"])
+    yield from icon(subject, file, mod.get("iconFile", mod.get("logoFile")))
 
 
 def legacy_metadata(subject: Subject) -> Iterator[str]:
     jar, minecraft = subject.jar, subject.target.minecraft
     mod = jar.json("mcmod.info")[0]
     yield from expect("mcmod.info", "mcversion", mod.get("mcversion"), minecraft)
+    yield from icon(subject, "mcmod.info", mod.get("logoFile"))
     if not mod.get("version", "").endswith(f"+{minecraft}"):
         yield f"the version {mod.get('version')} of mcmod.info does not end with +{minecraft}"
     yield from expect("the manifest", "TweakClass", jar.manifest.get("TweakClass"), "org.spongepowered.asm.launch.MixinTweaker")
@@ -195,8 +208,9 @@ def legacy_mixins(subject: Subject) -> Iterator[str]:
 
 
 Check = Callable[[Subject], Iterable[str]]
-MODERN_CHECKS: tuple[Check, ...] = (no_harness, common_mixins, forge_mixins, no_dev_mixin, class_versions, loader_metadata)
-LEGACY_CHECKS: tuple[Check, ...] = (no_harness, legacy_metadata, legacy_mixins, class_versions)
+COMMON_CHECKS: tuple[Check, ...] = (entries_without_source, names_of_missing_code, licenses, class_versions)
+MODERN_CHECKS: tuple[Check, ...] = (*COMMON_CHECKS, common_mixins, forge_mixins, loader_metadata)
+LEGACY_CHECKS: tuple[Check, ...] = (*COMMON_CHECKS, legacy_metadata, legacy_mixins)
 
 
 def examine(subject: Subject) -> list[str]:
@@ -212,9 +226,9 @@ def examine_file(file: Path) -> list[str]:
         return ["cannot read the jar"]
     with jar:
         try:
-            return examine(Subject(jar, target, target.properties(), project.build_properties()))
+            return examine(Subject(jar, target, target.properties(), project.build_properties(), release_sources(target)))
         except (KeyError, ValueError) as error:
-            # Missing zip entry (KeyError) or malformed JSON/TOML metadata (ValueError).
+            # Missing zip entry or metadata key (KeyError) or malformed JSON/TOML metadata (ValueError).
             return [f"a check cannot read the jar: {error}"]
 
 

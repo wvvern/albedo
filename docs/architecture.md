@@ -14,11 +14,6 @@ No single toolchain builds both 1.8.9 Forge and 26.x, so `modern/` and `legacy/`
 
 - Core makes all rendering and configuration decisions: config loading, groups, texture matching, colors, pixel math, presets, keybindings, and reloads. `Policy` captures an immutable snapshot of all render decisions for one config state.
 - `Platform` is the port to the game (config directory, logging, resource reload, chunk rebuild, texture repaint upload, messages, keys, clipboard, settings screen).
-- The test harness is excluded from release jars:
-  - Core harness code and equirectangular test shaders live in `core/src/harness/`. Release builds omit `core/src/harness/` and instead compile the no-op stub `core/src/release/java/dev/albedo/core/DevMode.java`.
-  - Adapter harness files (`ModernHarnessHost`, `LegacyHarnessHost`, `harness/`, `MouseGrabMixin`, input invokers, and package-private helpers named `Harness*` such as `HarnessSharpSky`) are listed in `harness-sources.txt` and excluded from release builds.
-  - Harness builds (`-Pharness` or `-PharnessJar`) compile into `build-harness/` per node so switching between release and harness builds does not invalidate Gradle outputs.
-  - `python -m tools check-jar` rejects any release jar that contains harness classes. Dependencies run strictly from harness code into mod code, never the reverse.
 - `DevHooks` is the narrow interface exposed to the game (`tick`, `frame`, `screenInput`, `hookRan`, `skySeconds`, and Chroma timing hooks). In release jars `DevMode.hooks()` always returns `DevHooks.NONE`; in harness builds `DevMode` starts `dev/Harness` when `-Dalbedo.harness=<dir>` is set.
 - `dev/HarnessHost` is the port from `dev/Harness` to the game (worlds, input, frame readback, sky draws, GPU timers, hook names). `ModernHarnessHost` and `LegacyHarnessHost` implement it, and `Harness` instantiates whichever host exists on the classpath.
 - `ui/Canvas` is the drawing port (`fill`, `text`, `image`, text metrics) for the immediate-mode settings screen in core; each version's screen class forwards draw and input events.
@@ -27,6 +22,24 @@ No single toolchain builds both 1.8.9 Forge and 26.x, so `modern/` and `legacy/`
 - Each adapter (`ModernPlatform`, `LegacyPlatform`) implements the ports, wraps decoded pixels in `PixelBuffer`, and routes mixin callbacks through `ModernHooks` or `LegacyHooks`.
 - No loader API is required (including Fabric API); mixins handle ticks, keys, and config integration directly.
 - Each jar's mixin list is generated at build time from compiled classes in the `mixin` package ending in `Mixin`, `Accessor`, or `Invoker`. Do not edit mixin lists by hand or place non-mixin classes in that package (`python -m tools check-jar` validates this).
+
+## Harness and mod
+
+The harness calls the mod, and the mod never names the harness. A release jar has only what the release sources explain:
+
+| Part | Where it lives | What keeps it out of a release jar |
+|------|----------------|------------------------------------|
+| Core harness and its test shaders | `core/src/harness/` | Release builds do not read the folder. They compile the no-op `DevMode` of `core/src/release/` in its place. |
+| Adapter harness (`ModernHarnessHost`, `LegacyHarnessHost`, `harness/`, `MouseGrabMixin`, the input invokers, `Harness*` helpers) | Beside the adapter code, because it needs the same Stonecutter conditions and package-private access | Release builds exclude the patterns of `harness-sources.txt`. Mod code that names an excluded class does not compile in a release build. |
+| Dev-run mixin of Forge 1.16.5 | `modern/forge/dev-1.16.5/` | Only a `runClient` with `-Pharness` reads the folder. |
+| Output of harness builds (`-Pharness`, `-PharnessJar`) | `build-harness/` of each node, with the Gradle state in `.gradle-harness/` | Both settings files stop a harness build that shares the Gradle state of release builds, because Gradle then leaves deleted classes in `build/`. |
+
+`python -m tools check-jar`, which CI runs on each jar before a release, is the guard behind all of these:
+
+- Each entry must have its source in `core/src/main`, `core/src/release`, or `src/main` of the adapter, less `harness-sources.txt`. The only other entries are the few that the build makes and the shaded Mixin runtime of the legacy jars (`MADE` and `LEGACY_MADE` in `tools/jar_check.py`). Run it in the checkout that built the jar.
+- Each name of mod code in the jar, also inside a string or a metadata file, must be in the jar, and nothing may contain the word `harness`.
+
+No check can tell that code in a release source folder is dev code when it does not name the harness. That is for review.
 
 ## Hooks
 
