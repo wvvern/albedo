@@ -94,6 +94,12 @@ public final class Appearance {
 
     public boolean changesPixels() { return mode != Mode.ORIGINAL && mode != Mode.HIDDEN && mode != Mode.LAYERS; }
 
+    /** Whether a texture can get pixels that are more see-through than its own. */
+    public boolean changesAlpha() {
+        if (mode == Mode.HIDDEN) return true;
+        return changesPixels() && (alpha == Alpha.BINARY || (mode == Mode.SOLID || mode == Mode.RECOLOR) && color >>> 24 < 255);
+    }
+
     public boolean hasEffects() { return changesPixels() && (bevel > 0 || outline > 0 || chroma.isOn()); }
 
     public boolean chromaMoves() { return changesPixels() && chroma.moves(); }

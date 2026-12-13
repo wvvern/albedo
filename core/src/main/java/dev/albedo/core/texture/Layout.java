@@ -55,8 +55,10 @@ public final class Layout {
     private final boolean connected;
     /** True for a player skin, whose looks always keep the transparent parts. */
     private final boolean skin;
+    /** True for a texture that can be the face of a full block, which stays opaque in every look. */
+    private final boolean blockFace;
 
-    private Layout(TextureKey key, boolean connected, boolean skin) {
+    private Layout(TextureKey key, boolean connected, boolean skin, boolean blockFace) {
         this.key = key;
         this.cols = 1;
         this.rows = 1;
@@ -64,6 +66,7 @@ public final class Layout {
         this.covered = false;
         this.connected = connected;
         this.skin = skin;
+        this.blockFace = blockFace;
     }
 
     /** A sheet with tiles in a grid of {@code cols} x {@code rows} cells. */
@@ -77,13 +80,16 @@ public final class Layout {
         this.covered = cells == cols * rows;
         this.connected = false;
         this.skin = false;
+        this.blockFace = false;
     }
 
     /** The tiles of the known sheet at {@code location}, or a layout without tiles. */
     public static Layout of(String location) {
         TextureKey key = TextureClassifier.classify(location);
         Layout sheet = Sheets.get(key);
-        return sheet != null ? sheet : new Layout(key, TextureClassifier.isConnected(location), TextureClassifier.isPlayerSkin(key));
+        if (sheet != null) return sheet;
+        return new Layout(key, TextureClassifier.isConnected(location), TextureClassifier.isPlayerSkin(key),
+                TextureClassifier.isBlockFace(location, key));
     }
 
     /** The key of the sheet that has a tile with this key in the same category, or null. */
@@ -93,7 +99,7 @@ public final class Layout {
 
     /** This texture as a particle with the same id, so that the look and the groups of the particles apply to it. */
     Layout asParticle() {
-        return new Layout(new TextureKey(Category.PARTICLES, key.id()), connected, false);
+        return new Layout(new TextureKey(Category.PARTICLES, key.id()), connected, false, false);
     }
 
     TextureKey key() { return key; }
@@ -125,12 +131,14 @@ public final class Layout {
     }
 
     /**
-     * Gives the image the looks from {@link #looks}, where each tile changes from its original pixels.
+     * Gives the image the looks from {@link #looks}, where each tile changes from its original pixels. An opaque block stays
+     * opaque, so that nobody sees caves through the ground, and a hidden one is black.
      *
      * @param gpuHue whether a GPU pass adds the hue of moving Chroma colors in each frame, which only a texture without tiles can have
      * @return true if the image was changed
      */
     public boolean paint(List<Appearance> looks, PixelBuffer img, boolean gpuHue) {
+        int[] opaque = blockFace && looks.get(0).changesAlpha() ? OpaqueFaces.alphas(img) : null;
         boolean sheetChanges = !looks.get(0).isOriginal();
         // A tile keeps its original pixels when neither the texture look nor its own look changes them.
         PixelBuffer.Heap[] parts = new PixelBuffer.Heap[tiles.size()];
@@ -145,6 +153,7 @@ public final class Layout {
             if (changed || tileChanged) paste(parts[i], img, tiles.get(i));
             changed |= tileChanged;
         }
+        if (opaque != null) OpaqueFaces.restore(img, opaque);
         return changed;
     }
 

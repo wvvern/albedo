@@ -60,6 +60,15 @@ public final class TextureClassifier {
         return normalise(location).contains("/ctm/");
     }
 
+    /**
+     * Whether a texture can be the face of a full block: the blocks, and the sprites in a folder of their own that the models of
+     * a resource pack or a mod use, which have no {@code textures/} prefix.
+     */
+    static boolean isBlockFace(String location, TextureKey key) {
+        if (key.category() == Category.BLOCKS) return true;
+        return key.category() == Category.OTHER && !location.contains("textures/") && !location.contains(":gui/");
+    }
+
     /** The lower-case path of a location with forward slashes and without the parts of {@link ResourcePath#strip}. */
     static String normalise(String location) {
         return ResourcePath.strip(location.toLowerCase(Locale.ROOT).replace('\\', '/'));
