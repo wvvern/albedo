@@ -29,7 +29,7 @@ modern: mouseup 425 252
 wait 20
 menu screen MenuScreen
 screenshot 03-menu
-menu click done
+menu click close
 wait 20
 screenshot 04-back
 quit

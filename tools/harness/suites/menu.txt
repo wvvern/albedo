@@ -1,4 +1,4 @@
-# The settings menu as a player uses it: the shared key, every page at five sizes, Undo and the keyboard.
+# The settings menu as a player uses it: the shared key, every page at four sizes, Undo and the keyboard.
 # Run it after the scene: python -m tools harness fabric-26.3 forge-1.8.9 --suite menu --out build/menu
 wait 100
 profile blue-hour
@@ -14,14 +14,14 @@ screenshot 01-home
 menu press Escape
 wait 20
 menu screen none
-menu walk blocks/exceptions blocks/exceptions/blocks/0 sky/layers/add sky/layers/1 sky/layers/2
+menu walk blocks/exceptions/blocks.0
 wait 10
 # The size of the player from here on.
 settings open
 wait 20
 menu open blocks
 wait 20
-menu click blocks.style/1
+menu click blocks.style/0/1
 wait 10
 menu at blocks
 screenshot 02-changed
@@ -32,35 +32,43 @@ screenshot 03-undone
 # A new exception: its textures, then its look.
 menu open blocks/exceptions
 wait 10
-menu click albedo.exception.new/0
+menu click albedo.exception.add/0
 wait 10
+menu at blocks/exceptions/blocks.0
+menu click albedo.exception.search/0
+wait 5
 type wool
 wait 10
-screenshot 04-choose
-menu click albedo.exception.textures/0
+screenshot 04-textures
+menu click albedo.exception.search/1
 wait 10
-menu at blocks/exceptions/blocks/0
-screenshot 05-exception
-menu click tool/remove
+menu click albedo.exceptions/2/0
+wait 20
+screenshot 05-look
+menu click albedo.exceptions/3
 wait 10
 menu at blocks/exceptions
+# A sky with layers.
+menu open sky
+wait 60
+screenshot 06-sky
 # A server, and Albedo off there.
-menu open profiles/servers
+menu open servers
 wait 10
-menu click server/0
+menu click albedo.server.add/0
 wait 5
 type play.example.com
 wait 5
 key ENTER
 wait 10
-menu click server/play.example.com
+menu click server/0/1
 wait 10
-screenshot 06-server
+screenshot 07-server
 key END
 key ENTER
 wait 10
-screenshot 07-server-off
-menu click server/play.example.com#remove
+screenshot 08-server-off
+menu click server/0/2
 wait 10
 # The keyboard alone.
 settings close
@@ -72,15 +80,13 @@ key TAB
 wait 5
 key DOWN
 wait 5
-key LEFT
-wait 5
-screenshot 08-keyboard
+screenshot 09-keyboard
 # The changes reach the world when the menu closes.
 menu open profiles
 wait 10
-menu click profiles.built_in/0
+menu click profile/quake-white/row
 wait 10
-screenshot 09-profile
+screenshot 10-profile
 # One page up, and out.
 menu press Escape
 wait 20
@@ -88,12 +94,12 @@ menu screen MenuScreen
 menu press Escape
 wait 100
 menu screen none
-screenshot 10-world
+screenshot 11-world
 # The key that turns the mod on and off.
 # On 1.8.9 it is the stream key of the game first.
 modern: menu press F6
 wait 60
-modern: screenshot 11-off
+modern: screenshot 12-off
 modern: menu press F6
 wait 60
 # Another key for the menu, as the controls of the game change it.
@@ -107,5 +113,5 @@ wait 20
 menu screen MenuScreen
 menu controls
 wait 10
-screenshot 12-controls
+screenshot 13-controls
 quit
