@@ -56,11 +56,7 @@ final class TextureCatalog {
     Map<String, Integer> itemBits(Map<String, TextureStore.Entry> entries) {
         return itemBits.get(version.get(), () -> {
             Map<String, Integer> out = new TreeMap<String, Integer>();
-            for (Category c : BIT_CATEGORIES) {
-                for (Map.Entry<String, Integer> e : own(c, entries).entrySet()) {
-                    if (!out.containsKey(e.getKey())) out.put(e.getKey(), e.getValue());
-                }
-            }
+            for (Category c : BIT_CATEGORIES) own(c, entries).forEach(out::putIfAbsent);
             out.keySet().removeAll(own(Category.PARTICLES, entries).keySet());
             return Collections.unmodifiableMap(out);
         });

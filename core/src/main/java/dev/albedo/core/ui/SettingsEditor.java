@@ -269,18 +269,20 @@ public final class SettingsEditor {
         // A category without groups shows only the Look tab, so that the Style row has the same place on every page.
         String lookTip = category.hasGroups() ? "The look of all " + name.toLowerCase(Locale.ROOT) + " textures that are not in a group"
                 : "The look of the " + name.toLowerCase(Locale.ROOT);
-        String[] labels = category.hasGroups()
-                ? new String[]{"Look", "Groups " + cs.rules().size(), "Textures " + albedo.catalog(category).size()} : new String[]{"Look"};
-        String[] tips = category.hasGroups()
-                ? new String[]{lookTip, "Sets of textures that have their own look", "All loaded textures. Click one to put it in a group."}
-                : new String[]{lookTip};
-        if (category == Category.PLAYERS) {
-            labels = plus(labels, "Teams");
-            tips = plus(tips, "The look of players by the color of their team");
+        // In the order of Tab.
+        List<String> names = new ArrayList<String>(Arrays.asList("Look")), tips = new ArrayList<String>(Arrays.asList(lookTip));
+        if (category.hasGroups()) {
+            names.addAll(Arrays.asList("Groups " + cs.rules().size(), "Textures " + albedo.catalog(category).size()));
+            tips.addAll(Arrays.asList("Sets of textures that have their own look", "All loaded textures. Click one to put it in a group."));
         }
+        if (category == Category.PLAYERS) {
+            names.add("Teams");
+            tips.add("The look of players by the color of their team");
+        }
+        String[] labels = names.toArray(new String[0]);
         // Without the counts, all four tabs of the players have whole names at 320x240.
         if (!ui.tabsFit(labels, w)) for (int i = 0; i < labels.length; i++) labels[i] = labels[i].split(" ")[0];
-        int chosen = ui.tabs("tab", x, cy, w, labels, tab.ordinal(), tips);
+        int chosen = ui.tabs("tab", x, cy, w, labels, tab.ordinal(), tips.toArray(new String[0]));
         if (chosen != tab.ordinal()) {
             go(page.withTab(Tab.values()[chosen]));
             return;
@@ -292,12 +294,6 @@ public final class SettingsEditor {
             case TEAMS: teams.draw(x, cy, w, y + h, cs); break;
             default: look.tab(x, cy, w, y + h, category, cs);
         }
-    }
-
-    private static String[] plus(String[] values, String last) {
-        String[] out = Arrays.copyOf(values, values.length + 1);
-        out[values.length] = last;
-        return out;
     }
 
     private void worldPage(int x, int y, int w, int h) {

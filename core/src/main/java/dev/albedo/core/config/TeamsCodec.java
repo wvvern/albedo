@@ -5,7 +5,6 @@ import dev.albedo.core.Colors;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -60,17 +59,13 @@ final class TeamsCodec {
         ConfigCodec.encodeAppearance(m, t.look(), Teams.DEFAULT_LOOK);
         if (t.who() != Teams.Who.ALL) m.put("who", t.who().key());
         List<Teams.Part> parts = new ArrayList<Teams.Part>(Arrays.asList(Teams.Part.values()));
-        if (parts.removeIf(p -> !t.has(p))) m.put("parts", keys(parts));
+        if (parts.removeIf(p -> !t.has(p))) m.put("parts", JsonFields.keys(parts));
         List<TeamColor> skip = new ArrayList<TeamColor>(Arrays.asList(TeamColor.values()));
         skip.removeIf(t::has);
-        if (!skip.isEmpty()) m.put("skip", keys(skip));
+        if (!skip.isEmpty()) m.put("skip", JsonFields.keys(skip));
         Map<String, Object> colors = new LinkedHashMap<String, Object>();
         for (TeamColor c : TeamColor.values()) if (t.color(c) != c.argb) colors.put(c.key(), Colors.format(t.color(c)));
         if (!colors.isEmpty()) m.put("colors", colors);
         return m;
-    }
-
-    private static List<Object> keys(Collection<? extends FileKey> values) {
-        return new ArrayList<Object>(JsonFields.keys(values));
     }
 }

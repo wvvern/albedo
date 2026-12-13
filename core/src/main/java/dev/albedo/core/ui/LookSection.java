@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 final class LookSection {
-    private static final String[] ROW_LABELS = {"Style", "Color", "Shape", "Scope", "Recolor"};
+    private static final String[] ROW_LABELS = {"Style", "Color", "Shape", "Scope"};
     private static final String EFFECTS = "effects";
     private static final String[] CHROMA_IDS = {"effects.chromaSpeed", "effects.chromaSaturation", "effects.chromaBrightness"};
     private static final int SWITCH_ROW_H = 12;
