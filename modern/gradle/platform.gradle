@@ -70,6 +70,8 @@ jar { archiveClassifier = 'raw' }
 tasks.named('shadowJar') {
     configurations = [project.configurations.shadowBundle]
     mergeServiceFiles()
+    // A class of the Architectury plugin that nothing here uses; its name has a hash of the build folder.
+    exclude 'architectury_inject_*/**'
     archiveClassifier = project.unobfuscated ? '' : 'dev-shadow'
 }
 if (!project.unobfuscated) {
