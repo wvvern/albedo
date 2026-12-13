@@ -42,7 +42,7 @@
         },
         {
           "name": "Ripe wheat",
-          "match": "wheat_stage_7",
+          "match": "wheat_stage*7",
           "color": "#B08F4C",
           "keepColors": 40,
           "keepLight": 0,

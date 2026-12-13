@@ -1,5 +1,6 @@
 package dev.albedo.core.config;
 
+import dev.albedo.core.Category;
 import dev.albedo.core.ModFiles;
 import org.junit.jupiter.api.Test;
 
@@ -13,6 +14,15 @@ class PresetsTest {
         for (String name : Presets.THEMES) {
             assertEquals(ModFiles.read("profiles/" + name + ".json").trim(),
                     ConfigCodec.encodeProfileFile(Presets.all().get(name)).trim());
+        }
+    }
+
+    @Test
+    void ripeWheatHasItsOwnLookUnderTheOldAndTheNewNameOfItsTexture() {
+        for (String name : new String[]{"blue-hour", "woodblock"}) {
+            for (String id : new String[]{"wheat_stage_7", "wheat_stage7"}) {
+                assertEquals("Ripe wheat", Presets.all().get(name).get(Category.BLOCKS).ruleFor(id).name(), name + " " + id);
+            }
         }
     }
 
