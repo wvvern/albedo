@@ -11,6 +11,10 @@ import net.minecraft.client.TextureFilteringMethod;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
+
 /** The GPU work of the Chroma pass on one version: the atlas textures that it turns. */
 interface ChromaBackend extends ChromaFrames.Backend<TextureAtlas> {
     interface Target extends ChromaFrames.Target<TextureAtlas> {}
@@ -42,10 +46,13 @@ interface ChromaBackend extends ChromaFrames.Backend<TextureAtlas> {
 
     @Override
     default void sprites(String atlasName, TextureAtlas atlas, ChromaTexels.Atlas texels) {
+        Set<TextureAtlasSprite> moving = Collections.newSetFromMap(new IdentityHashMap<>());
         for (TextureAtlasSprite sprite : ((TextureAtlasAccessor) atlas).albedo$texturesByName().values()) {
             SpriteAccess access = SpriteAccess.of(sprite);
-            texels.sprite(AtlasPaths.spriteLocation(atlasName, access.name()), SpriteAccess.x(sprite), SpriteAccess.y(sprite), access.width(), access.height(),
+            boolean moves = texels.sprite(AtlasPaths.spriteLocation(atlasName, access.name()), SpriteAccess.x(sprite), SpriteAccess.y(sprite), access.width(), access.height(),
                     SpriteAccess.padding(sprite, texels.width()));
+            if (moves) moving.add(sprite);
         }
+        ChromaAtlases.movingSprites(atlasName, moving);
     }
 }

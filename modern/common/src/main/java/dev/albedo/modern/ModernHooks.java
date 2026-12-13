@@ -13,6 +13,9 @@ import dev.albedo.core.texture.ParticleTints;
 import dev.albedo.core.texture.TextureClassifier;
 import dev.albedo.core.texture.TextureStore;
 import dev.albedo.modern.mixin.HudAccessor;
+//? if >=1.21.6 {
+import dev.albedo.modern.mixin.ItemLayerAccessor;
+//?}
 import dev.albedo.settingsui.game.SettingsMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -95,11 +98,30 @@ public final class ModernHooks {
         ChromaAtlases.frameEnd();
     }
 
-    /** Whether an item icon of a screen must draw again in each frame, as an animated item does, because Chroma colors move. */
-    public static boolean itemIconMoves() {
+    //? if >=1.21.6 {
+    /** Whether a part of an item icon must draw again in each frame, as an animated item does, because its Chroma colors move. */
+    public static boolean itemIconMoves(ItemLayerAccessor layer) {
         DevMode.hookRan(ITEM_ICON);
-        return ChromaAtlases.moving();
+        // A special model, such as a chest, draws from sprites that only its code knows.
+        if (layer.albedo$specialRenderer() != null) return ChromaAtlases.moving();
+        TextureAtlasSprite last = null;
+        //? if renderpearl {
+        var quads = layer.albedo$quads().all();
+        //?} else {
+        /*var quads = layer.albedo$quads();
+        *///?}
+        for (var quad : quads) {
+            //? if >=26.1 {
+            TextureAtlasSprite sprite = quad.materialInfo().sprite();
+            //?} else {
+            /*TextureAtlasSprite sprite = quad.sprite();
+            *///?}
+            if (sprite != last && ChromaAtlases.moves(sprite)) return true;
+            last = sprite;
+        }
+        return false;
     }
+    //?}
 
     /**
      * Atlas sprites, before mipmaps are generated.

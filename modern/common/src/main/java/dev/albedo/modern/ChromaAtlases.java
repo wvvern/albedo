@@ -4,7 +4,9 @@ import dev.albedo.core.ChromaHost;
 import dev.albedo.core.texture.ChromaFrames;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -31,6 +33,9 @@ final class ChromaAtlases {
     private static final Set<Object> ATLASES = ConcurrentHashMap.newKeySet();
     private static final ChromaFrames<TextureAtlas> FRAMES = new ChromaFrames<>(BACKEND, ChromaHost.INSTANCE);
 
+    /** The moving sprites of each atlas by its location, as the last build of its texels found them. */
+    private static final Map<String, Set<TextureAtlasSprite>> MOVING = new HashMap<>();
+
     private ChromaAtlases() {}
 
     /** Whether the pass adds the hue of the moving sprites of an atlas, which also keeps the atlas for the pass. */
@@ -44,9 +49,22 @@ final class ChromaAtlases {
         return BACKEND.size(atlas);
     }
 
-    /** True while the pass moves the colors of some atlas, so that the screens draw their item icons again in each frame. */
+    /** True while the pass moves the colors of some atlas, so that the screens draw item icons again in each frame. */
     static boolean moving() {
         return FRAMES.moving();
+    }
+
+    static void movingSprites(String atlas, Set<TextureAtlasSprite> sprites) {
+        MOVING.put(atlas, sprites);
+    }
+
+    /** Whether the pass moves colors of a sprite. */
+    static boolean moves(TextureAtlasSprite sprite) {
+        if (!moving()) return false;
+        for (Set<TextureAtlasSprite> sprites : MOVING.values()) {
+            if (sprites.contains(sprite)) return true;
+        }
+        return false;
     }
 
     /** Draws the colors of this frame into the atlases, on the render thread before the frame draws anything. */

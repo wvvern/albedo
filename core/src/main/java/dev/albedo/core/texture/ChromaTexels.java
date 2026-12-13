@@ -71,13 +71,15 @@ public final class ChromaTexels {
             this.source = source;
         }
 
-        public void sprite(String location, int x, int y, int w, int h, int border) {
-            if (w <= 0 || h <= 0) return;
+        /** Adds a sprite, and returns whether some of its texels move. */
+        public boolean sprite(String location, int x, int y, int w, int h, int border) {
+            if (w <= 0 || h <= 0) return false;
             if (frame.length < w * h) frame = new int[w * h];
-            if (!source.texels(location, w, h, frame)) return;
+            if (!source.texels(location, w, h, frame)) return false;
             if (level == null) level = new int[width * height];
             place(frame, w, h, border, level, width, height, x, y);
             sprites.add(new int[]{x, y, w + 2 * border, h + 2 * border, border});
+            return true;
         }
 
         public int width() {
