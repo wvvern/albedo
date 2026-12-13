@@ -159,47 +159,50 @@ vec3 albedoStarTier(vec3 p, float footprint, AlbedoTier tier, float density, flo
     float blur = ALBEDO_STAR_PIXEL * footprint, blur2 = blur * blur;
     // The 2 x 2 x 2 cells nearest to the point, because no star reaches into a cell that is not next to its own.
     ivec3 base = ivec3(floor(p * n - 0.5));
-    for (int i = 0; i <= 1; i++) {
-        for (int j = 0; j <= 1; j++) {
-            for (int k = 0; k <= 1; k++) {
-                ivec3 h = base + ivec3(i, j, k);
-                uint hb = albedoHash(h, seed * 31 + salt);
-                float chance = float(hb >> 24u) / 256.0;
-                if (chance >= density) continue;
-                vec3 s;
-                if (!albedoCellPoint(h, albedoHash(h, seed * 31 + salt + 1), n, s)) continue;
-                vec3 d = p - s;
-                float d2 = dot(d, d);
-                if (d2 >= reach * reach) continue;
-                float flux = min(maxFlux, minFlux * pow((float((hb >> 12u) & 4095u) + 0.5) / 4096.0, -1.0 / slope));
-                if (trail.w > 0.0 && !bright) flux *= albedoSpread(s, trail, scale);
-                float tint = 0.0, still = flux;
-                if (twinkle > 0.0) {
-                    vec2 change = albedoTwinkle(h, seed * 31 + salt + 2, flux, dot(s, up), twinkle, time);
-                    flux *= change.x;
-                    tint = change.y;
-                }
-                float dist = sqrt(d2);
-                // The footprint widens the core, and its peak falls with the width, not the area, so that a star smaller than a pixel stays visible.
-                float core = ALBEDO_STAR_CORE * scale, core2 = core * core + blur2;
-                float glow = flux * core / sqrt(core2) * exp(-d2 / (2.0 * core2));
-                float halo = ALBEDO_STAR_HALO * scale * sqrt(flux), halo2 = halo * halo + blur2;
-                float q = 1.0 + d2 / halo2;
-                glow += flux * ALBEDO_STAR_HALO_LIGHT * halo * halo / halo2 / (q * q);
-                vec3 detail = vec3(0.0);
-                if (bright) {
-                    detail = albedoStarRim(flux, dist, blur2, scale);
-                    // The spikes keep the length of the still star and change with the root of the twinkle, so that they never flicker on and off.
-                    if (spikes > 0.0 && still > ALBEDO_STAR_SPIKE_FLUX) {
-                        detail += albedoSpikes(s, d, axis, still, maxFlux, spikes * sqrt(flux / still), blur2, scale);
-                    }
-                }
-                vec3 color = albedoStarColor((float(hb & 4095u) + 0.5) / 4096.0) * vec3(1.0 + tint, 1.0, 1.0 - tint);
-                // The light goes to 0 before the edge of the reach, so that no star is cut.
-                float fade = 1.0 - albedoSmooth(0.8 * reach, reach, dist);
-                light += color * fade * (glow + detail);
+    // First only which cells have a star, with no branch, because most have none, and a GPU is slow when near pixels branch apart.
+    uint found = 0u;
+    for (int c = 0; c < 8; c++) {
+        float chance = float(albedoHash(base + ivec3(c & 1, (c >> 1) & 1, c >> 2), seed * 31 + salt) >> 24u) / 256.0;
+        if (chance < density) found |= 1u << c;
+    }
+    while (found != 0u) {
+        // The lowest bit that is set, with no findLSB, which the older GLSL versions do not have.
+        int c = int(log2(float(found & (~found + 1u))) + 0.5);
+        found &= found - 1u;
+        ivec3 h = base + ivec3(c & 1, (c >> 1) & 1, c >> 2);
+        uint hb = albedoHash(h, seed * 31 + salt);
+        vec3 s;
+        if (!albedoCellPoint(h, albedoHash(h, seed * 31 + salt + 1), n, s)) continue;
+        vec3 d = p - s;
+        float d2 = dot(d, d);
+        if (d2 >= reach * reach) continue;
+        float flux = min(maxFlux, minFlux * pow((float((hb >> 12u) & 4095u) + 0.5) / 4096.0, -1.0 / slope));
+        if (trail.w > 0.0 && !bright) flux *= albedoSpread(s, trail, scale);
+        float tint = 0.0, still = flux;
+        if (twinkle > 0.0) {
+            vec2 change = albedoTwinkle(h, seed * 31 + salt + 2, flux, dot(s, up), twinkle, time);
+            flux *= change.x;
+            tint = change.y;
+        }
+        float dist = sqrt(d2);
+        // The footprint widens the core, and its peak falls with the width, not the area, so that a star smaller than a pixel stays visible.
+        float core = ALBEDO_STAR_CORE * scale, core2 = core * core + blur2;
+        float glow = flux * core / sqrt(core2) * exp(-d2 / (2.0 * core2));
+        float halo = ALBEDO_STAR_HALO * scale * sqrt(flux), halo2 = halo * halo + blur2;
+        float q = 1.0 + d2 / halo2;
+        glow += flux * ALBEDO_STAR_HALO_LIGHT * halo * halo / halo2 / (q * q);
+        vec3 detail = vec3(0.0);
+        if (bright) {
+            detail = albedoStarRim(flux, dist, blur2, scale);
+            // The spikes keep the length of the still star and change with the root of the twinkle, so that they never flicker on and off.
+            if (spikes > 0.0 && still > ALBEDO_STAR_SPIKE_FLUX) {
+                detail += albedoSpikes(s, d, axis, still, maxFlux, spikes * sqrt(flux / still), blur2, scale);
             }
         }
+        vec3 color = albedoStarColor((float(hb & 4095u) + 0.5) / 4096.0) * vec3(1.0 + tint, 1.0, 1.0 - tint);
+        // The light goes to 0 before the edge of the reach, so that no star is cut.
+        float fade = 1.0 - albedoSmooth(0.8 * reach, reach, dist);
+        light += color * fade * (glow + detail);
     }
     return light;
 }
