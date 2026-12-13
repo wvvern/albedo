@@ -1,17 +1,15 @@
 package dev.albedo.core.shader;
 
 import dev.albedo.core.Albedo;
+import dev.albedo.core.ModFiles;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * The text of the shaders from the jar of the mod with their includes in them, which the adapters give to the GPU
- * themselves, because a Fabric game without Fabric API does not load the assets of a mod.
+ * themselves.
  */
 public final class ShaderSource {
     public interface Includes {
@@ -53,20 +51,13 @@ public final class ShaderSource {
     public static final String CHROMA = "core/chroma_classic";
     public static final String CHROMA_COPY = "core/chroma_copy_classic";
 
-    private static final String FOLDER = "/assets/albedo/shaders/";
     private static final Pattern INCLUDE = Pattern.compile("\\s*#\\s*include\\s*[<\"]([^>\"]+)[>\"].*");
     private static final int MAX_INCLUDE_DEPTH = 10;
 
     private ShaderSource() {}
 
     public static String read(String path) throws IOException {
-        try (InputStream in = ShaderSource.class.getResourceAsStream(FOLDER + path)) {
-            if (in == null) throw new IOException("no file " + path);
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            for (int n; (n = in.read(buf)) > 0;) out.write(buf, 0, n);
-            return new String(out.toByteArray(), StandardCharsets.UTF_8);
-        }
+        return ModFiles.read("shaders/" + path);
     }
 
     public static String classic(String name, boolean vertex, Dialect dialect, Includes includes) throws IOException {

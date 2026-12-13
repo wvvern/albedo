@@ -7,7 +7,6 @@ runs/
 *.iml
 .vscode/
 .kotlin/
-.claude/
 mise.local.toml
 .venv/
 __pycache__/

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - feat: Add the built-in profile prismatic: white blocks with a rainbow that runs along their edges, under the Dusk sky
+- feat: Add four built-in themes: blue-hour (lamps at dusk), bedwars (black and white, where only what matters has color), woodblock (a Japanese ink print), and october (a crisp autumn day)
 - feat: Add a Teams tab on the Players page that gives the skin, armor, and cape of each player the color of their team, with your own color for each of the 16 team colors and a filter for players, parts, and colors
 - feat: Add World switches that hide the text servers put on your screen: titles, the action bar, boss bars, and the scoreboard. The action bar switch also hides the game's own messages there, such as jukebox and dismount hints
 - feat: Add a Player name tags switch that hides the names and scores above players. Holograms and the names of mobs stay; server NPCs that are player entities lose their own tag

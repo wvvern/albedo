@@ -1,25 +1,33 @@
 package dev.albedo.core.config;
 
 import dev.albedo.core.Category;
+import dev.albedo.core.ModFiles;
 import dev.albedo.core.sky.SkyPresets;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * The built-in profiles, which come from code and not from the config file so that they cannot change and an update
+ * The built-in profiles, which come from the mod and not from the config file so that they cannot change and an update
  * can improve them.
  */
 public final class Presets {
+    /** The profiles in {@code assets/albedo/profiles/}, each in the format of an exported profile. */
+    static final List<String> THEMES = Collections.unmodifiableList(Arrays.asList("blue-hour", "bedwars", "woodblock", "october"));
     private static final Map<String, Profile> ALL;
 
     static {
         Map<String, Profile> m = new LinkedHashMap<String, Profile>();
         for (Profile p : new Profile[]{quake(true), quake(false), minimal(), pastel(), prismatic()}) m.put(p.name(), p);
+        for (String name : THEMES) m.put(name, theme(name));
         ALL = Collections.unmodifiableMap(m);
     }
 
@@ -94,6 +102,14 @@ public final class Presets {
         return white.renamed("prismatic")
                 .with(Category.BLOCKS, blocks.withAppearance(blocks.appearance().withEffects(0, 0, edges)))
                 .with(Category.SKY, plain(Appearance.of(Appearance.Mode.LAYERS), false).withSky(SkyPresets.DUSK));
+    }
+
+    private static Profile theme(String name) {
+        try {
+            return ConfigCodec.decodeProfileFile(ModFiles.read("profiles/" + name + ".json"));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /** A Recolor look that keeps the alpha, with no effects. */

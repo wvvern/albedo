@@ -1,0 +1,469 @@
+{
+  "albedoProfile": 1,
+  "name": "october",
+  "profile": {
+    "blocks": {
+      "removeTint": true,
+      "onlyGroups": true,
+      "groups": [
+        {
+          "name": "Redstone dust",
+          "match": "redstone_dust*",
+          "mode": "recolor",
+          "color": "#E0402E",
+          "detail": 60
+        },
+        {
+          "name": "Lamps",
+          "match": "/^(glowstone|redstone_lamp_on|shroomlight)$/",
+          "mode": "recolor",
+          "color": "#FFB541",
+          "detail": 50,
+          "keepColors": 10
+        },
+        {
+          "name": "Nether ores",
+          "match": ["nether_gold_ore", "nether_quartz_ore", "quartz_ore", "ancient_debris*"],
+          "mode": "recolor",
+          "color": "#74452F",
+          "keepColors": 40
+        },
+        {
+          "name": "Deep redstone ore",
+          "match": "deepslate_redstone_ore",
+          "mode": "recolor",
+          "color": "#745E64",
+          "keepColors": 100
+        },
+        {
+          "name": "Deep emerald ore",
+          "match": "deepslate_emerald_ore",
+          "mode": "recolor",
+          "color": "#5D7670",
+          "keepColors": 100
+        },
+        {
+          "name": "Deep diamond ore",
+          "match": "deepslate_diamond_ore",
+          "mode": "recolor",
+          "color": "#607880",
+          "keepColors": 100
+        },
+        {
+          "name": "Deep lapis ore",
+          "match": "deepslate_lapis_ore",
+          "mode": "recolor",
+          "color": "#596B8A",
+          "keepColors": 100
+        },
+        {
+          "name": "Deep gold ore",
+          "match": "deepslate_gold_ore",
+          "mode": "recolor",
+          "color": "#7B766D",
+          "keepColors": 100
+        },
+        {
+          "name": "redstone ore",
+          "match": ["redstone_ore", "lit_redstone_ore"],
+          "mode": "recolor",
+          "color": "#A37F73",
+          "keepColors": 100
+        },
+        {
+          "name": "emerald ore",
+          "match": "emerald_ore",
+          "mode": "recolor",
+          "color": "#889478",
+          "keepColors": 100
+        },
+        {
+          "name": "diamond ore",
+          "match": "diamond_ore",
+          "mode": "recolor",
+          "color": "#92998F",
+          "keepColors": 100
+        },
+        {
+          "name": "lapis ore",
+          "match": "lapis_ore",
+          "mode": "recolor",
+          "color": "#7F8492",
+          "keepColors": 100
+        },
+        {
+          "name": "gold ore",
+          "match": "gold_ore",
+          "mode": "recolor",
+          "color": "#A49274",
+          "keepColors": 100
+        },
+        {
+          "name": "Deep ores",
+          "match": "deepslate_*_ore",
+          "mode": "recolor",
+          "color": "#555B66",
+          "keepColors": 60
+        },
+        {
+          "name": "Ores",
+          "match": "*_ore",
+          "mode": "recolor",
+          "color": "#8A827A",
+          "keepColors": 60
+        },
+        {
+          "name": "Evergreen",
+          "match": ["leaves_spruce*", "spruce_leaves"],
+          "mode": "recolor",
+          "color": "#4F6B52"
+        },
+        {
+          "name": "Birch gold",
+          "match": ["leaves_birch*", "birch_leaves"],
+          "mode": "recolor",
+          "color": "#F9BA30",
+          "detail": 75
+        },
+        {
+          "name": "Dark oak red",
+          "match": ["leaves_big_oak*", "dark_oak_leaves"],
+          "mode": "recolor",
+          "color": "#B23A28",
+          "detail": 90
+        },
+        {
+          "name": "Acacia vermilion",
+          "match": ["leaves_acacia*", "acacia_leaves"],
+          "mode": "recolor",
+          "color": "#CF5527",
+          "detail": 90
+        },
+        {
+          "name": "Mangrove wine",
+          "match": "mangrove_leaves",
+          "mode": "recolor",
+          "color": "#8C3038",
+          "detail": 90
+        },
+        {
+          "name": "Jungle turning",
+          "match": ["leaves_jungle*", "jungle_leaves"],
+          "mode": "recolor",
+          "color": "#B4A03A",
+          "detail": 90
+        },
+        {
+          "name": "Azalea amber",
+          "match": ["azalea_leaves", "flowering_azalea_leaves"],
+          "mode": "recolor",
+          "color": "#C98F3C",
+          "detail": 90
+        },
+        {
+          "name": "Cherry, poplar, pale oak",
+          "match": "/(cherry|poplar|pale_oak)_leaves/",
+          "mode": "original"
+        },
+        {
+          "name": "Oak orange",
+          "match": "*leaves*",
+          "mode": "recolor",
+          "color": "#E5842C",
+          "detail": 90
+        },
+        {
+          "name": "Grass",
+          "match": "/^(grass_(block_)?(top|side_overlay)|moss_block|moss_carpet)$/",
+          "mode": "recolor",
+          "color": "#93904C",
+          "detail": 75
+        },
+        {
+          "name": "Plants",
+          "match": "/^(short_grass|tall_?grass.*|grass|.*fern.*|double_plant_(grass|fern).*|vine|lily_pad|waterlily|reeds|sugar_cane|bush|leaf_litter|(pink_petals|wildflowers)_stem|(attached_)?(melon|pumpkin)_stem.*)$/",
+          "mode": "recolor",
+          "color": "#B09350",
+          "detail": 95
+        },
+        {
+          "name": "Path",
+          "match": "/^(dirt|grass)_path_(top|side)$/",
+          "mode": "recolor",
+          "color": "#A6845C",
+          "detail": 85
+        },
+        {
+          "name": "Dirt",
+          "match": "/^(dirt.*|coarse_dirt|rooted_dirt|grass_block_side|grass_side|podzol.*|dirt_podzol.*|mud|packed_mud|mud_bricks|mycelium_side|farmland_dry|farmland)$/",
+          "mode": "recolor",
+          "color": "#7A5A40",
+          "detail": 85,
+          "keepColors": 10,
+          "keepLight": 20
+        },
+        {
+          "name": "Stone",
+          "match": "/^(stone|stone_(andesite|diorite|granite)(_smooth)?|stone_slab_.*|smooth_stone.*|(polished_)?(andesite|diorite|granite)|cobblestone(_mossy)?|mossy_.*|.*stone_?brick.*(?<!end_stone_bricks)|gravel|bedrock|furnace_(side|top|front|front_off)|clay)$/",
+          "mode": "recolor",
+          "color": "#978E84",
+          "detail": 90,
+          "keepColors": 35,
+          "keepLight": 45
+        },
+        {
+          "name": "End stone",
+          "match": "/^end_stone(_bricks)?$|^end_bricks$/",
+          "mode": "recolor",
+          "color": "#CDBF95",
+          "detail": 80,
+          "keepLight": 20
+        },
+        {
+          "name": "Deepslate",
+          "match": "/^(.*deepslate.*|.*tuff.*)$/",
+          "mode": "recolor",
+          "color": "#5B616C",
+          "detail": 90,
+          "keepLight": 20
+        },
+        {
+          "name": "Nether gold crowns",
+          "match": "warped_wart_block",
+          "mode": "recolor",
+          "color": "#CF9A34",
+          "detail": 90
+        },
+        {
+          "name": "Nether red crowns",
+          "match": "nether_wart_block",
+          "mode": "recolor",
+          "color": "#B8482A",
+          "detail": 90
+        },
+        {
+          "name": "Crimson ground",
+          "match": "crimson_nylium*",
+          "mode": "recolor",
+          "color": "#A04A2C",
+          "detail": 90,
+          "keepColors": 20
+        },
+        {
+          "name": "Red nether brick",
+          "match": "red_nether_brick*",
+          "mode": "recolor",
+          "color": "#7A3524",
+          "detail": 95
+        },
+        {
+          "name": "Nether brick",
+          "match": "/^(.*nether_brick.*)$/",
+          "mode": "recolor",
+          "color": "#42444E",
+          "detail": 95,
+          "keepLight": 15
+        },
+        {
+          "name": "Netherrack",
+          "match": "netherrack",
+          "mode": "recolor",
+          "color": "#854A32",
+          "detail": 70
+        },
+        {
+          "name": "Crimson wood",
+          "match": "/^(.*crimson_(stem|planks|door|trapdoor).*)$/",
+          "mode": "recolor",
+          "color": "#8A4636",
+          "detail": 90,
+          "keepColors": 10,
+          "keepLight": 25
+        },
+        {
+          "name": "Warped",
+          "match": "/^(.*warped_.*)$/",
+          "mode": "recolor",
+          "color": "#437268",
+          "detail": 90,
+          "keepColors": 10,
+          "keepLight": 30
+        },
+        {
+          "name": "Soul sand",
+          "match": "/^soul_s(and|oil)$/",
+          "mode": "recolor",
+          "color": "#5E524A",
+          "detail": 90,
+          "keepLight": 20
+        },
+        {
+          "name": "Nether rock",
+          "match": "/^(soul_s(and|oil)|.*basalt.*|.*blackstone.*)$/",
+          "mode": "recolor",
+          "color": "#6A6468",
+          "detail": 90,
+          "keepColors": 10,
+          "keepLight": 35
+        },
+        {
+          "name": "Birch wood",
+          "match": "/^(planks_birch|birch_planks|stripped_birch_log)$/",
+          "mode": "recolor",
+          "color": "#D8BE88"
+        },
+        {
+          "name": "Oak wood",
+          "match": "/^(planks_oak|oak_planks|stripped_oak_log)$/",
+          "mode": "recolor",
+          "color": "#B98B50"
+        },
+        {
+          "name": "Spruce wood",
+          "match": "/^(planks_spruce|spruce_planks|stripped_spruce_log)$/",
+          "mode": "recolor",
+          "color": "#865A38"
+        },
+        {
+          "name": "Dark oak wood",
+          "match": "/^(planks_big_oak|dark_oak_planks|stripped_dark_oak_log)$/",
+          "mode": "recolor",
+          "color": "#523423"
+        },
+        {
+          "name": "Birch bark",
+          "match": ["log_birch", "birch_log"],
+          "mode": "original"
+        },
+        {
+          "name": "Bark",
+          "match": "/^log_|_log(_top)?$/",
+          "mode": "recolor",
+          "color": "#7C5C40",
+          "detail": 95,
+          "keepColors": 35,
+          "keepLight": 85
+        },
+        {
+          "name": "Other wood",
+          "match": "/^planks_|_planks$/",
+          "mode": "recolor",
+          "color": "#A67450",
+          "detail": 95,
+          "keepColors": 85,
+          "keepLight": 85
+        },
+        {
+          "name": "Sand",
+          "match": "/^(sand|red_sand|.*sandstone.*|suspicious_sand.*)$/",
+          "mode": "recolor",
+          "color": "#DCC391",
+          "detail": 80,
+          "keepColors": 20,
+          "keepLight": 50
+        }
+      ]
+    },
+    "fluids": {
+      "mode": "recolor",
+      "color": "#D93A7F90",
+      "detail": 85,
+      "removeTint": true,
+      "groups": [
+        {
+          "name": "Lava",
+          "match": "*lava*",
+          "mode": "original"
+        }
+      ]
+    },
+    "sky": {
+      "mode": "layers",
+      "light": "day_night",
+      "extent": "sphere",
+      "turning": {},
+      "layers": [
+        {
+          "id": 1,
+          "kind": "gradient",
+          "color1": "#C3D3DA",
+          "color2": "#2A6CA8",
+          "height": 13,
+          "amount": 22
+        },
+        {
+          "id": 3,
+          "kind": "glow",
+          "output": "mask_only",
+          "color1": "#FFFFFF",
+          "amount": 100,
+          "height": 18
+        },
+        {
+          "id": 4,
+          "kind": "noise",
+          "opacity": 85,
+          "color1": "#B9B4B4",
+          "color2": "#FFF6E4",
+          "amount": 29,
+          "seed": 5,
+          "transform": {
+            "scale": 110
+          }
+        },
+        {
+          "id": 5,
+          "kind": "noise",
+          "opacity": 90,
+          "mask": {
+            "layer": 3,
+            "mode": "light"
+          },
+          "color1": "#A9B4BC",
+          "color2": "#FFF0D8",
+          "amount": 38,
+          "seed": 21,
+          "transform": {
+            "scale": 40
+          }
+        },
+        {
+          "id": 2,
+          "kind": "gradient",
+          "color1": "#005F7F8C",
+          "color2": "#5F7F8C",
+          "height": 9,
+          "amount": 16,
+          "transform": {
+            "roll": 180
+          }
+        },
+        {
+          "id": 6,
+          "kind": "glow",
+          "opacity": 68,
+          "color1": "#FFC470",
+          "amount": 32,
+          "height": 18,
+          "transform": {
+            "yaw": 270
+          }
+        },
+        {
+          "id": 7,
+          "kind": "glow",
+          "opacity": 45,
+          "color1": "#FFD596",
+          "amount": 26,
+          "height": 14,
+          "transform": {
+            "yaw": 90
+          }
+        }
+      ]
+    },
+    "clouds": {
+      "mode": "hidden"
+    }
+  }
+}
