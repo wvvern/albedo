@@ -140,6 +140,17 @@ class RecolorTest {
     }
 
     @Test
+    void aSkinOfManyColorsTakesTheTeamColor() {
+        int[] skin = {0xFF00AFAF, 0xFF463AA5, 0xFF6A4030, 0xFFAA7D66}, px = new int[256]; // shirt, legs, and two skin tones
+        for (int i = 0; i < px.length; i++) px[i] = skin[i / 64];
+        PixelBuffer.Heap out = apply(recolor(0xFFFF5555, 100, 0, 40), new PixelBuffer.Heap(16, 16, px));
+        for (int y = 0; y < 16; y += 4) {
+            int p = out.getArgb(0, y);
+            assertTrue(Colors.red(p) > Colors.green(p) && Colors.red(p) > Colors.blue(p), "red leads in " + Colors.format(p));
+        }
+    }
+
+    @Test
     void aFullColorCacheGivesTheSpareResult() {
         // Two pixels give 8 slots, of which the cache keeps at most 4.
         ColorCache cache = new ColorCache(2);
