@@ -122,19 +122,27 @@ def without_mannequin(line: str) -> str | None:
     return None if "mannequin" in line or "#5555FF" in line else line
 
 
+def legacy_1_12(target: Target) -> bool:
+    return target.legacy and target.at_least("1.12")
+
+
+def modern_before(version: str) -> Callable[[Target], bool]:
+    return lambda target: not target.legacy and not target.at_least(version)
+
+
 RULES = (
     Rule(lambda target: target.legacy, legacy_click),
-    Rule(lambda target: target.legacy and target.at_least("1.12"), wither_of_1_12),
-    Rule(lambda target: target.legacy and target.at_least("1.12"), entity_ids_of_1_12),
-    Rule(lambda target: target.legacy and target.at_least("1.12"), particle_arguments_of_1_12),
+    Rule(legacy_1_12, wither_of_1_12),
+    Rule(legacy_1_12, entity_ids_of_1_12),
+    Rule(legacy_1_12, particle_arguments_of_1_12),
     Rule(lambda target: target.legacy and not target.at_least("1.9"), without_elytra),
-    Rule(lambda target: not target.legacy and not target.at_least("1.20.3"), old_grass_name),
-    Rule(lambda target: not target.legacy and not target.at_least("1.18"), move_scene_up),
-    Rule(lambda target: not target.legacy and not target.at_least("1.18"), tp_from_player),
-    Rule(lambda target: not target.legacy and not target.at_least("1.20.5"), old_particle_options),
-    Rule(lambda target: not target.legacy and not target.at_least("1.17"), old_replaceitem),
-    Rule(lambda target: not target.legacy and not target.at_least("1.20.2"), old_below_name_slot),
-    Rule(lambda target: not target.legacy and not target.at_least("1.21.5"), old_custom_name),
+    Rule(modern_before("1.20.3"), old_grass_name),
+    Rule(modern_before("1.18"), move_scene_up),
+    Rule(modern_before("1.18"), tp_from_player),
+    Rule(modern_before("1.20.5"), old_particle_options),
+    Rule(modern_before("1.17"), old_replaceitem),
+    Rule(modern_before("1.20.2"), old_below_name_slot),
+    Rule(modern_before("1.21.5"), old_custom_name),
     Rule(lambda target: not target.at_least("1.21.9"), without_mannequin),
 )
 
