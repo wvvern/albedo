@@ -85,7 +85,7 @@ public final class SkyImage {
      * the world horizon can show any part of the design.
      *
      * @param cameraYaw the Minecraft yaw in degrees, where 0 looks south and 90 looks west
-     * @param brightness the factor of {@link SkyLight#brightness}, or 1
+     * @param brightness the factor of {@link SkyLight#brightness} on the sRGB color, as the shaders of the sky use it, or 1
      */
     public float[] fogRgb(SkyTurn turn, float cameraYaw, float brightness) {
         float[] out = new float[3];
@@ -98,7 +98,7 @@ public final class SkyImage {
             turn.toDesign(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az), d);
             cellsAt(cells(), Math.toDegrees(Math.atan2(d[0], -d[2])), Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, d[1])))), out);
         }
-        for (int c = 0; c < 3; c++) out[c] = Oklab.toSrgb(out[c] * brightness) / 255f;
+        for (int c = 0; c < 3; c++) out[c] = Oklab.toSrgb(out[c]) / 255f * brightness;
         return out;
     }
 

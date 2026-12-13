@@ -29,6 +29,8 @@ class SkyImageTest {
     void theNorthFogColorIsNearTheFirstSectorOfTheHorizonColors() {
         SkyImage img = SkyGenerator.bake(SkyPresets.DUSK, 64, 32);
         float[] fog = img.fogRgb(SkyTurn.STILL, 180, 1);
+        float[] dusk = img.fogRgb(SkyTurn.STILL, 180, 0.5f);
+        for (int c = 0; c < 3; c++) assertEquals(fog[c] * 0.5f, dusk[c], 1e-6f, "the fog gets as dark as the sky");
         float north = img.program().block()[SkyProgram.RING];
         assertTrue(north > 0, "the horizon colors follow the layers");
         assertTrue(Math.abs(Oklab.toSrgb(north) / 255f - fog[0]) < 0.05f, "the north fog color is near the first sector");
