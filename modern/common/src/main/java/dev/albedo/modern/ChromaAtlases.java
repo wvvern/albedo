@@ -54,12 +54,12 @@ final class ChromaAtlases {
         FRAMES.frameStart(ChromaAtlases::atlases);
     }
 
-    /** Gives the atlases back their painted colors at the end of a frame, after the harness saw the frame. */
+    /** The end of a frame, after the harness saw it. */
     static void frameEnd() {
         FRAMES.frameEnd();
     }
 
-    /** Gives the atlases back their painted colors before Albedo writes new sprites into them in the middle of a frame. */
+    /** Gives the atlases back their painted colors before Albedo or the game writes new sprites into them. */
     static void restore() {
         FRAMES.restore();
     }

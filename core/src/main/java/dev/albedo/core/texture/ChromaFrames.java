@@ -8,6 +8,7 @@ import dev.albedo.core.sky.SkyClock;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -15,8 +16,9 @@ import java.util.function.Supplier;
 
 /**
  * The frame schedule of the GPU pass of Chroma on the render thread, with the GPU work of the adapter in a {@link Backend}:
- * at the start of a frame the pass draws the hue of each moving texel into the atlas textures, and at the end of the frame
- * the atlases get back the colors that Albedo painted, so that the game and Albedo always write into those colors.
+ * at the start of a frame the pass draws the hue of each moving texel into the atlas textures. The colors stay there until
+ * the game or Albedo writes into an atlas, which calls {@link #restore} first, so that they always write into the colors that
+ * Albedo painted.
  *
  * @param <A> the atlas type of the game
  */
@@ -43,7 +45,10 @@ public final class ChromaFrames<A> {
 
         void texels(int[][] levels);
 
-        /** Copies each mip level into the pristine backup, then writes hue-shifted pixels into the atlas. */
+        /** Copies each mip level of the atlas, which has the painted colors, into the pristine copy. */
+        void keep();
+
+        /** Writes the moving pixels with their hue turned from the pristine copy into the atlas. */
         void recolor(float[] turns);
 
         /** Restores the pristine copy back into each mip level of the atlas. */
@@ -100,13 +105,24 @@ public final class ChromaFrames<A> {
         }
     }
 
+    /** An atlas that shows turned colors, as it was when the pass drew them. */
+    private static final class Shown<A> {
+        final A atlas;
+        final Object layout;
+
+        Shown(A atlas, Object layout) {
+            this.atlas = atlas;
+            this.layout = layout;
+        }
+    }
+
     private enum Pass { IDLE, RECOLORED, BROKEN }
 
     private final Backend<A> backend;
     private final Host host;
     private final Map<Object, Target<A>> targets = new HashMap<Object, Target<A>>();
     private final Map<Object, Object> layouts = new HashMap<Object, Object>();
-    private final List<Target<A>> recolored = new ArrayList<Target<A>>();
+    private final Map<Target<A>, Shown<A>> shown = new LinkedHashMap<Target<A>, Shown<A>>();
     private final float[] turns = new float[Chroma.TURN_FLOATS];
     private Pass pass = Pass.IDLE;
     private int paints;
@@ -132,8 +148,6 @@ public final class ChromaFrames<A> {
 
     public void frameStart(Supplier<? extends Map<Object, ? extends A>> atlases) {
         if (pass == Pass.BROKEN) return;
-        // The end of the last frame did not run when its render stopped early, so its colors must not go into the pristine copy.
-        restore();
         if (!host.running()) {
             close();
             return;
@@ -144,6 +158,8 @@ public final class ChromaFrames<A> {
             boolean changed = texelsStale || now != paints;
             paints = now;
             texelsStale = false;
+            // Other texels can move now, and those of the last frame would keep their turned colors.
+            if (changed) restore();
             Map<Object, ? extends A> live = atlases.get();
             drop(live);
             for (Map.Entry<Object, ? extends A> e : live.entrySet()) {
@@ -161,9 +177,12 @@ public final class ChromaFrames<A> {
             Chroma.turns(seconds, turns);
             if (DevMode.enabled()) DevMode.hooks().chromaRecolorBegin();
             to(Pass.RECOLORED);
-            for (Target<A> target : targets.values()) {
+            for (Map.Entry<Object, Target<A>> e : targets.entrySet()) {
+                Target<A> target = e.getValue();
+                A atlas = live.get(e.getKey());
+                if (!shows(target)) target.keep();
                 target.recolor(turns);
-                recolored.add(target);
+                shown.put(target, new Shown<A>(atlas, layouts.get(e.getKey())));
             }
             if (DevMode.enabled()) DevMode.hooks().chromaRecolorEnd();
         } catch (RuntimeException e) {
@@ -172,26 +191,32 @@ public final class ChromaFrames<A> {
         if (DevMode.enabled()) DevMode.hooks().chromaRecolorCpu(System.nanoTime() - start);
     }
 
-    /** Gives the atlases back their painted colors at the end of a frame, after the harness saw the frame. */
+    /** The end of a frame, which leaves the turned colors in the atlases for the next one. */
     public void frameEnd() {
         host.frameDrawn(pass == Pass.RECOLORED ? seconds : SkyClock.longSeconds());
-        long start = DevMode.enabled() ? System.nanoTime() : 0;
-        if (DevMode.enabled()) DevMode.hooks().chromaRestoreBegin();
-        restore();
-        if (DevMode.enabled()) DevMode.hooks().chromaRestoreEnd(System.nanoTime() - start, targets);
+        if (DevMode.enabled()) DevMode.hooks().chromaFrameEnd(targets);
     }
 
-    /** Gives the atlases back their painted colors before Albedo or the game writes new sprites into them in the middle of a frame. */
+    /** Gives the atlases back their painted colors, before the game or Albedo writes into them. */
     public void restore() {
-        if (recolored.isEmpty()) return;
+        if (shown.isEmpty()) return;
         to(Pass.IDLE);
-        List<Target<A>> done = new ArrayList<Target<A>>(recolored);
-        recolored.clear();
+        List<Target<A>> done = new ArrayList<Target<A>>(shown.keySet());
         try {
-            for (Target<A> target : done) target.restore();
+            for (Target<A> target : done) {
+                if (shows(target)) target.restore();
+            }
         } catch (RuntimeException e) {
+            shown.clear();
             stop(e);
         }
+        shown.clear();
+    }
+
+    /** Whether the atlas still has the colors that the pass drew, and not new sprites or no texture after a reload. */
+    private boolean shows(Target<A> target) {
+        Shown<A> s = shown.get(target);
+        return s != null && target.sameTexture(s.atlas) && backend.layout(s.atlas) == s.layout;
     }
 
     private void to(Pass next) {
@@ -203,7 +228,7 @@ public final class ChromaFrames<A> {
             Map.Entry<Object, Target<A>> e = it.next();
             if (live.containsKey(e.getKey())) continue;
             it.remove();
-            e.getValue().close();
+            close(e.getValue());
         }
         layouts.keySet().retainAll(live.keySet());
     }
@@ -214,7 +239,7 @@ public final class ChromaFrames<A> {
             buildTarget(id, atlas, old);
         } finally {
             // The old target closes here unless the atlas keeps it, also when a step throws.
-            if (old != null && targets.get(id) != old) old.close();
+            if (old != null && targets.get(id) != old) close(old);
         }
     }
 
@@ -246,6 +271,11 @@ public final class ChromaFrames<A> {
         host.warn("Cannot move the Chroma colors on the GPU. Chroma is off.", e);
         close();
         host.stopGpu();
+    }
+
+    private void close(Target<A> target) {
+        shown.remove(target);
+        target.close();
     }
 
     private void close() {

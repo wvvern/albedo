@@ -38,14 +38,10 @@ public interface DevHooks {
     /** The CPU time of the Chroma pass at the start of a frame that came to the recolor or failed. */
     default void chromaRecolorCpu(long nanos) {}
 
-    /** Before the GPU work of the Chroma pass at the end of a frame, on the render thread. */
-    default void chromaRestoreBegin() {}
-
     /**
-     * After the GPU work of the Chroma pass at the end of each frame.
+     * At the end of each frame, on the render thread.
      *
-     * @param cpuNanos the CPU time of the pass at the end of the frame
      * @param targets the GPU targets of the pass by atlas name
      */
-    default void chromaRestoreEnd(long cpuNanos, Map<Object, ? extends ChromaFrames.Target<?>> targets) {}
+    default void chromaFrameEnd(Map<Object, ? extends ChromaFrames.Target<?>> targets) {}
 }

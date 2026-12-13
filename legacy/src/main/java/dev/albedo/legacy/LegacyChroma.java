@@ -44,12 +44,12 @@ public final class LegacyChroma {
         FRAMES.frameStart(LegacyChroma::atlases);
     }
 
-    /** Gives the atlas back its painted colors at the end of a frame, after the harness saw the frame. */
+    /** The end of a frame, after the harness saw it. */
     public static void frameEnd() {
         FRAMES.frameEnd();
     }
 
-    /** Gives the atlas back its painted colors before Albedo or the game writes new sprites into it in the middle of a frame. */
+    /** Gives the atlas back its painted colors before Albedo or the game writes new sprites into it. */
     public static void restore() {
         FRAMES.restore();
     }

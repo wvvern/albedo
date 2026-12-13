@@ -106,6 +106,12 @@ final class DeviceChromaTarget implements ChromaBackend.Target {
     }
 
     @Override
+    public void keep() {
+        CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
+        for (int level = 0; level < levels; level++) copy(encoder, live, liveViews, pristine, pristineViews, level);
+    }
+
+    @Override
     public void recolor(float[] turnValues) {
         CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
         turnBytes.clear();
@@ -113,7 +119,6 @@ final class DeviceChromaTarget implements ChromaBackend.Target {
         encoder.writeToBuffer(turns.slice(), turnBytes);
         GpuSampler nearest = DeviceApi.nearest();
         for (int level = 0; level < levels; level++) {
-            copy(encoder, live, liveViews, pristine, pristineViews, level);
             try (RenderPass pass = DeviceApi.pass("Albedo Chroma", liveViews[level])) {
                 pipelines.chroma(pass);
                 pass.setUniform("AlbedoChroma", turns);

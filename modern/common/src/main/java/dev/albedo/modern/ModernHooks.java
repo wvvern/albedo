@@ -78,6 +78,11 @@ public final class ModernHooks {
         SettingsMenu.tick();
     }
 
+    /** Before the textures move their animations on, which writes new frames into the atlases. */
+    public static void texturesTick() {
+        ChromaAtlases.restore();
+    }
+
     public static void frameStart() {
         ParticleBits.frameStart();
         ChromaAtlases.frameStart();

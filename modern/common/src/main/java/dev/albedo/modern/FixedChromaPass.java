@@ -184,11 +184,14 @@ final class FixedChromaPass implements ChromaBackend {
             });
         }
 
-        // Copies each mip level of the atlas into the pristine copy, then draws the colors of this frame into the atlas.
+        @Override
+        public void keep() {
+            copyAll(live, pristine);
+        }
+
         @Override
         public void recolor(float[] turns) {
             withState(() -> {
-                for (int level = 0; level < widths.length; level++) copy(live, pristine, level);
                 GL11.glDisable(GL11.GL_BLEND);
                 GL11.glDisable(GL11.GL_DEPTH_TEST);
                 GL11.glDisable(GL11.GL_ALPHA_TEST);
@@ -214,7 +217,7 @@ final class FixedChromaPass implements ChromaBackend {
                     GL11.glEnd();
                 }
                 GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, 0, 0);
-                // A framebuffer cannot read a level below the base level, so the copies at the end of the frame need base level 0.
+                // A framebuffer cannot read a level below the base level, so the copies need base level 0.
                 baseLevel(GL13.GL_TEXTURE1, texels, 0);
                 baseLevel(GL13.GL_TEXTURE0, pristine, 0);
             });
@@ -229,8 +232,12 @@ final class FixedChromaPass implements ChromaBackend {
 
         @Override
         public void restore() {
+            copyAll(pristine, live);
+        }
+
+        private void copyAll(int from, int to) {
             withState(() -> {
-                for (int level = 0; level < widths.length; level++) copy(pristine, live, level);
+                for (int level = 0; level < widths.length; level++) copy(from, to, level);
             });
         }
 

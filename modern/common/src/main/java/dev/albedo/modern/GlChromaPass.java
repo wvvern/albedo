@@ -182,7 +182,6 @@ final class GlChromaPass implements ChromaBackend {
                 GlStateManager._disableDepthTest();
                 GlStateManager._disableScissorTest();
                 GlStateManager._disableCull();
-                for (int level = 0; level < widths.length; level++) copy(live, pristine, level);
                 GlStateManager._glUseProgram(PROGRAM.id());
                 turnBytes.clear();
                 turnBytes.asFloatBuffer().put(turns);
@@ -198,7 +197,7 @@ final class GlChromaPass implements ChromaBackend {
                 }
             } finally {
                 GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, 0, 0);
-                // A framebuffer cannot read a level below the base level, so the copies at the end of the frame need base level 0.
+                // A framebuffer cannot read a level below the base level, so the copies need base level 0.
                 baseLevel(GL13.GL_TEXTURE1, texels, 0);
                 baseLevel(GL13.GL_TEXTURE0, pristine, 0);
                 saved.restore();
@@ -213,10 +212,19 @@ final class GlChromaPass implements ChromaBackend {
         }
 
         @Override
+        public void keep() {
+            copyAll(live, pristine);
+        }
+
+        @Override
         public void restore() {
+            copyAll(pristine, live);
+        }
+
+        private void copyAll(int from, int to) {
             GlState saved = GlState.ofAll();
             GlStateManager._disableScissorTest();
-            for (int level = 0; level < widths.length; level++) copy(pristine, live, level);
+            for (int level = 0; level < widths.length; level++) copy(from, to, level);
             saved.restore();
         }
 

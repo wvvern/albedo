@@ -18,6 +18,7 @@ class ChromaFramesTest {
     /** An atlas of the fake game: its GPU texture is a number, and a reload gives a new one. */
     private static final class Atlas {
         int texture;
+        Object layout = "first";
         ChromaFrames.Size size = new ChromaFrames.Size(4, 4, 1);
 
         Atlas(int texture) {
@@ -65,6 +66,8 @@ class ChromaFramesTest {
 
         @Override public void texels(int[][] levels) { events.add("texels " + texture); }
 
+        @Override public void keep() { events.add("keep " + texture); }
+
         @Override public void recolor(float[] turns) {
             if (texture == failTexture) throw new IllegalStateException("lost device");
             events.add("recolor " + texture);
@@ -87,7 +90,7 @@ class ChromaFramesTest {
             return new Target(a.texture);
         }
 
-        @Override public Object layout(Atlas a) { return a; }
+        @Override public Object layout(Atlas a) { return a.layout; }
 
         @Override public void sprites(String atlasName, Atlas a, ChromaTexels.Atlas texels) {
             texels.sprite("block/stone", 0, 0, 2, 2, 0);
@@ -112,19 +115,37 @@ class ChromaFramesTest {
     }
 
     @Test
-    void aFrameRecolorsAtTheStartAndRestoresAtTheEnd() {
+    void aFrameKeepsThePaintedColorsAndRecolors() {
         start();
         frames.frameEnd();
-        assertEquals(Arrays.asList("create 1", "texels 1", "recolor 1", "drawn", "restore 1"), events);
+        assertEquals(Arrays.asList("create 1", "texels 1", "keep 1", "recolor 1", "drawn"), events);
         assertTrue(frames.moving());
     }
 
     @Test
-    void aStartRestoresTheLastFrameBeforeItRecolors() {
+    void theNextFrameOnlyRecolors() {
+        frame();
         start();
-        events.clear();
+        assertEquals(Collections.singletonList("recolor 1"), events);
+    }
+
+    @Test
+    void aWriteGetsThePaintedColorsAndTheNextFrameKeepsThemAgain() {
+        frame();
+        frames.restore();
+        frames.restore();
         start();
-        assertEquals(Arrays.asList("restore 1", "recolor 1"), events);
+        assertEquals(Arrays.asList("restore 1", "keep 1", "recolor 1"), events);
+    }
+
+    @Test
+    void aReloadIntoTheSameTextureIsNotOverwrittenByTheOldCopy() {
+        frame();
+        atlas.layout = "second";
+        frames.restore();
+        start();
+        assertEquals(Arrays.asList("texels 1", "keep 1", "recolor 1"), events);
+        assertTrue(frames.moving());
     }
 
     @Test
@@ -152,7 +173,7 @@ class ChromaFramesTest {
         frame();
         failTexture = 2;
         start();
-        assertEquals(Arrays.asList("restore 1", "close 1", "close 2"), events.subList(1, events.size()));
+        assertEquals(Arrays.asList("restore 1", "restore 2", "close 1", "close 2"), events.subList(1, events.size()));
         assertEquals("recolor 1", events.get(0));
     }
 
@@ -161,7 +182,7 @@ class ChromaFramesTest {
         frame();
         paints++;
         start();
-        assertEquals(Arrays.asList("texels 1", "recolor 1"), events);
+        assertEquals(Arrays.asList("restore 1", "texels 1", "keep 1", "recolor 1"), events);
     }
 
     @Test
@@ -169,7 +190,7 @@ class ChromaFramesTest {
         frame();
         atlas.texture = 2;
         start();
-        assertEquals(Arrays.asList("create 2", "texels 2", "close 1", "recolor 2"), events);
+        assertEquals(Arrays.asList("create 2", "texels 2", "close 1", "keep 2", "recolor 2"), events);
     }
 
     @Test
@@ -180,7 +201,7 @@ class ChromaFramesTest {
         assertFalse(frames.moving());
         atlas.size = size;
         start();
-        assertEquals(Arrays.asList("create 1", "texels 1", "recolor 1"), events);
+        assertEquals(Arrays.asList("create 1", "texels 1", "keep 1", "recolor 1"), events);
     }
 
     @Test
@@ -197,11 +218,11 @@ class ChromaFramesTest {
         frame();
         running = false;
         start();
-        assertEquals(Collections.singletonList("close 1"), events);
+        assertEquals(Arrays.asList("restore 1", "close 1"), events);
         assertFalse(frames.gpuHue());
         running = true;
         events.clear();
         start();
-        assertEquals(Arrays.asList("create 1", "texels 1", "recolor 1"), events);
+        assertEquals(Arrays.asList("create 1", "texels 1", "keep 1", "recolor 1"), events);
     }
 }
