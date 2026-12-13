@@ -6,7 +6,6 @@ import dev.albedo.core.Policy;
 import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.CategorySettings;
 import dev.albedo.core.config.Chroma;
-import dev.albedo.core.config.Config;
 import dev.albedo.core.config.ConfigFixtures;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.Rule;
@@ -225,10 +224,9 @@ class BitAtlasesTest {
     }
 
     @Test
-    void theSwitchIsAChangeOfTheLooks() {
-        Config c = Config.defaults();
-        Policy off = Policy.of(c), on = Policy.of(c.withProfile(c.activeProfile().with(Category.PARTICLES,
-                c.activeProfile().get(Category.PARTICLES).withItemBits(true))));
-        assertTrue(!off.sameTextures(on) && off.sameMeshes(on));
+    void theSwitchChangesNoTextureOfTheGame() {
+        Policy off = Policy.of(ConfigFixtures.with(Category.PARTICLES, CategorySettings.UNTOUCHED));
+        Policy on = Policy.of(ConfigFixtures.with(Category.PARTICLES, CategorySettings.UNTOUCHED.withItemBits(true)));
+        assertTrue(off.sameTextures(on) && off.sameMeshes(on), "a pack over the texture budget needs no reload for it");
     }
 }

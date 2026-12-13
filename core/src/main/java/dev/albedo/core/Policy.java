@@ -62,7 +62,8 @@ public final class Policy {
         out.putAll(p.configured());
         CategorySettings sky = out.get(Category.SKY);
         if (sky != null) out.put(Category.SKY, sky.withSky(sky.sky().texturesOnly()));
-        // The team looks are in copies of the textures.
+        // The item bits and the team looks are in copies of the textures.
+        out.put(Category.PARTICLES, p.get(Category.PARTICLES).withItemBits(false));
         out.put(Category.PLAYERS, p.get(Category.PLAYERS).withTeams(Teams.OFF));
         return out;
     }

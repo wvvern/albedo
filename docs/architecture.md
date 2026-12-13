@@ -107,7 +107,7 @@ Invariants and traps:
 - A resource reload replaces sprite and texture instances. Each upload verifies the current texture object matches the one captured at load time; if not, upload returns `false` and the store drops the stale entry.
 - `TextureStore` keys entries by name because some textures (such as OptiFine connected textures) share keys.
 - Downloaded skins are excluded from the memory budget, and a failed skin upload does not trigger a resource reload since reloading cannot re-fetch them.
-- Editing the custom sky or the team colors does not repaint textures (`Policy.sameTextures`).
+- Editing the custom sky, the team colors, or the item and block bits switch does not repaint textures (`Policy.sameTextures`).
 - Starting in 1.21.6, screens render item icons from a cached item atlas that rebuilds only when GUI scale changes. After repaints, `TextureUploads.flush` resets the cached scale to `0` so icons redraw on the next frame.
 - Never read `Policy` inside a resource reload listener (such as `CloudRenderer.prepare`), because settings changes do not reload resources.
 - On 1.8.9, `rebuildChunks` calls `markBlockRangeForRenderUpdate` instead of `loadRenderers`; with Patcher, Essential, or OptiFine L5, `loadRenderers` can leave chunks blank.
