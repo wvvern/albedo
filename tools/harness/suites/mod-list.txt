@@ -1,0 +1,35 @@
+# The Config button of the mod list, from the game menu of 1.8.9, 1.12.2 and the newest NeoForge. The positions are GUI pixels at
+# the GUI scale "auto" of the harness window (3).
+wait 100
+key ESCAPE
+wait 20
+# Mod Options or Mods, then Albedo in the list, then Config.
+legacy: mousedown 320 164
+wait 3
+legacy: mouseup 320 164
+modern: mousedown 218 141
+wait 3
+modern: mouseup 218 141
+wait 40
+screenshot 01-mod-list
+legacy: mousedown 60 185
+wait 3
+legacy: mouseup 60 185
+modern: mousedown 86 48
+wait 3
+modern: mouseup 86 48
+wait 20
+screenshot 02-entry
+legacy: mousedown 60 260
+wait 3
+legacy: mouseup 60 260
+modern: mousedown 425 252
+wait 3
+modern: mouseup 425 252
+wait 20
+menu screen MenuScreen
+screenshot 03-menu
+menu click done
+wait 20
+screenshot 04-back
+quit

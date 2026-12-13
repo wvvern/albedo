@@ -257,6 +257,8 @@ public final class Harness implements DevHooks {
             command.tries(Integer.MAX_VALUE);
             return h.menu.run(command.arg) ? Outcome.DONE : Outcome.RETRY;
         });
+        put(v, "mousedown", (h, arg) -> h.mouse(arg, true));
+        put(v, "mouseup", (h, arg) -> h.mouse(arg, false));
         put(v, "type", Harness::type);
         put(v, "key", (h, arg) -> {
             h.key(arg, true);
@@ -400,6 +402,14 @@ public final class Harness implements DevHooks {
         if (down) held.add(key);
         else held.remove(key);
         if (!host.key(key, down, ctrlHeld())) HarnessLog.fail("key input is not available on this version");
+    }
+
+    private void mouse(String at, boolean down) {
+        String[] xy = at.split(" ");
+        if (xy.length != 2) throw new IllegalArgumentException("mousedown|mouseup <gui x> <gui y>");
+        if (!host.mouseButton(Integer.parseInt(xy[0]), Integer.parseInt(xy[1]), down)) {
+            HarnessLog.fail("mouse input is not available on this version");
+        }
     }
 
     private boolean ctrlHeld() {
