@@ -281,27 +281,6 @@ public final class ModernHooks {
         return hideArmor(player);
     }
 
-    /** Whether the cape layer skips an entity: a player, while the profile hides player capes. */
-    public static boolean hideCape(boolean player) {
-        return hides(Toggle.CAPE) && player;
-    }
-
-    public static boolean hideArmor(net.minecraft.world.entity.EntityType<?> type) {
-        return hideArmor(isPlayer(type));
-    }
-
-    public static boolean hideElytra(net.minecraft.world.entity.EntityType<?> type) {
-        return hideElytra(isPlayer(type));
-    }
-
-    public static boolean hideHeadSlot(net.minecraft.world.entity.EntityType<?> type) {
-        return hideHeadSlot(isPlayer(type));
-    }
-
-    public static boolean hideCape(net.minecraft.world.entity.EntityType<?> type) {
-        return hideCape(isPlayer(type));
-    }
-
     //? if >=1.20.2 {
     /** The skin that a player draws with, where the textures with a team copy are the copies. */
     public static PlayerSkin teamSkin(AbstractClientPlayer player, PlayerSkin skin) {
@@ -367,7 +346,7 @@ public final class ModernHooks {
         return TeamLooks.dye(layer, color);
     }
 
-    private static boolean isPlayer(net.minecraft.world.entity.EntityType<?> type) {
+    public static boolean isPlayer(net.minecraft.world.entity.EntityType<?> type) {
         //? if >=26.2 {
         return type == net.minecraft.world.entity.EntityTypes.PLAYER;
         //?} else {

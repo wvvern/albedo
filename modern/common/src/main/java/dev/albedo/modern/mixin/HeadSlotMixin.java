@@ -21,7 +21,7 @@ public abstract class HeadSlotMixin {
             require = 0, at = @At("HEAD"), cancellable = true)
     private void albedo$headSlot(PoseStack pose, net.minecraft.client.renderer.SubmitNodeCollector nodes, int light,
             net.minecraft.client.renderer.entity.state.LivingEntityRenderState state, float yRot, float xRot, CallbackInfo ci) {
-        if (ModernHooks.hideHeadSlot(state.entityType)) ci.cancel();
+        if (ModernHooks.hideHeadSlot(ModernHooks.isPlayer(state.entityType))) ci.cancel();
     }
     //?} elif >=1.21.2 {
     /*@Inject(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;FF)V",

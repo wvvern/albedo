@@ -1,6 +1,7 @@
 package dev.albedo.modern.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.albedo.core.config.Toggle;
 import dev.albedo.modern.ModernHooks;
 import net.minecraft.client.renderer.entity.layers.CapeLayer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,14 +19,14 @@ public abstract class CapeMixin {
             at = @At("HEAD"), cancellable = true)
     private void albedo$cape(PoseStack pose, net.minecraft.client.renderer.SubmitNodeCollector nodes, int light,
             net.minecraft.client.renderer.entity.state.AvatarRenderState state, float yRot, float xRot, CallbackInfo ci) {
-        if (ModernHooks.hideCape(state.entityType)) ci.cancel();
+        if (ModernHooks.hides(Toggle.CAPE) && ModernHooks.isPlayer(state.entityType)) ci.cancel();
     }
     //?} elif >=1.21.2 {
     /*@Inject(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/renderer/entity/state/PlayerRenderState;FF)V",
             at = @At("HEAD"), cancellable = true)
     private void albedo$cape(PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light,
             net.minecraft.client.renderer.entity.state.PlayerRenderState state, float yRot, float xRot, CallbackInfo ci) {
-        if (ModernHooks.hideCape(true)) ci.cancel();
+        if (ModernHooks.hides(Toggle.CAPE)) ci.cancel();
     }
     *///?} else {
     /*@Inject(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/player/AbstractClientPlayer;FFFFFF)V",
@@ -33,7 +34,7 @@ public abstract class CapeMixin {
     private void albedo$cape(PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light,
             net.minecraft.client.player.AbstractClientPlayer player, float limbSwing, float limbSwingAmount, float partialTick, float age,
             float yRot, float xRot, CallbackInfo ci) {
-        if (ModernHooks.hideCape(true)) ci.cancel();
+        if (ModernHooks.hides(Toggle.CAPE)) ci.cancel();
     }
     *///?}
 }
