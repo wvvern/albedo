@@ -39,6 +39,7 @@ public final class Albedo {
     private final ConfigFile file;
     private final HotKeys hotKeys = new HotKeys();
     private volatile Config config;
+    private boolean unsaved;
     private volatile Config effective;
     private volatile Policy policy = Policy.DISABLED;
     private final ServerVisit visit = new ServerVisit();
@@ -83,6 +84,9 @@ public final class Albedo {
 
     /** Persisted config without per-visit server overrides. */
     public Config storedConfig() { return config; }
+
+    /** Whether the last save failed, so that the settings last only until the game quits. */
+    public boolean unsaved() { return unsaved; }
 
     public String server() { return visit.host(); }
 
@@ -280,10 +284,10 @@ public final class Albedo {
         if (saved.equals(previous)) saved = previous;
         Policy old = policy;
         setConfig(saved);
-        if (effective.equals(before) && saved.equals(previous)) return RefreshResult.painted(0, false, 0);
-        boolean written = file.save(saved);
-        setConfig(ConfigCodec.settled(saved));
-        if (!written) showMessage("settings not saved (see the log)");
+        if (!unsaved && effective.equals(before) && saved.equals(previous)) return RefreshResult.painted(0, false, 0);
+        unsaved = !file.save(saved);
+        if (!unsaved) setConfig(ConfigCodec.settled(saved));
+        if (unsaved) showMessage("settings not saved (see the log)");
         else if (!effective.state().equals(before.state())) showMessage(effective.state().toString());
         return refresh(old);
     }
@@ -345,6 +349,7 @@ public final class Albedo {
     private boolean reload() {
         try {
             setConfig(file.load());
+            unsaved = false;
             return true;
         } catch (IOException | RuntimeException e) {
             file.warnInvalid(e);

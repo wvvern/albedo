@@ -63,7 +63,7 @@ final class DraftSession {
 
     Profile profile() { return draft.activeProfile(); }
 
-    boolean dirty() { return !draft.equals(saved); }
+    boolean dirty() { return albedo.unsaved() || !draft.equals(saved); }
 
     void set(Config c) {
         relayout.run();
@@ -97,16 +97,20 @@ final class DraftSession {
         setCategory(cs.withRule(index, r));
     }
 
-    void apply() {
+    /** Saves the draft and says what came of it; returns whether the player can leave: not when the first try to save just failed. */
+    boolean apply() {
+        boolean failedBefore = albedo.unsaved();
         RefreshResult r = save();
         // A server rule can make the state in effect differ from the draft, so the screen shows what is in effect.
         saved = albedo.config();
         set(saved);
+        if (albedo.unsaved()) {
+            sayError("Not saved. " + Albedo.NAME + " cannot write its config file, so your changes are lost when you quit the game."
+                    + " The log says why.");
+            return failedBefore;
+        }
         say(r.outcome == RefreshResult.Outcome.RELOADED ? "Saved. Resources reload because " + r.reason + "." : "Saved.");
-    }
-
-    void saveIfDirty() {
-        if (dirty()) save();
+        return true;
     }
 
     /** Gives the draft to the core as the file stores it, with the on or off state and profile only if the player changed them. */

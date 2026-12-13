@@ -16,6 +16,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
@@ -27,6 +31,7 @@ import static dev.albedo.core.CoreFixture.playOn;
 import static dev.albedo.core.CoreFixture.saved;
 import static dev.albedo.core.CoreFixture.withOwnProfile;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /** Drives the real settings screen headlessly: clicks on drawn labels, checks the saved config. */
 class SettingsEditorTest {
@@ -349,6 +354,35 @@ class SettingsEditorTest {
         assertNotNull(d.find("it first."), "explains why: " + d.labels());
         d.click("Done");
         assertFalse(albedo.config().activeProfile().get(Category.BLOCKS).onlyGroups());
+    }
+
+    @Test
+    void theMenuSaysWhenNothingWasSaved() throws IOException {
+        File folder = new File(CoreFixture.dir(), "albedo");
+        Path file = folder.toPath().resolve("config.json");
+        Files.write(file, "{ broken".getBytes(StandardCharsets.UTF_8));
+        assertTrue(file.toFile().setLastModified(file.toFile().lastModified() - 5000));
+        assumeTrue(folder.setWritable(false) && !Files.isWritable(folder.toPath()), "the root user writes everywhere");
+        EditorDriver d = open();
+        try {
+            d.click("On");
+            d.click("Done");
+            String texts = d.labels().toString();
+            assertTrue(texts.contains("Not saved. Albedo cannot write"), "the screen stays open and explains it: " + texts);
+            assertFalse(d.labels().contains("Saved."), texts);
+            d.click("Apply");
+            assertFalse(d.labels().contains("Saved."), "a second try: " + d.labels());
+            assertTrue(albedo.unsaved());
+            assertFalse(albedo.config().enabled(), "the change still works until the game quits");
+            assertEquals("{ broken", new String(Files.readAllBytes(file), StandardCharsets.UTF_8));
+        } finally {
+            assertTrue(folder.setWritable(true));
+        }
+        d.click("Apply");
+        assertNotNull(d.find("Saved."), "the same button tries again: " + d.labels());
+        assertFalse(albedo.unsaved());
+        assertEquals(albedo.config(), CoreFixture.saved());
+        Files.delete(folder.toPath().resolve("config.invalid.json"));
     }
 
     @Test

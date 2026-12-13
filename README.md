@@ -68,7 +68,7 @@ The NeoForge 1.21.1 jar also runs on 1.21.
 
 Settings and keybinds are stored in `config/albedo/config.json`. Changes made on disk hot-reload automatically within a second, and syntax errors are reported in-game.
 
-A setting that your version of Albedo does not know has no effect, is named in the log, and stays in the file. A file with a syntax error is never overwritten, so changes in the menu are not saved until you correct or delete it.
+A setting that your version of Albedo does not know has no effect, is named in the log, and stays in the file. If the file has a syntax error, the next save in the game first copies it to `config.invalid.json`.
 
 ```json
 {

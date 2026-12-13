@@ -21,7 +21,7 @@ final class ConfigFile {
     private final File file;
     /** The time stamp of the file at the last read or write. */
     private long lastModified;
-    /** Whether the file did not load at the last read, so that a save would lose what the player can still repair. */
+    /** Whether the file did not load at the last read, so that a save must not lose what the player can still repair. */
     private boolean broken;
     /** Whether the file is from a newer version of the mod and has no backup. */
     private boolean backUp;
@@ -34,7 +34,7 @@ final class ConfigFile {
         this.file = new File(dir, "config.json");
     }
 
-    /** The config in the file, or the defaults, which go into a missing file but never over a file that does not load. */
+    /** The config in the file, or the defaults, which go into a missing file. */
     Config loadOrCreate() {
         if (!file.isFile()) {
             Config defaults = Config.defaults();
@@ -53,12 +53,13 @@ final class ConfigFile {
     Config load() throws IOException {
         lastModified = file.lastModified();
         broken = true;
+        backUp = false;
         String text = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
         Set<String> found = new LinkedHashSet<String>();
         Config config = ConfigCodec.decode(text, found::add);
         broken = false;
         // A newer version wrote the file, unless it is what a save of this one left, which then needs no second backup.
-        backUp = config.format() > 1 && !(backup(config.format(), 1).exists() && ConfigCodec.encode(config).equals(text));
+        backUp = config.format() > 1 && !(aside(newer(config.format()), 1).exists() && ConfigCodec.encode(config).equals(text));
         format = config.format();
         Set<String> more = new LinkedHashSet<String>(found);
         more.removeAll(problems);
@@ -84,19 +85,19 @@ final class ConfigFile {
     }
 
     void warnInvalid(Exception e) {
-        platform.warn("Config file " + file + " is not valid. The previous settings stay, and the file stays as it is until it is valid.", e);
+        platform.warn("Config file " + file + " is not valid. The previous settings stay.", e);
     }
 
-    /** Writes the file, but not over one that does not load or that has no backup yet; returns whether it did. */
+    /** Writes the file after a copy of one that does not load or is from a newer version, or not at all without that copy; returns whether it did. */
     boolean save(Config config) {
         try {
-            if (changedOnDisk() && file.exists()) check();
+            if (changedOnDisk()) check();
             // An empty file holds nothing to lose.
-            if (broken && file.length() > 0) throw new IOException("the file is not valid. Correct or delete it");
+            if (broken && file.length() > 0) setAside("invalid");
+            else if (backUp) setAside(newer(format));
+            broken = backUp = false;
             dir.mkdirs();
-            if (backUp) backUp();
             write(ConfigCodec.encode(config).getBytes(StandardCharsets.UTF_8));
-            broken = false;
             lastModified = file.lastModified();
             return true;
         } catch (IOException e) {
@@ -111,27 +112,31 @@ final class ConfigFile {
         try {
             load();
         } catch (IOException | RuntimeException e) {
-            lastModified = seen;
+            // The save sets it aside.
         }
+        lastModified = seen;
     }
 
-    /** Copies the file of a newer version of the mod to a new file, because this version writes only what it understands and keeps. */
-    private void backUp() throws IOException {
+    /** Copies the file to {@code config.<kind>.json}, or with a number, because this version writes only what it understands and keeps. */
+    private void setAside(String kind) throws IOException {
         int n = 1;
-        while (backup(format, n).exists()) n++;
-        File copy = backup(format, n);
+        while (aside(kind, n).exists()) n++;
+        File copy = aside(kind, n);
         try {
             Files.copy(file.toPath(), copy.toPath());
         } catch (IOException e) {
             Files.deleteIfExists(copy.toPath());
-            throw new IOException("the file of a newer version cannot be copied to " + copy, e);
+            throw new IOException("the old file cannot be copied to " + copy, e);
         }
-        backUp = false;
-        platform.info("The config file is from a newer version. A copy is in " + copy);
+        platform.warn("The old config file was " + (broken ? "not valid" : "from a newer version") + ". A copy is in " + copy + ".", null);
     }
 
-    private File backup(int format, int n) {
-        return new File(dir, "config.format-" + format + (n == 1 ? "" : "-" + n) + ".json");
+    private File aside(String kind, int n) {
+        return new File(dir, "config." + kind + (n == 1 ? "" : "-" + n) + ".json");
+    }
+
+    private static String newer(int format) {
+        return "format-" + format;
     }
 
     /** A config.json that is a symbolic link stays one, and the file that it names changes, or is made. */

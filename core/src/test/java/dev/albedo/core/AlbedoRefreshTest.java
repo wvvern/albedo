@@ -99,9 +99,11 @@ class AlbedoRefreshTest {
         edit(file, "{ broken");
         assertTrue(p.message.contains("config error"), p.message);
         albedo.toggle();
-        assertTrue(p.message.contains("not saved"), p.message);
-        assertEquals("{ broken", new String(Files.readAllBytes(file), StandardCharsets.UTF_8));
-        Files.delete(file);
+        assertFalse(albedo.unsaved());
+        assertEquals(toggled.replace("\"enabled\": false", "\"enabled\": true"), new String(Files.readAllBytes(file), StandardCharsets.UTF_8));
+        Path copy = file.resolveSibling("config.invalid.json");
+        assertEquals("{ broken", new String(Files.readAllBytes(copy), StandardCharsets.UTF_8));
+        Files.delete(copy);
     }
 
     /** Writes the file as another program and waits for the tick that reads it. */
