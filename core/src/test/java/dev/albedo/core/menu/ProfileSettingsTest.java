@@ -1,0 +1,124 @@
+package dev.albedo.core.menu;
+
+import dev.albedo.core.Category;
+import dev.albedo.core.config.Appearance;
+import dev.albedo.core.config.Presets;
+import dev.albedo.core.config.Profile;
+import dev.albedo.core.config.SkyDesign;
+import dev.albedo.core.config.SkyTurning;
+import dev.albedo.core.config.Toggle;
+import dev.albedo.core.sky.SkyPresets;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ProfileSettingsTest {
+    private static final Profile VANILLA = new Profile("x", new java.util.EnumMap<>(Category.class), Profile.defaultToggles());
+
+    private static List<String> working(Profile p, String... path) {
+        List<String> out = new ArrayList<String>();
+        for (Setting<?> s : ProfileSettings.on(Arrays.asList(path))) if (s.works(p)) out.add(s.id());
+        return out;
+    }
+
+    /** Another value of the same type. */
+    @SuppressWarnings("unchecked")
+    private static <T> T other(T value) {
+        if (value instanceof Boolean) return (T) (Boolean) !(Boolean) value;
+        if (value instanceof Integer) return (T) (Integer) ((Integer) value == 7 ? 8 : 7);
+        Object[] all = value == Style.VANILLA ? new Object[]{Style.HIDE} : value == Style.TINT ? new Object[]{Style.FLAT}
+                : value instanceof Style ? new Object[]{Style.VANILLA} : value.getClass().getEnumConstants();
+        for (Object o : all) if (o != value) return (T) o;
+        throw new AssertionError(value);
+    }
+
+    private static <T> void goesThrough(Setting<T> s, Profile p) {
+        T before = s.get(p), next = other(before);
+        Profile changed = s.with(p, next);
+        assertEquals(next, s.get(changed), s.id());
+        assertEquals(p, s.with(changed, before), s.id() + " changes only itself");
+        for (Setting<?> o : ProfileSettings.all()) if (o != s) assertEquals(o.get(p), o.get(changed), s.id() + " and " + o.id());
+    }
+
+    @Test
+    void eachSettingReadsAndChangesOnlyItsOwnValue() {
+        for (Profile p : Presets.all().values()) for (Setting<?> s : ProfileSettings.all()) if (!s.id().endsWith(".style")) goesThrough(s, p);
+        for (Setting<?> s : ProfileSettings.all()) goesThrough(s, Presets.all().get("minimal"));
+    }
+
+    @Test
+    void everySwitchIsOnThePageWorld() {
+        assertEquals(Toggle.values().length, ProfileSettings.on(Arrays.asList("world")).size());
+    }
+
+    @Test
+    void aPageHasOnlyTheSettingsThatChangeSomething() {
+        assertEquals(Arrays.asList("blocks.style", "blocks.biome_colors"), working(VANILLA, "blocks"));
+        Profile flat = Presets.all().get("quake-white");
+        assertEquals(Arrays.asList("blocks.style", "blocks.color", "blocks.raised_edge", "blocks.outline", "blocks.rainbow", "blocks.see_through",
+                "blocks.biome_colors"), working(flat, "blocks"));
+        Profile mobs = flat.with(Category.ENTITIES, flat.get(Category.ENTITIES).withStyle(Appearance.Mode.RECOLOR));
+        assertEquals(Arrays.asList("mobs.style", "mobs.color", "mobs.detail", "mobs.original_colors", "mobs.original_shading", "mobs.see_through"),
+                working(mobs, "mobs"));
+        assertEquals(Arrays.asList("sky.color"), working(flat, "sky"));
+        assertEquals(Arrays.asList("clouds.style", "weather.style"), working(flat, "sky", "weather"));
+        assertEquals(Arrays.asList("teams.on"), working(flat, "players", "teams"));
+        Profile prismatic = Presets.all().get("prismatic");
+        assertTrue(working(prismatic, "blocks").contains("blocks.rainbow_on"));
+        assertEquals(Arrays.asList("sky.turning"), working(prismatic, "sky", "motion"), "Dusk stands still");
+    }
+
+    private static Skies.Choice choice(Profile p, Skies.Kind kind, String name) {
+        for (Skies.Choice c : Skies.of(p)) if (c.kind() == kind && (name == null || name.equals(c.name()))) return c;
+        throw new AssertionError(kind + " " + name);
+    }
+
+    private static Profile choose(Profile p, Skies.Kind kind, String name) { return Skies.choose(p, choice(p, kind, name)); }
+
+    private static Profile withLayers(Profile p, SkyDesign sky) { return p.with(Category.SKY, p.get(Category.SKY).withSky(sky)); }
+
+    private static List<String> own(Profile p) {
+        List<String> out = new ArrayList<String>();
+        for (Skies.Choice c : Skies.of(p)) if (c.kind() == Skies.Kind.OWN) out.add(c.design().layers().size() + (c.chosen() ? "*" : ""));
+        return out;
+    }
+
+    @Test
+    void theSkyOfThePlayerIsNeverLost() {
+        Profile p = choose(Presets.all().get("quake-white").renamed("mine"), Skies.Kind.READY, "dusk");
+        assertEquals(SkyPresets.DUSK, p.get(Category.SKY).sky());
+        assertTrue(choice(p, Skies.Kind.READY, "dusk").chosen());
+        assertEquals(Arrays.asList(), own(p));
+        p = withLayers(p, p.get(Category.SKY).sky().withoutLayer(0));
+        assertEquals(Arrays.asList("3*"), own(p));
+        p = choose(p, Skies.Kind.VANILLA, null);
+        assertEquals(Arrays.asList("3"), own(p));
+        p = choose(p, Skies.Kind.READY, "trails");
+        p = withLayers(p, p.get(Category.SKY).sky().withoutLayer(1));
+        assertEquals(Arrays.asList("3", "1*"), own(p));
+        Profile first = choose(p, Skies.Kind.OWN, null);
+        assertEquals(Arrays.asList("3*", "1"), own(first), "each keeps its number");
+        assertEquals(Arrays.asList("3", "1"), own(choose(first, Skies.Kind.ONE_COLOR, null)));
+        assertEquals(first, Skies.choose(first, choice(first, Skies.Kind.OWN, null)));
+    }
+
+    @Test
+    void theSkyOfTheBaseHasItsNameAndAReadySkyKeepsTheTurning() {
+        Profile mine = Presets.all().get("blue-hour").renamed("mine");
+        Skies.Choice base = choice(mine, Skies.Kind.BASE, "blue-hour");
+        assertTrue(base.chosen());
+        assertFalse(Skies.isOwn(mine));
+        Profile still = withLayers(mine, mine.get(Category.SKY).sky().withTurning(SkyTurning.DEFAULT.withAmount(40)));
+        assertFalse(Skies.isOwn(still), "the same layers are the same sky");
+        assertEquals(40, choose(still, Skies.Kind.READY, "nebula").get(Category.SKY).sky().turning().amount());
+        assertNotEquals(40, choose(still, Skies.Kind.READY, "trails").get(Category.SKY).sky().turning().amount());
+        for (Skies.Choice c : Skies.of(Presets.all().get("prismatic"))) assertNotEquals(Skies.Kind.BASE, c.kind(), "Dusk is there once");
+    }
+}
