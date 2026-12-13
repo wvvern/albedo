@@ -23,7 +23,7 @@ class ConfigCodecTest {
         assertTrue(typo.getMessage().contains("'rules'"), typo.getMessage());
         IllegalArgumentException mode = assertThrows(IllegalArgumentException.class,
                 () -> ConfigCodec.decode("{ \"profiles\": { \"x\": { \"blocks\": { \"mode\": \"texture\" } } } }"));
-        assertTrue(mode.getMessage().startsWith("x.blocks: 'mode': use one of [original, "), mode.getMessage());
+        assertTrue(mode.getMessage().startsWith("x.blocks.mode: use one of [original, "), mode.getMessage());
         IllegalArgumentException key = assertThrows(IllegalArgumentException.class,
                 () -> ConfigCodec.decode("{ \"profiles\": { \"x\": { \"blocks\": { \"texture\": \"a.png\" } } } }"));
         assertTrue(key.getMessage().contains("x.blocks: unknown setting 'texture'"), key.getMessage());
@@ -37,24 +37,21 @@ class ConfigCodecTest {
     }
 
     @Test
-    void aNullValueIsMissingExceptForAChoice() {
+    void aNullValueIsMissing() {
         Config c = ConfigCodec.decode("{ \"enabled\": null, \"activeProfile\": null, \"keys\": { \"toggle\": null },"
-                + " \"profiles\": { \"x\": { \"fullbright\": null, \"blocks\": { \"mode\": \"recolor\", \"detail\": null } } } }");
+                + " \"profiles\": { \"x\": { \"fullbright\": null, \"blocks\": { \"mode\": null, \"detail\": null } } } }");
         assertTrue(c.enabled());
         assertEquals(Config.KeyBinds.DEFAULT, c.keys());
         assertEquals(Appearance.ORIGINAL.detail(), c.profiles().get("x").get(Category.BLOCKS).appearance().detail());
-        IllegalArgumentException mode = assertThrows(IllegalArgumentException.class,
-                () -> ConfigCodec.decode("{ \"profiles\": { \"x\": { \"blocks\": { \"mode\": null } } } }"));
-        assertTrue(mode.getMessage().startsWith("x.blocks: 'mode': use one of [original, "), mode.getMessage());
     }
 
     @Test
     void aValueOfTheWrongTypeNamesTheKey() {
-        assertEquals("'enabled': use true or false",
+        assertEquals("enabled: use true or false",
                 assertThrows(IllegalArgumentException.class, () -> ConfigCodec.decode("{ \"enabled\": 1 }")).getMessage());
-        assertEquals("'activeProfile': use a string",
+        assertEquals("activeProfile: use a string",
                 assertThrows(IllegalArgumentException.class, () -> ConfigCodec.decode("{ \"activeProfile\": 1 }")).getMessage());
-        assertEquals("x.blocks: 'detail': use a whole number from 0 to 100", assertThrows(IllegalArgumentException.class,
+        assertEquals("x.blocks.detail: use a whole number from 0 to 100", assertThrows(IllegalArgumentException.class,
                 () -> ConfigCodec.decode("{ \"profiles\": { \"x\": { \"blocks\": { \"mode\": \"recolor\", \"detail\": 2.5 } } } }"))
                 .getMessage());
     }
@@ -90,7 +87,7 @@ class ConfigCodecTest {
         String[][] bad = {
             {"{ \"enabled\": true }", "not an Albedo profile"},
             {"[1]", "not an Albedo profile"},
-            {"{ \"albedoProfile\": 2, \"name\": \"x\" }", "version 2"},
+            {"{ \"albedoProfile\": 0, \"name\": \"x\" }", "version 0"},
             {"{ \"albedoProfile\": 1 }", "no \"name\""},
             {"{ \"albedoProfile\": 1, \"name\": \"x\", \"extra\": 1 }", "'extra'"},
             {"{ \"albedoProfile\": 1, \"name\": \"x\", \"profile\": { \"sky\": { \"mode\": \"average\" } } }", "x.sky"},

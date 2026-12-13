@@ -1,5 +1,6 @@
 package dev.albedo.core.config;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -20,11 +21,17 @@ public final class Json {
     }
 
     /**
-     * Parses text into Map (insertion ordered), List, String, Double, Boolean or null, and accepts // line comments
-     * and trailing commas because people edit the config file by hand.
+     * Parses text into Map (insertion ordered), List, String, Double (BigDecimal where a double is not exact), Boolean or
+     * null, and accepts // line comments and trailing commas because people edit the config file by hand.
      */
     public static Object parse(String text) {
+        return parse(text, 0);
+    }
+
+    /** @param depth how many levels deeper the text goes into another file, which must still load then */
+    static Object parse(String text, int depth) {
         Json p = new Json(text);
+        p.depth = depth;
         p.skip();
         Object v = p.value();
         p.skip();
@@ -108,11 +115,14 @@ public final class Json {
         }
     }
 
-    private Double number() {
+    private Number number() {
         int start = i;
         while (i < s.length() && "+-0123456789.eE".indexOf(s.charAt(i)) >= 0) i++;
         try {
-            return Double.valueOf(s.substring(start, i));
+            BigDecimal exact = new BigDecimal(s.substring(start, i));
+            double d = exact.doubleValue();
+            // A number that the mod does not understand goes back into the file with all its digits.
+            return !Double.isInfinite(d) && new BigDecimal(Double.toString(d)).compareTo(exact) == 0 ? (Number) d : exact;
         } catch (NumberFormatException e) {
             throw error("bad number");
         }
@@ -162,9 +172,10 @@ public final class Json {
         if (v == null) sb.append("null");
         else if (v instanceof String) quote(sb, (String) v);
         else if (v instanceof Boolean) sb.append(v);
+        else if (v instanceof BigDecimal) sb.append(v);
         else if (v instanceof Number) {
             double d = ((Number) v).doubleValue();
-            if (d == Math.rint(d) && !Double.isInfinite(d)) sb.append((long) d); else sb.append(d);
+            if (d == Math.rint(d) && Math.abs(d) < 1e15) sb.append((long) d); else sb.append(d);
         } else if (v instanceof Map) {
             Map<String, Object> m = (Map<String, Object>) v;
             if (m.isEmpty()) { sb.append("{}"); return; }

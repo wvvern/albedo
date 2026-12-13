@@ -7,7 +7,6 @@ import dev.albedo.core.RefreshResult;
 import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.CategorySettings;
 import dev.albedo.core.config.Config;
-import dev.albedo.core.config.ConfigCodec;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.Rule;
 
@@ -138,7 +137,7 @@ final class DraftSession {
             return;
         }
         try {
-            switchProfile(draft.withImportedProfile(ConfigCodec.decodeProfileFile(text)));
+            switchProfile(draft.withImportedProfile(albedo.importProfile(text)));
             say("Added profile " + draft.activeProfileName() + ". Click Apply or Done to keep it.");
         } catch (IllegalArgumentException e) {
             sayError("Cannot import: " + e.getMessage());

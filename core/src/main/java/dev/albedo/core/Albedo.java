@@ -18,6 +18,7 @@ import dev.albedo.core.texture.TextureStore;
 import java.io.File;
 import java.io.IOException;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -228,7 +229,8 @@ public final class Albedo {
             if (file.changedOnDisk()) {
                 Policy before = policy;
                 if (reload()) {
-                    showMessage("config reloaded");
+                    int problems = file.problems();
+                    showMessage("config reloaded" + (problems == 0 ? "" : ", settings not understood: " + problems + " (see the log)"));
                     refresh(before);
                 }
             }
@@ -274,11 +276,15 @@ public final class Albedo {
     public RefreshResult apply(Config next, Config.State chosen) {
         Config before = effective, previous = config;
         Config saved = chosen == null ? next : visit.choose(next, chosen);
+        // The same settings can come without what the file keeps for a newer version.
+        if (saved.equals(previous)) saved = previous;
         Policy old = policy;
         setConfig(saved);
         if (effective.equals(before) && saved.equals(previous)) return RefreshResult.painted(0, false, 0);
-        file.save(saved);
-        if (!effective.state().equals(before.state())) showMessage(effective.state().toString());
+        boolean written = file.save(saved);
+        setConfig(ConfigCodec.settled(saved));
+        if (!written) showMessage("settings not saved (see the log)");
+        else if (!effective.state().equals(before.state())) showMessage(effective.state().toString());
         return refresh(old);
     }
 
@@ -345,6 +351,14 @@ public final class Albedo {
             showMessage("config error - " + e.getMessage());
             return false;
         }
+    }
+
+    /** The profile in the text of a profile file, where the log names what this version does not understand. */
+    public Profile importProfile(String json) {
+        Set<String> problems = new LinkedHashSet<String>();
+        Profile p = ConfigCodec.decodeProfileFile(json, problems::add);
+        file.warnNotUnderstood("the imported profile", problems);
+        return p;
     }
 
     public File exportProfile(Profile p) throws IOException {

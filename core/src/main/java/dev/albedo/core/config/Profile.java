@@ -13,8 +13,13 @@ public final class Profile {
     private final String name;
     private final Map<Category, CategorySettings> categories;
     private final Set<Toggle> on;
+    private final Kept kept;
 
     public Profile(String name, Map<Category, CategorySettings> categories, Set<Toggle> on) {
+        this(name, categories, on, Kept.NONE);
+    }
+
+    private Profile(String name, Map<Category, CategorySettings> categories, Set<Toggle> on, Kept kept) {
         this.name = name;
         EnumMap<Category, CategorySettings> copy = new EnumMap<Category, CategorySettings>(Category.class);
         for (Map.Entry<Category, CategorySettings> e : categories.entrySet()) {
@@ -22,6 +27,7 @@ public final class Profile {
         }
         this.categories = Collections.unmodifiableMap(copy);
         this.on = Collections.unmodifiableSet(on.isEmpty() ? EnumSet.noneOf(Toggle.class) : EnumSet.copyOf(on));
+        this.kept = kept;
     }
 
     public static Set<Toggle> defaultToggles() {
@@ -46,17 +52,21 @@ public final class Profile {
         EnumMap<Category, CategorySettings> next = new EnumMap<Category, CategorySettings>(Category.class);
         next.putAll(categories);
         next.put(c, s);
-        return new Profile(name, next, on);
+        return new Profile(name, next, on, kept);
     }
 
     public Profile with(Toggle t, boolean value) {
         Set<Toggle> next = EnumSet.noneOf(Toggle.class);
         next.addAll(on);
         if (value) next.add(t); else next.remove(t);
-        return new Profile(name, categories, next);
+        return new Profile(name, categories, next, kept);
     }
 
-    public Profile renamed(String newName) { return new Profile(newName, categories, on); }
+    public Profile renamed(String newName) { return new Profile(newName, categories, on, kept); }
+
+    Kept kept() { return kept; }
+
+    Profile withKept(Kept k) { return new Profile(name, categories, on, k); }
 
     @Override
     public boolean equals(Object o) {

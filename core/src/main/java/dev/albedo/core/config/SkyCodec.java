@@ -12,22 +12,23 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import static dev.albedo.core.config.JsonFields.keys;
-import static dev.albedo.core.config.JsonFields.object;
+import static dev.albedo.core.config.Fields.keys;
 
 /**
  * Reads and writes the layers of a custom sky inside the sky category, for example
- * {@code "sky": {"mode": "layers", "celestial": "hide", "layers": [{"id": 1, "kind": "gradient", ...}]}}, where each
- * error names the place in the file.
+ * {@code "sky": {"mode": "layers", "celestial": "hide", "layers": [{"id": 1, "kind": "gradient", ...}]}}, where
+ * {@link Fields} reports and keeps what is not understood.
  */
 final class SkyCodec {
     /** The keys of the sky category that exist only with the style "layers". */
     static final List<String> KEYS = Arrays.asList("celestial", "light", "extent", "render", "spikes", "turning", "layers");
+    static final String TURNING = "turning";
     private static final List<String> TURNING_KEYS = Arrays.asList("amount", "speed", "clock", "height", "direction", "pole", "trails",
             "trailLight");
     private static final List<String> LAYER_KEYS = Arrays.asList("id", "kind", "blend", "opacity", "output", "mask", "color1", "color2",
             "color3", "amount", "height", "tilt", "dust", "jets", "detail", "motion", "seed", "speed", "length", "shower", "twinkle",
             "pulse", "transform");
+    private static final String MASK = "mask";
     private static final List<String> MASK_KEYS = Arrays.asList("layer", "mode");
     /** Left out at 0, so that the file stays short. */
     private static final Set<SkyLayer.Param> OPTIONAL_PARAMS =
@@ -36,110 +37,114 @@ final class SkyCodec {
 
     private SkyCodec() {}
 
-    /**
-     * The custom sky of a sky category, or {@link SkyDesign#NONE} when the style is not "layers".
-     *
-     * @param where the place of the category in the file, such as "night.sky"
-     */
-    static SkyDesign decode(String where, Map<String, Object> category, boolean layersStyle) {
+    /** The custom sky of a sky category, or {@link SkyDesign#NONE} when the style is not "layers". */
+    static SkyDesign decode(Fields category, boolean layersStyle) {
         if (!layersStyle) {
-            for (String k : KEYS) {
-                if (category.containsKey(k)) throw new IllegalArgumentException(where + ": '" + k + "' works only with \"mode\": \"layers\"");
-            }
+            // A style that is not understood can use them, so that one report is enough.
+            for (String k : KEYS) category.keepWith("mode", k, category.refused("mode") ? null : "works only with \"mode\": \"layers\"");
             return SkyDesign.NONE;
         }
-        SkyDesign.Celestial celestial = choice(category, "celestial", SkyDesign.Celestial.SHOW, where);
-        SkyDesign.Light light = choice(category, "light", SkyDesign.Light.FIXED, where);
-        SkyDesign.Extent extent = choice(category, "extent", SkyDesign.Extent.HORIZON, where);
-        SkyDesign.Render render = choice(category, "render", SkyDesign.Render.SHARP, where);
-        SkyDesign.Spikes spikes = choice(category, "spikes", SkyDesign.Spikes.SCREEN, where);
-        SkyTurning turning = category.containsKey("turning")
-                ? turning(where + ".turning", object(category.get("turning"), where + ".turning", TURNING_KEYS)) : SkyTurning.DEFAULT;
-        Object raw = category.get("layers");
-        List<SkyLayer> layers = new ArrayList<SkyLayer>();
-        if (raw != null) {
-            if (!(raw instanceof List)) throw new IllegalArgumentException(where + ".layers: use a list");
-            List<?> list = (List<?>) raw;
-            if (list.size() > SkyDesign.MAX_LAYERS) {
-                throw new IllegalArgumentException(where + ".layers: a sky has a maximum of " + SkyDesign.MAX_LAYERS + " layers");
-            }
-            Set<Integer> ids = new HashSet<Integer>();
-            for (int i = 0; i < list.size(); i++) {
-                String at = where + ".layers[" + i + "]";
-                SkyLayer layer = layer(at, object(list.get(i), at, LAYER_KEYS), ids);
-                ids.add(layer.id());
-                layers.add(layer);
-            }
+        List<Fields> list = category.list("layers");
+        if (list.size() > SkyDesign.MAX_LAYERS) {
+            category.refuse("layers", "a sky has a maximum of " + SkyDesign.MAX_LAYERS + " layers");
+            list = list.subList(0, SkyDesign.MAX_LAYERS);
         }
-        return new SkyDesign(layers, celestial, light, extent, render, spikes, turning);
+        Set<Integer> written = new HashSet<Integer>(), below = new HashSet<Integer>();
+        for (Fields l : list) if (l.get("id") instanceof Number) written.add((int) ((Number) l.get("id")).doubleValue());
+        List<SkyLayer> layers = new ArrayList<SkyLayer>();
+        for (Fields l : list) {
+            SkyLayer layer = layer(l, below, written);
+            below.add(layer.id());
+            layers.add(layer);
+        }
+        return new SkyDesign(layers, category.choice("celestial", SkyDesign.Celestial.SHOW), category.choice("light", SkyDesign.Light.FIXED),
+                category.choice("extent", SkyDesign.Extent.HORIZON), category.choice("render", SkyDesign.Render.SHARP),
+                category.choice("spikes", SkyDesign.Spikes.SCREEN), turning(category.object(TURNING)));
     }
 
     /** The turning of a design, where each missing key keeps the value of {@link SkyTurning#STILL}, as in older files. */
-    private static SkyTurning turning(String at, Map<String, Object> map) {
+    private static SkyTurning turning(Fields f) {
+        if (f == null) return SkyTurning.DEFAULT;
+        f.only(TURNING_KEYS);
         SkyTurning d = SkyTurning.STILL;
         return new SkyTurning(
-                number(map, "amount", 0, 100, d.amount(), at),
-                number(map, "speed", 1, SkyTurning.MAX_SPEED, d.speed(), at),
-                choice(map, "clock", d.clock(), at),
-                number(map, "height", 0, SkyTurning.MAX_POLE_HEIGHT, d.poleHeight(), at),
-                choice(map, "direction", d.direction(), at),
-                number(map, "pole", 0, SkyTurning.MAX_POLE, d.pole(), at),
-                number(map, "trails", 0, SkyTurning.MAX_TRAILS, d.trails(), at),
-                number(map, "trailLight", 0, 100, d.trailLight(), at));
+                f.number("amount", 0, 100, d.amount()),
+                f.number("speed", 1, SkyTurning.MAX_SPEED, d.speed()),
+                f.choice("clock", d.clock()),
+                f.number("height", 0, SkyTurning.MAX_POLE_HEIGHT, d.poleHeight()),
+                f.choice("direction", d.direction()),
+                f.number("pole", 0, SkyTurning.MAX_POLE, d.pole()),
+                f.number("trails", 0, SkyTurning.MAX_TRAILS, d.trails()),
+                f.number("trailLight", 0, 100, d.trailLight()));
     }
 
-    private static int number(Map<String, Object> m, String key, int min, int max, int def, String where) {
-        return JsonFields.number(m, key, min, max, def, where + "." + key);
-    }
-
-    /** One layer, whose mask may name only an id in {@code below}. */
-    private static SkyLayer layer(String at, Map<String, Object> map, Set<Integer> below) {
-        if (!map.containsKey("id")) throw new IllegalArgumentException(at + ": set \"id\" to a whole number from 1");
-        int id = number(map, "id", 1, SkyLayer.MAX_ID, at);
-        if (below.contains(id)) throw new IllegalArgumentException(at + ".id: another layer has id " + id);
-        if (!map.containsKey("kind")) {
-            throw new IllegalArgumentException(at + ": set \"kind\" to one of " + keys(Arrays.asList(SkyLayer.Kind.values())));
+    /**
+     * One layer, whose mask may name only an id in {@code below}.
+     *
+     * @param written the ids in the file, which a layer without an own id does not get
+     */
+    private static SkyLayer layer(Fields f, Set<Integer> below, Set<Integer> written) {
+        int id = f.number("id", 1, SkyLayer.MAX_ID, 0);
+        if (id == 0 || below.contains(id)) {
+            // The new id goes into the file, because a mask can name it.
+            if (!f.refused("id")) f.report("id", id == 0 ? "use a whole number from 1" : "another layer has id " + id);
+            for (id = 1; below.contains(id) || written.contains(id); ) id++;
         }
-        SkyLayer.Kind kind = choice(map, "kind", SkyLayer.Kind.GRADIENT, at);
-        SkyLayer.Blend blend = choice(map, "blend", SkyLayer.Blend.NORMAL, at);
-        SkyLayer.Output output = choice(map, "output", SkyLayer.Output.SHOW, at);
-        int opacity = number(map, "opacity", 0, 100, SkyLayer.FULL_OPACITY, at);
+        SkyLayer.Kind kind = f.choice("kind", null, Arrays.asList(SkyLayer.Kind.values()));
+        if (kind == null) {
+            if (!f.refused("kind")) f.refuse("kind", "use one of " + keys(Arrays.asList(SkyLayer.Kind.values())));
+            // A layer that nobody sees takes the place of the unknown one, so that the player can still move or delete it.
+            SkyLayer unseen = SkyLayer.of(id, SkyLayer.Kind.GRADIENT).withOpacity(0);
+            return unseen.withKept(f.keptWhole(encode(unseen)));
+        }
+        f.only(LAYER_KEYS);
         Map<SkyLayer.Param, Integer> params = new EnumMap<SkyLayer.Param, Integer>(SkyLayer.Param.class);
         for (SkyLayer.Param p : SkyLayer.Param.values()) {
-            if (!map.containsKey(p.key)) continue;
-            if (!kind.uses(p)) {
-                throw new IllegalArgumentException(at + ": '" + p.key + "' has no meaning for " + kind.key() + ". It uses " + paramKeys(kind));
-            }
-            params.put(p, p.isColor() ? JsonFields.color(map, p.key, at + "." + p.key) : number(map, p.key, p.min(), p.max(), at));
+            if (!f.has(p.key)) continue;
+            if (!kind.uses(p)) f.refuse(p.key, "has no meaning for " + kind.key() + ". It uses " + paramKeys(kind));
+            else params.put(p, p.isColor() ? f.color(p.key, kind.defaultValue(p)) : f.number(p.key, p.min(), p.max(), kind.defaultValue(p)));
         }
-        SkyMask mask = map.containsKey("mask") ? mask(at + ".mask", object(map.get("mask"), at + ".mask", MASK_KEYS), below) : SkyMask.NONE;
-        Transform transform = map.containsKey("transform")
-                ? transform(at + ".transform", object(map.get("transform"), at + ".transform", TRANSFORM_KEYS), kind) : Transform.IDENTITY;
-        return new SkyLayer(id, kind, blend, opacity, output, mask, params, transform);
+        SkyLayer layer = new SkyLayer(id, kind, f.choice("blend", SkyLayer.Blend.NORMAL),
+                f.number("opacity", 0, 100, SkyLayer.FULL_OPACITY), f.choice("output", SkyLayer.Output.SHOW), mask(f, below), params,
+                transform(f.object("transform"), kind));
+        return layer.withKept(f.kept(encode(layer)));
     }
 
-    private static SkyMask mask(String at, Map<String, Object> map, Set<Integer> below) {
-        if (!map.containsKey("layer")) throw new IllegalArgumentException(at + ": set \"layer\" to the id of a lower layer");
-        int layer = number(map, "layer", 1, SkyLayer.MAX_ID, at);
-        if (!below.contains(layer)) throw new IllegalArgumentException(at + ": no layer below this one has id " + layer);
-        return SkyMask.of(layer, choice(map, "mode", SkyMask.Mode.LIGHT, at));
+    private static SkyMask mask(Fields layer, Set<Integer> below) {
+        Fields f = layer.object(MASK);
+        if (f == null) return SkyMask.NONE;
+        int id = f.number("layer", 1, SkyLayer.MAX_ID, 0);
+        if (!below.contains(id)) {
+            layer.refuse(MASK, id == 0 ? "set \"layer\" to the id of a lower layer" : "no layer below this one has id " + id);
+            return SkyMask.NONE;
+        }
+        f.only(MASK_KEYS);
+        return SkyMask.of(id, f.choice("mode", SkyMask.Mode.LIGHT));
     }
 
-    private static <E extends Enum<E> & FileKey> E choice(Map<String, Object> m, String key, E def, String where) {
-        return JsonFields.choice(m, key, def, where + "." + key);
-    }
-
-    private static Transform transform(String at, Map<String, Object> map, SkyLayer.Kind kind) {
+    private static Transform transform(Fields f, SkyLayer.Kind kind) {
         Transform t = Transform.IDENTITY;
+        if (f == null) return t;
+        f.only(TRANSFORM_KEYS);
         for (Transform.Axis a : Transform.Axis.values()) {
             String key = a.key();
-            if (!map.containsKey(key)) continue;
-            if (!kind.axes().contains(a)) {
-                throw new IllegalArgumentException(at + ": '" + key + "' has no meaning for " + kind.key() + ". It uses " + keys(kind.axes()));
-            }
-            t = t.with(a, number(map, key, Transform.min(a), Transform.max(a), at));
+            if (!f.has(key)) continue;
+            if (!kind.axes().contains(a)) f.refuse(key, "has no meaning for " + kind.key() + ". It uses " + keys(kind.axes()));
+            else t = t.with(a, f.number(key, Transform.min(a), Transform.max(a), Transform.identity(a)));
         }
         return t;
+    }
+
+    /** What a layer keeps, where a mask that the player removed takes its own unknown values along. */
+    private static Kept kept(SkyLayer l) {
+        return l.mask().isNone() ? l.kept().with(MASK, Kept.NONE) : l.kept();
+    }
+
+    /** The design after a save, as in {@link ConfigCodec#settled}. */
+    static SkyDesign settled(SkyDesign design) {
+        List<SkyLayer> layers = new ArrayList<SkyLayer>();
+        for (SkyLayer l : design.layers()) layers.add(l.withKept(kept(l).after(encode(l))));
+        return design.withLayers(layers);
     }
 
     static void encode(Map<String, Object> out, SkyDesign design) {
@@ -148,14 +153,18 @@ final class SkyCodec {
         if (design.extent() != SkyDesign.Extent.HORIZON) out.put("extent", design.extent().key());
         if (design.render() != SkyDesign.Render.SHARP) out.put("render", design.render().key());
         if (design.spikes() != SkyDesign.Spikes.SCREEN) out.put("spikes", design.spikes().key());
-        if (!design.turning().equals(SkyTurning.DEFAULT)) out.put("turning", encode(design.turning()));
+        if (!design.turning().equals(SkyTurning.DEFAULT)) out.put(TURNING, encode(design.turning()));
         List<Object> layers = new ArrayList<Object>();
-        for (SkyLayer l : design.layers()) layers.add(encode(l));
+        for (SkyLayer l : design.layers()) {
+            Map<String, Object> m = encode(l);
+            kept(l).addTo(m);
+            layers.add(m);
+        }
         out.put("layers", layers);
     }
 
     /** The keys of a turning whose values differ from {@link SkyTurning#STILL}, which the decoder reads back the same. */
-    private static Map<String, Object> encode(SkyTurning t) {
+    static Map<String, Object> encode(SkyTurning t) {
         SkyTurning d = SkyTurning.STILL;
         Map<String, Object> m = new LinkedHashMap<String, Object>();
         if (t.amount() != d.amount()) m.put("amount", t.amount());
@@ -180,7 +189,7 @@ final class SkyCodec {
             Map<String, Object> mask = new LinkedHashMap<String, Object>();
             mask.put("layer", l.mask().layer());
             mask.put("mode", l.mask().mode().key());
-            m.put("mask", mask);
+            m.put(MASK, mask);
         }
         for (SkyLayer.Param p : l.kind().params()) {
             if (OPTIONAL_PARAMS.contains(p) && l.param(p) == 0) continue;
@@ -192,10 +201,6 @@ final class SkyCodec {
         }
         if (!t.isEmpty()) m.put("transform", t);
         return m;
-    }
-
-    private static int number(Map<String, Object> m, String key, int min, int max, String where) {
-        return JsonFields.number(m, key, min, max, where + "." + key);
     }
 
     private static List<String> paramKeys(SkyLayer.Kind kind) {

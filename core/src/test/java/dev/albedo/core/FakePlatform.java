@@ -1,8 +1,13 @@
 package dev.albedo.core;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 
-/** A platform with no game: it counts reloads, rebuilds and uploads, and keeps the server, the last message and the clipboard in fields. */
+/**
+ * A platform with no game: it counts reloads, rebuilds and uploads, and keeps the server, the last message, the
+ * warnings and the clipboard in fields.
+ */
 public final class FakePlatform implements Platform {
     private static final String CLIPBOARD = "#123456";
 
@@ -11,6 +16,7 @@ public final class FakePlatform implements Platform {
     public boolean flushFails;
     public String server;
     public String message;
+    public final List<String> warnings = new ArrayList<String>();
     public String clipboard = CLIPBOARD;
 
     public FakePlatform(File dir) {
@@ -26,12 +32,13 @@ public final class FakePlatform implements Platform {
         resetCounters();
         flushFails = false;
         clipboard = CLIPBOARD;
+        warnings.clear();
     }
 
     @Override public String describe() { return "test"; }
     @Override public File configDir() { return dir; }
     @Override public void info(String message) {}
-    @Override public void warn(String message, Throwable error) {}
+    @Override public void warn(String message, Throwable error) { warnings.add(message); }
     @Override public String currentServer() { return server; }
     @Override public void reloadResources() { reloads++; }
     @Override public boolean finishRepaint() { return !flushFails; }

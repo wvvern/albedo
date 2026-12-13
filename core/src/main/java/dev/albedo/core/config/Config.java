@@ -3,10 +3,12 @@ package dev.albedo.core.config;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 public final class Config {
@@ -83,6 +85,7 @@ public final class Config {
     private final KeyBinds keys;
     private final Map<String, Profile> profiles;
     private final Map<String, ServerRule> servers;
+    private final Kept kept;
 
     public Config(boolean enabled, String activeProfile, KeyBinds keys, Map<String, Profile> profiles) {
         this(enabled, activeProfile, keys, profiles, Collections.<ServerRule>emptyList());
@@ -95,6 +98,11 @@ public final class Config {
      * @param servers server rules, where the last rule of a server wins and a rule for an unknown profile is dropped
      */
     public Config(boolean enabled, String activeProfile, KeyBinds keys, Map<String, Profile> profiles, Collection<ServerRule> servers) {
+        this(enabled, activeProfile, keys, profiles, servers, Kept.NONE);
+    }
+
+    private Config(boolean enabled, String activeProfile, KeyBinds keys, Map<String, Profile> profiles, Collection<ServerRule> servers,
+                   Kept kept) {
         Map<String, Profile> presets = Presets.all();
         Map<String, Profile> all = new LinkedHashMap<String, Profile>(presets);
         for (Profile p : profiles.values()) if (!presets.containsKey(p.name())) all.put(p.name(), p);
@@ -107,6 +115,7 @@ public final class Config {
         this.profiles = Collections.unmodifiableMap(all);
         this.activeProfile = all.containsKey(active) ? active : all.keySet().iterator().next();
         this.servers = validRules(rules, all);
+        this.kept = kept;
     }
 
     private static Map<String, String> withChangedBuiltInsCopied(Map<String, Profile> all, Map<String, Profile> presets,
@@ -114,8 +123,9 @@ public final class Config {
         // Run after user profiles are inserted so generated -custom names never collide with them.
         Map<String, String> copies = new LinkedHashMap<String, String>();
         for (Profile p : profiles) {
-            if (presets.containsKey(p.name()) && !p.equals(presets.get(p.name()))) {
-                String copy = freeName(all, p.name() + "-custom");
+            // What the mod does not understand would be lost without a copy.
+            if (presets.containsKey(p.name()) && !(p.equals(presets.get(p.name())) && p.kept().isEmpty())) {
+                String copy = freeName(all.keySet(), p.name() + "-custom");
                 all.put(copy, p.renamed(copy));
                 copies.put(p.name(), copy);
             }
@@ -162,13 +172,25 @@ public final class Config {
     }
 
     public Config withState(State s) {
-        return new Config(s.enabled, s.profile, keys, profiles, servers.values());
+        return new Config(s.enabled, s.profile, keys, profiles, servers.values(), kept);
+    }
+
+    Kept kept() { return kept; }
+
+    Config withKept(Map<String, Profile> nextProfiles, Kept k) {
+        return new Config(enabled, activeProfile, keys, nextProfiles, servers.values(), k);
+    }
+
+    /** The format number of the file that the config comes from, which is above {@link ConfigCodec#FORMAT} for a newer version of the mod. */
+    public int format() {
+        Object n = kept.get(ConfigCodec.FORMAT_KEY);
+        return n instanceof Number ? (int) ((Number) n).doubleValue() : ConfigCodec.FORMAT;
     }
 
     public Config withProfile(Profile p) {
         Map<String, Profile> next = new LinkedHashMap<String, Profile>(profiles);
         next.put(p.name(), p);
-        return new Config(enabled, activeProfile, keys, next, servers.values());
+        return new Config(enabled, activeProfile, keys, next, servers.values(), kept);
     }
 
     /** Longest matching server rule for {@code address}, or null. */
@@ -186,13 +208,13 @@ public final class Config {
     public Config withServer(ServerRule rule) {
         Map<String, ServerRule> next = new LinkedHashMap<String, ServerRule>(servers);
         next.put(rule.server(), rule);
-        return new Config(enabled, activeProfile, keys, profiles, next.values());
+        return new Config(enabled, activeProfile, keys, profiles, next.values(), kept);
     }
 
     public Config withoutServer(String server) {
         Map<String, ServerRule> next = new LinkedHashMap<String, ServerRule>(servers);
         next.remove(ServerRule.host(server));
-        return new Config(enabled, activeProfile, keys, profiles, next.values());
+        return new Config(enabled, activeProfile, keys, profiles, next.values(), kept);
     }
 
     /** Profile names are lower-case words joined by "-", e.g. "my-profile". */
@@ -210,7 +232,7 @@ public final class Config {
         String to = freeProfileName(clean);
         Map<String, Profile> next = new LinkedHashMap<String, Profile>();
         for (Profile p : profiles.values()) next.put(p.name().equals(from) ? to : p.name(), p.name().equals(from) ? p.renamed(to) : p);
-        return new Config(enabled, activeProfile.equals(from) ? to : activeProfile, keys, next, moved(servers.values(), from, to));
+        return new Config(enabled, activeProfile.equals(from) ? to : activeProfile, keys, next, moved(servers.values(), from, to), kept);
     }
 
     private static List<ServerRule> moved(Collection<ServerRule> rules, String from, String to) {
@@ -228,7 +250,7 @@ public final class Config {
         if (isBuiltIn(name)) return this;
         Map<String, Profile> next = new LinkedHashMap<String, Profile>(profiles);
         next.remove(name);
-        return new Config(enabled, activeProfile, keys, next, servers.values());
+        return new Config(enabled, activeProfile, keys, next, servers.values(), kept);
     }
 
     public String profileNameAt(int step) {
@@ -238,12 +260,14 @@ public final class Config {
     }
 
     public String freeProfileName(String base) {
-        return freeName(profiles, base);
+        Set<String> taken = new HashSet<String>(profiles.keySet());
+        taken.addAll(kept.in("profiles").keys());
+        return freeName(taken, base);
     }
 
-    private static String freeName(Map<String, Profile> taken, String base) {
-        if (!taken.containsKey(base)) return base;
-        for (int i = 2; ; i++) if (!taken.containsKey(base + "-" + i)) return base + "-" + i;
+    private static String freeName(Set<String> taken, String base) {
+        if (!taken.contains(base)) return base;
+        for (int i = 2; ; i++) if (!taken.contains(base + "-" + i)) return base + "-" + i;
     }
 
     @Override
