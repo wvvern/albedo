@@ -4,6 +4,10 @@ import dev.albedo.core.Category;
 import dev.albedo.core.sky.SkyPresets;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
 import static dev.albedo.core.config.ConfigFixtures.layers;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -287,5 +291,31 @@ class SkyCodecTest {
         assertEquals(decodeSky("{\"mode\": \"layers\", \"layers\": [{\"id\": 1, \"kind\": \"gradient\"}]}"),
                 decodeSky("{\"mode\": \"layers\", \"turning\": null, \"layers\": [{\"id\": 1, \"kind\": \"gradient\", \"opacity\": null,"
                         + " \"blend\": null, \"color1\": null}]}"));
+    }
+
+    @Test
+    void theOwnSkiesThatDoNotShowNowAreKeptInTheFileWithEachStyle() {
+        SkyDesign mine = SkyPresets.DUSK.withoutLayer(1), other = SkyPresets.NEBULA.withCelestial(SkyDesign.Celestial.SHOW);
+        OwnSkies own = new OwnSkies(Arrays.asList(mine, other), 1);
+        for (CategorySettings sky : new CategorySettings[]{CategorySettings.UNTOUCHED, layers(SkyPresets.TRAILS),
+            CategorySettings.UNTOUCHED.withAppearance(Appearance.solid(0xFF203040))}) {
+            Config c = withSky(sky.withOwnSkies(own));
+            Config back = ConfigCodec.decode(ConfigCodec.encode(c));
+            assertEquals(c, back);
+            assertEquals(own, back.profiles().get("night").get(Category.SKY).ownSkies());
+            assertEquals(ConfigCodec.encode(c), ConfigCodec.encode(back));
+        }
+        assertFalse(ConfigCodec.encode(withSky(layers(mine))).contains("own"), "an older version reads a file without them");
+    }
+
+    @Test
+    void anOwnSkyOfANewerVersionGoesThroughUnchanged() {
+        String text = "{\"profiles\": {\"night\": {\"sky\": {\"ownSkies\": [{\"glow\": 5, \"layers\": [{\"id\": 1, \"kind\": \"stars\"}]}]}}}}";
+        List<String> problems = new ArrayList<String>();
+        Config c = ConfigCodec.decode(text, problems::add);
+        assertEquals(1, problems.size(), problems.toString());
+        assertEquals(1, c.profiles().get("night").get(Category.SKY).ownSkies().skies().size());
+        assertTrue(ConfigCodec.encode(c).contains("\"glow\": 5"));
+        assertTrue(ConfigCodec.encode(ConfigCodec.settled(c)).contains("\"glow\": 5"));
     }
 }

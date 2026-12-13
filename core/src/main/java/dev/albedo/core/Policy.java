@@ -3,6 +3,7 @@ package dev.albedo.core;
 import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.CategorySettings;
 import dev.albedo.core.config.Config;
+import dev.albedo.core.config.OwnSkies;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.Rule;
 import dev.albedo.core.config.SkyDesign;
@@ -61,7 +62,7 @@ public final class Policy {
         Map<Category, CategorySettings> out = new EnumMap<Category, CategorySettings>(Category.class);
         out.putAll(p.configured());
         CategorySettings sky = out.get(Category.SKY);
-        if (sky != null) out.put(Category.SKY, sky.withSky(sky.sky().texturesOnly()));
+        if (sky != null) out.put(Category.SKY, sky.withSky(sky.sky().texturesOnly()).withOwnSkies(OwnSkies.NONE));
         // The item bits and the team looks are in copies of the textures.
         out.put(Category.PARTICLES, p.get(Category.PARTICLES).withItemBits(false));
         out.put(Category.PLAYERS, p.get(Category.PLAYERS).withTeams(Teams.OFF));

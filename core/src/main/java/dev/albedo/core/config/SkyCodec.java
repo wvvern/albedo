@@ -23,6 +23,8 @@ final class SkyCodec {
     /** The keys of the sky category that exist only with the style "layers". */
     static final List<String> KEYS = Arrays.asList("celestial", "light", "extent", "render", "spikes", "turning", "layers");
     static final String TURNING = "turning";
+    /** The skies of the player that do not show, each an object with {@link #KEYS}. */
+    static final String OWN = "ownSkies", OWN_AT = "ownSkyAt";
     private static final List<String> TURNING_KEYS = Arrays.asList("amount", "speed", "clock", "height", "direction", "pole", "trails",
             "trailLight");
     private static final List<String> LAYER_KEYS = Arrays.asList("id", "kind", "blend", "opacity", "output", "mask", "color1", "color2",
@@ -44,6 +46,35 @@ final class SkyCodec {
             for (String k : KEYS) category.keepWith("mode", k, category.refused("mode") ? null : "works only with \"mode\": \"layers\"");
             return SkyDesign.NONE;
         }
+        return design(category);
+    }
+
+    /** The skies in {@link #OWN}, where the file keeps the text of all of them as long as one is not understood. */
+    static OwnSkies decodeOwn(Fields category) {
+        List<SkyDesign> skies = new ArrayList<SkyDesign>();
+        boolean understood = true;
+        for (Fields f : category.list(OWN)) {
+            f.only(KEYS);
+            skies.add(design(f));
+            understood &= f.keepsNothing();
+        }
+        if (!understood) category.refuse(OWN, null);
+        return skies.isEmpty() ? OwnSkies.NONE : new OwnSkies(skies, category.number(OWN_AT, 0, skies.size() - 1, -1));
+    }
+
+    static void encode(Map<String, Object> out, OwnSkies own) {
+        if (own.skies().isEmpty()) return;
+        List<Object> skies = new ArrayList<Object>();
+        for (SkyDesign d : own.skies()) {
+            Map<String, Object> m = new LinkedHashMap<String, Object>();
+            encode(m, d);
+            skies.add(m);
+        }
+        out.put(OWN, skies);
+        if (own.at() >= 0) out.put(OWN_AT, own.at());
+    }
+
+    private static SkyDesign design(Fields category) {
         List<Fields> list = category.list("layers");
         if (list.size() > SkyDesign.MAX_LAYERS) {
             category.refuse("layers", "a sky has a maximum of " + SkyDesign.MAX_LAYERS + " layers");

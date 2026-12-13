@@ -58,7 +58,8 @@ public final class ConfigCodec {
     private static final List<String> KEY_KEYS = Collections.unmodifiableList(
             Arrays.stream(Config.KeyBinds.Action.values()).map(a -> a.key).collect(Collectors.toList()));
     private static final List<String> CATEGORY_KEYS = plus(LOOK_KEYS, "removeTint", "onlyGroups", "groups");
-    private static final List<String> SKY_CATEGORY_KEYS = plus(CATEGORY_KEYS, SkyCodec.KEYS.toArray(new String[0]));
+    private static final List<String> SKY_CATEGORY_KEYS = plus(plus(CATEGORY_KEYS, SkyCodec.KEYS.toArray(new String[0])),
+            SkyCodec.OWN, SkyCodec.OWN_AT);
     private static final List<String> PARTICLE_CATEGORY_KEYS = plus(CATEGORY_KEYS, "itemBits");
     private static final List<String> PLAYER_CATEGORY_KEYS = plus(CATEGORY_KEYS, TeamsCodec.KEY);
     private static final List<String> GROUP_KEYS = plus(LOOK_KEYS, "name", "match");
@@ -235,7 +236,8 @@ public final class ConfigCodec {
         SkyDesign sky = category == Category.SKY ? SkyCodec.decode(f, appearance.mode() == Appearance.Mode.LAYERS) : SkyDesign.NONE;
         CategorySettings cs = new CategorySettings(appearance, f.bool("removeTint", false), onlyGroups, rules, sky)
                 .withItemBits(f.bool("itemBits", false))
-                .withTeams(TeamsCodec.decode(f.object(TeamsCodec.KEY)));
+                .withTeams(TeamsCodec.decode(f.object(TeamsCodec.KEY)))
+                .withOwnSkies(category == Category.SKY ? SkyCodec.decodeOwn(f) : OwnSkies.NONE);
         boolean keeps = !f.keepsNothing();
         for (Fields g : groups) keeps |= !g.keepsNothing();
         if (!keeps) return cs;
@@ -370,6 +372,7 @@ public final class ConfigCodec {
             Appearance written = writtenLook(cs, all);
             encodeAppearance(m, written, Appearance.ORIGINAL);
             if (layers) SkyCodec.encode(m, cs.sky());
+            SkyCodec.encode(m, cs.ownSkies());
             if (cs.removeTint()) m.put("removeTint", true);
             if (cs.onlyGroups()) m.put("onlyGroups", true);
             if (cs.itemBits()) m.put("itemBits", true);

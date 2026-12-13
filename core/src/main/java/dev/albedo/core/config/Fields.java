@@ -61,11 +61,11 @@ final class Fields {
         if (problem != null) report(key, problem);
     }
 
-    /** Keeps the value of a known key, or that it is missing, until the player changes the setting. */
+    /** Keeps the value of a known key, or that it is missing, until the player changes the setting, with no report for a null {@code problem}. */
     void refuse(String key, String problem) {
         refused.add(key);
         objects.remove(key);
-        report(key, problem);
+        if (problem != null) report(key, problem);
     }
 
     void report(String key, String problem) { report.accept(place(key) + ": " + problem); }
