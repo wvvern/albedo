@@ -16,10 +16,10 @@ import java.util.TreeMap;
  */
 final class TeamPaints {
     /**
-     * The least part of a texture in the color of its team. In Recolor, Steve in red, blue, green, and yellow has 0.69 and more,
-     * iron armor 0.92 and more, and a Steve that keeps the colors of the shirt and the legs 0.50 and less.
+     * The least part of a texture in the color of its team. In Recolor, Steve and iron armor have 0.99 and more in the eight
+     * teams of the suite; the rest is for single pixels that lose their hue near white.
      */
-    static final double TINTED = 0.6;
+    static final double TINTED = 0.95;
 
     private static final class Paint {
         final Teams.Part part;

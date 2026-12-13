@@ -8,7 +8,6 @@ import dev.albedo.core.config.Teams;
 
 import java.util.ArrayDeque;
 import java.util.BitSet;
-import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -116,7 +115,7 @@ public final class TeamTextures<T> {
     private void paint(Copy<T> copy) {
         PixelBuffer.Heap pixels = copy.source.original.copy();
         Appearance look = painted.lookOf(copy.team);
-        copy.source.layout.paint(Collections.singletonList(look), pixels, false);
+        copy.source.layout.paintTeam(look, pixels);
         int slot = slots.nextClearBit(0);
         copy.texture = backend.make(slot, pixels);
         copy.slot = slot;
