@@ -8,6 +8,10 @@ import dev.albedo.core.config.Toggle;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -68,6 +72,45 @@ class AlbedoRefreshTest {
         albedo.apply(albedo.config().withEnabled(false));
         assertEquals(11, p.uploads);
         assertEquals(0, p.reloads);
+    }
+
+    @Test
+    void whatTheFileKeepsForANewerVersionNeitherRepaintsNorGetsLost() throws IOException {
+        Path file = CoreFixture.dir().toPath().resolve("albedo/config.json");
+        Config mine = CoreFixture.withOwnProfile();
+        albedo.apply(mine);
+        p.reset();
+        String saved = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        edit(file, saved.replace("\"mode\": \"solid\"", "\"mode\": \"solid\",\n\"glow\": 5"));
+        assertEquals(0, p.uploads + p.reloads + p.rebuilds);
+        assertTrue(p.message.contains("config reloaded, settings not understood: "), p.message);
+        assertEquals(1, p.warnings.size());
+        for (int i = 0; i < 100; i++) albedo.clientTick(false);
+        assertEquals(1, p.warnings.size(), "the log names them once");
+
+        // The settings screen can still hold the config from before the file changed.
+        String kept = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        assertEquals(RefreshResult.Outcome.UNCHANGED, albedo.apply(mine).outcome);
+        assertEquals(kept, new String(Files.readAllBytes(file), StandardCharsets.UTF_8), "nothing to save");
+        albedo.toggle();
+        String toggled = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        assertEquals(kept.split("glow").length, toggled.split("glow").length);
+
+        edit(file, "{ broken");
+        assertTrue(p.message.contains("config error"), p.message);
+        albedo.toggle();
+        assertFalse(albedo.unsaved());
+        assertEquals(toggled.replace("\"enabled\": false", "\"enabled\": true"), new String(Files.readAllBytes(file), StandardCharsets.UTF_8));
+        Path copy = file.resolveSibling("config.invalid.json");
+        assertEquals("{ broken", new String(Files.readAllBytes(copy), StandardCharsets.UTF_8));
+        Files.delete(copy);
+    }
+
+    /** Writes the file as another program and waits for the tick that reads it. */
+    private void edit(Path file, String json) throws IOException {
+        Files.write(file, json.getBytes(StandardCharsets.UTF_8));
+        assertTrue(file.toFile().setLastModified(file.toFile().lastModified() - 5000));
+        for (int i = 0; i < 20; i++) albedo.clientTick(false);
     }
 
     @Test

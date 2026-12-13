@@ -76,7 +76,7 @@ class TeamsTest {
     @Test
     void aMistakeInTheFileNamesItsPlace() {
         String[][] bad = {
-            {"{ \"mode\": \"hidden\" }", "x.players.teams: 'mode': use one of [recolor, solid]"},
+            {"{ \"mode\": \"hidden\" }", "x.players.teams.mode: use one of [recolor, solid]"},
             {"{ \"parts\": [\"hat\"] }", "x.players.teams.parts: use a list of [skin, armor, cape]"},
             {"{ \"skip\": \"red\" }", "x.players.teams.skip: use a list of [red, "},
             {"{ \"colors\": { \"pink\": \"#FF0000\" } }", "x.players.teams.colors: unknown setting 'pink'"},

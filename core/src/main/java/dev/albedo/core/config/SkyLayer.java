@@ -140,9 +140,15 @@ public final class SkyLayer {
     private final SkyMask mask;
     private final Map<Param, Integer> params;
     private final Transform transform;
+    private final Kept kept;
 
     public SkyLayer(int id, Kind kind, Blend blend, int opacity, Output output, SkyMask mask, Map<Param, Integer> params,
                     Transform transform) {
+        this(id, kind, blend, opacity, output, mask, params, transform, Kept.NONE);
+    }
+
+    private SkyLayer(int id, Kind kind, Blend blend, int opacity, Output output, SkyMask mask, Map<Param, Integer> params,
+                     Transform transform, Kept kept) {
         this.id = id;
         this.kind = kind;
         this.blend = blend;
@@ -153,6 +159,7 @@ public final class SkyLayer {
         for (Param p : kind.params()) all.put(p, params.containsKey(p) ? p.clamp(params.get(p)) : kind.defaultValue(p));
         this.params = Collections.unmodifiableMap(all);
         this.transform = transform;
+        this.kept = kept;
     }
 
     public static SkyLayer of(int id, Kind kind) {
@@ -173,16 +180,20 @@ public final class SkyLayer {
         return v == null ? 0 : v;
     }
 
-    public SkyLayer withBlend(Blend b) { return new SkyLayer(id, kind, b, opacity, output, mask, params, transform); }
-    public SkyLayer withOpacity(int o) { return new SkyLayer(id, kind, blend, o, output, mask, params, transform); }
-    public SkyLayer withOutput(Output o) { return new SkyLayer(id, kind, blend, opacity, o, mask, params, transform); }
-    public SkyLayer withMask(SkyMask m) { return new SkyLayer(id, kind, blend, opacity, output, m, params, transform); }
-    public SkyLayer withTransform(Transform t) { return new SkyLayer(id, kind, blend, opacity, output, mask, params, t); }
+    public SkyLayer withBlend(Blend b) { return new SkyLayer(id, kind, b, opacity, output, mask, params, transform, kept); }
+    public SkyLayer withOpacity(int o) { return new SkyLayer(id, kind, blend, o, output, mask, params, transform, kept); }
+    public SkyLayer withOutput(Output o) { return new SkyLayer(id, kind, blend, opacity, o, mask, params, transform, kept); }
+    public SkyLayer withMask(SkyMask m) { return new SkyLayer(id, kind, blend, opacity, output, m, params, transform, kept); }
+    public SkyLayer withTransform(Transform t) { return new SkyLayer(id, kind, blend, opacity, output, mask, params, t, kept); }
+
+    Kept kept() { return kept; }
+
+    SkyLayer withKept(Kept k) { return new SkyLayer(id, kind, blend, opacity, output, mask, params, transform, k); }
 
     public SkyLayer withParam(Param p, int value) {
         EnumMap<Param, Integer> next = new EnumMap<Param, Integer>(params);
         next.put(p, value);
-        return new SkyLayer(id, kind, blend, opacity, output, mask, next, transform);
+        return new SkyLayer(id, kind, blend, opacity, output, mask, next, transform, kept);
     }
 
     @Override

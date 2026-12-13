@@ -61,7 +61,7 @@ class SkyCodecTest {
         assertTrue(error("{\"mode\": \"layers\", \"layers\": [{\"id\": 1, \"kind\": \"galaxy\", \"tilt\": 91}]}")
                 .endsWith("tilt: use a whole number from 0 to 90"));
         assertTrue(error("{\"mode\": \"layers\", \"layers\": [{\"id\": 1, \"kind\": \"stars\", \"jets\": 50}]}")
-                .contains("'jets' has no meaning for stars"));
+                .contains("jets: has no meaning for stars"));
     }
 
     @Test
@@ -166,7 +166,7 @@ class SkyCodecTest {
         assertEquals("night.sky.turning.clock: use one of [world, real]",
                 error("{\"mode\": \"layers\", \"turning\": {\"clock\": \"moon\"}, \"layers\": []}"));
         assertTrue(error("{\"mode\": \"layers\", \"turning\": {\"tilt\": 3}, \"layers\": []}").contains("unknown setting 'tilt'"));
-        assertEquals("night.sky: 'turning' works only with \"mode\": \"layers\"",
+        assertEquals("night.sky.turning: works only with \"mode\": \"layers\"",
                 error("{\"mode\": \"solid\", \"turning\": {\"amount\": 50}}"));
     }
 
@@ -204,7 +204,7 @@ class SkyCodecTest {
         String text = ConfigCodec.encode(withSky(layers(d)));
         assertTrue(text.contains("\"yaw\": 90") && text.contains("\"scale\": 150") && !text.contains("\"roll\""), text);
         assertTrue(error("{\"mode\": \"layers\", \"layers\": [{\"id\": 1, \"kind\": \"blur\", \"transform\": {\"yaw\": 3}}]}")
-                .startsWith("night.sky.layers[0].transform: 'yaw' has no meaning for blur"));
+                .startsWith("night.sky.layers[0].transform.yaw: has no meaning for blur"));
     }
 
     @Test
@@ -214,7 +214,7 @@ class SkyCodecTest {
         assertTrue(ConfigCodec.encode(withSky(layers(d))).contains("\"speed\": 80"));
         assertEquals(d, roundTrip(d));
         assertTrue(error("{\"mode\": \"layers\", \"layers\": [{\"id\": 1, \"kind\": \"stars\", \"speed\": 3}]}")
-                .startsWith("night.sky.layers[0]: 'speed' has no meaning for stars"));
+                .startsWith("night.sky.layers[0].speed: has no meaning for stars"));
         SkyDesign noSpeed = decodeSky("{\"mode\": \"layers\", \"layers\": [{\"id\": 1, \"kind\": \"aurora\"}]}");
         assertEquals(50, noSpeed.layers().get(0).param(SkyLayer.Param.SPEED), "a file with no speed takes the default");
     }
@@ -230,7 +230,7 @@ class SkyCodecTest {
         assertTrue(text.contains("\"detail\": 70") && text.contains("\"motion\": 50"));
         assertEquals(d, roundTrip(d));
         assertTrue(error("{\"mode\": \"layers\", \"layers\": [{\"id\": 1, \"kind\": \"deep_field\", \"detail\": 3}]}")
-                .startsWith("night.sky.layers[0]: 'detail' has no meaning for deep_field"));
+                .startsWith("night.sky.layers[0].detail: has no meaning for deep_field"));
     }
 
     @Test
@@ -244,7 +244,7 @@ class SkyCodecTest {
         assertTrue(text.contains("\"twinkle\": 40") && text.contains("\"pulse\": 70"));
         assertEquals(d, roundTrip(d));
         assertTrue(error("{\"mode\": \"layers\", \"layers\": [{\"id\": 1, \"kind\": \"gradient\", \"pulse\": 3}]}")
-                .startsWith("night.sky.layers[0]: 'pulse' has no meaning for gradient"));
+                .startsWith("night.sky.layers[0].pulse: has no meaning for gradient"));
     }
 
     @Test
@@ -268,12 +268,12 @@ class SkyCodecTest {
         assertTrue(error("{\"mode\": \"layers\", \"layers\": [{\"id\": 1, \"kind\": \"rainbow\"}]}")
                 .startsWith("night.sky.layers[0].kind: use one of [gradient, glow"));
         assertTrue(error("{\"mode\": \"layers\", \"layers\": [{\"id\": 1, \"kind\": \"gradient\", \"seed\": 4}]}")
-                .startsWith("night.sky.layers[0]: 'seed' has no meaning for gradient"));
+                .startsWith("night.sky.layers[0].seed: has no meaning for gradient"));
         assertEquals("night.sky.layers[0].opacity: use a whole number from 0 to 100",
                 error("{\"mode\": \"layers\", \"layers\": [{\"id\": 1, \"kind\": \"stars\", \"opacity\": 120}]}"));
         assertEquals("night.sky.layers[1].id: another layer has id 1",
                 error("{\"mode\": \"layers\", \"layers\": [{\"id\": 1, \"kind\": \"stars\"}, {\"id\": 1, \"kind\": \"blur\"}]}"));
-        assertEquals("night.sky: 'layers' works only with \"mode\": \"layers\"", error("{\"mode\": \"solid\", \"layers\": []}"));
+        assertEquals("night.sky.layers: works only with \"mode\": \"layers\"", error("{\"mode\": \"solid\", \"layers\": []}"));
         StringBuilder nine = new StringBuilder("{\"mode\": \"layers\", \"layers\": [");
         for (int i = 1; i <= 9; i++) nine.append(i > 1 ? "," : "").append("{\"id\": ").append(i).append(", \"kind\": \"stars\"}");
         assertEquals("night.sky.layers: a sky has a maximum of 8 layers", error(nine + "]}"));
@@ -283,14 +283,9 @@ class SkyCodecTest {
     }
 
     @Test
-    void aNullValueIsAnError() {
-        assertEquals("night.sky.layers[0].opacity: use a whole number from 0 to 100",
-                error("{\"mode\": \"layers\", \"layers\": [{\"id\": 1, \"kind\": \"stars\", \"opacity\": null}]}"));
-        assertTrue(error("{\"mode\": \"layers\", \"layers\": [{\"id\": 1, \"kind\": \"stars\", \"blend\": null}]}")
-                .startsWith("night.sky.layers[0].blend: use one of [normal, "));
-        assertEquals("night.sky.layers[0].color1: use a color such as \"#FF8000\"",
-                error("{\"mode\": \"layers\", \"layers\": [{\"id\": 1, \"kind\": \"gradient\", \"color1\": null}]}"));
-        assertEquals("night.sky.turning.amount: use a whole number from 0 to 100",
-                error("{\"mode\": \"layers\", \"turning\": {\"amount\": null}, \"layers\": []}"));
+    void aNullValueIsAMissingOne() {
+        assertEquals(decodeSky("{\"mode\": \"layers\", \"layers\": [{\"id\": 1, \"kind\": \"gradient\"}]}"),
+                decodeSky("{\"mode\": \"layers\", \"turning\": null, \"layers\": [{\"id\": 1, \"kind\": \"gradient\", \"opacity\": null,"
+                        + " \"blend\": null, \"color1\": null}]}"));
     }
 }

@@ -349,7 +349,6 @@ public final class SettingsEditor {
 
     private void done() {
         header.endRename();
-        session.saveIfDirty();
-        closed = true;
+        closed = !session.dirty() || session.apply();
     }
 }

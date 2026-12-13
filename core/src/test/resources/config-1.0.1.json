@@ -1,0 +1,612 @@
+{
+  "enabled": true,
+  "activeProfile": "pastel-custom",
+  "keys": {
+    "toggle": "F6",
+    "cycleProfile": "F7",
+    "settings": "F9"
+  },
+  "servers": {
+    "play.example.net": "evening-walk",
+    "lobby.example.net": false
+  },
+  "profiles": {
+    "quake-white-custom": {
+      "fullbright": true,
+      "foliage": false,
+      "shadows": false,
+      "blocks": {
+        "mode": "solid",
+        "removeTint": true,
+        "groups": [
+          {
+            "name": "Leaves",
+            "match": "*leaves*",
+            "alpha": "opaque"
+          }
+        ]
+      },
+      "fluids": {
+        "mode": "solid",
+        "color": "#D0D0D0",
+        "removeTint": true
+      },
+      "block_entities": {
+        "mode": "solid"
+      },
+      "decorations": {
+        "mode": "solid",
+        "color": "#D4D4D4"
+      },
+      "sky": {
+        "mode": "solid"
+      },
+      "clouds": {
+        "mode": "hidden"
+      },
+      "weather": {
+        "mode": "hidden"
+      }
+    },
+    "quake-black-custom": {
+      "fullbright": true,
+      "foliage": false,
+      "shadows": false,
+      "blocks": {
+        "mode": "solid",
+        "color": "#141414",
+        "removeTint": true,
+        "groups": [
+          {
+            "name": "Leaves",
+            "match": "*leaves*",
+            "alpha": "opaque"
+          }
+        ]
+      },
+      "fluids": {
+        "mode": "solid",
+        "color": "#0A0A0A",
+        "removeTint": true
+      },
+      "block_entities": {
+        "mode": "solid",
+        "color": "#141414"
+      },
+      "decorations": {
+        "mode": "solid",
+        "color": "#6A6A6A"
+      },
+      "sky": {
+        "mode": "solid",
+        "color": "#000000"
+      },
+      "clouds": {
+        "mode": "hidden"
+      },
+      "weather": {
+        "mode": "hidden"
+      }
+    },
+    "minimal-custom": {
+      "shadows": false,
+      "blocks": {
+        "mode": "average"
+      },
+      "fluids": {
+        "mode": "average"
+      },
+      "block_entities": {
+        "mode": "average"
+      },
+      "decorations": {
+        "mode": "average"
+      },
+      "clouds": {
+        "mode": "hidden"
+      }
+    },
+    "pastel-custom": {
+      "fullbright": true,
+      "shadows": false,
+      "blocks": {
+        "mode": "recolor",
+        "color": "#F1E6F6",
+        "detail": 60,
+        "keepLight": 35,
+        "bevel": 30,
+        "chroma": 55,
+        "chromaSpeed": 54,
+        "removeTint": true,
+        "groups": [
+          {
+            "name": "Leaves",
+            "match": "*leaves*",
+            "alpha": "opaque"
+          }
+        ]
+      },
+      "fluids": {
+        "mode": "recolor",
+        "color": "#A6D8EE",
+        "detail": 70,
+        "removeTint": true
+      },
+      "block_entities": {
+        "mode": "recolor",
+        "color": "#F1E6F6",
+        "detail": 60,
+        "keepLight": 35
+      },
+      "decorations": {
+        "mode": "recolor",
+        "color": "#E8DCEF",
+        "detail": 85,
+        "keepColors": 40,
+        "keepLight": 30
+      },
+      "sky": {
+        "mode": "solid",
+        "color": "#F9D4E6"
+      }
+    },
+    "evening-walk": {
+      "blocks": {
+        "mode": "average"
+      },
+      "fluids": {
+        "mode": "average"
+      },
+      "block_entities": {
+        "mode": "average"
+      },
+      "decorations": {
+        "mode": "average"
+      },
+      "sky": {
+        "mode": "layers",
+        "light": "day_night",
+        "extent": "sphere",
+        "turning": {},
+        "layers": [
+          {
+            "id": 1,
+            "kind": "gradient",
+            "color1": "#F08A4B",
+            "color2": "#1A1F4D",
+            "height": 22,
+            "amount": 45
+          },
+          {
+            "id": 2,
+            "kind": "glow",
+            "color1": "#FF9E5E",
+            "amount": 30,
+            "height": 22,
+            "transform": {
+              "yaw": 270
+            }
+          },
+          {
+            "id": 3,
+            "kind": "gradient",
+            "output": "mask_only",
+            "color1": "#FFFFFF",
+            "color2": "#000000",
+            "height": 45,
+            "amount": 15
+          },
+          {
+            "id": 4,
+            "kind": "stars",
+            "blend": "add",
+            "opacity": 75,
+            "mask": {
+              "layer": 3,
+              "mode": "dark"
+            },
+            "color1": "#FFFFFF",
+            "amount": 40,
+            "height": 50,
+            "seed": 3
+          }
+        ]
+      },
+      "clouds": {
+        "mode": "hidden"
+      }
+    },
+    "sky-nebula": {
+      "blocks": {
+        "mode": "average"
+      },
+      "fluids": {
+        "mode": "average"
+      },
+      "block_entities": {
+        "mode": "average"
+      },
+      "decorations": {
+        "mode": "average"
+      },
+      "sky": {
+        "mode": "layers",
+        "celestial": "hide",
+        "extent": "sphere",
+        "layers": [
+          {
+            "id": 1,
+            "kind": "gradient",
+            "color1": "#1A0F33",
+            "color2": "#05060F",
+            "height": 35,
+            "amount": 70
+          },
+          {
+            "id": 2,
+            "kind": "fractal",
+            "blend": "add",
+            "opacity": 90,
+            "color1": "#3B1C6E",
+            "color2": "#FF6FB0",
+            "amount": 60,
+            "pulse": 50,
+            "seed": 7,
+            "transform": {
+              "yaw": 40,
+              "pitch": 10,
+              "scale": 130
+            }
+          },
+          {
+            "id": 3,
+            "kind": "noise",
+            "output": "mask_only",
+            "color1": "#1B1F3A",
+            "color2": "#B0C4FF",
+            "amount": 55,
+            "seed": 12,
+            "transform": {
+              "scale": 80
+            }
+          },
+          {
+            "id": 4,
+            "kind": "blur",
+            "mask": {
+              "layer": 3,
+              "mode": "light"
+            },
+            "amount": 25
+          },
+          {
+            "id": 5,
+            "kind": "hue_shift",
+            "mask": {
+              "layer": 3,
+              "mode": "dark"
+            },
+            "amount": 12
+          },
+          {
+            "id": 6,
+            "kind": "stars",
+            "blend": "add",
+            "color1": "#FFFFFF",
+            "amount": 70,
+            "height": 50,
+            "twinkle": 50,
+            "seed": 5
+          },
+          {
+            "id": 7,
+            "kind": "bloom",
+            "amount": 40,
+            "height": 55
+          }
+        ]
+      },
+      "clouds": {
+        "mode": "hidden"
+      }
+    },
+    "sky-galaxy": {
+      "blocks": {
+        "mode": "average"
+      },
+      "fluids": {
+        "mode": "average"
+      },
+      "block_entities": {
+        "mode": "average"
+      },
+      "decorations": {
+        "mode": "average"
+      },
+      "sky": {
+        "mode": "layers",
+        "celestial": "hide",
+        "extent": "sphere",
+        "layers": [
+          {
+            "id": 1,
+            "kind": "gradient",
+            "color1": "#0A0D1A",
+            "color2": "#010206",
+            "height": 30,
+            "amount": 60
+          },
+          {
+            "id": 2,
+            "kind": "noise",
+            "blend": "add",
+            "opacity": 45,
+            "color1": "#000000",
+            "color2": "#1C2238",
+            "amount": 40,
+            "seed": 2,
+            "transform": {
+              "roll": 70,
+              "scale": 200
+            }
+          },
+          {
+            "id": 3,
+            "kind": "stars",
+            "blend": "add",
+            "color1": "#FFFFFF",
+            "amount": 60,
+            "height": 85,
+            "twinkle": 50,
+            "seed": 9
+          },
+          {
+            "id": 4,
+            "kind": "galaxy",
+            "blend": "add",
+            "color1": "#8FB2FF",
+            "color2": "#FFD9A6",
+            "color3": "#6FC3FF",
+            "amount": 40,
+            "tilt": 68,
+            "dust": 85,
+            "jets": 80,
+            "detail": 70,
+            "motion": 50,
+            "seed": 4,
+            "transform": {
+              "yaw": 135,
+              "pitch": 46,
+              "roll": 30,
+              "scale": 140
+            }
+          },
+          {
+            "id": 5,
+            "kind": "deep_field",
+            "blend": "add",
+            "color1": "#FFD2A0",
+            "color2": "#A9C4FF",
+            "amount": 55,
+            "height": 45,
+            "seed": 3,
+            "transform": {
+              "yaw": 195,
+              "pitch": 22,
+              "roll": 55
+            }
+          },
+          {
+            "id": 6,
+            "kind": "fractal",
+            "blend": "add",
+            "opacity": 16,
+            "color1": "#1A2A52",
+            "color2": "#8A4A3C",
+            "amount": 75,
+            "seed": 21,
+            "transform": {
+              "scale": 260
+            }
+          },
+          {
+            "id": 7,
+            "kind": "bloom",
+            "amount": 35,
+            "height": 55
+          }
+        ]
+      },
+      "clouds": {
+        "mode": "hidden"
+      }
+    },
+    "sky-meteors": {
+      "blocks": {
+        "mode": "average"
+      },
+      "fluids": {
+        "mode": "average"
+      },
+      "block_entities": {
+        "mode": "average"
+      },
+      "decorations": {
+        "mode": "average"
+      },
+      "sky": {
+        "mode": "layers",
+        "celestial": "hide",
+        "extent": "sphere",
+        "layers": [
+          {
+            "id": 1,
+            "kind": "gradient",
+            "color1": "#101A33",
+            "color2": "#02040A",
+            "height": 25,
+            "amount": 60
+          },
+          {
+            "id": 2,
+            "kind": "noise",
+            "blend": "add",
+            "opacity": 45,
+            "color1": "#000000",
+            "color2": "#26304D",
+            "amount": 40,
+            "seed": 6,
+            "transform": {
+              "roll": 60,
+              "scale": 200
+            }
+          },
+          {
+            "id": 3,
+            "kind": "stars",
+            "blend": "add",
+            "color1": "#FFFFFF",
+            "amount": 55,
+            "height": 50,
+            "twinkle": 50,
+            "seed": 11
+          },
+          {
+            "id": 4,
+            "kind": "meteors",
+            "blend": "add",
+            "color1": "#E4EEFF",
+            "color2": "#A8FFC4",
+            "amount": 50,
+            "speed": 50,
+            "length": 40,
+            "shower": 70,
+            "seed": 1,
+            "transform": {
+              "yaw": 45,
+              "pitch": 55
+            }
+          }
+        ]
+      },
+      "clouds": {
+        "mode": "hidden"
+      }
+    },
+    "sky-aurora": {
+      "blocks": {
+        "mode": "average"
+      },
+      "fluids": {
+        "mode": "average"
+      },
+      "block_entities": {
+        "mode": "average"
+      },
+      "decorations": {
+        "mode": "average"
+      },
+      "sky": {
+        "mode": "layers",
+        "celestial": "hide",
+        "extent": "sphere",
+        "turning": {},
+        "layers": [
+          {
+            "id": 1,
+            "kind": "gradient",
+            "color1": "#0A1424",
+            "color2": "#020409",
+            "height": 22,
+            "amount": 55
+          },
+          {
+            "id": 2,
+            "kind": "glow",
+            "blend": "add",
+            "opacity": 6,
+            "color1": "#1C5C40",
+            "amount": 35,
+            "height": 6
+          },
+          {
+            "id": 3,
+            "kind": "stars",
+            "blend": "add",
+            "opacity": 85,
+            "color1": "#FFFFFF",
+            "amount": 60,
+            "height": 50,
+            "twinkle": 50,
+            "seed": 6
+          },
+          {
+            "id": 4,
+            "kind": "aurora",
+            "blend": "add",
+            "color1": "#3DFF8F",
+            "color2": "#7A4FE0",
+            "height": 50,
+            "amount": 65,
+            "speed": 50,
+            "seed": 3,
+            "transform": {
+              "pitch": 6
+            }
+          }
+        ]
+      },
+      "clouds": {
+        "mode": "hidden"
+      }
+    },
+    "sky-trails": {
+      "blocks": {
+        "mode": "average"
+      },
+      "fluids": {
+        "mode": "average"
+      },
+      "block_entities": {
+        "mode": "average"
+      },
+      "decorations": {
+        "mode": "average"
+      },
+      "sky": {
+        "mode": "layers",
+        "celestial": "hide",
+        "extent": "sphere",
+        "turning": {
+          "amount": 100,
+          "clock": "real",
+          "height": 40,
+          "trails": 45,
+          "trailLight": 60
+        },
+        "layers": [
+          {
+            "id": 1,
+            "kind": "gradient",
+            "color1": "#14203A",
+            "color2": "#020308",
+            "height": 20,
+            "amount": 55
+          },
+          {
+            "id": 2,
+            "kind": "stars",
+            "blend": "add",
+            "color1": "#FFFFFF",
+            "amount": 75,
+            "height": 30,
+            "seed": 8
+          }
+        ]
+      },
+      "clouds": {
+        "mode": "hidden"
+      }
+    }
+  }
+}

@@ -18,6 +18,7 @@ import dev.albedo.core.texture.TextureStore;
 import java.io.File;
 import java.io.IOException;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -38,6 +39,7 @@ public final class Albedo {
     private final ConfigFile file;
     private final HotKeys hotKeys = new HotKeys();
     private volatile Config config;
+    private boolean unsaved;
     private volatile Config effective;
     private volatile Policy policy = Policy.DISABLED;
     private final ServerVisit visit = new ServerVisit();
@@ -82,6 +84,9 @@ public final class Albedo {
 
     /** Persisted config without per-visit server overrides. */
     public Config storedConfig() { return config; }
+
+    /** Whether the last save failed, so that the settings last only until the game quits. */
+    public boolean unsaved() { return unsaved; }
 
     public String server() { return visit.host(); }
 
@@ -228,7 +233,8 @@ public final class Albedo {
             if (file.changedOnDisk()) {
                 Policy before = policy;
                 if (reload()) {
-                    showMessage("config reloaded");
+                    int problems = file.problems();
+                    showMessage("config reloaded" + (problems == 0 ? "" : ", settings not understood: " + problems + " (see the log)"));
                     refresh(before);
                 }
             }
@@ -274,11 +280,15 @@ public final class Albedo {
     public RefreshResult apply(Config next, Config.State chosen) {
         Config before = effective, previous = config;
         Config saved = chosen == null ? next : visit.choose(next, chosen);
+        // The same settings can come without what the file keeps for a newer version.
+        if (saved.equals(previous)) saved = previous;
         Policy old = policy;
         setConfig(saved);
-        if (effective.equals(before) && saved.equals(previous)) return RefreshResult.painted(0, false, 0);
-        file.save(saved);
-        if (!effective.state().equals(before.state())) showMessage(effective.state().toString());
+        if (!unsaved && effective.equals(before) && saved.equals(previous)) return RefreshResult.painted(0, false, 0);
+        unsaved = !file.save(saved);
+        if (!unsaved) setConfig(ConfigCodec.settled(saved));
+        if (unsaved) showMessage("settings not saved (see the log)");
+        else if (!effective.state().equals(before.state())) showMessage(effective.state().toString());
         return refresh(old);
     }
 
@@ -339,12 +349,21 @@ public final class Albedo {
     private boolean reload() {
         try {
             setConfig(file.load());
+            unsaved = false;
             return true;
         } catch (IOException | RuntimeException e) {
             file.warnInvalid(e);
             showMessage("config error - " + e.getMessage());
             return false;
         }
+    }
+
+    /** The profile in the text of a profile file, where the log names what this version does not understand. */
+    public Profile importProfile(String json) {
+        Set<String> problems = new LinkedHashSet<String>();
+        Profile p = ConfigCodec.decodeProfileFile(json, problems::add);
+        file.warnNotUnderstood("the imported profile", problems);
+        return p;
     }
 
     public File exportProfile(Profile p) throws IOException {

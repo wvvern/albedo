@@ -13,8 +13,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-/** The config file: its first write, the copy of an invalid file and the export of a profile. */
+/** The config file: its first write, the copies of a file that a save replaces, and the export of a profile. */
 class ConfigFileTest {
     @TempDir
     Path dir;
@@ -36,12 +37,155 @@ class ConfigFileTest {
     }
 
     @Test
-    void anInvalidFileKeepsACopyAndStaysAsItIs() throws IOException {
-        Files.createDirectories(configJson().getParent());
-        Files.write(configJson(), "{ not json".getBytes(StandardCharsets.UTF_8));
-        assertEquals(Config.defaults(), file().loadOrCreate());
+    void aBrokenFileIsSetAsideBeforeTheFirstSave() throws IOException {
+        Path first = dir.resolve("albedo/config.invalid.json"), second = dir.resolve("albedo/config.invalid-2.json");
+        write("{ not json");
+        ConfigFile file = file();
+        assertEquals(Config.defaults(), file.loadOrCreate());
+        assertEquals("{ not json", read(configJson()), "a read changes nothing");
+        assertFalse(Files.exists(first));
+        Config off = Config.defaults().withEnabled(false);
+        assertTrue(file.save(off));
+        assertTrue(file.save(off));
+        assertEquals("{ not json", read(first));
+        assertFalse(Files.exists(second), "one copy for one file");
+        assertEquals(off, file().loadOrCreate());
+
+        // The player breaks it again just before the mod saves.
+        write("{ \"enabled\": true");
+        touch(-10000);
+        assertTrue(file.save(off));
+        assertEquals("{ not json", read(first), "an older copy stays");
+        assertEquals("{ \"enabled\": true", read(second));
+        assertEquals(off, file.load());
+    }
+
+    @Test
+    void aBrokenFileThatCannotBeSetAsideStays() throws IOException {
+        write("{ not json");
+        ConfigFile file = file();
+        file.loadOrCreate();
+        Path folder = configJson().getParent();
+        assumeTrue(folder.toFile().setWritable(false) && !Files.isWritable(folder), "the root user writes everywhere");
+        try {
+            assertFalse(file.save(Config.defaults()));
+            assertFalse(file.save(Config.defaults()), "the next save too");
+            assertEquals("{ not json", read(configJson()));
+        } finally {
+            assertTrue(folder.toFile().setWritable(true));
+        }
+        assertTrue(file.save(Config.defaults()));
         assertEquals("{ not json", read(dir.resolve("albedo/config.invalid.json")));
-        assertEquals("{ not json", read(configJson()), "the next save writes over it");
+    }
+
+    @Test
+    void aFileOfANewerVersionGetsABackupBeforeTheFirstSave() throws IOException {
+        String newer = "{ \"format\": 3, \"enabled\": true, \"weather\": [1, 2] }";
+        write(newer);
+        Path first = dir.resolve("albedo/config.format-3.json"), second = dir.resolve("albedo/config.format-3-2.json");
+        ConfigFile file = file();
+        Config c = file.loadOrCreate();
+        assertFalse(Files.exists(first), "a read changes nothing");
+        assertEquals(newer, read(configJson()));
+        assertTrue(file.save(c.withEnabled(false)));
+        assertTrue(file.save(c));
+        assertEquals(newer, read(first));
+        assertFalse(Files.exists(second), "one backup for one file");
+        String own = read(configJson());
+        assertTrue(own.contains("\"format\": 3") && own.contains("\"weather\": [1, 2]"), own);
+
+        // The next start finds the file that this version wrote.
+        file = file();
+        assertTrue(file.save(file.loadOrCreate().withEnabled(false)));
+        assertFalse(Files.exists(second));
+
+        // The player went back to the newer version for a while.
+        String again = "{ \"format\": 3, \"enabled\": false, \"weather\": [5] }";
+        write(again);
+        file = file();
+        assertTrue(file.save(file.loadOrCreate().withEnabled(true)));
+        assertEquals(newer, read(first), "an older backup stays");
+        assertEquals(again, read(second));
+    }
+
+    @Test
+    void aFileOfANewerVersionWithoutRoomForABackupStays() throws IOException {
+        String newer = "{ \"format\": 2 }";
+        write(newer);
+        ConfigFile file = file();
+        Config c = file.loadOrCreate();
+        Path folder = configJson().getParent();
+        assumeTrue(folder.toFile().setWritable(false) && !Files.isWritable(folder), "the root user writes everywhere");
+        try {
+            assertFalse(file.save(c.withEnabled(false)));
+            assertEquals(newer, read(configJson()));
+        } finally {
+            assertTrue(folder.toFile().setWritable(true));
+        }
+        assertTrue(file.save(c.withEnabled(false)));
+        assertEquals(newer, read(dir.resolve("albedo/config.format-2.json")));
+    }
+
+    @Test
+    void aDeletedFileOfANewerVersionNeedsNoBackup() throws IOException {
+        for (boolean seen : new boolean[]{false, true}) {
+            write("{ \"format\": 2 }");
+            ConfigFile file = file();
+            Config c = file.loadOrCreate();
+            Files.delete(configJson());
+            if (seen) assertThrows(IOException.class, file::load);
+            assertTrue(file.save(c), "seen by a tick: " + seen);
+            assertTrue(Files.exists(configJson()));
+        }
+    }
+
+    @Test
+    void aChangeOnDiskThatAFailedSaveFindsIsStillRead() throws IOException {
+        ConfigFile file = file();
+        Config c = file.loadOrCreate();
+        write("{ \"enabled\": false }");
+        touch(-10000);
+        File folder = configJson().getParent().toFile(), json = configJson().toFile();
+        assumeTrue(folder.setWritable(false) && json.setWritable(false) && !Files.isWritable(configJson()), "the root user writes everywhere");
+        try {
+            assertFalse(file.save(c));
+            assertTrue(file.changedOnDisk());
+        } finally {
+            assertTrue(folder.setWritable(true) && json.setWritable(true));
+        }
+    }
+
+    @Test
+    void aReadOnlyFolderStillSavesAFileOfThisVersion() throws IOException {
+        ConfigFile file = file();
+        Config c = file.loadOrCreate();
+        Path folder = configJson().getParent();
+        assumeTrue(folder.toFile().setWritable(false) && !Files.isWritable(folder), "the root user writes everywhere");
+        try {
+            assertTrue(file.save(c.withEnabled(false)));
+        } finally {
+            assertTrue(folder.toFile().setWritable(true));
+        }
+        assertFalse(file.load().enabled());
+    }
+
+    @Test
+    void theLogNamesEachSettingOnlyOnce() throws IOException {
+        FakePlatform platform = new FakePlatform(dir.toFile());
+        ConfigFile file = new ConfigFile(platform);
+        write("{ \"enabeld\": false }");
+        file.loadOrCreate();
+        assertEquals(1, platform.warnings.size());
+        assertTrue(platform.warnings.get(0).contains("root: unknown setting 'enabeld'. Use one of [enabled, "), platform.warnings.get(0));
+        for (int i = 0; i < 5; i++) file.load();
+        assertEquals(1, platform.warnings.size(), "a reload of the same mistake is silent");
+        write("{ \"enabeld\": false, \"foo\": 1 }");
+        file.load();
+        assertEquals(2, platform.warnings.size());
+        assertFalse(platform.warnings.get(1).contains("enabeld"), platform.warnings.get(1));
+        assertEquals(2, file.problems());
+        assertTrue(file.save(file.load().withEnabled(false)));
+        assertFalse(file.changedOnDisk(), "its own save is no reason to read the file again");
     }
 
     @Test
@@ -94,6 +238,15 @@ class ConfigFileTest {
         File out = file().exportProfile(p.name(), "{}");
         assertEquals(dir.resolve("albedo/profiles/my_profile_1.json").toFile(), out);
         assertEquals("{}", read(out.toPath()));
+    }
+
+    private void write(String text) throws IOException {
+        Files.createDirectories(configJson().getParent());
+        Files.write(configJson(), text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private void touch(int ms) {
+        assertTrue(configJson().toFile().setLastModified(System.currentTimeMillis() + ms));
     }
 
     private static String read(Path p) throws IOException {

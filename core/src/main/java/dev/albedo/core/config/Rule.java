@@ -19,6 +19,7 @@ public final class Rule {
     /** The values of the fields in {@link #own}; the other fields have no meaning. */
     private final Appearance values;
     private final Set<Appearance.Field> own;
+    private final Kept kept;
 
     /** A group that sets all fields of {@code appearance}, or none of them with {@code globalLook}. */
     public Rule(String name, List<String> patterns, Appearance appearance, boolean globalLook) {
@@ -26,16 +27,17 @@ public final class Rule {
     }
 
     public Rule(String name, List<String> patterns, Appearance values, Set<Appearance.Field> own) {
-        this(name, Collections.unmodifiableList(new ArrayList<String>(patterns)), compile(patterns), values, own);
+        this(name, Collections.unmodifiableList(new ArrayList<String>(patterns)), compile(patterns), values, own, Kept.NONE);
     }
 
     /** Copies share the compiled patterns, so changing a look or name doesn't recompile anything. */
-    private Rule(String name, List<String> patterns, List<Glob> globs, Appearance values, Set<Appearance.Field> own) {
+    private Rule(String name, List<String> patterns, List<Glob> globs, Appearance values, Set<Appearance.Field> own, Kept kept) {
         this.name = name;
         this.patterns = patterns;
         this.globs = globs;
         this.values = values;
         this.own = Collections.unmodifiableSet(own.isEmpty() ? EnumSet.noneOf(Appearance.Field.class) : EnumSet.copyOf(own));
+        this.kept = kept;
     }
 
     private static List<Glob> compile(List<String> patterns) {
@@ -69,18 +71,22 @@ public final class Rule {
     /** True when the group sets no field and so takes its category's look. */
     public boolean usesGlobalLook() { return own.isEmpty(); }
 
-    public Rule withName(String n) { return new Rule(n, patterns, globs, values, own); }
+    public Rule withName(String n) { return new Rule(n, patterns, globs, values, own, kept); }
 
-    public Rule withPatterns(List<String> p) { return new Rule(name, p, values, own); }
+    public Rule withPatterns(List<String> p) { return new Rule(name, p, values, own).withKept(kept); }
 
     /** The group with the look {@code look}, where each field that differs from its look under {@code category} becomes its own. */
     public Rule withLook(Appearance look, Appearance category) {
         EnumSet<Appearance.Field> next = look.differences(lookIn(category));
         next.addAll(own);
-        return new Rule(name, patterns, globs, look, next);
+        return new Rule(name, patterns, globs, look, next, kept);
     }
 
-    public Rule withGlobalLook() { return new Rule(name, patterns, globs, values, EnumSet.noneOf(Appearance.Field.class)); }
+    public Rule withGlobalLook() { return new Rule(name, patterns, globs, values, EnumSet.noneOf(Appearance.Field.class), kept); }
+
+    Kept kept() { return kept; }
+
+    Rule withKept(Kept k) { return new Rule(name, patterns, globs, values, own, k); }
 
     @Override
     public boolean equals(Object o) {
