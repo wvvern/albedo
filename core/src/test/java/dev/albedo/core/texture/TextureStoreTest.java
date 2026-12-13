@@ -29,6 +29,7 @@ import static dev.albedo.core.texture.TextureFixtures.policy;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -127,6 +128,17 @@ class TextureStoreTest {
         assertEquals(0, r.repainted);
         assertEquals(1, r.needReload);
         assertFalse(store.catalog(Category.BLOCKS).containsKey("minecraft:stone"), "a gone texture leaves the store");
+    }
+
+    @Test
+    void aReloadedTextureOverTheBudgetLeavesNoOldOriginal() {
+        TextureStore store = new TextureStore(16);
+        String name = "minecraft:block/stone";
+        Layout layout = Layout.of(name);
+        assertTrue(store.record(name, layout, filled(1, 1, GRAY), pixels -> true, null));
+        assertFalse(store.record(name, layout, filled(4, 4, WHITE), pixels -> true, null));
+        assertNull(store.original(name), "the image of the pack before");
+        assertFalse(store.complete());
     }
 
     @Test

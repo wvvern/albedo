@@ -191,6 +191,7 @@ public final class TextureStore {
             } else {
                 if (bytes.get() + delta > budget) {
                     overBudget.add(name);
+                    if (before != null) forget(name, before); // the image of the resource packs before the reload
                     return false;
                 }
                 overBudget.remove(name);
