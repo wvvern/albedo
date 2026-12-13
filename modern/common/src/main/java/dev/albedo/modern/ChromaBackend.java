@@ -4,6 +4,10 @@ import dev.albedo.core.texture.AtlasPaths;
 import dev.albedo.core.texture.ChromaFrames;
 import dev.albedo.core.texture.ChromaTexels;
 import dev.albedo.modern.mixin.TextureAtlasAccessor;
+//? if >=1.21.11 {
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.TextureFilteringMethod;
+//?}
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
@@ -21,6 +25,19 @@ interface ChromaBackend extends ChromaFrames.Backend<TextureAtlas> {
     @Override
     default Object layout(TextureAtlas atlas) {
         return ((TextureAtlasAccessor) atlas).albedo$texturesByName();
+    }
+
+    /**
+     * The linear filters and the RGSS samples of the game read less than two texels beside a sprite in each mip level, and only
+     * anisotropic filters read the whole border, which no version before 1.21.11 has.
+     */
+    @Override
+    default int reach() {
+        //? if >=1.21.11 {
+        return Minecraft.getInstance().options.textureFiltering().get() == TextureFilteringMethod.ANISOTROPIC ? ChromaTexels.Atlas.WHOLE_BORDER : 2;
+        //?} else {
+        /*return ChromaTexels.Atlas.WHOLE_BORDER;
+        *///?}
     }
 
     @Override

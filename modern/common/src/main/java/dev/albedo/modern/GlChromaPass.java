@@ -154,7 +154,7 @@ final class GlChromaPass implements ChromaBackend {
         }
 
         @Override
-        public void texels(int[][] levels) {
+        public void texels(ChromaTexels.Level[] levels) {
             GlState saved = GlState.ofAll();
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);
             GlStateManager._bindTexture(texels);
@@ -165,7 +165,7 @@ final class GlChromaPass implements ChromaBackend {
             for (int level = 0; level < widths.length; level++) {
                 ByteBuffer bytes = MemoryUtil.memAlloc(widths[level] * heights[level] * 4);
                 try {
-                    ChromaTexels.rgba(levels[level], bytes);
+                    ChromaTexels.rgba(levels[level].texels, bytes);
                     GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, level, 0, 0, widths[level], heights[level], GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, bytes);
                 } finally {
                     MemoryUtil.memFree(bytes);

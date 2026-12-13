@@ -169,7 +169,7 @@ final class FixedChromaPass implements ChromaBackend {
         }
 
         @Override
-        public void texels(int[][] levels) {
+        public void texels(ChromaTexels.Level[] levels) {
             withState(() -> {
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, texels);
                 GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
@@ -177,8 +177,8 @@ final class FixedChromaPass implements ChromaBackend {
                 GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
                 GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
                 for (int level = 0; level < widths.length; level++) {
-                    ByteBuffer bytes = BufferUtils.createByteBuffer(levels[level].length * 4);
-                    ChromaTexels.rgba(levels[level], bytes);
+                    ByteBuffer bytes = BufferUtils.createByteBuffer(levels[level].texels.length * 4);
+                    ChromaTexels.rgba(levels[level].texels, bytes);
                     GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, level, 0, 0, widths[level], heights[level], GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, bytes);
                 }
             });

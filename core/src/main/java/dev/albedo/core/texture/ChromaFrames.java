@@ -43,7 +43,7 @@ public final class ChromaFrames<A> {
     public interface Target<T> extends AutoCloseable {
         boolean sameTexture(T atlas);
 
-        void texels(int[][] levels);
+        void texels(ChromaTexels.Level[] levels);
 
         /** Copies each mip level of the atlas, which has the painted colors, into the pristine copy. */
         void keep();
@@ -71,6 +71,11 @@ public final class ChromaFrames<A> {
         Object layout(T atlas);
 
         void sprites(String atlasName, T atlas, ChromaTexels.Atlas texels);
+
+        /** How many texels beside a sprite the game can read in each mip level, see {@link ChromaTexels.Atlas#levels}. */
+        default int reach() {
+            return ChromaTexels.Atlas.WHOLE_BORDER;
+        }
     }
 
     public static final class Size {
@@ -126,6 +131,7 @@ public final class ChromaFrames<A> {
     private final float[] turns = new float[Chroma.TURN_FLOATS];
     private Pass pass = Pass.IDLE;
     private int paints;
+    private int reach;
     private boolean texelsStale = true;
     private double seconds;
 
@@ -154,9 +160,10 @@ public final class ChromaFrames<A> {
         }
         long start = DevMode.enabled() ? System.nanoTime() : 0;
         try {
-            int now = host.texturePaints();
-            boolean changed = texelsStale || now != paints;
+            int now = host.texturePaints(), reachNow = backend.reach();
+            boolean changed = texelsStale || now != paints || reachNow != reach;
             paints = now;
+            reach = reachNow;
             texelsStale = false;
             // Other texels can move now, and those of the last frame would keep their turned colors.
             if (changed) restore();
@@ -255,7 +262,7 @@ public final class ChromaFrames<A> {
         backend.sprites(name, atlas, texels);
         if (!texels.moving()) return;
         if (backend.compile().dead()) throw new IllegalStateException("the Chroma shader does not compile");
-        int[][] levels = texels.levels(size.levels);
+        ChromaTexels.Level[] levels = texels.levels(size.levels, reach);
         Target<A> target = old;
         if (target == null || !target.sameTexture(atlas)) {
             target = backend.create(atlas, size);

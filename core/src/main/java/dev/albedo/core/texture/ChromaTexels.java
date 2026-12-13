@@ -1,6 +1,9 @@
 package dev.albedo.core.texture;
 
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * The texels that tell the GPU pass of Chroma how to turn the colors of an atlas in each frame: the speed, the hue of
@@ -39,12 +42,28 @@ public final class ChromaTexels {
         boolean texels(String location, int w, int h, int[] out);
     }
 
+    /** The moving texels of one mip level, and the rectangles that hold all of them: x, y, width and height of each. */
+    public static final class Level {
+        public final int[] texels;
+        public final int[] rects;
+
+        Level(int[] texels, int[] rects) {
+            this.texels = texels;
+            this.rects = rects;
+        }
+    }
+
     public static final class Atlas {
+        /** A value of {@code reach} that moves the whole border of each sprite. */
+        public static final int WHOLE_BORDER = Integer.MAX_VALUE;
+
         private final int width, height;
         private final Source source;
         // Lazily allocated on the first moving sprite so static atlases use no memory.
         private int[] level;
         private int[] frame = new int[0];
+        /** The x, y, width and height of each moving sprite with its border, and the border. */
+        private final List<int[]> sprites = new ArrayList<int[]>();
 
         public Atlas(int width, int height, Source source) {
             this.width = width;
@@ -58,6 +77,7 @@ public final class ChromaTexels {
             if (!source.texels(location, w, h, frame)) return;
             if (level == null) level = new int[width * height];
             place(frame, w, h, border, level, width, height, x, y);
+            sprites.add(new int[]{x, y, w + 2 * border, h + 2 * border, border});
         }
 
         public int width() {
@@ -68,12 +88,44 @@ public final class ChromaTexels {
             return level != null;
         }
 
-        public int[][] levels(int count) {
+        /**
+         * The mip levels of the pass.
+         *
+         * @param reach how many texels of its border the game can read beside a sprite in each level; the pass leaves the rest
+         */
+        public Level[] levels(int count, int reach) {
             if (level == null) throw new IllegalStateException("the atlas has no moving sprite");
-            int[][] out = new int[count][];
-            out[0] = level;
-            for (int i = 1; i < count; i++) out[i] = halve(out[i - 1], levelSize(width, i - 1), levelSize(height, i - 1));
+            Level[] out = new Level[count];
+            int[] texels = level;
+            for (int i = 0; i < count; i++) {
+                int w = levelSize(width, i), h = levelSize(height, i);
+                if (i > 0) texels = halve(texels, levelSize(width, i - 1), levelSize(height, i - 1));
+                int[] kept = new int[w * h];
+                int[] rects = new int[sprites.size() * 4];
+                int at = 0;
+                for (int[] s : sprites) {
+                    int x0 = from(s[0], s[4], i, reach), x1 = to(s[0] + s[2], s[4], i, reach, w);
+                    int y0 = from(s[1], s[4], i, reach), y1 = to(s[1] + s[3], s[4], i, reach, h);
+                    if (x0 >= x1 || y0 >= y1) continue;
+                    for (int y = y0; y < y1; y++) System.arraycopy(texels, y * w + x0, kept, y * w + x0, x1 - x0);
+                    rects[at++] = x0;
+                    rects[at++] = y0;
+                    rects[at++] = x1 - x0;
+                    rects[at++] = y1 - y0;
+                }
+                out[i] = new Level(kept, Arrays.copyOf(rects, at));
+            }
             return out;
+        }
+
+        /** The first texel of a level that the pass moves, of a sprite whose border starts at {@code start} in level 0. */
+        private static int from(int start, int border, int level, int reach) {
+            return reach >= border ? start >> level : Math.max(start >> level, (start + border >> level) - reach);
+        }
+
+        private static int to(int end, int border, int level, int reach, int size) {
+            int round = (1 << level) - 1, last = end + round >> level;
+            return Math.min(size, reach >= border ? last : Math.min(last, (end - border + round >> level) + reach));
         }
     }
 

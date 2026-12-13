@@ -64,7 +64,7 @@ class ChromaFramesTest {
 
         @Override public boolean sameTexture(Atlas a) { return a.texture == texture; }
 
-        @Override public void texels(int[][] levels) { events.add("texels " + texture); }
+        @Override public void texels(ChromaTexels.Level[] levels) { events.add("texels " + texture); }
 
         @Override public void keep() { events.add("keep " + texture); }
 

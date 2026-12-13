@@ -3,6 +3,7 @@ package dev.albedo.modern;
 //? if device_chroma && !renderpearl {
 /*import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import dev.albedo.core.Albedo;
 import dev.albedo.core.shader.ShaderSource;
 import dev.albedo.core.shader.ShaderState;
@@ -13,13 +14,13 @@ import net.minecraft.resources.Identifier;
 // The Chroma pass from 1.21.11 to 26.2: a render pass of its own into each mip level of an atlas, with a pipeline that the game
 // compiles from the complete shader text of the mod.
 final class PrecompiledChromaPass implements ChromaBackend, DeviceChromaTarget.Pipelines {
-    // One triangle over the whole mip level with no blend and no depth, so that each texel of the pass replaces the atlas texel.
+    // Two triangles for each moving sprite in each mip level with no blend and no depth, so that each texel of the pass replaces the atlas texel.
     private static final RenderPipeline PIPELINE = DeviceApi.triangles(DeviceApi.sampler(DeviceApi.sampler(
             DeviceApi.uniformBlock(DeviceApi.colorOnly(RenderPipeline.builder()), "AlbedoChroma"), "AlbedoPristine"), "AlbedoTexels")
             .withLocation(Identifier.fromNamespaceAndPath(Albedo.MOD_ID, "pipeline/chroma"))
-            .withVertexShader(Identifier.fromNamespaceAndPath(Albedo.MOD_ID, ShaderSource.CHROMA))
+            .withVertexShader(Identifier.fromNamespaceAndPath(Albedo.MOD_ID, ShaderSource.CHROMA_SPRITES))
             .withFragmentShader(Identifier.fromNamespaceAndPath(Albedo.MOD_ID, ShaderSource.CHROMA))
-            .withCull(false), null)
+            .withCull(false), DefaultVertexFormat.POSITION_TEX)
             .build();
 
     // Copies mip levels above 0; see DeviceChromaTarget.copy().
@@ -30,7 +31,7 @@ final class PrecompiledChromaPass implements ChromaBackend, DeviceChromaTarget.P
             .withCull(false), null)
             .build();
 
-    private static final Precompiled PIPELINE_SHADER = new Precompiled(PIPELINE, ShaderSource.CHROMA, ShaderSource.CHROMA, "",
+    private static final Precompiled PIPELINE_SHADER = new Precompiled(PIPELINE, ShaderSource.CHROMA_SPRITES, ShaderSource.CHROMA, "",
             "Chroma shader", "Chroma is off.");
     private static final Precompiled COPY_SHADER = new Precompiled(COPY, ShaderSource.CHROMA, ShaderSource.CHROMA_COPY, "",
             "Chroma copy shader", "Chroma is off.");
