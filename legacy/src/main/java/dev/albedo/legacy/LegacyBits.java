@@ -14,8 +14,6 @@ import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.util.ResourceLocation;
 
 import java.util.Collection;
-import java.util.Collections;
-import java.util.Map;
 
 /**
  * Twin of modern {@code ParticleBits}: the copy of the block atlas, which also has the items, for the particles that draw
@@ -35,7 +33,7 @@ final class LegacyBits {
     private LegacyBits() {}
 
     static void frameStart() {
-        Albedo.updateBits(ATLASES, LegacyBits::atlases);
+        Albedo.updateBits(ATLASES, LegacyChroma::atlases);
         TINTS.gpuHue(LegacyChroma.gpuHue());
     }
 
@@ -63,11 +61,6 @@ final class LegacyBits {
         return BACKEND.texture != null && Game.blocksTexture().equals(location) ? COPY : location;
     }
 
-    private static Map<Object, TextureMap> atlases() {
-        TextureMap atlas = Minecraft.getMinecraft().getTextureMapBlocks();
-        return atlas == null ? Collections.<Object, TextureMap>emptyMap() : Collections.<Object, TextureMap>singletonMap(COPY, atlas);
-    }
-
     private static final class Backend implements BitAtlases.Backend<TextureMap> {
         private DynamicTexture texture;
         private int width;
@@ -76,7 +69,7 @@ final class LegacyBits {
         public ChromaFrames.Size size(TextureMap atlas) {
             if (sprites(atlas).isEmpty()) return null;
             ChromaFrames.Size size = LegacyChromaTarget.sizeOf(0, atlas.getGlTextureId());
-            return size != null && size.present() ? size : null;
+            return size.present() ? size : null;
         }
 
         /** The first sprite but not the missing one, which lives as long as the map, so that a reload changes the token. */
@@ -111,7 +104,6 @@ final class LegacyBits {
                 texture = new DynamicTexture(newWidth, height);
                 width = newWidth;
                 Minecraft.getMinecraft().getTextureManager().loadTexture(COPY, texture);
-                TINTS.clear();
             }
             System.arraycopy(argb, 0, texture.getTextureData(), 0, argb.length);
             texture.updateDynamicTexture();

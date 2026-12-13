@@ -122,11 +122,14 @@ public final class LegacyHooks {
 
     /** Drops the kept original of a downloaded texture that the game deletes. */
     public static void deletingTexture(ResourceLocation location) {
+        String name = downloadedName(location);
+        if (name != null) Albedo.forgetTexture(name);
+    }
+
+    /** The name that the core has for a downloaded skin or cape, or null for any other texture. */
+    static String downloadedName(ResourceLocation location) {
         ITextureObject texture = Minecraft.getMinecraft().getTextureManager().getTexture(location);
-        if (texture instanceof ThreadDownloadImageData) {
-            String name = ((DownloadedTextureUpload.State) texture).albedo$name();
-            if (name != null) Albedo.forgetTexture(name);
-        }
+        return texture instanceof ThreadDownloadImageData ? ((DownloadedTextureUpload.State) texture).albedo$name() : null;
     }
 
     /**

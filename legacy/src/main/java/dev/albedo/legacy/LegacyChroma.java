@@ -54,7 +54,8 @@ public final class LegacyChroma {
         FRAMES.restore();
     }
 
-    private static Map<Object, TextureMap> atlases() {
+    /** The block atlas by its name, or no atlas before the game made it. */
+    static Map<Object, TextureMap> atlases() {
         TextureMap atlas = Minecraft.getMinecraft().getTextureMapBlocks();
         return atlas == null ? Collections.<Object, TextureMap>emptyMap() : Collections.<Object, TextureMap>singletonMap(BLOCK_ATLAS, atlas);
     }

@@ -9,9 +9,7 @@ import dev.albedo.core.texture.TeamTextures;
 import dev.albedo.core.texture.TextureClassifier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
-import net.minecraft.client.renderer.ThreadDownloadImageData;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.client.renderer.texture.ITextureObject;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ResourceLocation;
@@ -88,8 +86,7 @@ public final class LegacyTeams {
 
     /** The name that the core has for a texture. */
     private static String name(ResourceLocation location) {
-        ITextureObject texture = textures().getTexture(location);
-        String name = texture instanceof ThreadDownloadImageData ? ((DownloadedTextureUpload.State) texture).albedo$name() : null;
+        String name = LegacyHooks.downloadedName(location);
         return name == null ? location.toString() : name;
     }
 
