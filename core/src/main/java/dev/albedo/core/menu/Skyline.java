@@ -21,12 +21,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
-import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /** The skies of the pictures, baked from the same layers as those of the game. All but {@link #card} is for the thread of the pictures. */
 final class Skyline {
-    private static final int BAKE_W = 512, BAKE_H = 256, CARD_W = 256, CARD_H = 128;
+    private static final int BAKE_W = 512, BAKE_H = 256, CARD_W = 256, CARD_H = 128, AVERAGE_W = 128, AVERAGE_H = 64;
     /** The directions of a picture with a ground: 110 degrees around the sunset, from just under the horizon to high up. */
     private static final float FACING = 270, VIEW = 110, HIGH = 62, LOW = -4;
     /** The colors of the sky of the game at noon, high up and at the horizon. */
@@ -45,23 +44,17 @@ final class Skyline {
     };
     private static final PixelBuffer.Heap MAKING = new PixelBuffer.Heap(0, 0);
 
-    private SkyImage baked(SkyDesign design, BooleanSupplier stale) {
+    private SkyImage baked(SkyDesign design) {
         SkyImage last = baked;
         if (last != null && last.design().baked().equals(design.baked())) return last.withDesign(design);
-        SkyImage next = SkyBaker.bake(design, BAKE_W, BAKE_H, stale);
-        if (next != null) baked = next;
-        return next;
+        return baked = SkyBaker.bake(design, BAKE_W, BAKE_H, () -> false);
     }
 
-    /** The sky behind a small world, or null when it is out of date. */
-    PixelBuffer.Heap behind(Profile p, int w, int h, BooleanSupplier stale) {
+    /** The sky behind a small world. */
+    PixelBuffer.Heap behind(Profile p, int w, int h) {
         CategorySettings cs = p.get(Category.SKY);
         PixelBuffer.Heap out = new PixelBuffer.Heap(w, h);
-        SkyImage img = null;
-        if (cs.style() == Appearance.Mode.LAYERS) {
-            img = baked(cs.sky(), stale);
-            if (img == null) return null;
-        }
+        SkyImage img = cs.style() == Appearance.Mode.LAYERS ? baked(cs.sky()) : null;
         for (int y = 0; y < h; y++) {
             float up = HIGH - (HIGH - LOW) * (y + 0.5f) / h;
             for (int x = 0; x < w; x++) {
@@ -94,13 +87,27 @@ final class Skyline {
         return sky.style() == Appearance.Mode.LAYERS ? SkyImage.layersBottom(sky.sky().drawnExtent()) : 0;
     }
 
-    PixelBuffer.Heap around(Thumbnails textures, Profile p, int w, int h, BooleanSupplier stale) {
+    /** One pixel with the average color of a sky down to the horizon. Its small bake leaves the time of a drag to the large picture. */
+    static PixelBuffer.Heap average(SkyDesign design) {
+        SkyImage img = SkyBaker.bake(design, AVERAGE_W, AVERAGE_H, () -> false);
+        float part = (SkyImage.TOP - SkyImage.layersBottom(SkyDesign.Extent.HORIZON)) / (SkyImage.TOP - SkyImage.BOTTOM);
+        int n = Math.max(1, Math.round(part * AVERAGE_H)) * AVERAGE_W;
+        long red = 0, green = 0, blue = 0;
+        for (int i = 0; i < n; i++) {
+            int argb = img.argb()[i];
+            red += Colors.red(argb);
+            green += Colors.green(argb);
+            blue += Colors.blue(argb);
+        }
+        return new PixelBuffer.Heap(1, 1, new int[]{Colors.argb(255, (int) (red / n), (int) (green / n), (int) (blue / n))});
+    }
+
+    PixelBuffer.Heap around(Thumbnails textures, Profile p, int w, int h) {
         CategorySettings cs = p.get(Category.SKY);
         float bottom = bottom(cs);
         PixelBuffer.Heap out = new PixelBuffer.Heap(w, h);
         if (cs.style() == Appearance.Mode.LAYERS) {
-            SkyImage img = baked(cs.sky(), stale);
-            if (img == null) return null;
+            SkyImage img = baked(cs.sky());
             int rows = Math.max(1, Math.min(BAKE_H, Math.round((SkyImage.TOP - bottom) / (SkyImage.TOP - SkyImage.BOTTOM) * BAKE_H)));
             int[] argb = cs.sky().turning().turns() ? SkyTurn.preview(cs.sky().turning()).resample(img, rows, BAKE_W, rows) : img.argb();
             for (int y = 0; y < h; y++) {

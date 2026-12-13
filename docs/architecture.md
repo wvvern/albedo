@@ -133,7 +133,7 @@ The menu itself is a library that several mods share. Its sync tool writes a cop
 - `TextureFilter` finds textures and says which exception has them.
 - `Pictures` paints on a thread of its own from the originals in the `TextureStore`, with the code that paints the textures of the game. A page asks in each frame, which costs nothing until the profile, the size, or the textures change.
 
-The photos in `assets/albedo/photos` are JPEG files, which the core cannot read, so an adapter gives `Photos.Reader`.
+The photos in `assets/albedo/photos` are JPEG files, which the core cannot read, so an adapter gives `Photos.Reader`. They are scaled-down screenshots of the mod in its own test world, one for each profile from the same place.
 
 ## Animated Chroma
 

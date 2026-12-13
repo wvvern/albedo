@@ -7,7 +7,9 @@ import dev.albedo.core.config.Profile;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
@@ -27,6 +29,7 @@ public final class Photos {
     private final Executor worker;
     private final Consumer<Throwable> errors;
     private final Map<String, PixelBuffer.Heap> photos = new HashMap<String, PixelBuffer.Heap>();
+    private final Set<String> broken = new HashSet<String>();
     private Profile last;
     private String lastName;
 
@@ -36,8 +39,13 @@ public final class Photos {
         this.errors = errors;
     }
 
-    /** Whether a profile has a photo, which {@link #of} can still be reading. */
-    public boolean has(Profile p) { return name(p) != null; }
+    /** Whether a profile has a photo, which {@link #of} can still be reading. One that cannot be read counts as none. */
+    public boolean has(Profile p) {
+        String name = name(p);
+        synchronized (photos) {
+            return name != null && !broken.contains(name);
+        }
+    }
 
     /** The photo of a profile, or null while it is not ready and for a profile without one. */
     public PixelBuffer.Heap of(Profile p) {
@@ -58,6 +66,9 @@ public final class Photos {
                 photos.put(name, photo);
             }
         } catch (IOException | RuntimeException e) {
+            synchronized (photos) {
+                broken.add(name);
+            }
             errors.accept(e);
         }
     }

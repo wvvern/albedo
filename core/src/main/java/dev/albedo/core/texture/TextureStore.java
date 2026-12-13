@@ -158,6 +158,8 @@ public final class TextureStore {
     private final AtomicInteger paints = new AtomicInteger();
     /** Counts each record and drop of any texture, for the cache of {@link #movingChroma}. */
     private final AtomicInteger changes = new AtomicInteger();
+    /** As {@link #changes}, but without the skins and capes that come while the game runs. */
+    private final AtomicInteger packChanges = new AtomicInteger();
     /** The categories with a key whose kept textures all have GPU hue, stamped with {@link #changes}. */
     private final Stamped<Set<Category>> movingChroma = new Stamped<Set<Category>>();
 
@@ -207,6 +209,7 @@ public final class TextureStore {
             }
             entries.put(name, next);
             changes.incrementAndGet();
+            if (!downloaded) packChanges.incrementAndGet();
             if (next.painted().movesOnGpu() || before != null && before.painted().movesOnGpu()) paints.incrementAndGet();
             catalog.replace(before, next);
         }
@@ -327,9 +330,9 @@ public final class TextureStore {
         return now.gpuHue && now.looks != null && entry.layout.chromaTexels(now.looks, entry.original, w, h, out);
     }
 
-    /** A number that changes after each record and drop of any texture. */
-    int changes() {
-        return changes.get();
+    /** A number that changes after each record and drop of a texture of the resource packs. */
+    int packChanges() {
+        return packChanges.get();
     }
 
     /** The kept textures by name, where a texture never changes after it is there. */
@@ -357,6 +360,7 @@ public final class TextureStore {
     private synchronized void forget(String name, Entry entry) {
         if (entries.remove(name, entry)) {
             changes.incrementAndGet();
+            if (!entry.downloaded) packChanges.incrementAndGet();
             if (entry.painted().movesOnGpu()) paints.incrementAndGet();
             (entry.downloaded ? downloadedBytes : bytes).addAndGet(-entry.bytes());
             catalog.remove(entry);

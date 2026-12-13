@@ -4,16 +4,15 @@ import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.config.Profile;
 
 import java.util.concurrent.Executor;
-import java.util.function.BooleanSupplier;
 
 /**
- * One picture of the menu. It is painted on another thread, where the newest wish wins, and kept until something changes.
+ * One picture of the menu. It is painted on another thread and kept until something changes. The newest wish is the next one,
+ * but one that began is finished, so that the picture follows a slider while it moves.
  * Every other method is for the client thread.
  */
 public final class Picture {
     interface Painter {
-        /** @return null when {@code stale} says that nobody wants the picture anymore */
-        PixelBuffer.Heap paint(Profile p, Size size, long time, BooleanSupplier stale);
+        PixelBuffer.Heap paint(Profile p, Size size, long time);
     }
 
     /** In pixels, where a unit of the menu has so many of them. */
@@ -89,14 +88,14 @@ public final class Picture {
     private void work() {
         Wish mine = wish;
         try {
-            PixelBuffer.Heap next = painter.paint(mine.profile, mine.size, mine.time, () -> wish != mine);
-            if (next != null && wish == mine) done = next;
-        } catch (RuntimeException | OutOfMemoryError e) { // the picture before stays, and nothing tries the same again
+            done = painter.paint(mine.profile, mine.size, mine.time);
+        } catch (RuntimeException | OutOfMemoryError | LinkageError e) { // the picture before stays, and nothing tries the same again
             of.failed(e);
-        }
-        synchronized (this) {
-            working = false;
-            if (wish != mine) start();
+        } finally {
+            synchronized (this) {
+                working = false;
+                if (wish != mine) start();
+            }
         }
     }
 }

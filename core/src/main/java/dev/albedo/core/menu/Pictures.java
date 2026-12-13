@@ -58,7 +58,7 @@ public final class Pictures {
     private final Skyline skies = new Skyline();
     private final Photos photos;
     private final Map<Category, Picture> walls = new EnumMap<Category, Picture>(Category.class);
-    private final Picture scene, world, teams, sky;
+    private final Picture scene, world, teams, sky, skyColor;
 
     /** @param errors receives what goes wrong on the thread of the pictures */
     public Pictures(Thumbnails textures, Photos.Reader reader, Consumer<Throwable> errors) {
@@ -71,10 +71,11 @@ public final class Pictures {
         this.errors = errors;
         this.scenes = new Scenes(textures, skies);
         this.photos = new Photos(reader, worker, errors);
-        scene = new Picture(this, worker, (p, size, t, stale) -> scenes.blocks(p, size, stale));
-        world = new Picture(this, worker, (p, size, t, stale) -> scenes.world(p, size, stale));
-        teams = new Picture(this, worker, (p, size, t, stale) -> wall(size.w, size.h, teamPlayers(p)));
-        sky = new Picture(this, worker, (p, size, t, stale) -> skies.around(textures, p, size.w, size.h, stale));
+        scene = new Picture(this, worker, (p, size, t) -> scenes.blocks(p, size));
+        world = new Picture(this, worker, (p, size, t) -> scenes.world(p, size));
+        teams = new Picture(this, worker, (p, size, t) -> wall(size.w, size.h, teamPlayers(p)));
+        sky = new Picture(this, worker, (p, size, t) -> skies.around(textures, p, size.w, size.h));
+        skyColor = new Picture(this, worker, (p, size, t) -> Skyline.average(p.get(Category.SKY).sky()));
         for (Category c : Places.ALL) walls.put(c, picture(p -> shown(p, c)));
     }
 
@@ -108,11 +109,14 @@ public final class Pictures {
         return sky.of(p, w, h, 1, moves ? (long) (SkyClock.longSeconds() * STEPS) : 0);
     }
 
+    /** The average color of the layers of the sky as one pixel, or null until it is ready. */
+    PixelBuffer.Heap skyColor(Profile p) { return skyColor.of(p, 1, 1); }
+
     /** A still picture of a sky in the size of a card, for a list of skies; null until it is ready. */
     public PixelBuffer.Heap card(SkyDesign design) { return skies.card(design, worker, errors); }
 
     private Picture picture(Function<Profile, List<PixelBuffer.Heap>> tiles) {
-        return new Picture(this, worker, (p, size, t, stale) -> wall(size.w, size.h, tiles.apply(p)));
+        return new Picture(this, worker, (p, size, t) -> wall(size.w, size.h, tiles.apply(p)));
     }
 
     private List<PixelBuffer.Heap> shown(Profile p, Category c) {

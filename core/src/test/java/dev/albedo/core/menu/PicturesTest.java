@@ -7,6 +7,8 @@ import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.CategorySettings;
 import dev.albedo.core.config.Presets;
 import dev.albedo.core.config.Profile;
+import dev.albedo.core.config.SkyDesign;
+import dev.albedo.core.config.SkyLayer;
 import dev.albedo.core.config.TeamColor;
 import dev.albedo.core.config.Teams;
 import dev.albedo.core.config.Toggle;
@@ -16,6 +18,7 @@ import dev.albedo.core.texture.TextureStore;
 import dev.albedo.core.texture.Thumbnails;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -234,5 +237,115 @@ class PicturesTest {
         PixelBuffer.Heap before = pictures.blocks().of(VANILLA, 96, 96, 3);
         finish();
         assertNotSame(before, pictures.blocks().of(VANILLA, 96, 96, 3), "another scale with as many pixels");
+    }
+
+    /** The sky of the player with another seed, as a slider makes it. */
+    private static Profile sky(int seed) {
+        SkyLayer galaxy = SkyLayer.of(1, SkyLayer.Kind.GALAXY).withParam(SkyLayer.Param.SEED, seed);
+        return VANILLA.with(Category.SKY, VANILLA.get(Category.SKY).withStyle(Appearance.Mode.LAYERS).withSky(SkyDesign.NONE.withAdded(
+                SkyLayer.Kind.GALAXY).withLayer(0, galaxy)));
+    }
+
+    @Test
+    void aPictureThatBeganIsShownAlsoWhenASliderMovesOn() {
+        List<Profile> painted = new ArrayList<Profile>();
+        Picture[] self = new Picture[1];
+        Profile first = VANILLA.renamed("1"), second = VANILLA.renamed("2");
+        PixelBuffer.Heap one = plain(1, 1, RED), two = plain(1, 1, GRAY);
+        self[0] = new Picture(pictures, work::add, (p, size, time) -> {
+            painted.add(p);
+            if (painted.size() == 1) assertNull(self[0].of(second, 1, 1));
+            return p.equals(first) ? one : two;
+        });
+        self[0].of(first, 1, 1);
+        work.remove().run();
+        assertSame(one, self[0].of(second, 1, 1));
+        finish();
+        assertSame(two, self[0].of(second, 1, 1));
+        assertEquals(Arrays.asList(first, second), painted);
+    }
+
+    @Test
+    void theColorOfASkyMakesOneJobAtATime() {
+        for (int i = 1; i <= 100; i++) pictures.skyColor(sky(i));
+        assertEquals(1, work.size());
+        finish();
+        assertEquals(1, pictures.skyColor(sky(100)).width());
+        assertEquals(255, pictures.skyColor(sky(100)).argb()[0] >>> 24);
+        assertTrue(work.isEmpty());
+    }
+
+    @Test
+    void anErrorOfAPictureDoesNotStopTheNextOne() {
+        List<Throwable> errors = new ArrayList<Throwable>();
+        Pictures of = new Pictures(textures, in -> null, work::add, errors::add);
+        Picture picture = new Picture(of, work::add, (p, size, time) -> {
+            if (size.w == 1) throw new NoClassDefFoundError("x");
+            return plain(size.w, size.h, RED);
+        });
+        picture.of(VANILLA, 1, 1);
+        finish();
+        assertEquals(1, errors.size());
+        picture.of(VANILLA, 2, 2);
+        finish();
+        assertEquals(2, picture.of(VANILLA, 2, 2).width());
+    }
+
+    @Test
+    void aPhotoThatCannotBeReadIsNone() {
+        List<Throwable> errors = new ArrayList<Throwable>();
+        Pictures of = new Pictures(textures, in -> {
+            throw new IOException("broken");
+        }, work::add, errors::add);
+        Profile p = Presets.all().get("bedwars");
+        assertTrue(of.photos().has(p));
+        assertNull(of.photos().of(p));
+        finish();
+        assertFalse(of.photos().has(p));
+        assertNull(of.photos().of(p));
+        assertTrue(work.isEmpty());
+        assertEquals(1, errors.size());
+    }
+
+    @Test
+    void aSkinFromTheServerChangesNoPicture() {
+        texture("block/stone", 16, 16, GRAY);
+        int stamp = textures.stamp();
+        String skin = "minecraft:skins/0123456789abcdef";
+        store.record(skin, Layout.of(skin), plain(64, 64, RED), TextureStore.RELOAD_ONLY, null);
+        assertTrue(store.downloadedBytes() > 0);
+        assertEquals(stamp, textures.stamp());
+        store.forget(skin);
+        assertEquals(stamp, textures.stamp());
+        texture("block/dirt", 16, 16, BROWN);
+        assertNotEquals(stamp, textures.stamp());
+        store.forget("minecraft:textures/block/dirt.png");
+        assertEquals(stamp + 2, textures.stamp());
+    }
+
+    @Test
+    void aFileOfALargePackIsKeptSmall() {
+        PixelBuffer.Heap skin = plain(1024, 1024, BROWN);
+        for (int y = 128; y < 256; y++) {
+            for (int x = 128; x < 256; x++) skin.setArgb(x, y, RED);
+            for (int x = 640; x < 768; x++) skin.setArgb(x, y, 0); // no hat
+        }
+        files.put("minecraft:textures/entity/player/wide/steve.png", skin);
+        files.put("minecraft:textures/entity/creeper/creeper.png", plain(64, 32, GRAY));
+        assertEquals(256, textures.texture(Policy.of(VANILLA), Category.PLAYERS, "minecraft:player/wide/steve").width());
+        assertEquals(64, textures.texture(Policy.of(VANILLA), Category.ENTITIES, "minecraft:creeper/creeper").width());
+        assertEquals(RED, picture(VANILLA, Category.PLAYERS, "player/wide/steve").getArgb(8, 4));
+        assertEquals(BROWN, picture(VANILLA, Category.PLAYERS, "player/wide/steve").getArgb(8, 12));
+    }
+
+    @Test
+    void aSheetSmallerThanItsGridHasNoPictures() {
+        int[][] sizes = {{1, 1}, {7, 13}, {3, 2}, {2, 2048}};
+        for (int[] size : sizes) {
+            texture("painting/paintings_kristoffer_zetterstrand", size[0], size[1], RED);
+            assertNull(picture(VANILLA, Category.DECORATIONS, "kebab"));
+            pictures.wall(Category.DECORATIONS).of(VANILLA, 32, 16);
+            finish();
+        }
     }
 }

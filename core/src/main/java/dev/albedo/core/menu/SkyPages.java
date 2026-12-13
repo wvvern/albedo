@@ -45,8 +45,6 @@ final class SkyPages {
     private final Session session;
     private final SettingRows rows;
     private boolean alone;
-    private SkyDesign averageOf;
-    private Swatch average = Swatch.EMPTY;
 
     SkyPages(Session session) {
         this.session = session;
@@ -126,17 +124,8 @@ final class SkyPages {
     Swatch swatch() {
         if (sky().style() == Appearance.Mode.ORIGINAL) return Swatch.EMPTY;
         if (!hasLayers()) return Swatch.of(sky().appearance().color());
-        PixelBuffer.Heap card = sky().sky().equals(averageOf) ? null : session.pictures.card(sky().sky());
-        if (card == null) return average;
-        long red = 0, green = 0, blue = 0;
-        for (int argb : card.argb()) {
-            red += argb >> 16 & 0xFF;
-            green += argb >> 8 & 0xFF;
-            blue += argb & 0xFF;
-        }
-        int n = Math.max(1, card.argb().length);
-        averageOf = sky().sky();
-        return average = Swatch.of((int) (red / n) << 16 | (int) (green / n) << 8 | (int) (blue / n));
+        PixelBuffer.Heap average = session.pictures.skyColor(session.now());
+        return average == null ? Swatch.EMPTY : Swatch.of(average.argb()[0]);
     }
 
     // ---- motion

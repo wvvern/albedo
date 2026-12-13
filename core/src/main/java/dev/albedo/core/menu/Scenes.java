@@ -10,7 +10,6 @@ import dev.albedo.core.texture.Thumbnails;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.BooleanSupplier;
 
 /** Paints the small worlds of the menu. A block of the first one has 16 units of the menu. */
 final class Scenes {
@@ -42,10 +41,9 @@ final class Scenes {
         this.skies = skies;
     }
 
-    PixelBuffer.Heap blocks(Profile p, Picture.Size size, BooleanSupplier stale) {
+    PixelBuffer.Heap blocks(Profile p, Picture.Size size) {
         int w = size.w, h = size.h, unit = size.unit, block = unit * Thumbnails.SIZE;
-        PixelBuffer.Heap out = skies.behind(p, w, h, stale);
-        if (out == null) return null;
+        PixelBuffer.Heap out = skies.behind(p, w, h);
         int units = h / unit, under = units < 100 ? 0 : units < 130 ? 1 : units < 150 ? 2 : 3, base = GRASS_ROW + under;
         Policy policy = Policy.of(p);
         Map<Character, PixelBuffer.Heap> tiles = new HashMap<Character, PixelBuffer.Heap>();
@@ -122,10 +120,9 @@ final class Scenes {
     /** The left edge of the first or second player of {@link #world}, whose feet are one block above its lower edge. */
     static int playerX(int w, int i) { return Math.round(w * (i == 0 ? 0.24f : 0.64f)); }
 
-    PixelBuffer.Heap world(Profile p, Picture.Size size, BooleanSupplier stale) {
+    PixelBuffer.Heap world(Profile p, Picture.Size size) {
         int w = size.w, h = size.h;
-        PixelBuffer.Heap out = skies.behind(p, w, h, stale);
-        if (out == null) return null;
+        PixelBuffer.Heap out = skies.behind(p, w, h);
         Policy policy = Policy.of(p);
         int z = worldScale(h / size.unit) * size.unit, t = 16 * z, ground = h - t;
         PixelBuffer.Heap stone = block(policy, 's'), grass = grass(policy), ore = block(policy, 'D');

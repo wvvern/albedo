@@ -31,6 +31,8 @@ public final class Thumbnails {
     /** The folders of the textures that the game does not put in an atlas at the start. */
     private static final String[] LATE = {"entity/", "models/", "painting/", "particle/", "environment/"};
     public static final int SIZE = 16;
+    /** The sheet of all paintings, the widest of those files in the game, is so wide. */
+    private static final int LATE_WIDTH = 256;
     /** The colors of the plains, which the game puts over the gray textures of plants and water. */
     private static final int GRASS = 0xFF91BD59, LEAVES = 0xFF77AB2F, WATER = 0xFF3F76E4;
     /** How far apart the parts of an average color are when the texture is not a gray one that the game colors. */
@@ -61,7 +63,7 @@ public final class Thumbnails {
     }
 
     /** A number that changes when a picture can look different in the same profile. */
-    public int stamp() { return store.changes(); }
+    public int stamp() { return store.packChanges(); }
 
     /** Whether some of the textures have see-through parts that a look can change. */
     public boolean seeThrough(Category c, Collection<String> ids) {
@@ -82,7 +84,7 @@ public final class Thumbnails {
     public PixelBuffer.Heap picture(Policy policy, Category c, String id) {
         if (c == Category.PLAYERS) return player(policy, id, null);
         PixelBuffer.Heap img = texture(policy, c, id);
-        if (img == null) return null;
+        if (img == null || img.width() == 0 || img.height() == 0) return null; // a sheet smaller than its grid has empty tiles
         if (c == Category.BLOCK_ENTITIES && id.startsWith("minecraft:chest/")) return chest(img);
         int[] part = Parts.of(c, id);
         PixelBuffer.Heap out = new PixelBuffer.Heap(SIZE, SIZE);
@@ -201,12 +203,24 @@ public final class Thumbnails {
                 (Colors.blue(top) * a + Colors.blue(below) * rest) / sum);
     }
 
-    private Found find(TextureKey key) { return index.get(store.changes(), this::build).get(key); }
+    private Found find(TextureKey key) { return index.get(store.packChanges(), this::build).get(key); }
 
     /** As {@link #find}, but also from a file, which takes too long for the thread of the game. */
     private Found load(TextureKey key) {
         Found f = find(key);
-        return f != null ? f : late.get(store.changes(), ConcurrentHashMap::new).computeIfAbsent(key, this::read).orElse(null);
+        return f != null ? f : late.get(store.packChanges(), ConcurrentHashMap::new).computeIfAbsent(key, this::read).orElse(null);
+    }
+
+    /** A picture shows no more than this, and the files of a large resource pack would fill the memory. */
+    private static PixelBuffer.Heap small(PixelBuffer.Heap img) {
+        int step = 1;
+        while (img.width() / step > LATE_WIDTH && img.width() % (step * 2) == 0 && img.height() % (step * 2) == 0) step *= 2;
+        if (step == 1) return img;
+        PixelBuffer.Heap out = new PixelBuffer.Heap(img.width() / step, img.height() / step);
+        for (int y = 0; y < out.height(); y++) {
+            for (int x = 0; x < out.width(); x++) out.setArgb(x, y, img.getArgb(x * step + step / 2, y * step + step / 2));
+        }
+        return out;
     }
 
     private Optional<Found> read(TextureKey key) {
@@ -219,7 +233,7 @@ public final class Thumbnails {
             try {
                 PixelBuffer.Heap img = files.read(location);
                 if (img == null) continue;
-                TextureStore.Entry entry = new TextureStore.Entry(layout, img, TextureStore.RELOAD_ONLY, null, false);
+                TextureStore.Entry entry = new TextureStore.Entry(layout, small(img), TextureStore.RELOAD_ONLY, null, false);
                 if (sheet == null) return Optional.of(new Found(entry, null));
                 for (Layout.Tile t : layout.tiles()) if (t.key().equals(key)) return Optional.of(new Found(entry, t));
             } catch (IOException | RuntimeException e) {
