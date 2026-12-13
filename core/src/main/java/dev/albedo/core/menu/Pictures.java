@@ -37,8 +37,8 @@ public final class Pictures {
         SHOWN.put(Category.FLUIDS, names("water_still lava_still water_flow lava_flow"));
         SHOWN.put(Category.BLOCK_ENTITIES, names("chest/normal chest/ender bed/red chest/trapped bed/blue shulker/shulker bed/white"
                 + " decorated_pot/decorated_pot_side"));
-        SHOWN.put(Category.DECORATIONS, names("signs/oak sign painting/kebab kebab item_frame itemframe_background map_background "
-                + "wanderer signs/spruce alban bomb plant"));
+        SHOWN.put(Category.DECORATIONS, names("signs/oak oak_sign sign painting/kebab kebab item_frame itemframe_background map_background "
+                + "wanderer signs/spruce spruce_sign alban bomb plant"));
         SHOWN.put(Category.BLOCK_BREAKING, names("destroy_stage_0 destroy_stage_1 destroy_stage_2 destroy_stage_3 destroy_stage_4 "
                 + "destroy_stage_5 destroy_stage_6 destroy_stage_7 destroy_stage_8 destroy_stage_9"));
         SHOWN.put(Category.ITEMS, names("diamond_sword bow bow_standby arrow golden_apple apple_golden ender_pearl diamond emerald gold_ingot "

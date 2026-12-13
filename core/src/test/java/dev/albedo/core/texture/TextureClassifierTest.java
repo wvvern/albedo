@@ -23,8 +23,9 @@ class TextureClassifierTest {
         assertEquals(Category.WEATHER, TextureClassifier.classify("minecraft:textures/environment/rain.png").category());
         assertEquals(Category.SKY, TextureClassifier.classify("minecraft:textures/environment/sun.png").category());
         assertEquals(Category.BLOCK_ENTITIES, TextureClassifier.classify("minecraft:textures/entity/chest/normal.png").category());
-        // Things that carry text or pictures: modern and 1.8.9 names.
-        for (String s : new String[]{"entity/signs/oak", "entity/signs/hanging/oak", "textures/entity/sign.png", "entity/banner/base",
+        // Things that carry text or pictures: modern and 1.8.9 names. From 26.2 on signs are block textures.
+        for (String s : new String[]{"entity/signs/oak", "entity/signs/hanging/oak", "block/oak_sign", "block/pale_oak_hanging_sign",
+            "textures/block/oak_sign.png", "textures/entity/sign.png", "entity/banner/base",
             "entity/banner_base", "textures/map/map_background.png", "block/item_frame", "blocks/itemframe_background"}) {
             assertEquals(Category.DECORATIONS, TextureClassifier.classify("minecraft:" + s).category(), s);
         }

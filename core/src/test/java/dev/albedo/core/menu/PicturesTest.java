@@ -177,6 +177,20 @@ class PicturesTest {
     }
 
     @Test
+    void aSignThatIsABlockHasTheLookOfTheSigns() {
+        texture("block/oak_sign", 32, 32, GRAY);
+        texture("block/oak_planks", 16, 16, BROWN);
+        Profile p = with(with(VANILLA, Category.BLOCKS, Appearance.solid(BROWN)), Category.DECORATIONS, Appearance.solid(RED));
+        assertNull(picture(p, Category.BLOCKS, "oak_sign"));
+        assertEquals(RED, picture(p, Category.DECORATIONS, "oak_sign").getArgb(3, 3));
+        pictures.wall(Category.DECORATIONS).of(p, 32, 16);
+        finish();
+        assertEquals(RED, pictures.wall(Category.DECORATIONS).of(p, 32, 16).getArgb(8, 8));
+        Profile hidden = with(VANILLA, Category.DECORATIONS, Appearance.of(Appearance.Mode.HIDDEN));
+        assertEquals(0, picture(hidden, Category.DECORATIONS, "oak_sign").getArgb(3, 3), "no full block, so nothing is behind it");
+    }
+
+    @Test
     void aWallLeavesOutTheTexturesWithALookOfTheirOwn() {
         texture("item/bow", 16, 16, GRAY);
         texture("item/stick", 16, 16, BROWN);

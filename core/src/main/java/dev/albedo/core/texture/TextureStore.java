@@ -62,10 +62,13 @@ public final class TextureStore {
         public final int repainted;
         /** Textures whose new look needs a resource reload, because their upload failed or is {@link #RELOAD_ONLY}. */
         public final int needReload;
+        /** Textures that only a resource reload can make see-through, which is no failure: {@link Layout#needsReload}. */
+        public final int seeThrough;
 
-        Result(int repainted, int needReload) {
+        Result(int repainted, int needReload, int seeThrough) {
             this.repainted = repainted;
             this.needReload = needReload;
+            this.seeThrough = seeThrough;
         }
     }
 
@@ -232,7 +235,7 @@ public final class TextureStore {
     }
 
     public Result repaint(Policy policy) {
-        int repainted = 0, needReload = 0;
+        int repainted = 0, needReload = 0, seeThrough = 0;
         boolean moved = false;
         repainting.set(Boolean.TRUE);
         try {
@@ -243,6 +246,10 @@ public final class TextureStore {
                 if (want.equals(now.looks)) continue;
                 if (entry.upload.reloadOnly()) {
                     needReload++;
+                    continue;
+                }
+                if (entry.layout.needsReload(want)) {
+                    seeThrough++;
                     continue;
                 }
                 boolean gpuHue = entry.upload.gpuHue();
@@ -273,7 +280,7 @@ public final class TextureStore {
             repainting.remove();
             if (moved) paints.incrementAndGet();
         }
-        return new Result(repainted, needReload);
+        return new Result(repainted, needReload, seeThrough);
     }
 
     static boolean onlySpeedChanges(List<Appearance> before, List<Appearance> after) {

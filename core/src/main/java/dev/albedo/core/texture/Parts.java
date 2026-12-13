@@ -28,6 +28,8 @@ final class Parts {
     }
 
     private static final int[] SIGN = {2, 2, 12, 12, 64}, BANNER = {1, 1, 20, 20, 64}, BED = {6, 6, 16, 16, 64};
+    /** The signs of 26.2 and later. */
+    private static final int[] BLOCK_SIGN = {2, 2, 12, 12, 32}, HANGING_SIGN = {4, 16, 10, 10, 32};
 
     private Parts() {}
 
@@ -35,6 +37,7 @@ final class Parts {
     static int[] of(Category c, String id) {
         String path = id.substring(id.indexOf(':') + 1), name = path.substring(path.lastIndexOf('/') + 1);
         if (c == Category.ENTITIES) return path.startsWith("armor/") || path.startsWith("equipment/") ? null : PARTS.get(name);
+        if (c == Category.DECORATIONS && path.endsWith("_sign")) return path.endsWith("_hanging_sign") ? HANGING_SIGN : BLOCK_SIGN;
         if (c == Category.DECORATIONS) return path.startsWith("sign") ? SIGN : path.startsWith("banner") ? BANNER : null;
         return c == Category.BLOCK_ENTITIES && path.startsWith("bed/") ? BED : null;
     }

@@ -134,7 +134,8 @@ public final class TextureClassifier {
             if (rest.startsWith("item_frame") || rest.startsWith("glow_item_frame") || rest.startsWith("itemframe")) {
                 return Category.DECORATIONS;
             }
-            return Category.BLOCKS;
+            // From 26.2 on, where the game draws signs as blocks: "oak_sign" and "oak_hanging_sign".
+            return rest.endsWith("_sign") ? Category.DECORATIONS : Category.BLOCKS;
         }
         if (folder.equals("item") || folder.equals("items")) return Category.ITEMS;
         if (folder.equals("particle") || folder.equals("particles")) return Category.PARTICLES;
@@ -166,7 +167,7 @@ public final class TextureClassifier {
         return rest.startsWith("player/") || rest.equals("steve") || rest.equals("alex");
     }
 
-    /** Signs (1.8.9 "sign", later "signs/oak" and "signs/hanging/oak") and banners. */
+    /** Signs (1.8.9 "sign", then "signs/oak" and "signs/hanging/oak" until 26.1) and banners. */
     private static boolean isDecoration(String rest) {
         return rest.equals("sign") || rest.startsWith("signs/") || rest.startsWith("banner/") || rest.startsWith("banner_base");
     }

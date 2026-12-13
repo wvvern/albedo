@@ -58,6 +58,26 @@ class TextureStoreTest {
     }
 
     @Test
+    void aSignThatIsABlockNeedsAReloadOnlyToGetSeeThrough() {
+        TextureStore store = new TextureStore();
+        FakeUpload sign = new FakeUpload(), old = new FakeUpload();
+        recordNamed(store, "minecraft:block/oak_sign", sign, Policy.DISABLED);
+        recordNamed(store, "minecraft:textures/entity/signs/oak.png", old, Policy.DISABLED);
+        TextureStore.Result red = store.repaint(policy(Category.DECORATIONS, Appearance.solid(0xFFFF0000)));
+        assertEquals(2, red.repainted);
+        assertEquals(0, red.seeThrough);
+        Policy hidden = policy(Category.DECORATIONS, Appearance.of(Appearance.Mode.HIDDEN));
+        TextureStore.Result r = store.repaint(hidden);
+        assertEquals(1, r.repainted, "the sign that is no block");
+        assertEquals(1, r.seeThrough);
+        assertEquals(0, r.needReload, "no failure");
+        recordNamed(store, "minecraft:block/oak_sign", sign, hidden);
+        assertEquals(0, store.repaint(hidden).seeThrough);
+        assertEquals(1, store.repaint(policy(Category.DECORATIONS, Appearance.solid(0x80FF0000))).seeThrough);
+        assertEquals(0, store.repaint(Policy.DISABLED).seeThrough);
+    }
+
+    @Test
     void repaintsOnlyTexturesWhoseLookChanged() {
         TextureStore store = new TextureStore();
         Policy white = blocks(Appearance.solid(WHITE));

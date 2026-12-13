@@ -454,6 +454,7 @@ public final class Albedo {
             flushed = platform.finishRepaint();
         }
         if (r.needReload > 0) return RefreshResult.reloaded(r.needReload + " textures cannot be repainted");
+        if (r.seeThrough > 0) return RefreshResult.reloaded(r.seeThrough + " signs become see-through");
         if (!flushed) return RefreshResult.reloaded("the repainted textures cannot be sent to the GPU");
         boolean meshes = !old.sameMeshes(now);
         if (meshes) platform.rebuildChunks();

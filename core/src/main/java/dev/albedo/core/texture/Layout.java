@@ -131,6 +131,16 @@ public final class Layout {
     }
 
     /**
+     * Whether the game has to load the texture again for these looks: from 26.2 on a sign is a block, and the game chooses while it
+     * loads whether the block can be see-through. A hidden sign would be black until then.
+     */
+    boolean needsReload(List<Appearance> looks) {
+        if (key.category() != Category.DECORATIONS || !key.id().endsWith("_sign")) return false;
+        Appearance look = looks.get(0);
+        return look.mode() == Appearance.Mode.HIDDEN || look.changesAlpha() && look.color() >>> 24 < 255;
+    }
+
+    /**
      * Gives the image the looks from {@link #looks}, where each tile changes from its original pixels. An opaque block stays
      * opaque, so that nobody sees caves through the ground, and a hidden one is black.
      *

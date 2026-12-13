@@ -18,6 +18,7 @@
 - feat: Add one color picker for every color setting, which opens over the page with a saturation and brightness square, a hue strip, and exact 0-255 boxes for red, green, blue, and opacity
 - feat: List items and blocks in the Particles search, and find particle textures by the name of the particle, such as smoke or redstone
 - feat: Keep settings from a newer version of Albedo in the config file, and name them in the log, in place of refusing the whole file. Versions 1.0.1 and older still refuse a file that uses new settings, such as a new copy of a built-in profile
+- fix: Give signs on 26.2 and newer the look of the signs, where they had the look of the blocks
 - fix: Keep each config file that has a syntax error as its own copy, and say "Not saved" when the settings could not be saved
 - fix: Keep the Chroma speed, color, light, and edge settings of a look whose Chroma is at 0, where a restart set them back
 - fix: Show smoke, dust, and all other particles in the color of the Particles look, because the game darkened or colored them on top of it
