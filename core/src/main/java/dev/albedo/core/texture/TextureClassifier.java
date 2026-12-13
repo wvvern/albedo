@@ -119,7 +119,8 @@ public final class TextureClassifier {
 
     private static Category category(String folder, String rest) {
         if (folder.equals("block") || folder.equals("blocks")) {
-            if (rest.startsWith("destroy_stage")) return Category.BLOCK_BREAKING;
+            // destroy_stage_0 and, from 26.3, destroy_oit_stage_0.
+            if (rest.startsWith("destroy_")) return Category.BLOCK_BREAKING;
             if (isFluid(rest)) return Category.FLUIDS;
             if (rest.startsWith("item_frame") || rest.startsWith("glow_item_frame") || rest.startsWith("itemframe")) {
                 return Category.DECORATIONS;

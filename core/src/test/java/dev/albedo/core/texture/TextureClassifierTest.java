@@ -16,6 +16,7 @@ class TextureClassifierTest {
         assertEquals(Category.FLUIDS, TextureClassifier.classify("minecraft:block/water_still").category());
         assertEquals(Category.FLUIDS, TextureClassifier.classify("minecraft:blocks/lava_flow").category());
         assertEquals(Category.BLOCK_BREAKING, TextureClassifier.classify("minecraft:block/destroy_stage_3").category());
+        assertEquals(Category.BLOCK_BREAKING, TextureClassifier.classify("minecraft:block/destroy_oit_stage_3").category());
         assertEquals(Category.ITEMS, TextureClassifier.classify("minecraft:items/diamond_sword").category());
         assertEquals(Category.PARTICLES, TextureClassifier.classify("minecraft:textures/particle/particles.png").category());
         assertEquals(Category.CLOUDS, TextureClassifier.classify("minecraft:textures/environment/clouds.png").category());
