@@ -74,7 +74,7 @@ final class FixedChromaPass implements ChromaBackend {
     // framebuffer and the program are put back by hand, because some drivers pop only the active unit.
     private static void withState(Runnable work) {
         int framebufferBefore = GL11.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING);
-        int programBefore = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        int programBefore = GlState.program();
         int unitBefore = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
         GL13.glActiveTexture(GL13.GL_TEXTURE0);
         int texture0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);

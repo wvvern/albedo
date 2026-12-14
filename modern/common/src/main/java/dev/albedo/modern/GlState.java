@@ -19,7 +19,7 @@ import com.mojang.blaze3d.opengl.GlStateManager;
 final class GlState {
     private final boolean targets;
     private final boolean vertexArrays;
-    private final int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+    private final int program = program();
     private int vertexArray;
     private final int activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
     private final int texture0;
@@ -77,6 +77,13 @@ final class GlState {
     // Reads the state of a draw and also the array buffer, the framebuffers, the viewport, the texture of unit 1, the scissor test and the pixel buffers.
     static GlState ofAll() {
         return new GlState(true, true);
+    }
+
+    // The program in use, or 0 if the game deleted it, as at a reload, because it is gone once another program is in use. Setting
+    // it again would be a GL error, which a driver thread reports, and LWJGL then blocks the exit of the game in that thread.
+    static int program() {
+        int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        return program != 0 && GL20.glGetProgrami(program, GL20.GL_DELETE_STATUS) == GL11.GL_TRUE ? 0 : program;
     }
 
     void restore() {

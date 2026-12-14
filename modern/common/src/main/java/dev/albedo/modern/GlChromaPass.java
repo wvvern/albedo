@@ -41,7 +41,7 @@ final class GlChromaPass implements ChromaBackend {
         @Override
         void linked() {
             turns = uniform("ChromaTurns");
-            int previous = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+            int previous = GlState.program();
             GlStateManager._glUseProgram(id());
             GL20.glUniform1i(uniform("AlbedoPristine"), 0);
             GL20.glUniform1i(uniform("AlbedoTexels"), 1);
