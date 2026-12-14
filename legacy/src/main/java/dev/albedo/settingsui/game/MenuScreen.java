@@ -94,7 +94,9 @@ public final class MenuScreen extends GuiScreen {
     protected void keyTyped(char letter, int code) {
         // AltGr, which writes letters, comes as Ctrl and Alt.
         String id = KeyIds.of(code);
-        if (id != null) view.key(id, isCtrlKeyDown() && !isAltKeyDown(), isShiftKeyDown());
+        // Keys wait for the next tick, so the last repeat can come when the key is up already. It is no new press.
+        boolean isLate = Keyboard.isRepeatEvent() && !SettingsMenu.isDown(code);
+        if (id != null && !isLate) view.key(id, isCtrlKeyDown() && !isAltKeyDown(), isShiftKeyDown());
         if (letter >= ' ') view.type(String.valueOf(letter));
     }
 }

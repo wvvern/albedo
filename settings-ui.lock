@@ -1,6 +1,6 @@
 {
-  "version": "c16b808",
-  "commit": "c16b80874b9f1f881fc20c0d771dc1199ac67ee9",
+  "version": "f31b223",
+  "commit": "f31b223c206fad99c3da836e89d456020f7ea3bc",
   "files": {
     "core/src/harness/java/dev/albedo/settingsui/harness/Gallery.java": "c95ab7a264239e5ac66e5972a69c65f180b1204af14cd6e92501e32ca8383a90",
     "core/src/harness/java/dev/albedo/settingsui/harness/MenuCommands.java": "aa5730a78c78a1e2a6daf3c2698b44e277fe2e556f5b4fef9d135fa81cdbbeb7",
@@ -92,9 +92,9 @@
     "legacy/src/main/java/dev/albedo/settingsui/game/Behind.java": "9464b6cb841f2c879de026d13f95e0584fb1cc0664a42e310035bd901c0aa346",
     "legacy/src/main/java/dev/albedo/settingsui/game/GameSurface.java": "ddc16b21c1a3dc51be31a220d1c6954ee36e7f5a6b81251011e2bfbc7fd65888",
     "legacy/src/main/java/dev/albedo/settingsui/game/KeyIds.java": "9cefff3b76493d8218736fdcbc37468d1e4029f166591d0b34a0872a1e7b75e0",
-    "legacy/src/main/java/dev/albedo/settingsui/game/MenuScreen.java": "016c53d417a17a354f45ecef88f72d98f8cc3fb4fd10a4da0334a280230c2f21",
+    "legacy/src/main/java/dev/albedo/settingsui/game/MenuScreen.java": "dc6c27c14913c96916e974b0b5e2df97cc7224101a0ecf5df0fb687a0fb0fe4a",
     "legacy/src/main/java/dev/albedo/settingsui/game/MinecraftGame.java": "97d9e723a7cde2a92b4dafcb65028643858d309ae897a09add213de88d03c49e",
-    "legacy/src/main/java/dev/albedo/settingsui/game/SettingsMenu.java": "4cf8585005e2977e7ffada9659c3aeb24e54899996f663567a668a1969f4bfd2",
+    "legacy/src/main/java/dev/albedo/settingsui/game/SettingsMenu.java": "ad6aaaa7372f8956c070152b7e152e3cb8b64fd06580754f932615e9c5cc9b36",
     "legacy/src/main/java/dev/albedo/settingsui/harness/LegacyMenuGame.java": "d68def6e8cb270e0d3095ba36e7f26cf92649a88d77ca81bdc6201de34cc965e",
     "legacy/versions/1.12.2/src/main/java/dev/albedo/settingsui/game/Version.java": "3accab9eb1dcbb8bb04dd0fd2c1c9373cc0837ea97627002e10340402a472b48",
     "legacy/versions/1.8.9/src/main/java/dev/albedo/settingsui/game/Version.java": "885900b79b94bfed5ecad9c68981259219e09b83e9835f5fcb3da65fdc92c340",

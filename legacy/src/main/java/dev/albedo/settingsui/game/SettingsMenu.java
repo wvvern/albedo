@@ -97,7 +97,7 @@ public final class SettingsMenu {
     public static boolean isDown(String id) { return isDown(KeyIds.code(id)); }
 
     /** The code of a mouse button is below 0. */
-    private static boolean isDown(int code) { return code > 0 && code < Keyboard.KEYBOARD_SIZE && Keyboard.isKeyDown(code); }
+    static boolean isDown(int code) { return code > 0 && code < Keyboard.KEYBOARD_SIZE && Keyboard.isKeyDown(code); }
 
     static void set(KeyBinding key, String id) {
         settings().setOptionKeyBinding(key, KeyIds.code(id));
