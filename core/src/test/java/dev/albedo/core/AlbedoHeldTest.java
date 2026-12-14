@@ -19,6 +19,7 @@ import java.nio.file.Files;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -85,15 +86,37 @@ class AlbedoHeldTest {
     }
 
     @Test
-    void theWorldTakesAnotherSkyWhileTheMenuIsOpen() {
+    void theWorldTakesAnotherSkyWhileTheMenuIsOpen() throws InterruptedException {
         for (SkyPresets.Preset sky : SkyPresets.all()) {
             Config c = albedo.config();
             Profile profile = c.activeProfile();
             CategorySettings now = profile.get(Category.SKY);
             albedo.show(c.withProfile(profile.with(Category.SKY, now.withStyle(Appearance.Mode.LAYERS).withSky(sky.design()))));
             rest();
+            for (int i = 0; i < 1000 && !sky.design().equals(Albedo.currentPolicy().skyDesign()); i++) {
+                assertNull(Albedo.currentPolicy().skyDesign(), "only the first custom sky waits for its image");
+                Thread.sleep(10);
+                albedo.clientTick(true);
+            }
             assertEquals(sky.design(), Albedo.currentPolicy().skyDesign(), sky.key());
+            assertNotNull(Albedo.skyImage(), "the sky of the game never shows in between");
         }
+    }
+
+    @Test
+    void theResourcesReloadOnceForAllChangesWhenTheMenuIsGone() {
+        p.flushFails = true;
+        for (int i = 0; i < 5; i++) {
+            albedo.show(blocks(albedo.config(), 0xFFFF0000 + i));
+            rest();
+            albedo.keep();
+            rest();
+        }
+        assertEquals(0, p.reloads);
+        albedo.show(blocks(albedo.config(), 0xFF00FF00));
+        albedo.left();
+        rest();
+        assertEquals(1, p.reloads);
     }
 
     @Test

@@ -6,6 +6,7 @@ import dev.albedo.core.config.Config;
 import dev.albedo.core.config.ConfigCodec;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.ServerRule;
+import dev.albedo.core.config.SkyDesign;
 import dev.albedo.core.config.TeamColor;
 import dev.albedo.core.config.Teams;
 import dev.albedo.core.sky.SkyBaker;
@@ -54,7 +55,7 @@ public final class Albedo {
     private boolean held;
     /** The ticks until the world takes the settings of the menu, or 0 when it has them. */
     private int settling;
-    /** Whether the resources must reload as soon as the player finished the change. */
+    /** Whether the resources must reload when the menu is gone. */
     private boolean reloadDue;
     /** Whether the menu showed something that the file does not have. */
     private boolean unkept;
@@ -283,8 +284,10 @@ public final class Albedo {
                 }
             }
         }
-        if (settling > 0 && --settling == 0) settle();
-        if (reloadDue && !unkept) reloadNow();
+        if (settling > 0 && --settling == 0) {
+            if (waitsForSky()) settling = 1;
+            else settle();
+        }
         if (stale) refresh(policy);
         DevMode.hooks().tick();
     }
@@ -393,8 +396,17 @@ public final class Albedo {
         if (!held) return RefreshResult.painted(0, false, 0);
         held = false;
         RefreshResult result = settling > 0 ? settle() : RefreshResult.painted(0, false, 0);
-        if (reloadDue) reloadNow();
+        if (reloadDue && result.outcome != RefreshResult.Outcome.RELOADED) platform.reloadResources();
+        reloadDue = false;
         return result;
+    }
+
+    /** Whether the first bake of a custom sky still runs, so that the sky of before stays until then and not the one of the game. */
+    private boolean waitsForSky() {
+        SkyDesign next = Policy.of(effective).skyDesign();
+        if (next == null) return false;
+        skyBaker.request(next);
+        return skyBaker.waits();
     }
 
     private RefreshResult settle() {
@@ -402,11 +414,6 @@ public final class Albedo {
         Policy old = policy;
         takePolicy();
         return refresh(old);
-    }
-
-    private void reloadNow() {
-        reloadDue = false;
-        platform.reloadResources();
     }
 
     private void watchServer() {
@@ -433,9 +440,9 @@ public final class Albedo {
         String line = result.describe();
         if (result.outcome == RefreshResult.Outcome.RELOADED) {
             platform.warn(line, null);
-            // A reload takes the mouse from the menu, so it waits for the end of a drag.
-            if (held && unkept) reloadDue = true;
-            else reloadNow();
+            // A reload takes the mouse from the menu, so there is one for all changes when the menu is gone.
+            if (held) reloadDue = true;
+            else platform.reloadResources();
         } else if (line != null) {
             platform.info(line);
         }

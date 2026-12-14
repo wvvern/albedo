@@ -52,11 +52,14 @@ public final class PearlSky {
 
     private PearlSky() {}
 
-    /** The game compiles a sky shader in the background, so the sky of before stays until the new one can be sharp at once. */
+    /**
+     * The game compiles a sky shader in the background, so the custom sky of before stays until the new one can be sharp at once.
+     * Without one the new sky is blurred until then, because the sky of the game would be worse.
+     */
     static void frameStart() {
         DEFER.frameStart();
         SkyImage next = Albedo.skyImage();
-        if (next == null || !SharpSky.compiling(next)) shown = next;
+        if (next == null || shown == null || !SharpSky.compiling(next)) shown = next;
     }
 
     static SkyImage image() {

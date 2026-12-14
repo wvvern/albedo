@@ -63,6 +63,7 @@ public final class SkyBaker {
                 SkyImage done = SkyGenerator.bake(design, width, height, parallel(stale));
                 if (done != null) publish(mine, done);
             } catch (RuntimeException | OutOfMemoryError e) {
+                failed(mine);
                 errors.accept(e);
             }
         });
@@ -77,6 +78,13 @@ public final class SkyBaker {
     private synchronized void publish(long mine, SkyImage done) {
         if (generation.get() == mine) image = done;
     }
+
+    private synchronized void failed(long mine) {
+        if (generation.get() == mine) requested = null;
+    }
+
+    /** Whether there is no image yet, but a bake of one runs. */
+    public synchronized boolean waits() { return requested != null && image == null; }
 
     /** The last finished image, which may show an older design while a new bake runs, or null. */
     public SkyImage image() {
