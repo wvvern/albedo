@@ -8,7 +8,6 @@ import dev.albedo.settingsui.api.Control;
 import dev.albedo.settingsui.api.Icon;
 import dev.albedo.settingsui.api.Page;
 import dev.albedo.settingsui.api.Row;
-import dev.albedo.settingsui.api.Text;
 import dev.albedo.settingsui.api.Value;
 
 import java.util.ArrayList;
@@ -50,7 +49,7 @@ final class ServerPages {
         List<Row> rows = new ArrayList<Row>();
         for (Line line : lines) {
             rows.add(Row.of(id(line), Control.field(word("server.hint"), address(line)),
-                    Control.picker(profile(line), names, name -> name.equals(OFF) ? word("server.off") : Text.data(name)),
+                    Control.picker(profile(line), names, name -> name.equals(OFF) ? word("server.off") : AlbedoMenu.profile(name)),
                     Button.of(word("delete"), () -> remove(line)).small(Icon.TRASH)));
         }
         List<Block> blocks = new ArrayList<Block>();

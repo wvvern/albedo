@@ -48,6 +48,9 @@ public final class Texts {
 
     public static String readySky(String key) { return "albedo.skies." + key; }
 
+    /** The name of a profile that comes with the mod. */
+    public static String builtIn(String profile) { return "albedo.built_in." + profile; }
+
     public static String place(Category c) { return Places.text(c); }
 
     private static String key(String group, Enum<?> value) {

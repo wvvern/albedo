@@ -23,10 +23,11 @@ public final class Thumbnail {
 
     public int height() { return painted.height(); }
 
-    /** Whether there is anything to see. */
-    public boolean isEmpty() {
-        for (int argb : painted.argb()) if (Colors.alpha(argb) > 0) return false;
-        return true;
+    /** How many pixels there are to see. */
+    public int filled() {
+        int filled = 0;
+        for (int argb : painted.argb()) if (Colors.alpha(argb) > 0) filled++;
+        return filled;
     }
 
     /** Standing still, with cracks over it, which the game mixes as twice the one color times the other. */

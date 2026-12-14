@@ -111,7 +111,7 @@ final class Previews {
         List<Thumbnail> out = new ArrayList<Thumbnail>();
         for (String id : ids) {
             Thumbnail t = c == Category.BLOCK_BREAKING ? textures.cracked(policy, id) : textures.picture(policy, c, id);
-            if (t != null && !t.isEmpty()) out.add(t);
+            if (t != null && t.filled() > 0) out.add(t);
         }
         return out;
     }

@@ -18,7 +18,7 @@ public final class SkyDesign {
     public enum Light implements FileKey { FIXED, DAY_NIGHT }
 
     /** Whether the layers stop at the horizon, with the horizon color below it, or go around the full sphere. */
-    public enum Extent implements FileKey { HORIZON, SPHERE }
+    public enum Extent implements FileKey { SPHERE, HORIZON }
 
     /** Whether the GPU draws the sky sharp for each screen pixel when it can, or always from the baked image, which costs less. */
     public enum Render implements FileKey { SHARP, FAST }

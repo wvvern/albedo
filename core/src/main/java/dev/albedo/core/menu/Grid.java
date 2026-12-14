@@ -12,7 +12,7 @@ final class Grid {
     private final int width, tileWidth, tileHeight, gap, rows, top;
 
     /**
-     * All textures are there and as large as they can be. A low preview without the room for that fills its rows and leaves out the rest.
+     * All textures are there and as large as they can be. A preview without the room for that fills its rows and leaves out the rest.
      *
      * @param tile the height of a texture, which is 16 wide
      */
@@ -29,11 +29,12 @@ final class Grid {
             best = fits;
             lines = n;
         }
-        int full = tall ? stepFor(down, 1, tile) : Math.max(stepFor(down, 2, tile), LEAST_STEP);
-        boolean cut = !high && best < Math.min(full, (int) (LARGEST * scale));
+        int full = high ? LEAST_STEP : tall ? stepFor(down, 1, tile) : Math.max(stepFor(down, 2, tile), LEAST_STEP);
+        boolean cut = best < Math.min(full, (int) (LARGEST * scale));
         if (cut) {
-            lines = !tall && stepFor(down, 2, tile) >= LEAST_STEP ? 2 : 1;
-            best = Math.min(stepFor(down, lines, tile), (int) (LARGEST * scale));
+            lines = high ? MOST_ROWS : tall ? 1 : 2;
+            while (lines > 1 && stepFor(down, lines, tile) < LEAST_STEP) lines--;
+            best = Math.min(high ? LEAST_STEP : stepFor(down, lines, tile), Math.max(1, stepFor(down, lines, tile)));
         }
         step = Math.max(1, best);
         tileWidth = TILE * step;

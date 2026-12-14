@@ -46,6 +46,14 @@ class GridTest {
     }
 
     @Test
+    void aHighPreviewLeavesOutWhatWouldBeTooSmall() {
+        Grid g = new Grid(25, 16, 438, 250, 1);
+        assertEquals(3, g.step);
+        assertEquals(6, g.columns);
+        assertEquals(24, g.shown);
+    }
+
+    @Test
     void aPreviewWithoutRoomOrTexturesIsNoError() {
         assertEquals(0, new Grid(0, 16, 600, 150, 1).shown);
         assertTrue(new Grid(24, 16, 10, 5, 1).step >= 1);

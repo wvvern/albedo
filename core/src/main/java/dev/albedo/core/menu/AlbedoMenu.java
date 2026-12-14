@@ -33,6 +33,9 @@ public final class AlbedoMenu implements InstalledMod {
 
     static Text word(String key, Object... args) { return Text.of(Albedo.MOD_ID + "." + key, args); }
 
+    /** Built-in profiles have a name to read, those of the player the one that they typed. */
+    static Text profile(String name) { return Config.isBuiltIn(name) ? Text.of(Texts.builtIn(name)) : Text.data(name); }
+
     static Text useOf(Config.KeyBinds.Action action) {
         return word(action == Config.KeyBinds.Action.TOGGLE ? "key.toggle_use" : "key.cycle_profile_use");
     }

@@ -11,7 +11,13 @@ import dev.albedo.core.texture.Thumbnail;
 import dev.albedo.core.texture.Thumbnails;
 import dev.albedo.settingsui.api.Image;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
@@ -20,6 +26,8 @@ import java.util.function.Supplier;
 /** The small pictures of textures beside words, which stand still and are painted again only when the look of their texture changes. */
 final class Icons {
     private static final int MOST = 4000;
+    /** An exception can have thousands of textures. */
+    private static final int MOST_COMPARED = 200;
     /** The part of a whole player or mob that fits a square. */
     private static final int FACE = 12;
 
@@ -30,11 +38,18 @@ final class Icons {
         volatile Image image;
     }
 
+    private static final class Choice {
+        volatile List<String> ids = Collections.emptyList();
+    }
+
     private final Supplier<Profile> now;
     private final Thumbnails textures;
     private final Executor worker;
     private final Consumer<Throwable> errors;
     private final Map<TextureKey, Entry> entries = new HashMap<TextureKey, Entry>();
+    /** By the list itself, which stays the same one while the exception has the same textures. */
+    private final Map<List<String>, Choice> choices = new IdentityHashMap<List<String>, Choice>();
+    private int choicesOf;
     private Profile profile;
     private Policy policy;
 
@@ -43,6 +58,34 @@ final class Icons {
         this.textures = textures;
         this.worker = worker;
         this.errors = errors;
+    }
+
+    /** The textures that show most, in the order that they have. The list is empty until they are known. */
+    List<String> fullest(Category c, List<String> ids, int most) {
+        int stamp = textures.stamp();
+        if (stamp != choicesOf || choices.size() >= MOST) choices.clear();
+        choicesOf = stamp;
+        Choice known = choices.get(ids);
+        if (known != null) return known.ids;
+        Choice choice = new Choice();
+        choices.put(ids, choice);
+        run(() -> choice.ids = fullest(textures, c, ids, most));
+        return choice.ids;
+    }
+
+    private static List<String> fullest(Thumbnails textures, Category c, List<String> ids, int most) {
+        Map<String, Integer> filled = new HashMap<String, Integer>();
+        List<String> out = new ArrayList<String>();
+        for (String id : ids.subList(0, Math.min(MOST_COMPARED, ids.size()))) {
+            Thumbnail t = textures.picture(Policy.DISABLED, c, id);
+            if (t == null || t.filled() == 0) continue;
+            filled.put(id, t.filled());
+            out.add(id);
+        }
+        List<String> best = new ArrayList<String>(out);
+        best.sort(Comparator.comparing(id -> -filled.get(id)));
+        out.retainAll(new HashSet<String>(best.subList(0, Math.min(most, best.size()))));
+        return out;
     }
 
     /** The picture before until a new one is ready, or null when there is none. */
@@ -62,15 +105,21 @@ final class Icons {
         e.stamp = stamp;
         e.plain = plain;
         Policy of = policy;
+        run(() -> {
+            Thumbnail t = textures.picture(of, c, id);
+            e.image = t == null ? null : image(t.at(new float[Chroma.MAX_SPEED + 1]));
+        });
+        return e.image;
+    }
+
+    private void run(Runnable work) {
         worker.execute(() -> {
             try {
-                Thumbnail t = textures.picture(of, c, id);
-                e.image = t == null ? null : image(t.at(new float[Chroma.MAX_SPEED + 1]));
+                work.run();
             } catch (RuntimeException | OutOfMemoryError error) {
                 errors.accept(error);
             }
         });
-        return e.image;
     }
 
     private static Image image(PixelBuffer.Heap img) {

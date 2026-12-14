@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.EnumMap;
 import java.util.List;
@@ -209,5 +210,20 @@ class PreviewsTest {
         finish();
         Image zombie = icons.of(Category.ENTITIES, "minecraft:zombie/zombie");
         assertEquals(zombie.width, zombie.height);
+    }
+
+    @Test
+    void theSmallPicturesAreThoseThatShowMostInTheirOrder() {
+        texture("block/seed", 16, 16, 0);
+        texture("block/stripe", 16, 2, RED);
+        texture("block/stone", 16, 16, GRAY);
+        texture("block/post", 16, 8, RED);
+        texture("block/dirt", 16, 16, BROWN);
+        List<String> ids = Arrays.asList("minecraft:seed", "minecraft:stripe", "minecraft:post", "minecraft:stone", "minecraft:gone",
+                "minecraft:dirt");
+        assertEquals(Collections.emptyList(), previews.icons().fullest(Category.BLOCKS, ids, 3), "not known yet");
+        while (!work.isEmpty()) work.remove().run();
+        assertEquals(Arrays.asList("minecraft:post", "minecraft:stone", "minecraft:dirt"), previews.icons().fullest(Category.BLOCKS, ids, 3));
+        assertTrue(work.isEmpty(), "they are compared once");
     }
 }

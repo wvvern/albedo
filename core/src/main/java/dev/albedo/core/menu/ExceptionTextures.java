@@ -100,7 +100,8 @@ final class ExceptionTextures {
         if (f.particle() != null) return word("exception.particle", f.particle().replace('_', ' '), name.isEmpty() ? f.pattern() : name);
         boolean part = f.pattern().length() > 2 && f.pattern().equals("*" + f.pattern().replace("*", "") + "*");
         if (part) return word("exception.all_with", f.pattern().substring(1, f.pattern().length() - 1));
-        return Text.data(name.isEmpty() || f.all() ? f.pattern() : name);
+        if (name.isEmpty()) return Text.data(f.pattern());
+        return f.all() ? word("exception.several", name) : Text.data(name);
     }
 
     private void remove(Category c, int index, String pattern) {

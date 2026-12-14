@@ -49,6 +49,7 @@ class TextsTest {
         for (Appearance.Alpha a : Appearance.Alpha.values()) has(Texts.value(a));
         for (Category c : Places.ALL) has(Texts.place(c));
         for (TeamColor c : TeamColor.values()) has(Texts.team(c));
+        for (String profile : Presets.all().keySet()) has(Texts.builtIn(profile));
     }
 
     @Test

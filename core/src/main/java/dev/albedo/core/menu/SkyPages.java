@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import static dev.albedo.core.menu.AlbedoMenu.profile;
 import static dev.albedo.core.menu.AlbedoMenu.word;
 
 /** The sky: which one, its lights, how it turns, and the weather. */
@@ -154,7 +155,7 @@ final class SkyPages {
     private static Text name(Skies.Choice sky) {
         switch (sky.kind()) {
             case READY: return Text.of(Texts.readySky(sky.name()));
-            case BASE: return Text.data(sky.name());
+            case BASE: return profile(sky.name());
             default: return sky.own() == 0 ? word("sky.custom") : word("sky.custom_more", sky.own() + 1);
         }
     }

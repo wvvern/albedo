@@ -352,7 +352,7 @@ class AlbedoPagesTest {
     @Test
     void anExportedProfileCanBeImported() {
         menu.open("profiles").press("profile/pastel", "Export");
-        assertEquals("pastel copied and saved", menu.said);
+        assertEquals("Pastel copied and saved", menu.said);
         assertTrue(menu.button("albedo.profile.add", "Import").popup().get().take().test(platform.clipboard));
         assertEquals("pastel-2", albedo.config().activeProfileName());
         for (String wrong : new String[]{"hello", ""}) {
@@ -395,7 +395,7 @@ class AlbedoPagesTest {
     @Test
     void aServerThatIsThereTwiceHasTheFirstProfile() {
         albedo.apply(Config.defaults().withServer(new ServerRule("a.net", "minimal")));
-        menu.open("servers").press("albedo.server.add", "Add server").set("server/1", "a.net").choose("server/1", "pastel");
+        menu.open("servers").press("albedo.server.add", "Add server").set("server/1", "a.net").choose("server/1", "Pastel");
         assertEquals("minimal", albedo.config().servers().get("a.net").profile());
         menu.press("server/0", "Delete");
         assertEquals("pastel", albedo.config().servers().get("a.net").profile());
@@ -425,7 +425,7 @@ class AlbedoPagesTest {
             Config before = albedo.config();
             menu.open("servers").rows();
             if (profile == null) menu.press("server/0", "Delete");
-            else menu.choose("server/0", profile);
+            else menu.choose("server/0", AlbedoMenu.profile(profile).get());
             assertNotEquals(before, albedo.config());
             assertEquals(profile == null ? "quake-white" : profile, albedo.config().activeProfileName(), "it shows at once");
             menu.undo();

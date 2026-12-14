@@ -89,7 +89,7 @@ class SkyCodecTest {
         SkyDesign sphere = horizon.withExtent(SkyDesign.Extent.SPHERE);
         assertTrue(ConfigCodec.encode(withSky(layers(sphere))).contains("\"extent\": \"sphere\""));
         assertEquals(sphere, roundTrip(sphere));
-        assertEquals("night.sky.extent: use one of [horizon, sphere]", error("{\"mode\": \"layers\", \"extent\": \"cube\", \"layers\": []}"));
+        assertEquals("night.sky.extent: use one of [sphere, horizon]", error("{\"mode\": \"layers\", \"extent\": \"cube\", \"layers\": []}"));
     }
 
     @Test
