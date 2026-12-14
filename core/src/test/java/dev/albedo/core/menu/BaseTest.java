@@ -22,7 +22,7 @@ class BaseTest {
     @Test
     void aSettingGoesBackToTheBuiltInProfile() {
         goesBack("blocks.outline", WHITE, 30);
-        goesBack("world." + Toggle.SCOREBOARD.key, WHITE, false);
+        goesBack("world." + Toggle.SCOREBOARD.key, WHITE, true);
         goesBack("teams.red.color", WHITE, 0xFF123456);
         goesBack("sky.color", WHITE, 0xFF123456);
         goesBack("sky.turning", HOUR, true);

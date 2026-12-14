@@ -56,7 +56,7 @@ final class SettingRows {
         if (now instanceof Boolean) return Control.toggle(session.value((Setting<Boolean>) s));
         if (now instanceof SkyDesign.Light) return either((Setting<SkyDesign.Light>) s, SkyDesign.Light.DAY_NIGHT, SkyDesign.Light.FIXED);
         if (now instanceof SkyDesign.Celestial) {
-            return either((Setting<SkyDesign.Celestial>) s, SkyDesign.Celestial.SHOW, SkyDesign.Celestial.HIDE);
+            return either((Setting<SkyDesign.Celestial>) s, SkyDesign.Celestial.HIDE, SkyDesign.Celestial.SHOW);
         }
         return choice(s, now);
     }

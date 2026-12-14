@@ -44,8 +44,10 @@ public final class ProfileSettings {
             if (c == Category.PLAYERS) teams();
         }
         for (Toggle t : SWITCHES) {
-            add(new Setting<Boolean>("world." + t.key, "albedo.world." + t.name().toLowerCase(Locale.ROOT),
-                    p -> p.is(t), (p, v) -> p.with(t, v), p -> true));
+            // What the game shows by itself has a switch that hides it, so that no name sounds as if Albedo shows more.
+            boolean hides = t.defaultOn;
+            add(new Setting<Boolean>("world." + t.key, "albedo.world." + (hides ? "hide_" : "") + t.name().toLowerCase(Locale.ROOT),
+                    p -> p.is(t) != hides, (p, v) -> p.with(t, v != hides), p -> true));
         }
     }
 

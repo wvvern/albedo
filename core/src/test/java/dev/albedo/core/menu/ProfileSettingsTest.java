@@ -2,6 +2,7 @@ package dev.albedo.core.menu;
 
 import dev.albedo.core.Category;
 import dev.albedo.core.config.Appearance;
+import dev.albedo.core.config.ConfigCodec;
 import dev.albedo.core.config.Presets;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.SkyDesign;
@@ -59,6 +60,22 @@ class ProfileSettingsTest {
     void eachSettingReadsAndChangesOnlyItsOwnValue() {
         for (Profile p : Presets.all().values()) for (Setting<?> s : ProfileSettings.all()) if (!s.id().endsWith(".style")) goesThrough(s, p);
         for (Setting<?> s : ProfileSettings.all()) goesThrough(s, Presets.all().get("minimal"));
+    }
+
+    /** The file says what shows, also that of an older version, and the menu what is hidden. */
+    @Test
+    void aSwitchThatHidesKeepsTheMeaningOfTheFile() {
+        for (Toggle t : Toggle.values()) {
+            if (!t.defaultOn) continue;
+            @SuppressWarnings("unchecked")
+            Setting<Boolean> hide = (Setting<Boolean>) ProfileSettings.byId("world." + t.key);
+            assertFalse(hide.get(VANILLA), t.key);
+            Profile old = ConfigCodec.decode("{\"activeProfile\": \"x\", \"profiles\": {\"x\": {\"" + t.key + "\": false}}}").activeProfile();
+            assertFalse(old.is(t), t.key);
+            assertTrue(hide.get(old), t.key);
+            assertTrue(hide.with(old, false).is(t), t.key);
+            assertTrue(ConfigCodec.encodeProfileFile(hide.with(VANILLA, true)).contains("\"" + t.key + "\": false"), t.key);
+        }
     }
 
     @Test

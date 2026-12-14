@@ -11,9 +11,9 @@
 - feat: Add four built-in themes: blue-hour (lamps at dusk), bedwars (black and white, where only what matters has color), woodblock (a Japanese ink print), and october (a crisp autumn day)
 - feat: Add a Teams tab on the Players page that gives the skin, armor, and cape of each player the color of their team, with your own color for each of the 16 team colors and a filter for players, parts, and colors
 - feat: Add World switches that hide the text servers put on your screen: titles, the action bar, boss bars, and the scoreboard. The action bar switch also hides the game's own messages there, such as jukebox and dismount hints
-- feat: Add a Player name tags switch that hides the names and scores above players. Holograms and the names of mobs stay; server NPCs that are player entities lose their own tag
-- feat: Player armor also hides blocks, heads, banners, and other items that players wear on their head, such as the glass some servers put there
-- feat: Add an Item and block bits switch on the Particles page, so snowball hits, food crumbs, and block breaking bits use the Particles look while items and blocks keep their own
+- feat: Add a Hide name tags switch, which is off until you turn it on and hides the names and scores above players. Holograms and the names of mobs stay; server NPCs that are player entities lose their own tag
+- feat: Hide armor also hides blocks, heads, banners, and other items that players wear on their head, such as the glass some servers put there
+- feat: Add a Recolor item bits switch on the Particles page, so snowball hits, food crumbs, and block breaking bits use the Particles look while items and blocks keep their own
 - feat: Add an outline and the rainbow along the edges to signs, paintings, banners, and item frames. Signs on 1.8.9 and 1.12.2 can have the rainbow now too
 - feat: Add one color picker for every color setting, which opens over the page with a saturation and brightness square, a hue strip, and exact 0-255 boxes for red, green, blue, and opacity
 - feat: List items and blocks in the Particles search, and find particle textures by the name of the particle, such as smoke or redstone
@@ -26,6 +26,7 @@
 - fix: Darken the fog as much as the custom sky at dusk and at night, so far hills no longer glow in front of it
 - fix: Show the Dusk sky in its full colors at each time of day, where it was almost black at night under the stars of the game. A sky from before keeps Dark at night until you choose Dusk again
 - fix: Show each ready-made sky as it was made, where it took over the star trails and the turning of the sky before it
+- feat: Name each switch on the World page for what it hides, such as Hide titles, so that on means hidden. Your settings stay as they are
 - feat: Show each change in the world while the menu is open
 - fix: Keep opaque blocks opaque: a hidden or see-through grass block is black or in its full color, as other blocks are, where you saw caves through it
 - feat: Set the opacity of a color with its own slider on the pages of the textures
