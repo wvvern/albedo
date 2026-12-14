@@ -267,7 +267,7 @@ final class Blocks {
         ui.text(block.text, Weight.TEXT, x + Sizes.GAP, top, w - 2 * Sizes.GAP, Writer.LINE, ui.theme.quiet, 0.5f);
         RowData row = block.rows.get(0);
         float wide = -Sizes.NEAR;
-        for (int i = 0; i < row.controls.size(); i++) wide += controls.width(row.controls.get(i), w, false) + Sizes.NEAR;
+        for (int i = 0; i < row.controls.size(); i++) wide += controls.width(row.controls.get(i), row.id + "/" + i, w, false) + Sizes.NEAR;
         rows.draw(row, Place.BAR, null, x + (w - wide) / 2, top + Writer.LINE + Sizes.GAP, wide, Sizes.CONTROL, false);
     }
 

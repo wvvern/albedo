@@ -15,9 +15,6 @@ import java.util.function.Consumer;
  * was drawn: a frame in which nothing changed only sends it again.
  */
 public final class Painter {
-    private static final int SMALL = 1024, LARGE = 2048;
-    private static final float LARGE_FROM = 2;
-
     private final Pen pen = new Pen();
     private final Deque<int[]> clips = new ArrayDeque<>();
     private final Deque<Float> fades = new ArrayDeque<>();
@@ -30,7 +27,7 @@ public final class Painter {
         pen.scale = scale;
         pen.opacity = 1;
         pen.surface = surface;
-        if (pen.images == null) pen.images = new Images(scale < LARGE_FROM ? SMALL : LARGE);
+        if (pen.images == null) pen.images = new Images();
         pen.images.use(surface);
         clips.clear();
         fades.clear();

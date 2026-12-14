@@ -49,7 +49,7 @@ final class RowPlan {
         float fixed = 0;
         int widest = -1;
         for (int i = 0; i < x.length; i++) {
-            w[i] = i == 0 && hasChipFirst ? CHIP : controls.width(row.controls.get(i), right - nameX, isBar);
+            w[i] = i == 0 && hasChipFirst ? CHIP : controls.width(row.controls.get(i), row.id + "/" + i, right - nameX, isBar);
             if (w[i] == 0) widest = i;
             if (i > 0 || !hasChipFirst) fixed += w[i] + gap;
         }

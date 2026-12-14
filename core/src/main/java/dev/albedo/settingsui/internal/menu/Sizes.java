@@ -17,8 +17,12 @@ final class Sizes {
     final boolean compact, narrow, tiny;
     final float bar, side, place, placeGap, row, padding, top, bottom, left;
 
+    private final int realWidth, realHeight;
+
     /** home: the height of the first page, or 0 for the menu of a mod. */
     Sizes(int realWidth, int realHeight, float home) {
+        this.realWidth = realWidth;
+        this.realHeight = realHeight;
         scale = Math.max(1, Math.min(MOST, Math.min(realHeight / HEIGHT, realWidth / WIDTH)));
         width = realWidth / scale;
         height = realHeight / scale;
@@ -40,6 +44,8 @@ final class Sizes {
         bottom = home > 0 ? padding : compact ? 14 : 20;
         left = compact ? 180 : 210;
     }
+
+    boolean isFor(int windowWidth, int windowHeight) { return realWidth == windowWidth && realHeight == windowHeight; }
 
     float innerX() { return x + 1; }
 

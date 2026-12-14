@@ -14,7 +14,7 @@ public interface Surface {
     /** Real pixels for each GUI unit of the game. */
     int scale();
 
-    /** Makes a texture, or sends the part of it that changed. argb: all pixels, rows from the top. */
+    /** Makes a texture, or sends a part of it. argb: all pixels, rows from the top. Nothing shows a pixel that was never sent. */
     void upload(String texture, int width, int height, int[] argb, int left, int top, int right, int bottom);
 
     void free(String texture);

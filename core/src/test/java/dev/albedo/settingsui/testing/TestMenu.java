@@ -64,14 +64,14 @@ public final class TestMenu implements Game {
 
     public TestMenu frame() {
         if (view == null) return this;
-        Arrays.fill(surface.pixels, WORLD);
-        surface.calls.clear();
+        surface.start(WORLD);
         view.draw(surface, mouseX, mouseY);
         return this;
     }
 
+    /** As long as the menu needs to ask for the page again. */
     public TestMenu tick() {
-        if (view != null) view.tick();
+        for (int i = 0; i < 5 && view != null; i++) view.tick();
         return frame();
     }
 
@@ -147,7 +147,7 @@ public final class TestMenu implements Game {
 
     public void failToFreePictures() { surface.failsToFree = true; }
 
-    public int pixel(int x, int y) { return surface.pixels[y * surface.width + x]; }
+    public int pixel(int x, int y) { return surface.pixels()[y * surface.width + x]; }
 
     public TestMenu save(String name) throws IOException {
         Path file = Paths.get("build/pictures/" + name + ".png");

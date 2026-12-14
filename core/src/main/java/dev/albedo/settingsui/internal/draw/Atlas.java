@@ -10,7 +10,7 @@ import java.util.function.Supplier;
 /** One texture for letters, icons, corners and small pictures, so that nearly all of the menu goes to the game at once. */
 final class Atlas {
     static final String TEXTURE = "parts";
-    private static final int LARGEST = 4096;
+    private static final int FIRST = 1024, LARGEST = 4096;
 
     /** Where a part is. */
     static final class Spot {
@@ -35,8 +35,8 @@ final class Atlas {
     private int left, top, right, bottom;
     private boolean isFull;
 
-    Atlas(int size) {
-        start(size);
+    Atlas() {
+        start(FIRST);
     }
 
     int size() { return size; }
@@ -51,7 +51,8 @@ final class Atlas {
         isFull = false;
         for (int y = 0; y < WHITE.height; y++) for (int x = 0; x < WHITE.width; x++) pixels[y * size + x] = -1;
         left = top = 0;
-        right = bottom = size;
+        right = WHITE.width;
+        bottom = WHITE.height;
     }
 
     /** Null when it has no room left. */

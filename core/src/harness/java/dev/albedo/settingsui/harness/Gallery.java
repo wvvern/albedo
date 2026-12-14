@@ -129,13 +129,19 @@ public final class Gallery implements InstalledMod {
         });
     }
 
-    private Drawing textures(int from, int rows) {
+    /** At least three real pixels for each of a texture: one row where two have no room for that. What has no room is left out. */
+    private Drawing textures(int from, int most) {
         return (canvas, width, height) -> {
-            int gap = Math.round(14 * canvas.scale()), step = Math.max(1, (height - gap * (rows + 1)) / rows / 16), size = 16 * step;
-            int columns = (width - gap) / (size + gap), left = (width - columns * (size + gap) + gap) / 2;
-            int top = (height - rows * (size + gap) + gap) / 2;
+            int apart = Math.round(14 * canvas.scale()), between = apart / 2, rows = most;
+            int step = (height - between * (rows + 1)) / rows / 16;
+            if (step < 3) {
+                rows = 1;
+                step = 3;
+            }
+            int size = 16 * step, columns = (width - apart) / (size + apart), left = (width - columns * (size + apart) + apart) / 2;
+            int top = (height - rows * (size + between) + between) / 2;
             for (int i = 0; i < rows * columns; i++) {
-                canvas.image(texture(from + i), left + i % columns * (size + gap), top + i / columns * (size + gap), size, size);
+                canvas.image(texture(from + i), left + i % columns * (size + apart), top + i / columns * (size + between), size, size);
             }
         };
     }
@@ -270,7 +276,7 @@ public final class Gallery implements InstalledMod {
                 outline.get() ? Row.of(word("Outline"), Control.seeThrough(Control.color(value(of + " outline color", 0xFF101014))),
                     Control.toggle(outline))
                     : Row.of(word("Outline"), Control.toggle(outline)),
-                Row.of(word("Raised edge"), Control.toggle(value(of + " edge", null))),
+                Row.of(word("Raised edge"), Control.toggle(value(of + " edge", true))),
                 Row.of(word("See-through"), Control.choice(value(of + " see", "Normal"), Arrays.asList("Normal", "Hard edge", "Solid"), Text::of))),
                 Block.card(moving));
         }

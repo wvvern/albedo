@@ -30,7 +30,7 @@ import java.util.function.Function;
  * it; frames in which nothing changed show the same.
  */
 public final class MenuView implements Game.View, Menu {
-    private static final int BLINK = 500, NOTE = 5000, TIP = 500, DARKEN = 150, SWITCH = 120, NANOS = 1_000_000, TRIES = 4;
+    private static final int BLINK = 500, NOTE = 5000, TIP = 500, DARKEN = 150, SWITCH = 120, NANOS = 1_000_000, TRIES = 4, REFRESH = 5;
     /** Units for each step of the wheel. */
     private static final float WHEEL = 100, LINE = 46;
 
@@ -44,6 +44,7 @@ public final class MenuView implements Game.View, Menu {
     private final Runnable back;
     private final boolean isHome;
 
+    private Sizes sizes;
     private Ui ui;
     private Popovers over;
     /** The part that scrolls: its upper side, its height, and the farthest that it goes. */
@@ -57,7 +58,7 @@ public final class MenuView implements Game.View, Menu {
     private final long opened;
     private long moves, blink, tipSince = Long.MAX_VALUE;
     private String tip, said = "";
-    private int frames, builds;
+    private int frames, builds, ticks;
 
     /** back: to the page before this menu. Null for the first page, which closes to the game. */
     MenuView(Host host, Function<Menu, Pages> pages, Memory memory, Runnable back) {
@@ -118,11 +119,13 @@ public final class MenuView implements Game.View, Menu {
             changed = true;
         }
         boolean tips = tip != null && now - tipSince >= TIP, isNew = ui == null || host.shows != this;
-        Sizes sizes = new Sizes(surface.width(), surface.height(), isHome ? homeHeight : 0);
+        if (sizes == null || !sizes.isFor(surface.width(), surface.height())) {
+            sizes = new Sizes(surface.width(), surface.height(), isHome ? homeHeight : 0);
+            changed = true;
+        }
         zoom = surface.scale() / sizes.scale;
-        boolean resized = ui != null && (ui.sizes.width != sizes.width || ui.sizes.height != sizes.height || ui.sizes.scale != sizes.scale);
         float x = gameX * zoom, y = gameY * zoom;
-        if (isNew || changed || resized || phase != blink || moves > 0 || tips || host.painter.isFull() || !ui.isSameAt(x, y)) {
+        if (isNew || changed || phase != blink || moves > 0 || tips || host.painter.isFull() || !ui.isSameAt(x, y)) {
             blink = phase;
             if (now > moves) moves = 0;
             for (int i = 0; i < TRIES && (i == 0 || changed); i++) build(surface, x, y, now);
@@ -151,7 +154,6 @@ public final class MenuView implements Game.View, Menu {
         state.labels.clear();
         takesKey = null;
         float[] box = state.over == null ? null : state.over.box;
-        Sizes sizes = new Sizes(surface.width(), surface.height(), isHome ? homeHeight : 0);
         host.painter.begin(surface, sizes.scale);
         ui = new Ui(host.painter, host.looks.now(), sizes, state, mouseX, mouseY);
         Fields fields = new Fields(ui, now / BLINK % 2 == 0);
@@ -160,6 +162,7 @@ public final class MenuView implements Game.View, Menu {
         PageView body = new PageView(this, ui, controls, new Blocks(this, ui, controls, new Rows(this, ui, controls, over)));
         if (isHome && homeHeight != body.height()) {
             homeHeight = body.height();
+            sizes = new Sizes(surface.width(), surface.height(), homeHeight);
             changed = true;
         }
         new Frame(this, ui, over).draw(host.shows == null || host.shows == this ? Math.min(1, (now - opened) / (float) DARKEN) : 1);
@@ -415,7 +418,8 @@ public final class MenuView implements Game.View, Menu {
     public void tick() {
         // A theme that is being picked is not in the file yet.
         if (!state.down) host.tick();
-        changed = true;
+        // What the mod shows can change without an input, such as a sound that ended.
+        changed |= ++ticks % REFRESH == 0;
     }
 
     @Override

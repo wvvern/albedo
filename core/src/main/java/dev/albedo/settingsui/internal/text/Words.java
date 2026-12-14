@@ -22,7 +22,7 @@ public final class Words {
     private static final Pattern HOLE = Pattern.compile("%(?:(\\d{1,4})\\$)?s|%%");
     private static final int BUFFER = 8192;
 
-    private static Map<String, String> english = new HashMap<>();
+    private static final Map<String, String> ENGLISH = new HashMap<>();
     private static UnaryOperator<String> game = key -> null;
     private static Consumer<String> warn = problem -> { };
     private static final Set<String> MISSING = new HashSet<>();
@@ -31,7 +31,6 @@ public final class Words {
 
     /** modId: the folder of the mod in assets/. fromGame gives null, or the key itself, for a key that the game does not have. */
     public static void install(String modId, UnaryOperator<String> fromGame, Consumer<String> log) {
-        english = new HashMap<>();
         game = fromGame;
         warn = log;
         read("/assets/albedo_settingsui/lang/en_us.json");
@@ -39,7 +38,7 @@ public final class Words {
     }
 
     public static String of(String key, Object... args) {
-        String here = game.apply(key), ours = english.get(key);
+        String here = game.apply(key), ours = ENGLISH.get(key);
         if (here != null && !here.equals(key)) {
             String text = fill(here, args);
             if (text != null) return text;
@@ -79,7 +78,7 @@ public final class Words {
             byte[] buffer = new byte[BUFFER];
             for (int n = in.read(buffer); n >= 0; n = in.read(buffer)) bytes.write(buffer, 0, n);
             for (Map.Entry<String, String> word : JsonObject.read(new String(bytes.toByteArray(), StandardCharsets.UTF_8)).entrySet()) {
-                english.put(word.getKey(), JsonObject.string(word.getValue()));
+                ENGLISH.put(word.getKey(), JsonObject.string(word.getValue()));
             }
         } catch (IOException | IllegalArgumentException broken) {
             warn.accept("Cannot read " + file + ": " + broken);

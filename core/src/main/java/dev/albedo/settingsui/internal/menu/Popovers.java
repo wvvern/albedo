@@ -68,10 +68,12 @@ final class Popovers {
         } else {
             left = Math.min(at.x + at.w - w, s.x + s.w - w - FREE_BESIDE);
             float below = at.y + at.h + BELOW, above = at.y - h - BELOW;
-            top = below + h < s.y + s.h - FREE ? below : above > s.y + FREE ? above : s.y + s.h - h - FREE_BESIDE;
+            // The first page can be so low that a menu hangs out of it.
+            float first = view.isHome() ? 0 : s.y, last = view.isHome() ? s.height : s.y + s.h;
+            top = below + h < last - FREE ? below : above > first + FREE ? above : last - h - FREE_BESIDE;
         }
         left = Math.max(s.x + FREE, left);
-        top = Math.max(s.y + FREE, top);
+        top = Math.max(view.isHome() ? FREE : s.y + FREE, top);
         over.box = new float[] {left, top, left + w, top + h};
         ui.popup(left, top, w, h);
         ui.hit("over", left, top, w, h, (Runnable) null).hasFocus = false;
@@ -125,7 +127,7 @@ final class Popovers {
             high += ENTRY + ENTRY_GAP + (hasLine(entries, i) ? 2 * LINE + 1 + ENTRY_GAP : 0);
             if (entry.isChosen()) first = i;
         }
-        float most = ui.sizes.h - 2 * FREE, shown = Math.min(high, most);
+        float most = (view.isHome() ? ui.sizes.height : ui.sizes.h) - 2 * FREE, shown = Math.min(high, most);
         float[] at = place(Math.min(wide, ui.sizes.w - 2 * FREE), shown, false);
         Over over = state.over;
         if (over.isNew) {

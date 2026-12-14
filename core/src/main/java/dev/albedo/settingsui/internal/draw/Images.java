@@ -20,12 +20,8 @@ final class Images {
 
     private final Map<Long, String> textures = new HashMap<>();
     private final Set<Long> used = new HashSet<>();
-    private final Atlas atlas;
+    private final Atlas atlas = new Atlas();
     private Surface surface;
-
-    Images(int size) {
-        atlas = new Atlas(size);
-    }
 
     void use(Surface to) { surface = to; }
 

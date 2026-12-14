@@ -8,6 +8,7 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +31,8 @@ public final class PixelSurface implements Surface {
 
     public final int width, height, scale;
     public boolean failsToFree;
-    public final int[] pixels;
+    private final int[] pixels;
+    private final List<Runnable> drawn = new ArrayList<>();
     public final List<String> calls = new ArrayList<>();
     private final Map<String, Texture> textures = new HashMap<>();
 
@@ -66,7 +68,24 @@ public final class PixelSurface implements Surface {
     @Override
     public void quads(String name, float[] at, int[] argb, int count) {
         calls.add("quads " + name + " " + count);
-        Texture texture = textures.get(name);
+        drawn.add(() -> paint(textures.get(name), at, argb, count));
+    }
+
+    /** A frame begins, over one color. */
+    public void start(int ground) {
+        calls.clear();
+        drawn.clear();
+        drawn.add(() -> Arrays.fill(pixels, ground));
+    }
+
+    /** Only a frame that somebody looks at is painted, because that takes long. */
+    public int[] pixels() {
+        drawn.forEach(Runnable::run);
+        drawn.clear();
+        return pixels;
+    }
+
+    private void paint(Texture texture, float[] at, int[] argb, int count) {
         for (int i = 0; i < count; i++) {
             int o = i * 8;
             for (int y = (int) at[o + 1]; y < at[o + 3]; y++) {
@@ -82,6 +101,7 @@ public final class PixelSurface implements Surface {
 
     /** The pixels as a file, without their alpha. */
     public byte[] png() throws IOException {
+        pixels();
         ByteArrayOutputStream rows = new ByteArrayOutputStream();
         try (DataOutputStream out = new DataOutputStream(new DeflaterOutputStream(rows))) {
             for (int i = 0; i < pixels.length; i++) {

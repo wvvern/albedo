@@ -40,7 +40,7 @@ final class Controls {
     }
 
     /** How wide it is when there is room enough. 0: it takes what is left. inBar: not in a card. */
-    float width(Control control, float room, boolean inBar) {
+    float width(Control control, String id, float room, boolean inBar) {
         if (control instanceof Button) {
             Button button = (Button) control;
             return button.isSmall() ? Sizes.SMALL_BUTTON : ui.buttonWidth(button.name(), button.icon(), hasArrow(button));
@@ -59,7 +59,7 @@ final class Controls {
             case CHIP:
                 return LARGE_CHIP;
             case KEY:
-                return Math.max(KEY, ui.width(keyText(data), Weight.TEXT) + 2 * Ui.BUTTON_PADDING);
+                return Math.max(KEY, ui.width(keyText(data, id), Weight.TEXT) + 2 * Ui.BUTTON_PADDING);
             case WORD:
                 return ui.sizes.tiny ? -Sizes.GAP : Math.max(WORD, ui.width(data.name, Weight.TEXT));
             case NOTE:
@@ -164,6 +164,7 @@ final class Controls {
         }
         Hit hit = ui.button(id, button.icon(), isShort ? null : button.name(), hasArrow(button), button.isMain(), x, y, w, action);
         hit.spoken = Ui.say("button", button.name().get());
+        if (isShort && ui.over(hit)) ui.tip(button.name().get(), x, y + hit.h);
     }
 
     private void toggle(ControlData data, String id, String says, float x, float y) {
@@ -174,13 +175,11 @@ final class Controls {
         });
         hit.round = SWITCH_HEIGHT / 2;
         hit.spoken = Ui.say("switch", says, data.words());
-        Boolean now = value.get();
-        float on = now == null ? 0.5f : now ? view.turning(id) : 1 - view.turning(id);
-        ui.c.shapes.round(x, y, SWITCH, SWITCH_HEIGHT, SWITCH_HEIGHT / 2, now == null ? ui.theme.hover : between(ui.theme.hover, ui.theme.accent,
-            on));
-        int edge = between(ui.theme.edge, ui.theme.edge & 0xFFFFFF, now == null ? 0 : on);
+        float on = Boolean.TRUE.equals(value.get()) ? view.turning(id) : 1 - view.turning(id);
+        ui.c.shapes.round(x, y, SWITCH, SWITCH_HEIGHT, SWITCH_HEIGHT / 2, between(ui.theme.hover, ui.theme.accent, on));
+        int edge = between(ui.theme.edge, ui.theme.edge & 0xFFFFFF, on);
         ui.c.shapes.border(x, y, SWITCH, SWITCH_HEIGHT, SWITCH_HEIGHT / 2, ui.c.thin(), edge, edge);
-        int knob = now == null ? ui.theme.quiet : between(ui.theme.quiet, ui.theme.onAccent, on);
+        int knob = between(ui.theme.quiet, ui.theme.onAccent, on);
         ui.c.shapes.round(x + SWITCH_EDGE + WAY * on, y + SWITCH_EDGE, SWITCH_KNOB, SWITCH_KNOB, SWITCH_KNOB / 2, knob);
     }
 
@@ -321,7 +320,8 @@ final class Controls {
 
     // A key.
 
-    private String keyText(ControlData data) {
+    private String keyText(ControlData data, String id) {
+        if (id.equals(view.state.waiting)) return Text.of("albedo.ui.press").get();
         String key = data.<String>value().get();
         return key == null ? Text.of("albedo.ui.none").get() : view.host.game.nameOf(key);
     }
@@ -331,7 +331,7 @@ final class Controls {
         Hit hit = ui.hit(id, x, y, w, Sizes.CONTROL, () -> view.waitFor(id));
         boolean waits = id.equals(view.state.waiting), over = ui.over(hit);
         if (waits) view.takes(value::set);
-        String words = waits ? Text.of("albedo.ui.press").get() : keyText(data), key = value.get();
+        String words = keyText(data, id), key = value.get();
         hit.spoken = Ui.say("key", says, words);
         ui.button(x, y, w, hit.h, over ? ui.theme.hover : ui.theme.control);
         List<String> others = key == null || waits ? java.util.Collections.emptyList() : view.host.usesOf(key, data.name == null ? null
