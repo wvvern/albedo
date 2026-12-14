@@ -6,6 +6,8 @@ import dev.albedo.core.config.Transform;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.util.HashSet;
+import java.util.Set;
 
 import static dev.albedo.core.sky.SkyFixtures.direction;
 import static dev.albedo.core.sky.SkyFixtures.glslFloat;
@@ -51,8 +53,81 @@ class AuroraTest {
             }
         }
         assertTrue(total > 1 && worst < 0.02f, "the largest change across the wrap is " + worst + " of a total " + total);
-        assertEquals(3f, Aurora.clock(3, 0.5f), 1e-6f, "Speed 50 runs at the sky clock");
-        assertEquals(1f, Aurora.clock(Aurora.PERIOD + 1, 0.5f), 1e-3f, "the clock wraps after a period");
+        assertEquals(1f, Aurora.clock(Aurora.PERIOD + 1), 1e-3f, "the clock wraps after a period");
+    }
+
+    @Test
+    void theTopSpeedIsFourTimesTheMiddleOne() {
+        assertEquals(1, Aurora.rate(0.5f), "Speed 50 runs at the sky clock");
+        assertEquals(4, Aurora.rate(1));
+        assertEquals(0, Aurora.rate(0));
+    }
+
+    /** Where the center of the layer is in the sky at a time of the sky clock: the azimuth and the elevation in degrees. */
+    private static double[] center(SkyProgram program, double time) {
+        float[] b = program.at(time, SkyTurn.STILL);
+        int north = SkyProgram.index(0, SkyProgram.LOCAL) + 8;
+        return new double[] {Math.toDegrees(Math.atan2(-b[north], b[north + 2])), Math.toDegrees(Math.asin(Math.min(1, -b[north + 1])))};
+    }
+
+    private static SkyLayer layer(int seed, int speed) {
+        return SkyLayer.of(1, SkyLayer.Kind.AURORA).withParam(SkyLayer.Param.SEED, seed).withParam(SkyLayer.Param.SPEED, speed);
+    }
+
+    @Test
+    void theCurtainsDriftAroundTheSkyWithNoJumpAndEndWhereTheyBegan() {
+        for (int seed = 1; seed <= 20; seed++) {
+            SkyProgram b = block(layer(seed, 100));
+            double[] first = center(b, 0), last = first;
+            assertEquals(0, first[0], 1e-4, "seed " + seed + " begins where the player put it");
+            assertEquals(6, first[1], 1e-3);
+            boolean[] seen = new boolean[8];
+            double fastest = 0;
+            // One period, and a little of the next one.
+            for (double time = 0.25; time <= Aurora.PERIOD / 4 + 5; time += 0.25) {
+                double[] now = center(b, time);
+                double step = Math.abs(now[0] - last[0]);
+                fastest = Math.max(fastest, Math.max(Math.min(step, 360 - step), Math.abs(now[1] - last[1])) * 4);
+                assertTrue(now[1] > 5.9 && now[1] < 21, "seed " + seed + " is " + now[1] + " degrees high");
+                seen[(int) ((now[0] + 180) / 45) % 8] = true;
+                last = now;
+            }
+            assertTrue(fastest > 0.4 && fastest < 1.6, "the fastest drift of seed " + seed + " in degrees for each second is " + fastest);
+            for (boolean part : seen) assertTrue(part, "seed " + seed + " comes to each side of the sky");
+            assertArrayEquals(center(b, 5), last, 0.01, "seed " + seed + " goes on after the period");
+        }
+    }
+
+    @Test
+    void theSeedChoosesThePath() {
+        Set<String> ends = new HashSet<String>();
+        int east = 0;
+        for (int seed = 1; seed <= 20; seed++) {
+            double[] at = center(block(layer(seed, 50)), 120);
+            ends.add(Math.round(at[0]) + " " + Math.round(at[1]));
+            if (at[0] > 0) east++;
+        }
+        assertTrue(ends.size() > 10, "ends of the paths: " + ends);
+        assertTrue(east > 4 && east < 16, east + " of 20 go east");
+    }
+
+    @Test
+    void theDriftFollowsTheSpeed() {
+        double slow = center(block(layer(3, 50)), 40)[0], fast = center(block(layer(3, 100)), 10)[0];
+        assertEquals(slow, fast, 1e-3);
+        assertArrayEquals(center(block(layer(3, 0)), 0), center(block(layer(3, 0)), 5000), "speed 0 stands still");
+    }
+
+    @Test
+    void anotherSpeedGoesOnFromWhereTheCurtainsAre() {
+        SkyProgram slow = block(layer(3, 40)), fast = block(layer(3, 90)), still = block(layer(3, 0));
+        double[] home = center(slow, 0), before = center(slow, 5000);
+        fast.goOnFrom(slow, 5000);
+        assertArrayEquals(before, center(fast, 5000), 1e-3);
+        assertEquals(slow.at(5000, SkyTurn.STILL)[SkyProgram.index(0, SkyProgram.CLOCK)],
+                fast.at(5000, SkyTurn.STILL)[SkyProgram.index(0, SkyProgram.CLOCK)], 1e-2f);
+        still.goOnFrom(fast, 5000);
+        assertArrayEquals(home, center(still, 5000), 1e-4, "without a speed it stands where the player put it");
     }
 
     @Test

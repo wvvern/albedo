@@ -88,7 +88,10 @@ public final class SkyBaker {
 
     /** Keeps a finished image only while no newer request came, under the lock of {@link #request} so that a clear stays. */
     private synchronized void publish(long mine, SkyImage done) {
-        if (generation.get() == mine) image = done;
+        if (generation.get() != mine) return;
+        SkyImage last = image;
+        if (last != null) done.program().goOnFrom(last.program(), SkyClock.longSeconds());
+        image = done;
     }
 
     /** The last finished image, which may show an older design while a new bake runs, or null. */

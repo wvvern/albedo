@@ -96,6 +96,9 @@ public final class SkyProgram {
     private final Path[] paths;
     private final int terms;
     private final boolean moves;
+    /** The ids of the layers, and where the clock of each aurora is at second 0. */
+    private final int[] ids;
+    private final double[] starts;
     private String steps;
 
     private SkyProgram(SkyDesign design, float[] ring) {
@@ -103,9 +106,12 @@ public final class SkyProgram {
         writeHeader(design);
         boolean[] maskSource = maskSources(design);
         paths = new Path[layers.size()];
+        ids = new int[paths.length];
+        starts = new double[paths.length];
         int slots = 0;
         boolean anyMoves = false;
         for (int i = 0; i < layers.size(); i++) {
+            ids[i] = layers.get(i).id();
             slots = writeLayer(i, design, maskSource[i], slots);
             anyMoves |= movesWithTime(layers.get(i)) && block[index(i, USE)] != USE_NONE;
         }
@@ -224,9 +230,29 @@ public final class SkyProgram {
         if (!moves) return frame;
         frame[TIME] = (float) SkyClock.wrap(seconds);
         for (int i = 0; i < paths.length; i++) {
-            if ((int) block[index(i, KIND)] == KIND_AURORA) frame[index(i, CLOCK)] = Aurora.clock(seconds, block[index(i, SPEED)]);
+            if (!isAurora(i)) continue;
+            float clock = Aurora.clock(auroraSeconds(i, seconds));
+            frame[index(i, CLOCK)] = clock;
+            Aurora.drift(frame, i, clock);
         }
         return frame;
+    }
+
+    private boolean isAurora(int layer) { return (int) block[index(layer, KIND)] == KIND_AURORA; }
+
+    private double auroraSeconds(int layer, double seconds) { return starts[layer] + seconds * Aurora.rate(block[index(layer, SPEED)]); }
+
+    /**
+     * Lets each aurora go on from where it is in the sky before this one, so that it does not jump while the player moves its speed.
+     * Without a speed it stands where the player put it.
+     */
+    void goOnFrom(SkyProgram before, double seconds) {
+        for (int i = 0; i < ids.length; i++) {
+            for (int j = 0; j < before.ids.length; j++) {
+                if (ids[i] != before.ids[j] || !isAurora(i) || !before.isAurora(j) || block[index(i, SPEED)] == 0) continue;
+                starts[i] += before.auroraSeconds(j, seconds) - auroraSeconds(i, seconds);
+            }
+        }
     }
 
     Path path(int layer) { return paths[layer]; }
