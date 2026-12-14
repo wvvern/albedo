@@ -217,6 +217,8 @@ final class LegacyChromaTarget implements ChromaFrames.Target<AbstractTexture> {
     static void withState(int framebuffer, Runnable work) {
         int framebufferBefore = GL11.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING);
         int programBefore = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        // A deleted program is gone once another one is in use, and setting it again would be a GL error.
+        if (programBefore != 0 && GL20.glGetProgrami(programBefore, GL20.GL_DELETE_STATUS) == GL11.GL_TRUE) programBefore = 0;
         int unitBefore = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
         GL13.glActiveTexture(GL13.GL_TEXTURE0);
         int texture0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
