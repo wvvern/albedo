@@ -162,6 +162,8 @@
   "albedo.profile.export": "Export",
   "albedo.profile.exported": "%s copied and saved",
   "albedo.profile.import": "Import",
+  "albedo.profile.mine": "My %s",
+  "albedo.profile.mine_more": "My %s %s",
   "albedo.profile.my": "My profile",
   "albedo.profile.new": "New profile: %s",
   "albedo.profile.no_profile": "This is not a profile",

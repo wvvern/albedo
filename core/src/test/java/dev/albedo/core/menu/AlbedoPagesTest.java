@@ -87,7 +87,7 @@ class AlbedoPagesTest {
     void aChangeOfABuiltInProfileMakesACopyAndUndoTakesItAway() {
         menu.choose("blocks.style", "Tint");
         assertEquals("quake-white-custom", albedo.config().activeProfileName());
-        assertEquals("New profile: quake-white-custom", menu.said);
+        assertEquals("New profile: My Quake White", menu.said);
         assertEquals(Appearance.Mode.RECOLOR, now().get(Category.BLOCKS).style());
         menu.undo();
         assertEquals(Config.defaults(), albedo.config());

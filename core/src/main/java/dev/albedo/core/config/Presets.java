@@ -47,8 +47,14 @@ public final class Presets {
      */
     public static Profile baseOf(Profile p) {
         if (p.base() != null) return ALL.get(p.base());
-        Matcher copy = COPY_NAME.matcher(p.name());
-        return copy.matches() ? ALL.get(copy.group(1)) : null;
+        String from = copiedFrom(p.name());
+        return from == null ? null : ALL.get(from);
+    }
+
+    /** The built-in profile whose name is in the one that the mod gives to a changed copy, or null for any other name. */
+    public static String copiedFrom(String name) {
+        Matcher copy = COPY_NAME.matcher(name);
+        return copy.matches() && ALL.containsKey(copy.group(1)) ? copy.group(1) : null;
     }
 
     /** Everything static is one flat color, evenly lit, without plants; anything that moves keeps its texture. */

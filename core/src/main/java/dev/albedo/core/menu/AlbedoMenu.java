@@ -4,6 +4,7 @@ import dev.albedo.core.Albedo;
 import dev.albedo.core.Category;
 import dev.albedo.core.Keys;
 import dev.albedo.core.config.Config;
+import dev.albedo.core.config.Presets;
 import dev.albedo.settingsui.api.Icon;
 import dev.albedo.settingsui.api.InstalledMod;
 import dev.albedo.settingsui.api.Menu;
@@ -33,8 +34,14 @@ public final class AlbedoMenu implements InstalledMod {
 
     static Text word(String key, Object... args) { return Text.of(Albedo.MOD_ID + "." + key, args); }
 
-    /** Built-in profiles have a name to read, those of the player the one that they typed. */
-    static Text profile(String name) { return Config.isBuiltIn(name) ? Text.of(Texts.builtIn(name)) : Text.data(name); }
+    /** Built-in profiles and the copies that the mod makes of them have a name to read, others the one that the player typed. */
+    static Text profile(String name) {
+        if (Config.isBuiltIn(name)) return Text.of(Texts.builtIn(name));
+        String from = Presets.copiedFrom(name);
+        if (from == null) return Text.data(name);
+        String number = name.substring(name.lastIndexOf('-') + 1);
+        return number.equals("custom") ? word("profile.mine", profile(from)) : word("profile.mine_more", profile(from), number);
+    }
 
     static Text useOf(Config.KeyBinds.Action action) {
         return word(action == Config.KeyBinds.Action.TOGGLE ? "key.toggle_use" : "key.cycle_profile_use");

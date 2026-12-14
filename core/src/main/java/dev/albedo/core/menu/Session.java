@@ -29,7 +29,7 @@ final class Session {
             String before = store.get().activeProfileName();
             store.edit(config -> config.withProfile(change.apply(config.activeProfile())));
             String after = store.get().activeProfileName();
-            if (!after.equals(before)) menu.say(AlbedoMenu.word("profile.new", after));
+            if (!after.equals(before)) menu.say(AlbedoMenu.word("profile.new", AlbedoMenu.profile(after)));
         }
     };
 

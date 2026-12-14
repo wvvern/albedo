@@ -53,6 +53,14 @@ class TextsTest {
     }
 
     @Test
+    void aCopyThatTheModMadeHasTheNameOfItsProfile() {
+        assertEquals("Blue Hour", AlbedoMenu.profile("blue-hour").get());
+        assertEquals("My Blue Hour", AlbedoMenu.profile("blue-hour-custom").get());
+        assertEquals("My Blue Hour 2", AlbedoMenu.profile("blue-hour-custom-2").get());
+        assertEquals("my-custom", AlbedoMenu.profile("my-custom").get(), "a name that the player typed");
+    }
+
+    @Test
     void everyPartOfASkyHasAText() {
         for (SkyPresets.Preset p : SkyPresets.all()) has(Texts.readySky(p.key()));
         for (SkyLayer.Kind k : SkyLayer.Kind.values()) {

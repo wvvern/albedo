@@ -11,7 +11,7 @@ import java.util.Set;
 
 /** The look of players whose team has a color, as an immutable value: one look in the color of each team, and whom it changes. */
 public final class Teams {
-    public enum Who implements FileKey { ALL, OTHERS, ENEMIES }
+    public enum Who implements FileKey { ALL, ENEMIES, OTHERS }
 
     /** What a player wears, where the elytra belongs to the armor as in {@link Toggle#ARMOR}. */
     public enum Part implements FileKey { SKIN, ARMOR, CAPE }

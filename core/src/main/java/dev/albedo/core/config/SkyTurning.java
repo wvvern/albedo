@@ -16,8 +16,8 @@ public final class SkyTurning {
     }
 
     public enum Direction implements FileKey {
-        NORMAL,
-        REVERSE
+        REVERSE,
+        NORMAL
     }
 
     public static final SkyTurning STILL = new SkyTurning(0, 1, Clock.WORLD, DEFAULT_POLE_HEIGHT, Direction.NORMAL, 0);
