@@ -48,7 +48,7 @@ def run_target(target: Target, options: RunOptions, system: System, specs: Path,
     out = project.ROOT / options.out / target.name
     commands = script.compose(script.read_suites(suites), target)
     finished = session.run(label, options.harness_name(target), commands, launch_of, out, options.timeout, system)
-    evidence = session.read_evidence(finished.harness, finished.launch.log, options.run_dir(target))
+    evidence = session.read_evidence(finished.harness, finished.launch.log, options.run_dir(target), finished.hung)
     failures = verdict.judge(evidence, devrun.expectations(target, options))
     result = "FAIL" if failures else "PASS"
     summary = [result, f"target: {target.name}", f"commands: {', '.join(f'{suite}.txt' for suite in suites)}", f"screenshots: {len(finished.images)}"]
