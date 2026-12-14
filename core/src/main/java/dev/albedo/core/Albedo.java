@@ -12,6 +12,7 @@ import dev.albedo.core.config.Teams;
 import dev.albedo.core.sky.SkyBaker;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.texture.BitAtlases;
+import dev.albedo.core.texture.Cracks;
 import dev.albedo.core.texture.Layout;
 import dev.albedo.core.texture.TeamTextures;
 import dev.albedo.core.texture.TextureStore;
@@ -21,6 +22,7 @@ import dev.albedo.settingsui.api.Store;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.BitSet;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -217,6 +219,18 @@ public final class Albedo {
     public static <A> void updateBits(BitAtlases<A> bits, Supplier<? extends Map<Object, ? extends A>> atlases) {
         Albedo albedo = instance;
         if (albedo != null) bits.update(albedo.policy, albedo.store, atlases, albedo.platform::warn);
+    }
+
+    /** Moves the Chroma colors of the cracks in the world, on the render thread before the frame draws anything. */
+    public static void moveCracks(Cracks cracks, BitSet stages) {
+        Albedo albedo = instance;
+        if (albedo == null || !albedo.chromaGpuRunning) return;
+        try {
+            cracks.move(albedo.store, stages);
+        } catch (Exception e) {
+            albedo.platform.warn("Cannot move the colors of the cracks. Chroma stands still.", e);
+            albedo.chromaGpu(false);
+        }
     }
 
     /** Keeps the team copies of an adapter up to date, on the render thread before the frame draws anything. */

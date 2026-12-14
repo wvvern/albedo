@@ -23,6 +23,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -88,6 +89,12 @@ public final class ModernHarnessHost implements HarnessHost {
         //?} else {
         /*level.addPlayer(player.getId(), player);
         *///?}
+    }
+
+    @Override
+    public void crack(int x, int y, int z, int stage) {
+        BlockPos pos = new BlockPos(x, y, z);
+        Minecraft.getInstance().level.destroyBlockProgress(pos.hashCode(), pos, stage);
     }
 
     @Override

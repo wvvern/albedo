@@ -33,6 +33,9 @@ public interface HarnessHost {
         return new UUID(0x4000, 0x4000 ^ (18L * (id - PLAYER_ID) + 6)); // the version 4 of a real player
     }
 
+    /** Shows the cracks of a stage from 0 to 9 on a block, as when a player breaks it, for about 20 seconds. */
+    void crack(int x, int y, int z, int stage);
+
     void setHudVisible(boolean visible);
 
     /** Shows an aqua message of the server above the hotbar. */

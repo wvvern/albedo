@@ -85,6 +85,11 @@ public final class LegacyHarnessHost implements HarnessHost {
     }
 
     @Override
+    public void crack(int x, int y, int z, int stage) {
+        HarnessGame.crack(x, y, z, stage);
+    }
+
+    @Override
     public void framePixels(Harness.FramePixels done) {
         Minecraft mc = Minecraft.getMinecraft();
         int w = mc.displayWidth, h = mc.displayHeight;

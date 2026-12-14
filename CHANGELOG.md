@@ -22,6 +22,7 @@
 - fix: Keep each config file that has a syntax error as its own copy, and say "Not saved" when the settings could not be saved
 - fix: Keep the Chroma speed, color, light, and edge settings of a look whose Chroma is at 0, where a restart set them back
 - fix: Let the game close when the rainbow is on, where it could hang after Quit, such as on NeoForge 1.21.10
+- fix: Move the rainbow of the cracks on a block that breaks, where it stood still from 1.15 on, and in their preview
 - fix: Show smoke, dust, and all other particles in the color of the Particles look, because the game darkened or colored them on top of it
 - fix: Keep the true color of specks in a recolored texture: quartz stays white and gold stays gold, where they turned cyan and lime
 - fix: Darken the fog as much as the custom sky at dusk and at night, so far hills no longer glow in front of it

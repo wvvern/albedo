@@ -35,6 +35,7 @@ class ComposeTest(unittest.TestCase):
                 "run tp @p 0.5 4 0.5 180 0",
                 "run summon cow 2 4 -3 {NoAI:1b}",
                 "run setblock 0 64 0 stone",
+                "crack -1 5 -4 2",
                 "run time set 6000",
             ],
             compose(
@@ -44,6 +45,7 @@ class ComposeTest(unittest.TestCase):
                     "run tp @p 0.5 -60 0.5 180 0",
                     "run summon cow 2 -60 -3 {NoAI:1b}",
                     "run setblock 0 64 0 stone",
+                    "crack -1 -59 -4 2",
                     "run time set 6000",
                 ],
                 BEFORE_NEW_GROUND,

@@ -5,6 +5,7 @@ import net.minecraft.client.audio.SoundCategory;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.BlockPos;
 import net.minecraft.world.WorldSettings;
 import net.minecraft.world.WorldType;
 
@@ -26,6 +27,11 @@ public final class HarnessGame {
 
     public static List<EntityPlayerMP> players(MinecraftServer server) {
         return server.getConfigurationManager().playerEntityList;
+    }
+
+    public static void crack(int x, int y, int z, int stage) {
+        BlockPos pos = new BlockPos(x, y, z);
+        Minecraft.getMinecraft().theWorld.sendBlockBreakProgress(pos.hashCode(), pos, stage);
     }
 
     public static void mute() {

@@ -24,6 +24,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -227,6 +228,10 @@ public final class Harness implements DevHooks {
         put(v, "waitworld", (h, arg) -> h.queue.waitWorld());
         put(v, "run", (h, arg) -> h.host.runCommand(arg));
         put(v, "player", (h, arg) -> h.addPlayer(arg.split("\\s+")));
+        put(v, "crack", (h, arg) -> {
+            int[] n = Arrays.stream(arg.split("\\s+")).mapToInt(Integer::parseInt).toArray();
+            h.host.crack(n[0], n[1], n[2], n[3]);
+        });
         put(v, "teamtint", (h, arg) -> h.teamTint(arg.split("\\s+")));
         put(v, "wait", (h, arg) -> h.queue.waitTicks(Integer.parseInt(arg)));
         put(v, "mod", configVerb((config, arg) -> config.withEnabled(arg.equals("on"))));
