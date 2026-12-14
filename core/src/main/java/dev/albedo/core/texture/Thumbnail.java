@@ -8,6 +8,8 @@ import dev.albedo.core.config.Chroma;
 public final class Thumbnail {
     /** The game draws no pixel of a crack with less opacity than a tenth. */
     private static final int CUT = 26;
+    /** A power of two. */
+    private static final int KEPT_COLORS = 256;
 
     private final PixelBuffer.Heap painted;
     /** The {@link ChromaTexels} of each pixel, or null for a picture that stands still, whose pixels have the tint already. */
@@ -76,9 +78,18 @@ public final class Thumbnail {
         if (texels == null) return painted;
         PixelBuffer.Heap out = painted.copy();
         int[] px = out.argb();
+        // A texture has few colors, and to turn one takes much longer than to look it up.
+        int[] from = new int[KEPT_COLORS], by = new int[KEPT_COLORS], to = new int[KEPT_COLORS];
         for (int i = 0; i < px.length; i++) {
-            px[i] = ChromaTexels.turned(px[i], texels[i], turns);
-            if (tint != 0) px[i] = Thumbnails.times(px[i], tint);
+            int color = px[i], texel = texels[i];
+            int mix = (color * 31 + texel) * 0x9E3779B9, at = mix >>> 24;
+            if (from[at] != color || by[at] != texel) {
+                from[at] = color;
+                by[at] = texel;
+                int turned = ChromaTexels.turned(color, texel, turns);
+                to[at] = tint == 0 ? turned : Thumbnails.times(turned, tint);
+            }
+            px[i] = to[at];
         }
         return out;
     }
