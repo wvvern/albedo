@@ -25,6 +25,8 @@ final class Controls {
     private static final float KNOB = 16, TRACK = 4, NUMBER = 48, SLIDER_HEIGHT = 20;
     private static final float WORD = 60, LARGE_CHIP = 26, PICTURE = 24, PICTURE_GAP = 4, NOTE_GAP = 6;
     private static final int MOST_PICTURES = 5;
+    /** How strong the track of a slider is, and the border of the knob of one that is muted. */
+    private static final int TRACK_OPACITY = 0x4D, QUIET_OPACITY = 0x99;
 
     private final MenuView view;
     private final Ui ui;
@@ -189,14 +191,6 @@ final class Controls {
         return t * t * (3 - 2 * t);
     }
 
-    private static int between(int from, int to, float part) {
-        int mixed = 0;
-        for (int shift = 0; shift < 32; shift += 8) {
-            mixed |= Math.round((from >>> shift & 255) * (1 - part) + (to >>> shift & 255) * part) << shift;
-        }
-        return mixed;
-    }
-
     // One of a few, side by side. The tabs of a page look the same.
 
     private float segments(List<Text> names) {
@@ -271,16 +265,16 @@ final class Controls {
         Double now = value.get();
         float part = now == null ? 0 : (float) Math.max(0, Math.min(1, (now - data.min) / (data.max - data.min))),
             top = y + (SLIDER_HEIGHT - TRACK) / 2;
-        // Mixed with the row and not see-through, because the parts lie on each other.
-        int full = quiet ? between(ui.theme.solid.card, ui.theme.accent, Ui.OFF) : ui.theme.accent;
-        ui.c.fill(x, top, track, TRACK, quiet ? between(ui.theme.solid.card, ui.theme.hover, Ui.OFF) : ui.theme.hover);
-        ui.c.fill(x, top, track * part, TRACK, full);
         float knob = x + (track - KNOB) * part, knobTop = y + (SLIDER_HEIGHT - KNOB) / 2;
-        int inside = quiet ? between(ui.theme.solid.card, ui.theme.solid.window, Ui.OFF) : ui.theme.solid.window;
-        ui.c.shapes.box(knob, knobTop, KNOB, KNOB, Corner.KEY, inside);
-        ui.c.shapes.border(knob, knobTop, KNOB, KNOB, Corner.KEY, full, full);
+        ui.c.fill(x, top, track, TRACK, faint(TRACK_OPACITY));
+        if (!quiet) ui.c.fill(x, top, knob - x, TRACK, ui.theme.accent);
+        int line = quiet ? faint(QUIET_OPACITY) : ui.theme.accent;
+        ui.c.shapes.box(knob, knobTop, KNOB, KNOB, Corner.KEY, ui.theme.solid.window);
+        ui.c.shapes.border(knob, knobTop, KNOB, KNOB, Corner.KEY, line, line);
         ui.text(Writer.digits(data.words()), false, Weight.TEXT, x + w - NUMBER - Sizes.GAP, y, NUMBER + Sizes.GAP, SLIDER_HEIGHT, ui.theme.quiet, 1);
     }
+
+    private int faint(int opacity) { return opacity << 24 | ui.theme.faint & 0xFFFFFF; }
 
     // A color.
 

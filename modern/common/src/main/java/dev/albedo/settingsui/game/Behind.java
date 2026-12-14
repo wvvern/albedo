@@ -87,13 +87,14 @@ final class Behind extends Blur<RenderTarget> {
 
         Shown(RenderTarget picture) {
             this.picture = picture;
-            //? if >=1.21.2
-            defaultBlur = true;
             //? if >=1.21.5
             texture = picture.getColorTexture();
         }
 
         @Override public void close() {}
+
+        //? if >=1.21.2
+        @Override public void setFilter(boolean blur, boolean mipmap) { super.setFilter(true, false); }
 
         //? if <1.21.5 {
         @Override public int getId() { return picture.getColorTextureId(); }
@@ -169,11 +170,18 @@ final class Behind extends Blur<RenderTarget> {
 
     private void blur() {
         if (pipeline == null) pipeline = pipeline();
-        //? if <1.21.11
-        /*game().setFilterMode(FilterMode.LINEAR);*/
+        //? if >=1.21.11 {
         run();
-        //? if <1.21.11
-        /*game().setFilterMode(FilterMode.NEAREST);*/
+        //?} else {
+        /*RenderTarget game = game();
+        FilterMode before = game.filterMode;
+        game.setFilterMode(FilterMode.LINEAR);
+        try {
+            run();
+        } finally {
+            game.setFilterMode(before);
+        }
+        *///?}
     }
 
     @Override
