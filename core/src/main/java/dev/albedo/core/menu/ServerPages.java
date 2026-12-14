@@ -49,7 +49,7 @@ final class ServerPages {
         List<Row> rows = new ArrayList<Row>();
         for (Line line : lines) {
             rows.add(Row.of(id(line), Control.field(word("server.hint"), address(line)),
-                    Control.picker(profile(line), names, name -> name.equals(OFF) ? word("server.off") : AlbedoMenu.profile(name)),
+                    Control.picker(profile(line), names, name -> name.equals(OFF) ? word("server.off") : ProfileNames.of(name)),
                     Button.of(word("delete"), () -> remove(line)).small(Icon.TRASH)));
         }
         List<Block> blocks = new ArrayList<Block>();

@@ -69,6 +69,12 @@ public final class SkyTurning {
 
     public double turnsPerDay() { return speed * amount / (double) FULL_AMOUNT; }
 
+    /** A whole number from 1 on, else in hundredths. */
+    public SkyTurning withTurnsPerDay(double turns) {
+        return turns < 1 ? withSpeed(1).withAmount(Math.max(1, (int) Math.round(turns * FULL_AMOUNT)))
+                : withSpeed((int) Math.round(turns)).withAmount(FULL_AMOUNT);
+    }
+
     public SkyTurning withAmount(int a) { return new SkyTurning(a, speed, clock, poleHeight, direction, pole, trails, trailLight); }
 
     public SkyTurning withSpeed(int s) { return new SkyTurning(amount, s, clock, poleHeight, direction, pole, trails, trailLight); }

@@ -9,6 +9,7 @@ import dev.albedo.settingsui.api.Row;
 import dev.albedo.settingsui.api.Text;
 import dev.albedo.settingsui.api.Value;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -18,8 +19,12 @@ import static dev.albedo.core.menu.AlbedoMenu.word;
 /** The rows of the settings of a profile. */
 final class SettingRows {
     static final int FULL = 100;
+    /** The places of the slider for the speed of the sky: tenths up to one turn in a day in its left half, whole turns in its right half. */
+    private static final int ONE_TURN = 10, MOST_TURNS = ONE_TURN + SkyTurning.MAX_SPEED - 1;
 
     private final Session session;
+    /** The speed that the sky had before it was still. */
+    private double turns = 1;
 
     SettingRows(Session session) {
         this.session = session;
@@ -45,6 +50,8 @@ final class SettingRows {
     @SuppressWarnings("unchecked")
     private Control control(Setting<?> s) {
         Object now = s.get(session.now());
+        if (s.id().equals("sky.turning")) return turning((Setting<Boolean>) s);
+        if (s.id().equals("sky.speed")) return speed(session.value((Setting<Double>) s));
         if (now instanceof Integer) return number(s.id(), session.value((Setting<Integer>) s));
         if (now instanceof Boolean) return Control.toggle(session.value((Setting<Boolean>) s));
         if (now instanceof SkyDesign.Light) return either((Setting<SkyDesign.Light>) s, SkyDesign.Light.DAY_NIGHT, SkyDesign.Light.FIXED);
@@ -53,6 +60,23 @@ final class SettingRows {
         }
         return choice(s, now);
     }
+
+    @SuppressWarnings("unchecked")
+    private Control turning(Setting<Boolean> s) {
+        Setting<Double> speed = (Setting<Double>) ProfileSettings.byId("sky.speed");
+        if (s.get(session.now())) turns = speed.get(session.now());
+        return Control.toggle(session.profile.part(s::get, (p, on) -> on ? speed.with(s.with(p, true), turns) : s.with(p, false))
+                .withBase(() -> Base.of(s, session.now())));
+    }
+
+    private static Control speed(Value<Double> value) {
+        return Control.slider(value.part(SettingRows::place, (now, place) -> turns(place)), 1, MOST_TURNS, 1, place -> word("sky.times",
+                BigDecimal.valueOf(Math.round(turns(place) * FULL), 2).stripTrailingZeros().toPlainString()));
+    }
+
+    private static double place(double turns) { return turns < 1 ? turns * ONE_TURN : turns + ONE_TURN - 1; }
+
+    private static double turns(double place) { return place < ONE_TURN ? place / ONE_TURN : place - ONE_TURN + 1; }
 
     private <T> Control either(Setting<T> s, T on, T off) {
         return Control.toggle(session.value(s).part(now -> now == on, (now, yes) -> yes ? on : off));
@@ -74,9 +98,6 @@ final class SettingRows {
     private static Control number(String id, Value<Integer> value) {
         if (id.endsWith(".color")) return Control.color(value);
         switch (id) {
-            case "sky.turning":
-                return Control.slider(value, 0, FULL, v -> v == 0 ? word("sky.still") : Text.percent(v));
-            case "sky.speed": return Control.slider(value, 1, SkyTurning.MAX_SPEED, v -> word("sky.times", (int) v));
             case "sky.trails": return Control.slider(value, 0, SkyTurning.MAX_TRAILS, Text::degrees);
             case "sky.pole": return Control.slider(value, 0, SkyTurning.MAX_POLE, Text::degrees);
             case "sky.pole_height": return Control.slider(value, 0, SkyTurning.MAX_POLE_HEIGHT, Text::degrees);

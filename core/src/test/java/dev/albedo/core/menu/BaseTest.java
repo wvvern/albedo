@@ -25,14 +25,14 @@ class BaseTest {
         goesBack("world." + Toggle.SCOREBOARD.key, WHITE, false);
         goesBack("teams.red.color", WHITE, 0xFF123456);
         goesBack("sky.color", WHITE, 0xFF123456);
-        goesBack("sky.turning", HOUR, 77);
+        goesBack("sky.turning", HOUR, true);
     }
 
     @Test
     void theSettingsOfAReadySkyGoBackToThoseThatItCameWith() {
         Profile p = WHITE;
         for (Skies.Choice c : Skies.of(WHITE)) if ("nebula".equals(c.name())) p = Skies.choose(WHITE, c);
-        goesBack("sky.speed", p, 3);
+        goesBack("sky.speed", p, 3.0);
     }
 
     @Test

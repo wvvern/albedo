@@ -321,7 +321,7 @@ class AlbedoPagesTest {
     @Test
     void theSkyIsStillOrTurns() {
         use("blue-hour");
-        menu.open("sky/turning").set("sky.turning", 0.0);
+        menu.open("sky/turning").set("sky.turning", false);
         assertFalse(sky().turning().turns());
         assertEquals(Arrays.asList("sky.turning"), ids());
         assertTrue(menu.open("sky/lights").has("sky.below"));
@@ -329,7 +329,37 @@ class AlbedoPagesTest {
         assertNull(menu.open("sky/turning").page(), "a sky of the game has no turning");
     }
 
+    @Test
+    void theSpeedOfTheSkyIsOneNumber() {
+        use("blue-hour");
+        menu.open("sky/turning").set("sky.turning", true);
+        for (double[] each : new double[][]{{1, 1, 10}, {5, 1, 50}, {10, 1, 100}, {12, 3, 100}, {19, 10, 100}}) {
+            menu.set("sky.speed", each[0]);
+            assertEquals(each[1], sky().turning().speed());
+            assertEquals(each[2], sky().turning().amount());
+            assertEquals(each[0], menu.control("sky.speed").value().get());
+        }
+        menu.set("sky.speed", 5.0).set("sky.turning", false).page();
+        menu.set("sky.turning", true);
+        assertEquals(0.5, sky().turning().turnsPerDay(), "the speed from before");
+        SkyDesign faster = sky().withTurning(sky().turning().withSpeed(3));
+        albedo.settings().edit(c -> c.withProfile(ProfileSettings.withSky(c.activeProfile(), faster)));
+        assertEquals(10.5, menu.control("sky.speed").value().get(), "half of three turns, which only a file has");
+        assertEquals(50, sky().turning().amount(), "and it stays until the slider moves");
+    }
+
     // ---- profiles, servers, keys
+
+    @Test
+    void aCopyThatTheModMadeHasTheNameOfItsProfile() {
+        assertEquals("Blue Hour", ProfileNames.of("blue-hour").get());
+        assertEquals("My Blue Hour", ProfileNames.of("blue-hour-custom").get());
+        assertEquals("My Blue Hour 2", ProfileNames.of("blue-hour-custom-2").get());
+        assertEquals("my-custom", ProfileNames.of("my-custom").get(), "a name that the player typed");
+        assertEquals("Blue Hour copy", ProfileNames.of("blue-hour-copy").get());
+        assertEquals("My Blue Hour copy 2", ProfileNames.of("blue-hour-custom-copy-2").get());
+        assertEquals("mine copy", ProfileNames.of("mine-copy").get());
+    }
 
     @Test
     void aProfileIsCopiedRenamedAndDeletedWithItsServers() {
@@ -425,7 +455,7 @@ class AlbedoPagesTest {
             Config before = albedo.config();
             menu.open("servers").rows();
             if (profile == null) menu.press("server/0", "Delete");
-            else menu.choose("server/0", AlbedoMenu.profile(profile).get());
+            else menu.choose("server/0", ProfileNames.of(profile).get());
             assertNotEquals(before, albedo.config());
             assertEquals(profile == null ? "quake-white" : profile, albedo.config().activeProfileName(), "it shows at once");
             menu.undo();

@@ -102,8 +102,9 @@ public final class ProfileSettings {
         sky("below", SkyDesign::extent, SkyDesign::withExtent, still);
         sky("quality", SkyDesign::render, SkyDesign::withRender, layers);
         sky("rays", SkyDesign::spikes, SkyDesign::withSpikes, sharp);
-        turning("turning", SkyTurning::amount, SkyTurning::withAmount, layers);
-        turning("speed", SkyTurning::speed, SkyTurning::withSpeed, turns);
+        turning("turning", SkyTurning::turns, (t, on) -> t.withAmount(on ? SkyTurning.FULL_AMOUNT : 0), layers);
+        turning("speed", t -> t.turns() ? t.turnsPerDay() : t.speed(),
+                (t, v) -> t.turns() ? t.withTurnsPerDay(v) : t.withSpeed((int) Math.round(v)), turns);
         turning("direction", SkyTurning::direction, SkyTurning::withDirection, turns);
         turning("clock", SkyTurning::clock, SkyTurning::withClock, turns);
         turning("trails", SkyTurning::trails, SkyTurning::withTrails, turns);

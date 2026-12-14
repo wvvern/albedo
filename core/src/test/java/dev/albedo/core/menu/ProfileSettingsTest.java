@@ -33,6 +33,7 @@ class ProfileSettingsTest {
     private static <T> T other(T value) {
         if (value instanceof Boolean) return (T) (Boolean) !(Boolean) value;
         if (value instanceof Integer) return (T) (Integer) ((Integer) value == 7 ? 8 : 7);
+        if (value instanceof Double) return (T) (Double) ((Double) value == 7 ? 8.0 : 7.0);
         Object[] all = value == Style.VANILLA ? new Object[]{Style.HIDE} : value == Style.TINT ? new Object[]{Style.FLAT}
                 : value instanceof Style ? new Object[]{Style.VANILLA} : value.getClass().getEnumConstants();
         for (Object o : all) if (o != value) return (T) o;

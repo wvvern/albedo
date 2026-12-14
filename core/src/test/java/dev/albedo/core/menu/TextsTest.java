@@ -39,7 +39,7 @@ class TextsTest {
         for (Setting<?> s : ProfileSettings.all()) {
             has(s.text());
             Object v = s.get(Presets.all().get("blue-hour"));
-            if (v instanceof Integer || v instanceof Boolean || v instanceof Style || isSwitch(v)) continue;
+            if (v instanceof Number || v instanceof Boolean || v instanceof Style || isSwitch(v)) continue;
             for (Object o : v.getClass().getEnumConstants()) has(Texts.value(o));
         }
         has(Texts.rainbowOn(true));
@@ -50,14 +50,6 @@ class TextsTest {
         for (Category c : Places.ALL) has(Texts.place(c));
         for (TeamColor c : TeamColor.values()) has(Texts.team(c));
         for (String profile : Presets.all().keySet()) has(Texts.builtIn(profile));
-    }
-
-    @Test
-    void aCopyThatTheModMadeHasTheNameOfItsProfile() {
-        assertEquals("Blue Hour", AlbedoMenu.profile("blue-hour").get());
-        assertEquals("My Blue Hour", AlbedoMenu.profile("blue-hour-custom").get());
-        assertEquals("My Blue Hour 2", AlbedoMenu.profile("blue-hour-custom-2").get());
-        assertEquals("my-custom", AlbedoMenu.profile("my-custom").get(), "a name that the player typed");
     }
 
     @Test

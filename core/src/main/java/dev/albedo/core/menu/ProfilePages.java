@@ -18,7 +18,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import static dev.albedo.core.menu.AlbedoMenu.profile;
 import static dev.albedo.core.menu.AlbedoMenu.word;
 
 /** The profiles of the player and those that come with the mod. */
@@ -46,7 +45,7 @@ final class ProfilePages {
             more.add(Button.of(word("copy"), () -> session.store.edit(now -> copied(now, name))).icon(Icon.COPY));
             more.add(Button.of(word("profile.export"), () -> export(p)).icon(Icon.SHARE));
             if (own) more.add(Button.of(word("delete"), () -> delete(name)).icon(Icon.TRASH).red().gap());
-            rows.add(Row.of(profile(name), Button.more(more.toArray(new Button[0]))).id("profile/" + name)
+            rows.add(Row.of(ProfileNames.of(name), Button.more(more.toArray(new Button[0]))).id("profile/" + name)
                     .chosen(name.equals(config.activeProfileName()))
                     .opens(() -> session.store.edit(now -> now.withActiveProfile(name))));
         }
@@ -63,7 +62,7 @@ final class ProfilePages {
     }
 
     private static Config copied(Config config, String from) {
-        String name = config.freeProfileName(from + "-copy");
+        String name = config.freeProfileName(from + ProfileNames.COPY);
         return config.withProfile(config.profiles().get(from).renamed(name)).withActiveProfile(name);
     }
 
@@ -93,7 +92,7 @@ final class ProfilePages {
     private void export(Profile p) {
         try {
             session.mod.exportProfile(p);
-            session.menu.say(word("profile.exported", profile(p.name())));
+            session.menu.say(word("profile.exported", ProfileNames.of(p.name())));
         } catch (IOException e) {
             session.mod.platform().warn("Cannot export the profile", e);
             session.menu.say(word("profile.not_exported"));
