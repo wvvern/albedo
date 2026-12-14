@@ -106,6 +106,12 @@ class ComposeTest(unittest.TestCase):
         for target in (FABRIC_1_20_1, LEGACY_1_8_9):
             self.assertEqual(["color shown #FF5555", "teamtint blue #5555FF"], compose(lines, target))
 
+    def test_old_versions_have_no_darkness_effect(self):
+        lines = ["run effect give @p darkness 60 0 true", "framestill darkness", "screenshot b03-darkness", "wait 10"]
+        self.assertEqual(lines, compose(lines, FABRIC_1_20_1))
+        for target in (FABRIC_1_16_5, LEGACY_1_8_9):
+            self.assertEqual(["wait 10"], compose(lines, target))
+
 
 class SuiteFilesTest(unittest.TestCase):
     def test_each_target_has_a_scene(self):

@@ -1,0 +1,125 @@
+# With Always bright, light that flickers changes no pixel: a stone wall under the night sky lit by glowstone, then with
+# Night Vision, and on modern versions with Darkness. Glowstone makes no particles. Under the night sky, faces two steps
+# from glowstone sit at block light 13 and sky light 15, where colored torch flicker swung the blue channel under a high
+# brightness setting.
+# python -m tools harness all --suite bright --out build/bright
+wait 60
+hud off
+profile quake-white
+fullbright on
+modern: run time set 18000
+legacy: run time set 18000
+modern: run fill -7 -60 -9 7 -52 4 air
+legacy: run fill -7 4 -9 7 12 4 minecraft:air
+modern: run fill -7 -61 -9 7 -61 4 stone
+legacy: run fill -7 3 -9 7 3 4 minecraft:stone
+modern: run fill -7 -60 -6 7 -54 -6 stone
+legacy: run fill -7 4 -6 7 10 -6 minecraft:stone
+modern: run setblock -2 -58 -6 glowstone
+legacy: run setblock -2 6 -6 minecraft:glowstone
+modern: run setblock 2 -58 -6 glowstone
+legacy: run setblock 2 6 -6 minecraft:glowstone
+modern: run tp @p 0.5 -60 0.5 180 0
+legacy: run tp @p 0.5 4 0.5 180 0
+wait 60
+modern: run kill @e[type=!player]
+legacy: run kill @e[type=!Player]
+# Items dropped by the killed animals, and the light of the wall, settle before the reference frame.
+wait 60
+modern: run kill @e[type=!player]
+legacy: run kill @e[type=!Player]
+wait 120
+keepframe
+wait 3
+framestill flicker
+wait 3
+framestill flicker
+wait 3
+framestill flicker
+wait 3
+framestill flicker
+wait 3
+framestill flicker
+wait 3
+framestill flicker
+wait 3
+framestill flicker
+wait 3
+framestill flicker
+wait 3
+framestill flicker
+wait 3
+framestill flicker
+wait 3
+framestill flicker
+wait 3
+framestill flicker
+wait 3
+framestill flicker
+wait 3
+framestill flicker
+wait 3
+framestill flicker
+wait 3
+framestill flicker
+wait 3
+framestill flicker
+wait 3
+framestill flicker
+wait 3
+framestill flicker
+wait 3
+framestill flicker
+wait 3
+framestill flicker
+wait 3
+framestill flicker
+wait 3
+framestill flicker
+wait 3
+framestill flicker
+screenshot b01-flicker
+modern: run effect give @p night_vision 60 0 true
+legacy: run effect @p 16 60 0 true
+wait 20
+wait 3
+framestill night-vision
+wait 3
+framestill night-vision
+wait 3
+framestill night-vision
+wait 3
+framestill night-vision
+wait 3
+framestill night-vision
+wait 3
+framestill night-vision
+wait 3
+framestill night-vision
+wait 3
+framestill night-vision
+wait 3
+framestill night-vision
+wait 3
+framestill night-vision
+wait 3
+framestill night-vision
+wait 3
+framestill night-vision
+wait 3
+framestill night-vision
+wait 3
+framestill night-vision
+wait 3
+framestill night-vision
+wait 3
+framestill night-vision
+screenshot b02-night-vision
+modern: run effect clear @p
+modern: run effect give @p darkness 60 0 true
+modern: wait 35
+modern: framestill darkness
+modern: wait 10
+modern: framestill darkness
+modern: screenshot b03-darkness
+quit

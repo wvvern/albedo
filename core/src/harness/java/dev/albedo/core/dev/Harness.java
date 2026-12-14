@@ -257,6 +257,7 @@ public final class Harness implements DevHooks {
         put(v, "color", (h, arg) -> h.color(arg.split("\\s+")));
         put(v, "keepframe", (h, arg) -> h.keepFrame());
         put(v, "framechanged", Harness::frameChanged);
+        put(v, "framestill", Harness::frameStill);
         put(v, "settings", Harness::settings);
         v.put("menu", (h, command) -> {
             command.tries(Integer.MAX_VALUE);
@@ -386,6 +387,23 @@ public final class Harness implements DevHooks {
         boolean changed = mean > FRAME_CHANGE_LIMIT;
         return String.format(Locale.ROOT, "%sframechanged %s: mean %.1f steps (limit %.1f)%s", changed ? "" : HarnessLog.FAIL_PREFIX, name,
                 mean, FRAME_CHANGE_LIMIT, changed ? "" : ": the frame did not change");
+    }
+
+    /** Logs whether the middle of the next frame is the same as that of the last {@code keepframe}. */
+    private void frameStill(String name) {
+        int[] kept = keptFrame;
+        if (kept == null) {
+            HarnessLog.fail("framestill " + name + ": no keepframe before it");
+            return;
+        }
+        host.framePixels((w, h, argb) ->
+                HarnessLog.log(frameStillLine(name, HarnessImages.frameDifference(kept, HarnessImages.middle(argb, w, h), 1)[1])));
+    }
+
+    /** The log line of {@code framestill}, which starts with "!" when a pixel moved by more than one step. */
+    static String frameStillLine(String name, double moved) {
+        return String.format(Locale.ROOT, "%sframestill %s: %.2f %% of the pixels moved", moved > 0 ? HarnessLog.FAIL_PREFIX : "", name,
+                100 * moved);
     }
 
     /** Types as a real keyboard does: the key of a letter or digit goes down, its character follows, and the key goes up. */
