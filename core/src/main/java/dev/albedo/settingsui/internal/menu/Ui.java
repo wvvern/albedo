@@ -15,7 +15,11 @@ import java.util.List;
 /** The small parts that everything is made of. It draws, and it remembers what takes the mouse. */
 final class Ui {
     static final float OFF = 0.35f;
+    /** What the layout counts for the border of a box, and a little more for what was rounded. */
+    private static final float EDGE = 1.01f;
     private static final float SQUARE = 4;
+    /** White behind the same darkness, for the game behind glass. */
+    private static final int GAME = 0xFF000000 | (255 - (Theme.BEHIND >>> 24)) * 0x010101;
     private static final int DARK_SQUARE = 0xFF8F8F8F, LIGHT_SQUARE = 0xFFC4C4C4;
     private static final char ELLIPSIS = 0x2026;
     private static final int CAPITALS = 5;
@@ -32,8 +36,8 @@ final class Ui {
     private final List<Hit> watched = new ArrayList<>();
     private final List<Boolean> inside = new ArrayList<>();
     private float[] area;
-    /** The color of the game behind the menu: white, or darker. */
-    private int game;
+    /** Left, top, right and bottom of the box around the rows that are drawn now. */
+    private float[] container;
     /** Where something lies over the page, and from which rectangle on they belong to it. */
     private final float[] cover;
     private int coverFrom = Integer.MAX_VALUE;
@@ -58,16 +62,12 @@ final class Ui {
 
     // Surfaces.
 
-    /** The game around the window. shown: from 0 to 1. */
-    void darken(float shown) {
-        int dark = Math.round((Theme.BEHIND >>> 24) * shown), light = 255 - dark;
-        game = 0xFF000000 | light << 16 | light << 8 | light;
-        c.fill(0, 0, sizes.width, sizes.height, dark << 24);
-    }
+    /** The game around the window. */
+    void darken() { c.fill(0, 0, sizes.width, sizes.height, Theme.BEHIND); }
 
     /** One of the grounds that have nothing of the menu behind them. */
     void ground(float x, float y, float w, float h, Corner corner, int argb) {
-        if (c.isGlass()) c.shapes.glass(x, y, w, h, corner, game);
+        if (c.isGlass()) c.shapes.glass(x, y, w, h, corner, GAME);
         c.shapes.box(x, y, w, h, corner, argb);
     }
 
@@ -77,11 +77,37 @@ final class Ui {
         c.shapes.border(x, y, w, h, corner, theme.edge, theme.top);
     }
 
+    /** Draws rows in a box, whose border lies on them. */
+    void container(float x, float y, float w, float h, Runnable rows) {
+        inside(x, y, w, h);
+        c.shapes.box(x, y, w, h, Corner.CARD, grounds.card);
+        rows.run();
+        c.shapes.border(x, y, w, h, Corner.CARD, theme.edge, theme.top);
+    }
+
+    /** The box for rowGround and rowLine. */
+    void inside(float x, float y, float w, float h) { container = new float[] {x, y, x + w, y + h}; }
+
+    /** The ground of a row, within the corners of the box and up to its outer edge, so that its border has one ground. */
+    void rowGround(float x, float y, float w, float h, int argb) {
+        float left = x - container[0] > EDGE ? x : container[0], top = y - container[1] > EDGE ? y : container[1];
+        float right = container[2] - x - w > EDGE ? x + w : container[2], bottom = container[3] - y - h > EDGE ? y + h : container[3];
+        float[] before = area(left, top, right - left, bottom - top);
+        c.shapes.box(container[0], container[1], container[2] - container[0], container[3] - container[1], Corner.CARD, argb);
+        leave(before);
+    }
+
+    /** A divider, which ends at the border of the box. */
+    void rowLine(float x, float y, float w) {
+        float left = Math.max(x, container[0] + c.pixel());
+        c.line(left, y, Math.min(x + w, container[2] - c.pixel()) - left, theme.line);
+    }
+
     /** The same with the border around what draw puts into it. */
     void frame(float x, float y, float w, float h, int argb, Runnable draw) {
         c.shapes.box(x, y, w, h, Corner.CARD, argb);
         draw.run();
-        if (c.isGlass()) c.shapes.cutGlass(x, y, w, h, Corner.CARD, game);
+        if (c.isGlass()) c.shapes.cutGlass(x, y, w, h, Corner.CARD, GAME);
         c.shapes.cut(x, y, w, h, Corner.CARD, grounds.window);
         c.shapes.border(x, y, w, h, Corner.CARD, theme.edge, theme.top);
     }
@@ -89,7 +115,13 @@ final class Ui {
     /** Gray squares, which show how see-through a color over them is. */
     void squares(float x, float y, float w, float h) {
         c.fill(x, y, w, h, DARK_SQUARE);
-        c.shapes.squares(x, y, w, h, SQUARE, LIGHT_SQUARE);
+        c.shapes.squares(x, y, w, h, c.pixels(SQUARE), LIGHT_SQUARE);
+    }
+
+    /** Around a square of one color. bright: the line at its upper side. */
+    void edge(float x, float y, float size, int argb, int bright) {
+        c.line(x + c.pixel(), y + c.pixel(), size - 2 * c.pixel(), bright);
+        c.frame(x, y, size, size, argb);
     }
 
     /** What lies over the page. */

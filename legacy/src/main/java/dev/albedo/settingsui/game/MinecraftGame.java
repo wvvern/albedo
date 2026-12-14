@@ -21,6 +21,10 @@ final class MinecraftGame implements Game {
 
     @Override public void close() { SettingsMenu.show(null); }
 
+    @Override public String inventoryKey() { return KeyIds.of(SettingsMenu.settings().keyBindInventory.getKeyCode()); }
+
+    @Override public boolean isDown(String id) { return SettingsMenu.isDown(id); }
+
     @Override
     public String menuKey() {
         KeyBinding key = SettingsMenu.keyIn(SettingsMenu.settings().keyBindings);

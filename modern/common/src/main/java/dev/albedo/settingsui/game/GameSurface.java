@@ -128,22 +128,33 @@ public final class GameSurface implements Surface {
     }
 
     @Override
-    public boolean blur(float deviation) {
-        if (!behind.prepare(width(), height(), deviation)) return false;
+    public boolean blur(float deviation, boolean isSharp) {
+        if (!behind.prepare(width(), height(), deviation, isSharp)) return false;
         //? if <1.21.6 {
         /*// Here the game has drawn all that is behind the menu, and later versions do it after this.
         behind.draw();
-        net.minecraft.client.renderer.texture.AbstractTexture texture = behind.newTexture();
-        if (texture != null) mc.getTextureManager().register(id(GAME), texture);
+        show(GAME);
+        show(SHARP);
         *///?}
         return true;
     }
 
+    //? if <1.21.6 {
+    /*private void show(String name) {
+        net.minecraft.client.renderer.texture.AbstractTexture texture = behind.newTexture(name);
+        if (texture != null) mc.getTextureManager().register(id(name), texture);
+    }
+    *///?}
+
+    private static boolean isOfGame(String texture) { return texture.equals(GAME) || texture.equals(SHARP); }
+
     @Override
     public void free(String texture) {
         if (texture.equals(GAME)) {
-            //? if <1.21.6
-            /*mc.getTextureManager().release(id(GAME));*/
+            //? if <1.21.6 {
+            /*mc.getTextureManager().release(id(GAME));
+            mc.getTextureManager().release(id(SHARP));
+            *///?}
             behind.free();
             return;
         }
@@ -159,11 +170,11 @@ public final class GameSurface implements Surface {
         float unit = 1f / scale();
         //? if <1.21.6 {
         /*// The pictures of the game begin at the bottom.
-        boolean isUpsideDown = texture.equals(GAME);
+        boolean isUpsideDown = isOfGame(texture);
         *///?}
         //? if >=1.21.6 {
-        Behind game = texture.equals(GAME) ? behind : null;
-        net.minecraft.client.gui.render.TextureSetup setup = game != null ? game.texture() : Quads.setup(textures.get(texture));
+        Behind game = isOfGame(texture) ? behind : null;
+        net.minecraft.client.gui.render.TextureSetup setup = game != null ? game.texture(texture) : Quads.setup(textures.get(texture));
         Quads known = next < drawn.size() ? drawn.get(next) : null, quads = known;
         if (known == null || !known.isOf(setup, at, count, unit, g.guiWidth(), g.guiHeight())) {
             quads = new Quads(setup, game, at, argb, count, unit, g.guiWidth(), g.guiHeight());

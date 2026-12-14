@@ -17,6 +17,7 @@ import java.util.List;
 /** The window: its ground, the bar at the top with the way back, and the list at the side. */
 final class Frame {
     private static final float BEFORE_BUTTON = 10, BEFORE_TRAIL = 9, BUTTON_GAP = 4, PART_X = 7, PART_GAP = 2, ARROW = 14, SIDE_PADDING = 8;
+    private static final float LEAST_NOTE = 60;
     /** How round the shadow of the window is. */
     private static final float SHADOW = 12;
 
@@ -32,9 +33,8 @@ final class Frame {
         this.s = ui.sizes;
     }
 
-    /** shown: from 0 to 1, how dark it is behind the window while it opens. */
-    void draw(float shown) {
-        ui.darken(shown);
+    void draw() {
+        ui.darken();
         ui.c.shapes.shadow(s.x, s.y, s.w, s.h, Corner.WINDOW, SHADOW, 12, 32, -8, ui.theme.shade);
         ui.c.shapes.shadow(s.x, s.y, s.w, s.h, Corner.WINDOW, SHADOW, 2, 6, 0, Theme.NEAR_WINDOW);
         ui.ground(s.x, s.y, s.w, s.h, Corner.WINDOW, ui.grounds.window);
@@ -45,7 +45,7 @@ final class Frame {
 
     private void bar() {
         float y = s.y + 1, inside = s.bar - 1, top = y + (inside - Sizes.SMALL_BUTTON) / 2, end = s.x + s.w - 1 - BEFORE_BUTTON - Sizes.SMALL_BUTTON;
-        ui.c.line(s.innerX(), y + inside, s.innerW(), ui.theme.line);
+        ui.c.line(s.x + ui.c.pixel(), s.pageY() - ui.c.pixel(), s.w - 2 * ui.c.pixel(), ui.theme.line);
         float x = s.innerX() + BEFORE_TRAIL;
         if (!view.isHome()) {
             float left = s.innerX() + BEFORE_BUTTON;
@@ -54,27 +54,35 @@ final class Frame {
         }
         float undo = end - BUTTON_GAP - Sizes.SMALL_BUTTON, theme = undo - BUTTON_GAP - Sizes.SMALL_BUTTON;
         float room = (view.isHome() ? theme : undo) - BUTTON_GAP - x;
-        if (view.isHome()) part("trail", Text.of("albedo.ui.mods"), true, null, x, y, room, inside);
-        else if (s.tiny) places(x, y, inside, room);
-        else trail(x, y, room, inside);
+        float trail = view.isHome() ? part("trail", Text.of("albedo.ui.mods"), true, null, x, y, room, inside)
+            : s.tiny ? places(x, y, inside, room) : trail(x, y, room, inside);
+        note(trail, (view.isHome() ? theme : undo) - Sizes.NEAR, y, inside);
         if (view.isHome()) {
             over.offer("theme", () -> over.popup(view.host.home.themes()));
             ui.iconButton("theme", Icon.PALETTE, Text.of("albedo.ui.theme").get(), theme, top, ui.theme.quiet, () -> view.toggleOver("theme"));
         }
-        ui.iconButton("undo", Icon.UNDO, Text.of("albedo.ui.undo").get(), undo, top, ui.theme.quiet, view.store.canUndo() ? () -> view.undo(false)
-            : null);
+        int ink = ui.state.note != null && ui.state.note.hasUndo ? ui.theme.ink : ui.theme.quiet;
+        ui.iconButton("undo", Icon.UNDO, Text.of("albedo.ui.undo").get(), undo, top, ink, view.store.canUndo() ? () -> view.undo(false) : null);
         ui.iconButton("close", Icon.X, Text.of("albedo.ui.close").get(), end, top, ui.theme.quiet, view::close);
     }
 
-    private void trail(float left, float y, float room, float h) {
+    /** What happened a moment ago, beside the arrow that takes it back. It gets the room that the trail leaves. */
+    private void note(float from, float right, float y, float h) {
+        float room = right - from;
+        if (ui.state.note != null && room >= LEAST_NOTE) ui.text(ui.state.note.text, true, Weight.TEXT, from, y, room, h, ui.theme.quiet, 1);
+    }
+
+    /** Returns where it ends, as places does. */
+    private float trail(float left, float y, float room, float h) {
         PlaceData place = view.openPlace();
         Text title = view.page.title;
         float x = part("mods", Text.of("albedo.ui.mods"), false, view::home, left, y, room, h);
         x = part("trail", view.host.name(), false, null, arrow(x, y, h), y, left + room - x, h);
-        if (place == null) return;
+        if (place == null) return x;
         x = arrow(x, y, h);
         x = part("trail/place", place.name, title == null, title == null ? null : () -> view.go(place.path), x, y, left + room - x, h);
-        if (title != null) part("trail/title", title, true, null, arrow(x, y, h), y, left + room - x - ARROW - 2 * PART_GAP, h);
+        if (title == null) return x;
+        return part("trail/title", title, true, null, arrow(x, y, h), y, left + room - x - ARROW - 2 * PART_GAP, h);
     }
 
     private float arrow(float x, float y, float h) {
@@ -98,7 +106,7 @@ final class Frame {
     }
 
     /** In place of the trail and the list at the side, where there is no room for them. */
-    private void places(float x, float y, float h, float room) {
+    private float places(float x, float y, float h, float room) {
         PlaceData open = view.openPlace();
         Text name = open == null ? view.host.name() : open.name;
         float w = Math.min(room, ui.buttonWidth(name, null, true));
@@ -109,21 +117,22 @@ final class Frame {
         }
         over.offer("places", () -> over.popup(Popup.menu(entries)));
         ui.button("places", null, name, true, false, x, y + (h - Sizes.CONTROL) / 2, w, () -> view.toggleOver("places"));
+        return x + w;
     }
 
     private void side() {
         float x = s.innerX(), y = s.pageY(), h = s.pageH(), right = x + s.side;
-        float[] before = ui.area(x, y, s.side, h);
+        float[] before = ui.area(s.x, y, right - s.x, s.y + s.h - y);
         // Its lower left corner is that of the window.
         ui.c.shapes.box(s.x, s.y, s.w, s.h, Corner.WINDOW, ui.grounds.side);
-        ui.c.upright(right - 1, y, h, ui.theme.line);
+        ui.c.upright(right - ui.c.pixel(), y, h, ui.theme.line);
         float content = 2 * SIDE_PADDING - s.placeGap;
         for (PlaceData place : view.places) content += (hasLine(place) ? 2 * BUTTON_GAP + 1 + s.placeGap : 0) + s.place + s.placeGap;
         float at = y + SIDE_PADDING - view.sideScroll(h, Math.max(0, content - h));
         PlaceData open = view.openPlace();
         for (PlaceData place : view.places) {
             if (hasLine(place)) {
-                ui.c.line(x, at + BUTTON_GAP, s.side - 1, ui.theme.line);
+                ui.c.line(s.x + ui.c.pixel(), at + BUTTON_GAP, s.side + 1 - 2 * ui.c.pixel(), ui.theme.line);
                 at += 2 * BUTTON_GAP + 1 + s.placeGap;
             }
             entry(place, place == open, open == null && hasNothingAbove(place), x + SIDE_PADDING, at, s.side - 2 * SIDE_PADDING - 1);

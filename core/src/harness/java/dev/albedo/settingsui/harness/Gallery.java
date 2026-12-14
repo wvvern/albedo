@@ -223,7 +223,7 @@ public final class Gallery implements InstalledMod {
                     remove))
                     .chosen(each.equals(current.get())).opens(() -> current.set(each)));
             }
-            return Page.of(Block.list(rows), Block.bar(
+            return Page.of(Block.list(rows)).bottom(Block.bar(
                 Button.of(word("New profile"), () -> all.edit(list -> with(list, next -> next.add("Profile " + made++)))).icon(Icon.PLUS),
                 Button.opens(word("Import"), () -> Popup.paste(word("Import"), word("Paste a profile"), text -> {
                     menu.say(word("This is not a profile"));
@@ -388,7 +388,7 @@ public final class Gallery implements InstalledMod {
         }
 
         private void stars(Canvas canvas, int width, int height) {
-            int size = Math.max(1, Math.round(canvas.scale()));
+            int size = canvas.pixel();
             canvas.fill(0, 0, width, height, 0xFF0A1230);
             for (int i = 0; i < 90; i++) {
                 int x = i * 7919 % width, y = i * 104729 % height;
@@ -407,8 +407,8 @@ public final class Gallery implements InstalledMod {
                 "add")).icon(Icon.PLUS));
             return Page.of(Block.split(Arrays.asList(list, add), Collections.singletonList(Block.card(percent("Size", "font", 100),
                 Row.of(word("Slant"), Control.slider(value("slant", -5), -20, 20, Text::degrees)), Row.of(word("Pixelated"),
-                    Control.toggle(value("pixelated", false))))))).top(Block.preview(Block.Size.WORDS, (canvas, width, height) ->
-                        canvas.gameText("The quick brown fox jumps 0123", 0, 0, Math.max(1, Math.round(canvas.scale() * 2)), -1, true)));
+                    Control.toggle(value("pixelated", false))))))).top(Block.preview(Block.Size.LOW, (canvas, width, height) ->
+                        canvas.gameText("The quick brown fox jumps 0123", height / 3, height / 3, canvas.pixel(), -1, true)));
         }
 
         private Page newFont() {

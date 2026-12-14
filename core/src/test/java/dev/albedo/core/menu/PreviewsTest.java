@@ -46,6 +46,8 @@ class PreviewsTest {
 
         @Override public float scale() { return 1; }
 
+        @Override public int pixel() { return 2; }
+
         @Override public void fill(int x, int y, int w, int h, int argb) { fills++; }
 
         @Override public void image(Image image, int x, int y, int w, int h, int argb) { images.add(image); }

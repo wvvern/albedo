@@ -18,11 +18,13 @@ import java.util.function.IntConsumer;
 
 /** Draws what stands in a row or a bar, and says how wide it is. */
 final class Controls {
-    private static final float SWITCH = 36, SWITCH_HEIGHT = 20, WAY = 16, SWITCH_KNOB = 14, SWITCH_EDGE = 3, TURN = 120;
+    private static final float SWITCH = 36, SWITCH_HEIGHT = 20, TURN = 120;
     private static final float SEGMENT = 26, SEGMENT_EDGE = 3, SEGMENT_GAP = 2;
     private static final float KEY = 88, PICKER = 150, PICKER_IN_BAR = 118;
-    private static final float CHIP = 18, CHIP_PADDING = 8, CODE_PADDING = 11;
-    private static final float KNOB = 16, TRACK = 4, NUMBER = 48, SLIDER_HEIGHT = 20;
+    private static final float COLOR = 110, CHIP = 18, CHIP_PADDING = 8, CODE = 66;
+    /** The knob of a switch has an edge of one of its pixels and one that is free. */
+    private static final int LEAST_SWITCH = 9, AROUND_KNOB = 2;
+    private static final float KNOB = 16, NUMBER = 48, SLIDER_HEIGHT = 20;
     private static final float WORD = 60, LARGE_CHIP = 26, PICTURE = 24, PICTURE_GAP = 4, NOTE_GAP = 6;
     private static final int MOST_PICTURES = 5;
     /** How strong the track of a slider is, and the border of the knob of one that is muted. */
@@ -58,7 +60,7 @@ final class Controls {
             case PICKER:
                 return pickerWidth(data, inBar);
             case COLOR:
-                return CHIP_PADDING + CHIP + Ui.ICON_GAP + ui.width(Writer.digits(data.words()), Weight.TEXT) + CODE_PADDING;
+                return COLOR;
             case CHIP:
                 return LARGE_CHIP;
             case KEY:
@@ -74,6 +76,8 @@ final class Controls {
                 return 0;
         }
     }
+
+    static boolean isToggle(Control control) { return control instanceof ControlData && ((ControlData) control).kind == Kind.TOGGLE; }
 
     static boolean isWide(Control control) {
         if (!(control instanceof ControlData)) return false;
@@ -170,19 +174,22 @@ final class Controls {
         if (isShort && ui.over(hit)) ui.tip(button.name().get(), hit);
     }
 
+    void turn(ControlData toggle, String id) {
+        view.turned(id);
+        toggle.<Boolean>value().edit(now -> !Boolean.TRUE.equals(now));
+    }
+
     private void toggle(ControlData data, String id, String says, float x, float y) {
         Value<Boolean> value = data.value();
-        Hit hit = ui.hit(id, x, y, SWITCH, SWITCH_HEIGHT, () -> {
-            view.turned(id);
-            value.edit(now -> !Boolean.TRUE.equals(now));
-        });
+        Hit hit = ui.hit(id, x, y, SWITCH, SWITCH_HEIGHT, () -> turn(data, id));
         hit.spoken = Ui.say("switch", says, data.words());
         boolean isOn = Boolean.TRUE.equals(value.get());
         float way = isOn ? view.turning(id) : 1 - view.turning(id);
-        ui.c.shapes.box(x, y, SWITCH, SWITCH_HEIGHT, Corner.KEY, isOn ? ui.theme.accent : ui.theme.hover);
-        if (!isOn) ui.c.shapes.border(x, y, SWITCH, SWITCH_HEIGHT, Corner.KEY, ui.theme.edge, ui.theme.edge);
-        ui.c.shapes.box(x + SWITCH_EDGE + WAY * way, y + SWITCH_EDGE, SWITCH_KNOB, SWITCH_KNOB, Corner.KEY,
-            isOn ? ui.theme.onAccent : ui.theme.quiet);
+        float pixel = ui.c.pixel(), w = ui.c.pixels(SWITCH), h = Math.max(LEAST_SWITCH * pixel, ui.c.pixels(SWITCH_HEIGHT));
+        float left = x + (SWITCH - w) / 2, top = y + (SWITCH_HEIGHT - h) / 2, edge = AROUND_KNOB * pixel, knob = h - 2 * edge;
+        ui.c.shapes.box(left, top, w, h, Corner.KEY, isOn ? ui.theme.accent : ui.theme.hover);
+        if (!isOn) ui.c.shapes.border(left, top, w, h, Corner.KEY, ui.theme.edge, ui.theme.edge);
+        ui.c.shapes.box(left + edge + (w - h) * way, top + edge, knob, knob, Corner.KEY, isOn ? ui.theme.onAccent : ui.theme.quiet);
     }
 
     /** How far a switch is on its way, from the time since it was turned. */
@@ -264,13 +271,14 @@ final class Controls {
         ui.over(hit);
         Double now = value.get();
         float part = now == null ? 0 : (float) Math.max(0, Math.min(1, (now - data.min) / (data.max - data.min))),
-            top = y + (SLIDER_HEIGHT - TRACK) / 2;
-        float knob = x + (track - KNOB) * part, knobTop = y + (SLIDER_HEIGHT - KNOB) / 2;
-        ui.c.fill(x, top, track, TRACK, faint(TRACK_OPACITY));
-        if (!quiet) ui.c.fill(x, top, knob - x, TRACK, ui.theme.accent);
+            size = 2 * ui.c.pixels(KNOB / 2);
+        float knob = x + (track - KNOB) * part + (KNOB - size) / 2, knobTop = y + (SLIDER_HEIGHT - size) / 2;
+        float high = 2 * ui.c.pixel(), top = y + (SLIDER_HEIGHT - high) / 2;
+        ui.c.fill(x, top, track, high, faint(TRACK_OPACITY));
+        if (!quiet) ui.c.fill(x, top, knob - x, high, ui.theme.accent);
         int line = quiet ? faint(QUIET_OPACITY) : ui.theme.accent;
-        ui.c.shapes.box(knob, knobTop, KNOB, KNOB, Corner.KEY, ui.theme.solid.window);
-        ui.c.shapes.border(knob, knobTop, KNOB, KNOB, Corner.KEY, line, line);
+        ui.c.shapes.box(knob, knobTop, size, size, Corner.KEY, ui.theme.solid.window);
+        ui.c.shapes.border(knob, knobTop, size, size, Corner.KEY, line, line);
         ui.text(Writer.digits(data.words()), false, Weight.TEXT, x + w - NUMBER - Sizes.GAP, y, NUMBER + Sizes.GAP, SLIDER_HEIGHT, ui.theme.quiet, 1);
     }
 
@@ -282,7 +290,8 @@ final class Controls {
         Hit hit = colorHit(data, id, says, x, y, w, Sizes.CONTROL);
         ui.raised(x, y, w, hit.h, Corner.KEY, ui.over(hit) ? ui.theme.hover : ui.theme.control);
         swatch(data, x + CHIP_PADDING, y + (hit.h - CHIP) / 2, CHIP);
-        ui.text(Writer.digits(data.words()), false, Weight.TEXT, x + CHIP_PADDING + CHIP + Ui.ICON_GAP, y, w, hit.h, ui.theme.ink, 0);
+        String words = data.value().get() == null ? data.words() : Writer.code(data.words());
+        ui.text(words, false, Weight.TEXT, x + CHIP_PADDING + CHIP + Ui.ICON_GAP, y, CODE, hit.h, ui.theme.ink, 0);
     }
 
     private void chip(ControlData data, String id, String says, boolean quiet, float x, float y, float w) {
@@ -305,8 +314,7 @@ final class Controls {
         if (argb != null && data.isSeeThrough) ui.squares(x, y, size, size);
         if (argb == null) ui.c.fill(x, y, size, size, ui.theme.hover);
         else ui.c.fill(x, y, size, size, data.isSeeThrough ? argb : 0xFF000000 | argb);
-        ui.c.line(x + 1, y + 1, size - 2, 0x40FFFFFF);
-        ui.c.frame(x, y, size, size, 0x4D000000);
+        ui.edge(x, y, size, 0x4D000000, 0x40FFFFFF);
     }
 
     // A key.

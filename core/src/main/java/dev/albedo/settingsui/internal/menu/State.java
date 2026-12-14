@@ -1,6 +1,8 @@
 // From settings-ui (Apache License 2.0), renamed by its sync tool. Do not edit: the next sync replaces this file.
 package dev.albedo.settingsui.internal.menu;
 
+import dev.albedo.settingsui.internal.page.RowData;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,6 +22,9 @@ final class State {
         boolean isNew = true;
         /** Where it was drawn: left, top, right, bottom. */
         float[] box;
+        /** Its upper left corner, and the size and the window for which that was worked out. */
+        float[] at, size;
+        Sizes sizes;
 
         Over(String owner, String anchor, float[] pointer) {
             this.owner = owner;
@@ -37,6 +42,31 @@ final class State {
         Carried(String list, int from) {
             this.list = list;
             this.from = to = from;
+        }
+    }
+
+    /** What the menu says after something happened, until something else does. */
+    static final class Note {
+        final String text;
+        /** The arrow takes back what it is about. */
+        final boolean hasUndo;
+        final long until;
+        /** The page and the last step when it was first shown. */
+        private List<String> path;
+        private Object step;
+
+        Note(String text, boolean hasUndo, long until) {
+            this.text = text;
+            this.hasUndo = hasUndo;
+            this.until = until;
+        }
+
+        boolean isOld(long now, List<String> pathNow, Object stepNow) {
+            if (path == null) {
+                path = pathNow;
+                step = stepNow;
+            }
+            return now >= until || !path.equals(pathNow) || step != stepNow;
         }
     }
 
@@ -59,6 +89,8 @@ final class State {
     boolean down;
     /** The part that was pressed, until the button is free again. */
     Hit pressed;
+    /** Where it was pressed, as long as that can still become a tap. */
+    float[] tap;
     Carried carried;
     /** The keyboard was used last, so its ring shows. */
     boolean byKey;
@@ -67,6 +99,8 @@ final class State {
     Edit edit;
     /** The row or field that starts in the next build, see Menu.edit. */
     String start;
+    /** The rows of the open list. Null before its first build. */
+    private List<String> rows;
     /** The part that comes into view after the next build. */
     String reveal;
     /** Where the keyboard comes into the page in the next build: 1 at its first part, -1 at its last one, else 0. */
@@ -78,11 +112,7 @@ final class State {
     /** Hue and saturation of the open color, which a gray does not tell. */
     Hsv hsv;
 
-    String note;
-    Runnable noteUndo;
-    /** The step that it takes back. */
-    Object noteStep;
-    long noteUntil;
+    Note note;
 
     Hit hit(String id) {
         if (id != null) for (Hit hit : hits) if (hit.id.equals(id)) return hit;
@@ -104,8 +134,21 @@ final class State {
         edit = null;
     }
 
+    /** The chosen row of a list comes into view with the page, and later one that is new. */
+    void follow(List<RowData> now) {
+        List<String> ids = new ArrayList<>();
+        String shown = null;
+        for (RowData row : now) {
+            ids.add(row.id);
+            if (rows == null ? row.chosen : !rows.contains(row.id)) shown = row.id;
+        }
+        rows = ids;
+        if (shown != null) reveal = shown + "/row";
+    }
+
     /** Another page opens. */
     void forget() {
+        rows = null;
         over = null;
         hsv = null;
         edit = null;

@@ -18,13 +18,13 @@ final class Keyboard {
     }
 
     /** Returns false for a key that the menu does not use. */
-    boolean key(String key, boolean ctrl, boolean shift) {
+    boolean key(String key, boolean isNew, boolean ctrl, boolean shift) {
         if (state.waiting != null) {
             view.take(key.equals(Keys.ESCAPE) ? null : key);
             return true;
         }
-        if (key.equals(view.host.game.menuKey()) && state.edit == null) {
-            view.close();
+        if (!ctrl && view.isToClose(key)) {
+            if (isNew) view.closeWith(key);
             return true;
         }
         if (key.equals(Keys.ESCAPE)) {

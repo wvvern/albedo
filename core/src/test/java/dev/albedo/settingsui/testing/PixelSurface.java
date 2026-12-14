@@ -48,6 +48,8 @@ public final class PixelSurface implements Surface {
     private final int[] pixels;
     private final List<Runnable> drawn = new ArrayList<>();
     public final List<String> calls = new ArrayList<>();
+    /** The rectangles of one color in the last frame: left, top, right, bottom. */
+    public final List<int[]> fills = new ArrayList<>();
     private final Map<String, Texture> textures = new HashMap<>();
 
     public PixelSurface(int width, int height, int scale) {
@@ -73,14 +75,20 @@ public final class PixelSurface implements Surface {
     public void free(String name) {
         if (failsToFree) throw new IllegalStateException("the graphics card is gone");
         if (textures.remove(name) == null) throw new IllegalStateException("no texture " + name);
-        if (name.equals(GAME)) blur.free();
+        if (name.equals(GAME)) {
+            blur.free();
+            textures.remove(SHARP);
+        }
         calls.add("free " + name);
     }
 
     @Override
-    public boolean blur(float deviation) {
+    public boolean blur(float deviation, boolean isSharp) {
         if (!canBlur) return false;
         if (blur.use(width, height, deviation)) textures.put(GAME, blur.result());
+        blur.keep(isSharp);
+        if (isSharp) textures.put(SHARP, blur.sharp());
+        else textures.remove(SHARP);
         drawn.add(blur::run);
         return true;
     }
@@ -105,12 +113,17 @@ public final class PixelSurface implements Surface {
     @Override
     public void quads(String name, float[] at, int[] argb, int count) {
         calls.add("quads " + name + " " + count);
-        drawn.add(() -> paint(textures.get(name), name.equals(GAME), at, argb, count));
+        for (int i = 0; i < count * 8; i += 8) {
+            if (at[i + 4] != at[i + 6] || at[i + 5] != at[i + 7]) continue;
+            fills.add(new int[] {(int) at[i], (int) at[i + 1], (int) at[i + 2], (int) at[i + 3]});
+        }
+        drawn.add(() -> paint(textures.get(name), name.equals(GAME) || name.equals(SHARP), at, argb, count));
     }
 
     /** A frame begins, over the picture of the game. */
     public void start(int[] game) {
         calls.clear();
+        fills.clear();
         drawn.clear();
         drawn.add(() -> System.arraycopy(game, 0, pixels, 0, pixels.length));
     }

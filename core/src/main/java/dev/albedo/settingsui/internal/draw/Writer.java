@@ -15,6 +15,8 @@ public final class Writer {
     /** From the top of a line to what the letters stand on, for each unit of their size. */
     private static final float BASELINE = (SPACED + (float) (Letters.ASCENT - Letters.DESCENT) / Letters.EM) / 2;
     private static final int SHIFTS = 4;
+    /** From here on stand letters in the middle of a cell. */
+    private static final char CELLS = 0xE100;
     /** The game's letters are drawn in steps that are whole for its own and for its large ones, which have 16 pixels in place of 8. */
     private static final int GAME_LINE = 16, GAME_STEP = 2;
 
@@ -33,6 +35,17 @@ public final class Writer {
         return new String(same);
     }
 
+    /** A color code, whose digits are all of one width, A to F too. Other letters stay as they are. */
+    public static String code(String text) {
+        char[] same = text.toCharArray();
+        for (int i = 0; i < same.length; i++) if (same[i] < 128 && Character.digit(same[i], 16) >= 0) same[i] += CELLS;
+        return new String(same);
+    }
+
+    private static boolean isCell(char c) { return c >= CELLS && c < CELLS + 128; }
+
+    private static Letter find(Letters letters, char c) { return letters.get(isCell(c) ? c - CELLS : c); }
+
     void forget() { pictures.clear(); }
 
     /** In units. */
@@ -49,7 +62,8 @@ public final class Writer {
         float unit = weight.size * pen.scale / Letters.EM, at = x;
         Letter before = null;
         for (int i = 0; i < text.length();) {
-            Letter letter = letters.get(text.charAt(i));
+            char c = text.charAt(i);
+            Letter letter = find(letters, c);
             if (letter == null) {
                 int end = foreign(text, i, letters);
                 at += game(text.substring(i, end), weight, Math.round(at), baseline, argb, draw);
@@ -57,10 +71,12 @@ public final class Writer {
                 i = end;
                 continue;
             }
-            if (before != null) at += letters.distance(before, letter) * unit;
-            if (draw) letter(letter, weight, text.charAt(i), at, baseline, argb);
-            at += letter.advance * unit;
-            before = letter;
+            boolean isCell = isCell(c);
+            float around = isCell ? (letters.cell - letter.advance) * unit / 2 : 0;
+            if (before != null && !isCell) at += letters.distance(before, letter) * unit;
+            if (draw) letter(letter, weight, isCell ? c - CELLS : c, at + around, baseline, argb);
+            at += letter.advance * unit + 2 * around;
+            before = isCell ? null : letter;
             i++;
         }
         return at - x;
@@ -71,7 +87,7 @@ public final class Writer {
         int end = from;
         for (int i = from; i < text.length(); i++) {
             char c = text.charAt(i);
-            if (letters.get(c) == null) end = i + 1;
+            if (find(letters, c) == null) end = i + 1;
             else if (c != ' ') break;
         }
         return end;

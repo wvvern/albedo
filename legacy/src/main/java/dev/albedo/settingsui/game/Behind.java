@@ -18,19 +18,20 @@ final class Behind extends Blur<Framebuffer> {
     private boolean isImpossible;
 
     /** Returns false where it is impossible. */
-    boolean draw(int width, int height, float deviation) {
+    boolean draw(int width, int height, float deviation, boolean isSharp) {
         if (isImpossible || !OpenGlHelper.isFramebufferEnabled() || !GLContext.getCapabilities().OpenGL30) {
             free();
             return false;
         }
         try {
             use(width, height, deviation);
+            keep(isSharp);
             run();
-            // The picture is not see-through, whatever the game left in its own.
-            OpenGlHelper.glBindFramebuffer(GL30.GL_FRAMEBUFFER, result().framebufferObject);
+            // The pictures are not see-through, whatever the game left in its own.
             GlStateManager.colorMask(false, false, false, true);
             GlStateManager.clearColor(0, 0, 0, 1);
-            GlStateManager.clear(GL11.GL_COLOR_BUFFER_BIT);
+            fill(result());
+            if (sharp() != null) fill(sharp());
             GlStateManager.colorMask(true, true, true, true);
         } catch (RuntimeException | LinkageError problem) {
             isImpossible = true;
@@ -39,6 +40,11 @@ final class Behind extends Blur<Framebuffer> {
             mc.getFramebuffer().bindFramebuffer(true);
         }
         return !isImpossible;
+    }
+
+    private static void fill(Framebuffer picture) {
+        OpenGlHelper.glBindFramebuffer(GL30.GL_FRAMEBUFFER, picture.framebufferObject);
+        GlStateManager.clear(GL11.GL_COLOR_BUFFER_BIT);
     }
 
     @Override

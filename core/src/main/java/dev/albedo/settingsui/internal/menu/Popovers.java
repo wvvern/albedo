@@ -11,6 +11,7 @@ import dev.albedo.settingsui.internal.draw.Weight;
 import dev.albedo.settingsui.internal.menu.State.Over;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.IntConsumer;
@@ -20,7 +21,6 @@ final class Popovers {
     private static final float EDGE = 1, PADDING = 4, ENTRY = 34, ENTRY_GAP = 2, ENTRY_PADDING = 10, LINE = 2, LEAST = 168, CHECK = 14;
     private static final float FORM = 270, FORM_PADDING = 12, FORM_GAP = 10, LINES = 90;
     private static final float BELOW = 6, FREE = 8, FREE_BESIDE = 10, POINTER = 2;
-    private static final float NOTE = 44, NOTE_BOTTOM = 14, NOTE_PADDING = 14, NOTE_GAP = 12;
     private static final float TIP = 26.8f, TIP_PADDING = 8, TIP_TOP = 5, TIP_BESIDE = 10;
     private static final float WHEEL = 36;
 
@@ -49,15 +49,27 @@ final class Popovers {
             // A press beside it only closes it.
             ui.hit("outside", 0, 0, ui.sizes.width, ui.sizes.height, view::closeOver).hasFocus = false;
         }
-        note();
         if (state.over != null) {
             open.run();
             state.over.isNew = false;
         }
     }
 
-    /** Where it opens, and a part that takes the mouse from what is below. */
+    /** Where it opens, and a part that takes the mouse from what is below. It stays there, whatever the page under it does. */
     private float[] place(float w, float h, boolean beside) {
+        Over over = state.over;
+        float[] size = {w, h};
+        if (over.isNew || over.sizes != ui.sizes || !Arrays.equals(size, over.size)) over.at = find(w, h, beside);
+        float[] at = over.at;
+        over.sizes = ui.sizes;
+        over.size = size;
+        over.box = new float[] {at[0], at[1], at[0] + w, at[1] + h};
+        ui.popup(at[0], at[1], w, h);
+        ui.hit("over", at[0], at[1], w, h, (Runnable) null).hasFocus = false;
+        return at;
+    }
+
+    private float[] find(float w, float h, boolean beside) {
         Sizes s = ui.sizes;
         Over over = state.over;
         Hit at = state.hit(over.anchor);
@@ -78,9 +90,6 @@ final class Popovers {
         }
         left = Math.max(s.x + FREE, left);
         top = Math.max(view.isHome() ? FREE : s.y + FREE, top);
-        over.box = new float[] {left, top, left + w, top + h};
-        ui.popup(left, top, w, h);
-        ui.hit("over", left, top, w, h, (Runnable) null).hasFocus = false;
         return new float[] {left, top};
     }
 
@@ -204,22 +213,6 @@ final class Popovers {
         ColorPicker picker = new ColorPicker(ui, fields, value, isSeeThrough);
         float[] at = place(ColorPicker.WIDTH, picker.height(), true);
         picker.draw(at[0], at[1]);
-    }
-
-    private void note() {
-        if (state.note == null) return;
-        Sizes s = ui.sizes;
-        boolean undo = state.noteUndo != null;
-        Text name = Text.of("albedo.ui.undo");
-        float button = undo ? ui.buttonWidth(name, null, false) : 0, words = Math.min(ui.width(state.note, Weight.TEXT) + 1,
-            s.w - 2 * Sizes.GAP - button - 50);
-        float w = NOTE_PADDING + words + (undo ? NOTE_GAP + button + BELOW : NOTE_PADDING) + 2 * EDGE;
-        float x = s.x + (s.w - w) / 2, y = s.y + s.h - NOTE_BOTTOM - NOTE;
-        ui.popup(x, y, w, NOTE);
-        ui.hit("note", x, y, w, NOTE, (Runnable) null).hasFocus = false;
-        ui.text(state.note, true, Weight.TEXT, x + EDGE + NOTE_PADDING, y, words, NOTE, ui.theme.ink, 0);
-        if (undo) ui.button("note/undo", null, name, false, false, x + w - EDGE - BELOW - button, y + (NOTE - Sizes.CONTROL) / 2, button,
-            state.noteUndo);
     }
 
     /** A name that was cut, or a technical one, beside the mouse. */

@@ -6,7 +6,8 @@ final class Sizes {
     /** The window for which one unit is one real pixel. It grows with a larger one, and never shrinks. */
     private static final float WIDTH = 1300, HEIGHT = 860, MOST = 5;
     private static final int COMPACT_WIDTH = 700, COMPACT_HEIGHT = 540, TINY_WIDTH = 560;
-    static final float CONTROL = 32, FIELD = 34, ICON = 16, SMALL_BUTTON = 30, GAP = 12, NEAR = 8, SCROLL_BAR = 8, TILE = 38, TILE_GAP = 6;
+    static final float CONTROL = 32, FIELD = 34, ICON = 16, SMALL_BUTTON = 30, GAP = 12, NEAR = 8, SCROLL_BAR = 8, BAR_END = 4;
+    static final float TILE = 38, TILE_GAP = 6;
 
     /** Real pixels for each unit. */
     final float scale;

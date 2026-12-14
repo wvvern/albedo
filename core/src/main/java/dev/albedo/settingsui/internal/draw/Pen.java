@@ -14,7 +14,10 @@ final class Pen {
 
     int pixel(float unit) { return Math.round(unit * scale); }
 
-    /** Real pixels for each pixel that a box is made of: about two units, and always whole. */
+    /**
+     * The size of one pixel of the menu in real pixels: about two units, and always whole. Every line is as thick, and every corner is made of
+     * them. Nothing else says how large they are.
+     */
     int step() { return Math.round(2 * scale); }
 
     int color(int argb) { return opacity == 1 ? argb : Math.round((argb >>> 24) * opacity) << 24 | argb & 0xFFFFFF; }

@@ -39,7 +39,7 @@ final class Fields {
         hit.isField = true;
         Edit edit = open(hit, field);
         if (icon != null) ui.icon(icon, x + PADDING, y, hit.h, Sizes.ICON, ui.theme.faint);
-        String all = edit == null ? field.value : edit.text;
+        String all = shown(field, edit == null ? field.value : edit.text);
         if (all.isEmpty()) ui.text(hint, false, Weight.TEXT, left, y, room, hit.h, ui.theme.faint, 0);
         else if (edit == null) ui.text(all, true, Weight.TEXT, left, y, room, hit.h, ui.theme.ink, 0);
         if (edit == null) return;
@@ -49,7 +49,7 @@ final class Fields {
         float start = left - edit.scroll, top = y + (hit.h - Writer.LINE) / 2;
         if (edit.all) ui.c.fill(start, top, width(all), Writer.LINE, ui.theme.ring);
         if (!all.isEmpty()) ui.c.writer.write(all, Weight.TEXT, start, top, ui.theme.ink);
-        if (cursor) ui.c.upright(start + width(all.substring(0, edit.at)), top + 1, Writer.LINE - 2, ui.theme.ink);
+        if (cursor) ui.c.cursor(start + width(all.substring(0, edit.at)), top + 1, Writer.LINE - 2, ui.theme.ink);
         ui.leave(before);
     }
 
@@ -62,7 +62,7 @@ final class Fields {
         String all = edit == null ? field.value : edit.text;
         float left = x + PADDING, top = y + LINES_PADDING, room = w - 2 * PADDING;
         if (all.isEmpty()) ui.text(hint, false, Weight.TEXT, left, top, room, Writer.LINE, ui.theme.faint, 0);
-        if (edit != null && all.isEmpty() && cursor) ui.c.upright(left, top + 1, Writer.LINE - 2, ui.theme.ink);
+        if (edit != null && all.isEmpty() && cursor) ui.c.cursor(left, top + 1, Writer.LINE - 2, ui.theme.ink);
         for (int from = 0; from < all.length() && top + Writer.LINE < y + h; top += Writer.LINE) {
             int to = from + fitting(all, from, room);
             ui.c.writer.write(all.substring(from, to), Weight.TEXT, left, top, ui.theme.ink);
@@ -77,6 +77,8 @@ final class Fields {
         return Math.max(1, count);
     }
 
+    private static String shown(Edit.Field field, String text) { return field.isCode ? Writer.code(text) : text; }
+
     private float width(String text) { return ui.width(text, Weight.TEXT); }
 
     /** x: where the mouse is in the text. */
@@ -86,7 +88,8 @@ final class Fields {
         Edit edit = state.edit;
         float inText = x + edit.scroll;
         int at = 0;
-        while (at < edit.text.length() && width(edit.text.substring(0, at + 1)) - width(edit.text.substring(at, at + 1)) / 2 < inText) at++;
+        String all = shown(field, edit.text);
+        while (at < all.length() && width(all.substring(0, at + 1)) - width(all.substring(at, at + 1)) / 2 < inText) at++;
         edit.moveTo(at);
     }
 }

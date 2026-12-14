@@ -27,11 +27,13 @@ final class MinecraftGame implements Game {
 
     @Override public void close() { SettingsMenu.show(null); }
 
-    @Override
-    public String menuKey() {
-        KeyMapping key = SettingsMenu.keyIn(mc.options.keyMappings);
-        return key == null || key.isUnbound() ? null : key.saveString();
-    }
+    @Override public String inventoryKey() { return idOf(mc.options.keyInventory); }
+
+    @Override public boolean isDown(String id) { return SettingsMenu.isDown(id); }
+
+    private static String idOf(KeyMapping key) { return key == null || key.isUnbound() ? null : key.saveString(); }
+
+    @Override public String menuKey() { return idOf(SettingsMenu.keyIn(mc.options.keyMappings)); }
 
     @Override
     public void setMenuKey(String id) {

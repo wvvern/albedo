@@ -12,7 +12,7 @@ import java.util.List;
 
 /** The page: its tabs and what stands still above, and the part that scrolls. */
 final class PageView {
-    private static final float THUMB = 4, LEAST_THUMB = 24;
+    private static final float LEAST_THUMB = 24;
 
     private final MenuView view;
     private final Ui ui;
@@ -39,7 +39,7 @@ final class PageView {
     void draw() {
         Sizes s = ui.sizes;
         float x = s.pageX() + s.padding, w = wide(), y = s.pageY(), end = y + s.pageH();
-        boolean isTop = !page.top.isEmpty() || !page.tabs.isEmpty(), fills = page.blocks.isEmpty();
+        boolean isTop = !page.top.isEmpty() || !page.tabs.isEmpty(), fills = page.blocks.isEmpty() && page.bottom == null;
         if (isTop) y += s.compact ? 12 : 16;
         if (!page.tabs.isEmpty()) {
             tabs(x, y, w);
@@ -53,13 +53,15 @@ final class PageView {
             y += h + Sizes.GAP;
         }
         if (isTop) y -= Sizes.GAP;
-        if (!fills) scroll(x, y, w, end - y);
+        if (!fills && page.bottom == null) scroll(x, y, w, end - y);
+        else if (!fills) withBottom(x, y, w, end - s.bottom);
         if (page.foot != null) foot(end);
     }
 
     private void foot(float y) {
         Sizes s = ui.sizes;
-        float[] before = ui.area(s.innerX(), y, s.innerW(), s.foot);
+        float[] before = ui.area(s.x, y, s.w, s.y + s.h - y);
+        ui.inside(s.x, s.y, s.w, s.h);
         // Its lower corners are those of the window.
         ui.c.shapes.box(s.x, s.y, s.w, s.h, Corner.WINDOW, ui.grounds.side);
         blocks.foot(page.foot, s.innerX(), y, s.innerW(), s.foot);
@@ -76,6 +78,28 @@ final class PageView {
             if (isOpen && (chosen < 0 || tab.path.size() > page.tabs.get(chosen).path.size())) chosen = i;
         }
         controls.tabs("tab", names, chosen, x, y, w, index -> view.go(page.tabs.get(index).path));
+    }
+
+    /** The blocks at the bottom follow the others, but they never lie deeper than end. */
+    private void withBottom(float x, float y, float w, float end) {
+        Sizes s = ui.sizes;
+        float below = page.bottom.isEmpty() ? 0 : blocks.height(page.bottom, w) + Sizes.GAP, high = blocks.height(page.blocks, w), top = y + s.top;
+        float shown = Math.max(0, Math.min(high, end - below - top));
+        BlockData only = page.blocks.size() == 1 ? page.blocks.get(0) : null;
+        if (only != null && Blocks.hasRows(only)) list(only, x, top, w, shown, high);
+        else scroll(x, y, w, shown + s.top);
+        blocks.draw(page.bottom, "bottom", x, top + shown + Sizes.GAP, w);
+    }
+
+    /** One block whose rows scroll inside of it. */
+    private void list(BlockData block, float x, float y, float w, float shown, float high) {
+        boolean isCut = high > shown + 0.5f;
+        float most = isCut ? high - shown : 0, scroll = view.scroll(y, shown, most);
+        int first = ui.state.hits.size();
+        blocks.list(block, "block0", x, y, w, shown, scroll, isCut ? Sizes.SCROLL_BAR : 0);
+        for (Hit hit : ui.state.hits.subList(first, ui.state.hits.size())) hit.scrolls = true;
+        if (isCut) bar(x + w - 1 - Sizes.SCROLL_BAR, y + Sizes.BAR_END, shown - 2 * Sizes.BAR_END, high, scroll, most);
+        if (ui.state.over == null) ui.state.follow(block.rows);
     }
 
     private void scroll(float x, float y, float w, float h) {
@@ -100,6 +124,6 @@ final class PageView {
         hit.hasFocus = false;
         hit.drag = (px, py) -> view.scrollTo((py - y - view.heldBar()) / way * most);
         ui.over(hit);
-        ui.c.fill(x + 1, top, THUMB, thumb, ui.theme.hover);
+        ui.c.fill(x + 1, top, 2 * ui.c.pixel(), thumb, ui.theme.hover);
     }
 }

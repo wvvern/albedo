@@ -56,6 +56,7 @@ final class ColorPicker {
             if (read != null) put(read);
             return read != null;
         });
+        code.isCode = true;
         fields.line("color/hex", "#", null, "#", code, x, y, INSIDE);
         if (isSeeThrough) {
             ui.text(Writer.digits(percent(argb == null ? BLACK : argb).get()), false, Weight.TEXT, x, y, INSIDE - PADDING, Sizes.FIELD,
@@ -113,12 +114,13 @@ final class ColorPicker {
     }
 
     private void knob(float x, float y, int rgb) {
-        float half = RING / 2;
-        float line = ui.c.thinnest();
-        ui.c.fill(x - half - line, y - half - line, RING + 2 * line, RING + 2 * line, RING_SHADE);
-        ui.c.fill(x - half, y - half, RING, RING, WHITE);
-        ui.c.fill(x - half + 2, y - half + 2, RING - 4, RING - 4, BLACK | rgb);
+        float size = ui.c.pixels(RING), pixel = ui.c.pixel();
+        square(x, y, size + 2 * pixel, RING_SHADE);
+        square(x, y, size, WHITE);
+        square(x, y, size - 2 * pixel, BLACK | rgb);
     }
+
+    private void square(float x, float y, float size, int argb) { ui.c.fill(x - size / 2, y - size / 2, size, size, argb); }
 
     private void quick(int index, float x, float y) {
         int rgb = QUICK[index];
@@ -127,7 +129,6 @@ final class ColorPicker {
         hit.spoken = Ui.say("button", Hsv.code(rgb));
         ui.over(hit);
         ui.c.fill(x, y, CHIP, CHIP, BLACK | rgb);
-        ui.c.line(x + 1, y + 1, CHIP - 2, 0x33FFFFFF);
-        ui.c.frame(x, y, CHIP, CHIP, ui.theme.edge);
+        ui.edge(x, y, CHIP, ui.theme.edge, 0x33FFFFFF);
     }
 }

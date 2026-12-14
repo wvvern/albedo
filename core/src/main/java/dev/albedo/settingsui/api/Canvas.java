@@ -6,6 +6,9 @@ public interface Canvas {
     /** Real pixels for each unit of the menu: 1 in a small window, up to 2.5. The letters of the menu are 14 units high. */
     float scale();
 
+    /** The size of the pixels that the boxes of the menu are made of, 2 in a small window. A box of a mod has lines and corners of these too. */
+    int pixel();
+
     /** Covers [x, x + w) x [y, y + h). */
     void fill(int x, int y, int w, int h, int argb);
 

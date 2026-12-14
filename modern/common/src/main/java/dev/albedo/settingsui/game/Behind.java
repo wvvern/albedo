@@ -7,6 +7,7 @@ import com.mojang.blaze3d.pipeline.TextureTarget;
 //?}
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.albedo.settingsui.internal.port.Blur;
+import dev.albedo.settingsui.internal.port.Surface;
 import net.minecraft.client.Minecraft;
 //? if >=26.3 {
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
@@ -33,13 +34,16 @@ final class Behind extends Blur<RenderTarget> {
     }
 
     /** Returns false where it is impossible. */
-    boolean prepare(int width, int height, float deviation) {
+    boolean prepare(int width, int height, float deviation, boolean isSharp) {
         if (isImpossible) {
             free();
             return false;
         }
         isDone = false;
-        attempt(() -> use(width, height, deviation));
+        attempt(() -> {
+            use(width, height, deviation);
+            keep(isSharp);
+        });
         return !isImpossible;
     }
 
@@ -59,6 +63,8 @@ final class Behind extends Blur<RenderTarget> {
         }
     }
 
+    private RenderTarget picture(String texture) { return texture.equals(Surface.SHARP) ? sharp() : result(); }
+
     private RenderTarget game() {
         //? if >=26.2 {
         return mc.gameRenderer.mainRenderTarget();
@@ -70,16 +76,16 @@ final class Behind extends Blur<RenderTarget> {
     @Override protected void free(RenderTarget picture) { picture.destroyBuffers(); }
 
     //? if >=1.21.11 {
-    net.minecraft.client.gui.render.TextureSetup texture() {
-        return net.minecraft.client.gui.render.TextureSetup.singleTexture(result().getColorTextureView(),
+    net.minecraft.client.gui.render.TextureSetup texture(String name) {
+        return net.minecraft.client.gui.render.TextureSetup.singleTexture(picture(name).getColorTextureView(),
             RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
     }
     //?} elif >=1.21.6 {
-    /*net.minecraft.client.gui.render.TextureSetup texture() {
-        return net.minecraft.client.gui.render.TextureSetup.singleTexture(result().getColorTextureView());
+    /*net.minecraft.client.gui.render.TextureSetup texture(String name) {
+        return net.minecraft.client.gui.render.TextureSetup.singleTexture(picture(name).getColorTextureView());
     }
     *///?} else {
-    /*private Shown shown;
+    /*private final java.util.Map<String, Shown> shown = new java.util.HashMap<>();
 
     /^* For the list of textures of the game, which does not own it. ^/
     private static final class Shown extends net.minecraft.client.renderer.texture.AbstractTexture {
@@ -106,11 +112,13 @@ final class Behind extends Blur<RenderTarget> {
     }
 
     /^* Null when it is the same as before. ^/
-    Shown newTexture() {
-        RenderTarget picture = result();
-        if (shown != null && shown.picture == picture) return null;
-        shown = new Shown(picture);
-        return shown;
+    Shown newTexture(String name) {
+        RenderTarget picture = picture(name);
+        Shown known = shown.get(name);
+        if (picture == null || known != null && known.picture == picture) return null;
+        known = new Shown(picture);
+        shown.put(name, known);
+        return known;
     }
     *///?}
 
@@ -247,14 +255,19 @@ final class Behind extends Blur<RenderTarget> {
         return made;
     }
 
+    private static void fill(RenderTarget picture) {
+        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, picture.frameBufferId);
+        GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
+    }
+
     private void blur() {
         try {
             run();
-            // The picture is not see-through, whatever the game left in its own.
-            GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, result().frameBufferId);
+            // The pictures are not see-through, whatever the game left in its own.
             RenderSystem.colorMask(false, false, false, true);
             RenderSystem.clearColor(0, 0, 0, 1);
-            GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
+            fill(result());
+            if (sharp() != null) fill(sharp());
             RenderSystem.colorMask(true, true, true, true);
         } finally {
             game().bindWrite(true);

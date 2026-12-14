@@ -42,6 +42,7 @@ public final class MenuScreen extends GuiScreen {
     @Override
     public void onGuiClosed() {
         if (view == null) return;
+        // This also drops the repeats that wait, with which the game would open the inventory.
         Keyboard.enableRepeatEvents(false);
         view.left();
     }
@@ -61,7 +62,8 @@ public final class MenuScreen extends GuiScreen {
     @Override
     protected void mouseClicked(int x, int y, int button) {
         if (button == LEFT_BUTTON) view.press(surface.mouseX(), surface.mouseY());
-        if (button == RIGHT_BUTTON) view.pressRight(surface.mouseX(), surface.mouseY());
+        else if (button == RIGHT_BUTTON) view.pressRight(surface.mouseX(), surface.mouseY());
+        else view.pressOther(KeyIds.ofButton(button));
     }
 
     @Override

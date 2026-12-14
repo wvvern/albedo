@@ -14,7 +14,7 @@ final class RowPlan {
     /** What a row stands in, which says how much room is around its parts. */
     enum Place { CARD, GRID, ROWS, INSIDE, LIST, ORDERED, BAR, MODS, FOOT }
 
-    static final float PADDING = 14, ICON_GAP = 10, ARROW_ROOM = 30, LEAD = 32, CHECK = 20, GRIP = 22;
+    static final float PADDING = 14, ICON_GAP = 10, ARROW_ROOM = 30, BEFORE_NAME = 8, LEAD = 32, CHECK = 20, GRIP = 22;
     static final float PADDING_FOOT = 16, MOD_ICON = 64, BEFORE_MOD = 10;
     private static final float NAME = 132, NAME_NARROW = 104, NAME_INSIDE = 140, NAME_OF_ROWS = 220, NAME_OF_ROWS_NARROW = 150, LEAST_NAME = 64;
     private static final float CHIP = 22, SLIDER = 330, LEAST_SLIDER = 120, NAME_FIELD = 260, LEAST_FIELD = 90, LEAST_BAR_FIELD = 130;

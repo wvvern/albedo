@@ -45,7 +45,7 @@ public final class Host {
         Words.install(mod.id(), game::translate, missing -> log.accept(missing, null));
         looks = new Looks(game.configFolder().resolve("settings-ui").resolve(Family.NAME + ".json"), problem -> log.accept(problem, null));
         home = new HomePages(this);
-        meeting.add(mod, this::open, this::openHome, () -> shows != null);
+        meeting.add(mod, this::open, this::openHome, () -> shows != null, () -> shows.origin());
     }
 
     public static Host join(InstalledMod mod, Game game, BiConsumer<String, Throwable> log) {
@@ -67,12 +67,12 @@ public final class Host {
     /** The same, for a game that opens the screen by itself. */
     public MenuView menu(Runnable back) {
         looks.reload();
-        return new MenuView(this, mod::pages, memory, back == null ? meeting::openHome : back);
+        return new MenuView(this, mod::pages, memory, back == null ? meeting::openHome : back, back);
     }
 
     private void openHome() {
         looks.reload();
-        game.show(new MenuView(this, home::in, homeMemory, null));
+        game.show(new MenuView(this, home::in, homeMemory, null, null));
     }
 
     /** Another copy or the player can have changed the look. */

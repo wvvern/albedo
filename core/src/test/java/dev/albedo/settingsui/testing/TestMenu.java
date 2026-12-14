@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -27,7 +28,9 @@ public final class TestMenu implements Game {
     public final Map<String, Host> hosts = new HashMap<>();
     public final List<String> said = new ArrayList<>(), log = new ArrayList<>();
     public final Map<String, String> gameKeys = new HashMap<>();
-    public String menuKey = "key.keyboard.f9", clipboard = "";
+    public String menuKey = "key.keyboard.f9", inventoryKey = "key.keyboard.e", clipboard = "";
+    /** The keys that the player holds. */
+    public final Set<String> down = new HashSet<>();
     public boolean typing;
     /** In milliseconds. */
     public long time = 1000;
@@ -102,8 +105,13 @@ public final class TestMenu implements Game {
     public TestMenu click(String id) { return press(id).release(); }
 
     public TestMenu press(String id) {
-        move(id);
-        view.press(mouseX, mouseY);
+        float[] at = middle(id);
+        return pressAt(at[0], at[1]);
+    }
+
+    public TestMenu pressAt(float x, float y) {
+        move(x, y);
+        view.press(x, y);
         return frame();
     }
 
@@ -140,6 +148,12 @@ public final class TestMenu implements Game {
         return this;
     }
 
+    /** A button of the mouse at its side. */
+    public TestMenu pressOther(String button) {
+        view.pressOther(button);
+        return frame();
+    }
+
     /** As the game does it: the key of each letter first, then the letter. */
     public TestMenu type(String text) {
         text.codePoints().forEach(letter -> {
@@ -152,6 +166,12 @@ public final class TestMenu implements Game {
 
     /** How often the menu gave pixels or rectangles to the game in the last frame. */
     public List<String> calls() { return surface.calls; }
+
+    public int width() { return surface.width; }
+
+    public int height() { return surface.height; }
+
+    public List<int[]> fills() { return surface.fills; }
 
     /** The pictures that the game holds now. */
     public long pictures() { return surface.textures().stream().filter(name -> name.startsWith("image")).count(); }
@@ -184,6 +204,10 @@ public final class TestMenu implements Game {
     }
 
     @Override public void close() { show(null); }
+
+    @Override public String inventoryKey() { return inventoryKey; }
+
+    @Override public boolean isDown(String key) { return down.contains(key); }
 
     @Override public String menuKey() { return menuKey; }
 

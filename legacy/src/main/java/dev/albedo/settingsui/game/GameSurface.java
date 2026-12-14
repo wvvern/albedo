@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.texture.TextureUtil;
+import net.minecraft.client.shader.Framebuffer;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
@@ -67,7 +68,7 @@ public final class GameSurface implements Surface {
         GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, left, top, w, bottom - top, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, pixels);
     }
 
-    @Override public boolean blur(float deviation) { return behind.draw(width(), height(), deviation); }
+    @Override public boolean blur(float deviation, boolean isSharp) { return behind.draw(width(), height(), deviation, isSharp); }
 
     @Override
     public void free(String name) {
@@ -84,8 +85,9 @@ public final class GameSurface implements Surface {
         // The alpha test throws away what is less than a tenth opaque.
         GlStateManager.disableAlpha();
         // The pictures of the game begin at the bottom.
-        boolean isUpsideDown = texture.equals(GAME);
-        GlStateManager.bindTexture(isUpsideDown ? behind.result().framebufferTexture : textures.get(texture).id);
+        Framebuffer game = texture.equals(GAME) ? behind.result() : texture.equals(SHARP) ? behind.sharp() : null;
+        boolean isUpsideDown = game != null;
+        GlStateManager.bindTexture(isUpsideDown ? game.framebufferTexture : textures.get(texture).id);
         GL11.glBegin(GL11.GL_QUADS);
         for (int i = 0; i < count; i++) {
             int o = i * NUMBERS, color = argb[i];

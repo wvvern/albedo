@@ -16,6 +16,12 @@ public interface Page {
     /** Blocks above the others, which stand still: a style and its picture, or a search. */
     Page top(Block... blocks);
 
+    /**
+     * Blocks below the others, always in view: what adds something to a list. If there is only one other block, and it has rows, they scroll
+     * inside of it: it is as high as its rows, or as the room between the blocks above and below. Without blocks for that alone.
+     */
+    Page bottom(Block... blocks);
+
     /** One of the words above the page. The tab with the longest path that the open path starts with is the chosen one. */
     Page tab(Text name, String... path);
 

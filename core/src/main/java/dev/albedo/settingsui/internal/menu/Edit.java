@@ -13,6 +13,8 @@ final class Edit {
         final int most;
         /** Takes a text, with each letter when it is live. False: it is wrong. */
         final Predicate<String> put;
+        /** Its letters are the digits of a color. */
+        boolean isCode;
 
         Field(String value, boolean live, int most, Predicate<String> put) {
             this.value = value;

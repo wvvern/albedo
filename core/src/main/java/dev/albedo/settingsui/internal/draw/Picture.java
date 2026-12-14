@@ -11,19 +11,23 @@ final class Picture implements Canvas {
     private final Images images;
     private final Surface surface;
     private final float scale;
+    private final int pixel;
     private final int left, top;
 
     /** left, top: the real pixel that is (0, 0) for the mod. */
-    Picture(Sheet sheet, Images images, Surface surface, float scale, int left, int top) {
+    Picture(Sheet sheet, Images images, Pen pen, int left, int top) {
         this.sheet = sheet;
         this.images = images;
-        this.surface = surface;
-        this.scale = scale;
+        surface = pen.surface;
+        scale = pen.scale;
+        pixel = pen.step();
         this.left = left;
         this.top = top;
     }
 
     @Override public float scale() { return scale; }
+
+    @Override public int pixel() { return pixel; }
 
     @Override public void fill(int x, int y, int w, int h, int argb) { images.fill(sheet, left + x, top + y, left + x + w, top + y + h, argb); }
 

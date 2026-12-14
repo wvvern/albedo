@@ -59,19 +59,56 @@ final class Rows {
     void draw(RowData row, Place place, Order order, float x, float y, float w, float h, boolean hasLine) {
         RowPlan plan = new RowPlan(row, place, w - behind(row), ui, controls);
         float top = hasLine ? y + 1 : y, high = hasLine ? h - 1 : h;
-        if (hasLine) ui.c.line(x, y, w, ui.theme.line);
+        if (hasLine) ui.rowLine(x, y, w);
         Hit whole = ui.hit(row.id + "/row", x, y, w, h, (Runnable) null);
         whole.hasFocus = false;
+        int toggle = place == Place.MODS || place == Place.BAR ? -1 : toggle(row);
+        if (toggle >= 0) tap(row, toggle, whole, plan, place, top, high);
         name(row, place, order != null && order.picks, plan, x, plan.nameTop(top, high), plan.nameHeight(high));
         int first = ui.state.hits.size();
         for (int i = 0; i < plan.x.length; i++) {
             Control control = row.controls.get(i);
             if (plan.w[i] <= 0) continue;
             controls.draw(order == null ? control : ordered(control, order), row.id + "/" + i, row.name, row.quiet, place == Place.BAR, x + plan.x[i],
-                plan.controlTop(top, high, place == Place.GRID && i == 0 && plan.x[i] < plan.nameX ? plan.w[i] : Controls.height(control)),
-                    plan.w[i]);
+                controlTop(row, plan, place, i, top, high), plan.w[i]);
         }
+        if (toggle >= 0) whole.spoken = ui.state.hit(row.id + "/" + toggle).spoken;
         more(row, whole, ui.state.hits.subList(first, ui.state.hits.size()));
+    }
+
+    /** The only switch of a row, or -1. */
+    private static int toggle(RowData row) {
+        int found = -1;
+        for (int i = 0; i < row.controls.size(); i++) {
+            if (!Controls.isToggle(row.controls.get(i))) continue;
+            if (found >= 0) return -1;
+            found = i;
+        }
+        return found;
+    }
+
+    /** A click beside the other controls turns the switch. */
+    private void tap(RowData row, int toggle, Hit whole, RowPlan plan, Place place, float top, float high) {
+        String id = row.id + "/" + toggle;
+        whole.tap = () -> {
+            ui.state.focus = id;
+            controls.turn((ControlData) row.controls.get(toggle), id);
+        };
+        boolean isFree = row.inside == null || !ui.over(whole.x, top, plan.nameX - RowPlan.BEFORE_NAME, high);
+        for (int i = 0; i < plan.x.length; i++) {
+            if (i != toggle && plan.w[i] > 0) isFree &= !ui.over(whole.x + plan.x[i], controlTop(row, plan, place, i, top, high), plan.w[i],
+                Controls.height(row.controls.get(i)));
+        }
+        Hit pressed = ui.state.down ? ui.state.pressed : null;
+        boolean isLit = ui.over(whole) || pressed != null && pressed.id.equals(id);
+        if (isLit && isFree) ui.rowGround(whole.x, top, whole.w, high, half(ui.theme.line));
+    }
+
+    private static int half(int argb) { return (argb >>> 25) << 24 | argb & 0xFFFFFF; }
+
+    private static float controlTop(RowData row, RowPlan plan, Place place, int index, float top, float high) {
+        boolean isChip = place == Place.GRID && index == 0 && plan.x[0] < plan.nameX;
+        return plan.controlTop(top, high, isChip ? plan.w[0] : Controls.height(row.controls.get(index)));
     }
 
     private static boolean isMore(Control control) {
@@ -110,7 +147,7 @@ final class Rows {
         if (place == Place.MODS) modIcon(row, left + RowPlan.BEFORE_MOD, y, h);
         if (place == Place.LIST && row.chosen) ui.icon(Icon.CHECK, left + 12, y, h, Sizes.ICON, ui.theme.ink);
         if (row.name == null) return;
-        if (row.inside != null) arrow(row, x - RowPlan.ARROW_ROOM - 8, y, h);
+        if (row.inside != null) arrow(row, x - RowPlan.BEFORE_NAME - Sizes.SMALL_BUTTON, y, h);
         boolean isOver = opens(row, x, y, w, h), isChosen = picks && row.chosen;
         boolean isFaded = place == Place.FOOT || row.quiet && !hasSlider(row) || row.sample != null || picks && !isChosen && !isOver;
         int ink = row.wrong ? ui.theme.bad : isFaded ? ui.theme.quiet : ui.theme.ink;
@@ -144,9 +181,9 @@ final class Rows {
         hit.spoken = Ui.say(isOpen ? "open" : "closed", row.name.get());
     }
 
-    /** The name opens the row. Returns whether the mouse is on a name that does. */
+    /** The name opens the row, but with a switch only the arrow does. Returns whether the mouse is on a name that does. */
     private boolean opens(RowData row, float x, float y, float w, float h) {
-        Runnable open = row.inside != null ? () -> view.turnInside(row) : row.open;
+        Runnable open = row.inside == null ? row.open : toggle(row) < 0 ? () -> view.turnInside(row) : null;
         if (open == null) return false;
         Hit hit = ui.hit(row.id, x, y, w, h, open);
         // The arrow before it does the same.

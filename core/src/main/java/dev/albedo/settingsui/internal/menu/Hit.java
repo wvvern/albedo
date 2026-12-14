@@ -15,6 +15,8 @@ final class Hit {
     private final float left, top, right, bottom;
     /** Null for one that does nothing. */
     Point click, drag, release;
+    /** A click that counts when the button is free again, if the mouse stayed in place and nothing scrolled. */
+    Runnable tap;
     /** A step with the arrow keys, 1 or -1. */
     IntConsumer step;
     /** The arrow keys go from one to the next of the same group, and choose it at once except in a menu. */

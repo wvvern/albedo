@@ -2,12 +2,14 @@
 package dev.albedo.settingsui.internal.port;
 
 /**
- * Draws on the window, with real pixels from its top left corner. Textures have hard pixels, only GAME has soft ones. Arrays that came with a
- * call do not change until the end of the frame.
+ * Draws on the window, with real pixels from its top left corner. Textures have hard pixels, only GAME and SHARP have soft ones. Arrays that
+ * came with a call do not change until the end of the frame.
  */
 public interface Surface {
     /** The texture that blur makes. */
     String GAME = "game";
+    /** The same picture as it was. Only where blur was told to. */
+    String SHARP = "sharp";
 
     /** What the menu gets, in real pixels. */
     int width();
@@ -22,9 +24,10 @@ public interface Surface {
 
     /**
      * Makes the texture GAME, or makes it new: what the game has drawn in this frame, blurred, as large as the window. deviation: the standard
-     * deviation of the curve in real pixels. Returns false where that is impossible. Then there is no such texture, and nothing to free.
+     * deviation of the curve in real pixels. Returns false where that is impossible. Then there is no such texture, and nothing to free. isSharp:
+     * makes SHARP too, which goes with GAME, or with the first call without it.
      */
-    boolean blur(float deviation);
+    boolean blur(float deviation, boolean isSharp);
 
     void free(String texture);
 

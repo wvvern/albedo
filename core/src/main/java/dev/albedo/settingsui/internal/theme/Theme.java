@@ -13,7 +13,7 @@ public final class Theme {
             "7aa2f7 11131c a9b1d617 a9b1d61f a9b1d63d 7aa2f7a0 f7768e 05060cb0 101017 272a3d"),
         new Theme("Dark", "0c0c0e 101012 131316 17171a 1e1e22 28282d 08080a f4f4f5 a1a1aa 85858f",
             "fafafa 18181b ffffff14 ffffff17 ffffff30 ffffff59 f87171 00000099 08080a 1e1e22"),
-        new Theme("Light", "ffffff fafafa ffffff ffffff f4f4f5 eaeaec e8e8ec 18181b 5d5d66 62626c",
+        new Theme("Light", "ffffff fafafa ffffff ffffff f4f4f5 eaeaec e8e8ec 18181b 52525b 62626c",
             "18181b ffffff 18181b14 18181b1f 18181b12 18181b59 cf2020 00000033 3b3e47 eaeaec"),
         new Theme("Solarized", "002b36 012f3a 04343f 073642 0b414e 114c5a 00222b eee8d5 9fb0b0 86a0a6",
             "2aa198 00212a 93a1a11f 93a1a126 93a1a14d 2aa198a0 ff8583 000c12a0 00222b 0b414e"),
@@ -67,7 +67,7 @@ public final class Theme {
 
     /** What lies below everything else. */
     public static final class Grounds {
-        private static final int GLASS = 0xE6, TINT = 0x66, POPUP = 0xF0, OPAQUE = 0xFF;
+        private static final int GLASS = 0xCC, TINT = 0x80, POPUP = 0xEB, OPAQUE = 0xFF;
 
         /** The window, then what lies on it: the list at the side and the foot, containers. Then what opens over it. */
         public final int window, side, card, popup;
@@ -80,7 +80,7 @@ public final class Theme {
         }
 
         /**
-         * 10 % of what is behind shows through the window. What lies on it is only a tint, because it would close it otherwise. All of them look
+         * 20 % of what is behind shows through the window. What lies on it is only a tint, because it would close it otherwise. All of them look
          * as here when what is behind the window has the color of the window.
          */
         private Grounds glass() {

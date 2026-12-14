@@ -23,10 +23,10 @@ public final class Painter {
     public final Shapes shapes = new Shapes(pen);
     public final Writer writer = new Writer(pen);
 
-    /** For each frame, before anything else: the game behind the menu, blurred. Returns true when all must be drawn again. */
-    public boolean blur(Surface surface, float scale) {
+    /** For each frame, before anything else: the game behind the menu, blurred. Returns true when all must be drawn again. fades: for veil. */
+    public boolean blur(Surface surface, float scale, boolean fades) {
         boolean was = isGlass;
-        isGlass = surface.blur(DEVIATION * scale);
+        isGlass = surface.blur(DEVIATION * scale, fades);
         return was != isGlass;
     }
 
@@ -65,6 +65,15 @@ public final class Painter {
         pen.sheet.send(surface);
     }
 
+    /**
+     * The game as it is, over all that was shown, so that the menu is one picture and its parts do not show through each other. part: from 0 to 1,
+     * how much of the menu it hides. Nothing where the game cannot be blurred.
+     */
+    public void veil(Surface surface, float part) {
+        int argb = Math.round(255 * part) << 24 | 0xFFFFFF;
+        if (isGlass) surface.quads(Surface.SHARP, new float[] {0, 0, surface.width(), surface.height(), 0, 0, 1, 1}, new int[] {argb}, 1);
+    }
+
     /** The menu closes: nothing is drawn any more. */
     public void clear() {
         forget();
@@ -81,11 +90,11 @@ public final class Painter {
 
     public float scale() { return pen.scale; }
 
-    /** The thickness of a line, in units. */
-    public float thinnest() { return thin() / pen.scale; }
+    /** One pixel of the menu, which is also the thickness of every line, in units. */
+    public float pixel() { return pen.step() / pen.scale; }
 
-    /** The same in real pixels. */
-    private int thin() { return Math.max(1, (int) pen.scale); }
+    /** The whole number of them that is closest to a length, in units. */
+    public float pixels(float length) { return Math.max(1, Math.round(length / pixel())) * pixel(); }
 
     /** For all that comes next: weaker by this part, 1 as it is. Each needs its unfade. */
     public void fade(float part) {
@@ -107,21 +116,27 @@ public final class Painter {
         pen.images.fill(pen.sheet, pen.pixel(x), pen.pixel(y), pen.pixel(x + w), pen.pixel(y + h), pen.color(argb));
     }
 
-    /** Below a place, as thick as a border. */
+    /** Below a place. */
     public void line(float x, float y, float w, int argb) {
         int top = pen.pixel(y);
-        pen.images.fill(pen.sheet, pen.pixel(x), top, pen.pixel(x + w), top + thin(), pen.color(argb));
+        pen.images.fill(pen.sheet, pen.pixel(x), top, pen.pixel(x + w), top + pen.step(), pen.color(argb));
     }
 
     /** The same to the right of a place. */
     public void upright(float x, float y, float h, int argb) {
         int left = pen.pixel(x);
-        pen.images.fill(pen.sheet, left, pen.pixel(y), left + thin(), pen.pixel(y + h), pen.color(argb));
+        pen.images.fill(pen.sheet, left, pen.pixel(y), left + pen.step(), pen.pixel(y + h), pen.color(argb));
     }
 
-    /** Inside of a rectangle, as thick as a line. */
+    /** Where the next letter goes. It belongs to the letters, so it is as thin as they are. */
+    public void cursor(float x, float y, float h, int argb) {
+        int left = pen.pixel(x);
+        pen.images.fill(pen.sheet, left, pen.pixel(y), left + Math.max(1, (int) pen.scale), pen.pixel(y + h), pen.color(argb));
+    }
+
+    /** Inside of a rectangle. */
     public void frame(float x, float y, float w, float h, int argb) {
-        float thin = thinnest();
+        float thin = pixel();
         line(x, y, w, argb);
         line(x, y + h - thin, w, argb);
         upright(x, y + thin, h - 2 * thin, argb);
@@ -176,6 +191,6 @@ public final class Painter {
     }
 
     private void draw(Drawing drawing, Sheet sheet, int left, int top, int right, int bottom) {
-        drawing.draw(new Picture(sheet, pen.images, pen.surface, pen.scale, left, top), right - left, bottom - top);
+        drawing.draw(new Picture(sheet, pen.images, pen, left, top), right - left, bottom - top);
     }
 }

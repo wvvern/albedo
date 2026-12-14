@@ -114,7 +114,8 @@ public final class MenuScreen extends Screen {
 
     private boolean press(double x, double y, int button) {
         if (button == LEFT_BUTTON) view.press((float) x, (float) y);
-        if (button == RIGHT_BUTTON) view.pressRight((float) x, (float) y);
+        else if (button == RIGHT_BUTTON) view.pressRight((float) x, (float) y);
+        else view.pressOther(InputConstants.Type.MOUSE.getOrCreate(button).getName());
         return true;
     }
 

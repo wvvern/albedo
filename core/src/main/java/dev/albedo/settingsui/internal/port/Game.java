@@ -24,7 +24,10 @@ public interface Game {
         /** steps: of the wheel, below 0 to the top. A touchpad sends parts of one. */
         void wheel(float steps);
 
-        /** Returns false for a key that the menu does not use. */
+        /** A button of the mouse that is neither the left nor the right one, such as "key.mouse.4". */
+        void pressOther(String button);
+
+        /** Also for each repeat of a key that is held. Returns false for a key that the menu does not use. */
         boolean key(String key, boolean ctrl, boolean shift);
 
         /** The next key is for a setting, so the game must not act on it. */
@@ -45,6 +48,12 @@ public interface Game {
     void show(View view);
 
     void close();
+
+    /** The one that opens and closes the inventory. Null when the player took it away. */
+    String inventoryKey();
+
+    /** Always false for a button of the mouse. */
+    boolean isDown(String key);
 
     /** Null when the player took the key away. */
     String menuKey();

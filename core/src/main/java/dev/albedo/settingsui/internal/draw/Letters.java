@@ -64,6 +64,8 @@ final class Letters {
 
     private final Letter[] letters = new Letter[0x10000];
     private short[][] distances;
+    /** As wide as the widest digit of a color code, A to F too. */
+    final int cell;
 
     /** weight: 0 for text, 1 for buttons, 2 for the name of the page. */
     static Letters of(int weight) { return ALL[weight]; }
@@ -90,6 +92,9 @@ final class Letters {
         for (Letter letter : inOrder) letter.row = in.readUnsignedByte();
         for (Letter letter : inOrder) letter.column = in.readUnsignedByte();
         for (short[] row : distances) for (int i = 0; i < row.length; i++) row[i] = in.readShort();
+        int widest = 0;
+        for (char digit : "0123456789ABCDEF".toCharArray()) widest = Math.max(widest, letters[digit].advance);
+        cell = widest;
     }
 
     /** Null for one that the font does not have. */

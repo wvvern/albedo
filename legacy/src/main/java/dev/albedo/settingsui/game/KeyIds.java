@@ -85,6 +85,8 @@ final class KeyIds {
     /** Null for no key. */
     static String of(int code) { return code == Keyboard.KEY_NONE ? null : IDS.getOrDefault(code, OTHER + code); }
 
+    static String ofButton(int button) { return of(MOUSE_CODES + button); }
+
     /** 0 for no key, and for one that this version does not know. */
     static int code(String id) {
         if (id == null) return Keyboard.KEY_NONE;

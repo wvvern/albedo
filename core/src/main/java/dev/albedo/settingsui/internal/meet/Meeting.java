@@ -88,8 +88,11 @@ public final class Meeting {
         }
     }
 
-    /** open: shows the settings of this mod, with the way back. home: shows the home page. shows: whether a menu of this copy is open. */
-    public void add(InstalledMod mod, Consumer<Runnable> open, Runnable home, BooleanSupplier shows) {
+    /**
+     * open: shows the settings of this mod, with the way back. home: shows the home page. shows: whether a menu of this copy is open.
+     * origin: of that menu, to the screen from which the player came. It gives null for the game.
+     */
+    public void add(InstalledMod mod, Consumer<Runnable> open, Runnable home, BooleanSupplier shows, Supplier<Runnable> origin) {
         Map<String, Object> entry = new HashMap<>();
         entry.put("version", VERSION);
         entry.put("name", (Supplier<String>) () -> mod.name().get());
@@ -100,6 +103,7 @@ public final class Meeting {
         entry.put("turn", (Consumer<Boolean>) mod::turn);
         entry.put("home", home);
         entry.put("shows", shows);
+        entry.put("origin", origin);
         entry.put("keys", (Supplier<Map<String, String>>) () -> words(mod.keys()));
         place.put(mod.id(), Collections.unmodifiableMap(entry));
     }
@@ -160,12 +164,22 @@ public final class Meeting {
     }
 
     /** Whether a menu of any copy is open. */
-    public boolean isShown() {
+    public boolean isShown() { return shown() != null; }
+
+    private String shown() {
         for (String id : ids()) {
             BooleanSupplier shows = part(id, "shows", BooleanSupplier.class);
-            if (shows != null && Boolean.TRUE.equals(call(id, "shows", shows::getAsBoolean))) return true;
+            if (shows != null && Boolean.TRUE.equals(call(id, "shows", shows::getAsBoolean))) return id;
         }
-        return false;
+        return null;
+    }
+
+    /** Where the open menu leads when it closes. Null for the game. */
+    public Runnable origin() {
+        String id = shown();
+        Supplier<?> origin = id == null ? null : part(id, "origin", Supplier.class);
+        Object to = origin == null ? null : call(id, "origin", origin::get);
+        return to instanceof Runnable ? (Runnable) to : null;
     }
 
     private int version(String id) {

@@ -14,6 +14,8 @@ public abstract class Blur<T> {
     /** Which picture is the result: smaller ones would show their pixels. */
     private static final int RESULT = 2;
     private final List<T> pictures = new ArrayList<>();
+    /** The game as it is, or null. */
+    private T sharp;
     private int width, height;
     private float deviation;
 
@@ -39,9 +41,24 @@ public abstract class Blur<T> {
         return true;
     }
 
+    /** After use: whether sharp gives the game as it is. */
+    public final void keep(boolean isSharp) {
+        if (isSharp == (sharp != null)) return;
+        if (isSharp) sharp = make(width, height);
+        else freeSharp();
+    }
+
+    private void freeSharp() {
+        if (sharp != null) free(sharp);
+        sharp = null;
+    }
+
+    public final T sharp() { return sharp; }
+
     public final T result() { return pictures.get(Math.min(RESULT, pictures.size() - 1)); }
 
     public final void run() {
+        if (sharp != null) copy(null, sharp);
         for (int i = 0; i < pictures.size(); i++) copy(i == 0 ? null : pictures.get(i - 1), pictures.get(i));
         for (int i = pictures.size() - 2; i >= RESULT; i--) copy(pictures.get(i + 1), pictures.get(i));
     }
@@ -49,5 +66,6 @@ public abstract class Blur<T> {
     public final void free() {
         pictures.forEach(this::free);
         pictures.clear();
+        freeSharp();
     }
 }

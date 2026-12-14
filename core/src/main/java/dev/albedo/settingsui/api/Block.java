@@ -55,6 +55,6 @@ public interface Block {
         void move(int from, int to);
     }
 
-    /** WORDS is for a sample of letters: two lines of 29 units, or of 23 in a small window. */
-    enum Size { WORDS, NORMAL, HIGH }
+    /** 100, 128 and 176 units high, or 80, 80 and 120 in a small window. */
+    enum Size { LOW, NORMAL, HIGH }
 }

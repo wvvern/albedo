@@ -21,6 +21,8 @@ public final class PageData implements Page {
     }
 
     public final List<BlockData> top = new ArrayList<>(), blocks;
+    /** Null for a page that scrolls as a whole. */
+    public List<BlockData> bottom;
     public final List<Tab> tabs = new ArrayList<>();
     public Text title;
     /** On the first page: a row at the foot of the window, which does not scroll. */
@@ -33,6 +35,13 @@ public final class PageData implements Page {
     @Override
     public Page top(Block... more) {
         top.addAll(BlockData.of(Arrays.asList(more)));
+        return this;
+    }
+
+    @Override
+    public Page bottom(Block... more) {
+        if (bottom == null) bottom = new ArrayList<>();
+        bottom.addAll(BlockData.of(Arrays.asList(more)));
         return this;
     }
 
