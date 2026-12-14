@@ -183,6 +183,20 @@ class ThumbnailsTest {
     }
 
     @Test
+    void theRainbowOfCracksMovesOnStone() {
+        TextureStore.Upload moving = new TextureFixtures.GpuUpload();
+        texture(moving, "block/destroy_stage_5", 16, 16, 0xFF404040, 0x01FFFFFF);
+        texture("block/stone", 16, 16, GRAY);
+        Appearance rainbow = Appearance.solid(GRAY).withEffects(0, 0, Chroma.of(100));
+        Thumbnail cracks = textures.cracked(Policy.of(with(VANILLA, Category.BLOCK_BREAKING, rainbow)), "minecraft:destroy_stage_5");
+        assertEquals(rainbow.chroma().speed(), cracks.speed());
+        float[] later = new float[Chroma.MAX_SPEED + 1];
+        Arrays.fill(later, 0.5f);
+        assertNotEquals(cracks.at(START).getArgb(3, 3), cracks.at(later).getArgb(3, 3));
+        assertEquals(GRAY, cracks.at(later).getArgb(3, 12));
+    }
+
+    @Test
     void aMobThatStandsLikeAPlayerIsThereAsAWhole() {
         texture("entity/zombie/zombie", 64, 64, GRAY);
         texture("entity/skeleton/skeleton", 64, 32, GRAY);

@@ -32,8 +32,8 @@ public final class TextureStore {
         boolean upload(PixelBuffer pixels) throws Exception;
 
         /**
-         * Whether a GPU pass of the adapter adds the hue of moving Chroma colors to this texture in each frame, so that
-         * a paint leaves the hue out, which only an atlas sprite can have.
+         * Whether the adapter adds the hue of moving Chroma colors to this texture in each frame, so that a paint leaves the
+         * hue out: with a GPU pass for an atlas sprite, and with {@link #move} for the cracks.
          */
         default boolean gpuHue() {
             return false;
@@ -132,6 +132,8 @@ public final class TextureStore {
     static final class Painted {
         final List<Appearance> looks;
         final boolean gpuHue;
+        /** The texture with its moving colors, which {@link TextureStore#move} makes at its first call. */
+        private Thumbnail moving;
 
         Painted(List<Appearance> looks, boolean gpuHue) {
             this.looks = looks;
@@ -308,8 +310,7 @@ public final class TextureStore {
 
     /**
      * Whether the GPU pass moves the Chroma colors of some kind of texture in a category: a key whose kept textures all
-     * have GPU hue, where a key that also has a stand-alone texture does not count because the game draws that one (the
-     * breaking stages since 1.15 are also unused sprites of the block atlas).
+     * have GPU hue, where a key that also has a stand-alone texture without it does not count because the game draws that one.
      */
     public boolean movingChroma(Category category) {
         return movingChroma.get(changes.get(), this::movingChromaCategories).contains(category);
@@ -339,6 +340,31 @@ public final class TextureStore {
         if (entry == null) return false;
         Painted now = entry.painted();
         return now.gpuHue && now.looks != null && entry.layout.chromaTexels(now.looks, entry.original, w, h, out);
+    }
+
+    /**
+     * Uploads a stand-alone texture with its moving Chroma colors of a moment, for one whose upload has {@link Upload#gpuHue}
+     * although no GPU pass reaches it. Any other texture and one with no moving colors stay as they are.
+     *
+     * @param turns the part of a turn for each speed, from {@link Chroma#turns}
+     */
+    public void move(String name, float[] turns) throws Exception {
+        Entry entry = entries.get(name);
+        Painted now = entry == null ? null : entry.painted();
+        if (now == null || now.looks == null || !now.movesOnGpu()) return;
+        if (now.moving == null) {
+            PixelBuffer.Heap pixels = entry.original.copy();
+            int[] texels = new int[pixels.argb().length];
+            entry.layout.paint(now.looks, pixels, true);
+            entry.layout.chromaTexels(now.looks, entry.original, pixels.width(), pixels.height(), texels);
+            now.moving = new Thumbnail(pixels, texels, 0);
+        }
+        repainting.set(Boolean.TRUE);
+        try {
+            if (!entry.upload.upload(now.moving.at(turns))) forget(name, entry);
+        } finally {
+            repainting.remove();
+        }
     }
 
     /** A number that changes after each record and drop of a texture of the resource packs. */

@@ -13,7 +13,10 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static dev.albedo.core.config.ConfigFixtures.solid;
@@ -474,6 +477,43 @@ class TextureStoreTest {
         assertTrue(store.movingChroma(Category.BLOCK_BREAKING), "a breaking stage from the block atlas moves");
         recordNamed(store, "minecraft:textures/block/destroy_stage_0.png", new FakeUpload(), Policy.DISABLED);
         assertFalse(store.movingChroma(Category.BLOCK_BREAKING), "the game draws the stand-alone breaking stage");
+    }
+
+    @Test
+    void theColorsOfCracksMoveInTheirOwnTextures() throws Exception {
+        TextureStore store = new TextureStore();
+        String stage = "minecraft:textures/block/destroy_stage_3.png";
+        GpuUpload upload = new GpuUpload();
+        Appearance rainbow = Appearance.solid(GRAY).withEffects(0, 0, Chroma.of(100));
+        recordNamed(store, stage, upload, policy(Category.BLOCK_BREAKING, rainbow));
+        assertTrue(store.movingChroma(Category.BLOCK_BREAKING));
+        float[] turns = new float[Chroma.MAX_SPEED + 1];
+        store.move(stage, turns);
+        Arrays.fill(turns, 0.5f);
+        store.move(stage, turns);
+        List<int[]> uploads = upload.uploads.uploads;
+        assertTrue(uploads.get(0)[0] != uploads.get(1)[0]);
+        assertFalse(store.repainting());
+        store.repaint(policy(Category.BLOCK_BREAKING, Appearance.solid(GRAY)));
+        store.move(stage, turns);
+        assertEquals(3, uploads.size(), "with no rainbow only the repaint uploads");
+    }
+
+    @Test
+    void onlyTheStagesInTheWorldMove() throws Exception {
+        TextureStore store = new TextureStore();
+        Policy rainbow = policy(Category.BLOCK_BREAKING, Appearance.solid(GRAY).withEffects(0, 0, Chroma.of(100)));
+        Map<String, GpuUpload> uploads = new HashMap<String, GpuUpload>();
+        for (String name : new String[]{"stage_2", "oit_stage_2", "stage_3"}) {
+            uploads.put(name, new GpuUpload());
+            recordNamed(store, "minecraft:textures/block/destroy_" + name + ".png", uploads.get(name), rainbow);
+        }
+        BitSet stages = new BitSet();
+        stages.set(2);
+        new Cracks().move(store, stages);
+        assertEquals(1, uploads.get("stage_2").uploads.uploads.size());
+        assertEquals(1, uploads.get("oit_stage_2").uploads.uploads.size());
+        assertEquals(0, uploads.get("stage_3").uploads.uploads.size());
     }
 
     @Test

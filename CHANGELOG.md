@@ -21,6 +21,7 @@
 - fix: Give signs on 26.2 and newer the look of the signs, where they had the look of the blocks. An exception of the blocks for signs has no effect there now: make it on the Signs tab
 - fix: Keep each config file that has a syntax error as its own copy, and say "Not saved" when the settings could not be saved
 - fix: Keep the Chroma speed, color, light, and edge settings of a look whose Chroma is at 0, where a restart set them back
+- fix: Move the rainbow of the cracks on a block that breaks, where it stood still from 1.15 on, and in their preview
 - fix: Show smoke, dust, and all other particles in the color of the Particles look, because the game darkened or colored them on top of it
 - fix: Keep the true color of specks in a recolored texture: quartz stays white and gold stays gold, where they turned cyan and lime
 - fix: Darken the fog as much as the custom sky at dusk and at night, so far hills no longer glow in front of it

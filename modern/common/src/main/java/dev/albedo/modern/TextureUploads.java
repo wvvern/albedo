@@ -113,8 +113,13 @@ final class TextureUploads {
                     || !texture.resourceId().equals(location)) return false;
             try (NativeImage image = new NativeImage(pixels.width(), pixels.height(), false)) {
                 write(pixels, image);
-                // Makes a new GPU texture (with mip levels where the texture has them), as a reload does.
-                ((TextureUploadInvoker) texture).albedo$doLoad(image);
+                var gpu = texture.getTexture();
+                if (gpu.getMipLevels() == 1 && gpu.getWidth(0) == image.getWidth() && gpu.getHeight(0) == image.getHeight()) {
+                    com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder().writeToTexture(gpu, image);
+                } else {
+                    // Makes a new GPU texture with its mip levels, as a reload does.
+                    ((TextureUploadInvoker) texture).albedo$doLoad(image);
+                }
             }
             return true;
         };

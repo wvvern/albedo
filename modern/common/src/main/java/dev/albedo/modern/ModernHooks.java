@@ -78,6 +78,7 @@ public final class ModernHooks {
     public static void frameStart() {
         ParticleBits.frameStart();
         ChromaAtlases.frameStart();
+        WorldCracks.frameStart();
         ModernSky.frameStart();
     }
 
@@ -127,7 +128,8 @@ public final class ModernHooks {
     //? if >=1.21.4 {
     /** Stand-alone textures (entities, environment, ...), as TextureContents.load gives them. */
     public static void processTexture(Object location, NativeImage image) {
-        processImage(String.valueOf(location), image, TextureUploads.texture(location));
+        String name = String.valueOf(location);
+        processImage(name, image, WorldCracks.upload(name, TextureUploads.texture(location)));
     }
     //?} else {
     /*// Stand-alone textures (entities, environment, ...), as SimpleTexture uploads them.
@@ -136,7 +138,8 @@ public final class ModernHooks {
         // A skin placeholder loads the default skin, and must not take the place of the real default skin.
         TextureStore.Upload upload = texture instanceof net.minecraft.client.renderer.texture.HttpTexture ? null
                 : TextureUploads.texture(location, texture, blur, clamp);
-        processImage(String.valueOf(location), image, upload);
+        String name = String.valueOf(location);
+        processImage(name, image, WorldCracks.upload(name, upload));
     }
     *///?}
 

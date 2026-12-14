@@ -46,6 +46,11 @@ final class ChromaAtlases {
         return FRAMES.gpuHue();
     }
 
+    /** Whether Chroma moves at all. */
+    static boolean gpuHue() {
+        return FRAMES.gpuHue();
+    }
+
     /** The size of the texture of an atlas, or null when it is not there yet. */
     static ChromaFrames.Size size(TextureAtlas atlas) {
         return BACKEND.size(atlas);
