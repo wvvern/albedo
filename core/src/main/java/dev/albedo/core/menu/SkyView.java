@@ -61,6 +61,8 @@ final class SkyView implements Drawing {
     private final Executor later;
     /** The width of the pictures of the quick thread. */
     private volatile int smallWidth;
+    /** The sky of the last picture, for the other threads: only the client thread may ask for the settings, or Undo can lose its steps. */
+    private volatile CategorySettings asked;
     private volatile long seen;
     /** Only for the thread that prepares. */
     private boolean isWatched;
@@ -130,10 +132,10 @@ final class SkyView implements Drawing {
 
     private boolean isSeen() { return (System.nanoTime() - seen) / 1_000_000 < unseenMs; }
 
-    private boolean isOther(Profile before) { return !now.get().get(Category.SKY).equals(before.get(Category.SKY)); }
+    private boolean isOther(Profile before) { return !asked.equals(before.get(Category.SKY)); }
 
     private boolean shows(SkyDesign baked) {
-        CategorySettings sky = now.get().get(Category.SKY);
+        CategorySettings sky = asked;
         return sky.style() == Appearance.Mode.LAYERS && sky.sky().baked().equals(baked);
     }
 
@@ -170,6 +172,7 @@ final class SkyView implements Drawing {
         boolean wide = w > QUICK_WIDTH;
         Key key = key(p, w, h, step), half = wide ? key(p, (w + 1) / 2, (h + 1) / 2, step) : key;
         smallWidth = half.w;
+        asked = p.get(Category.SKY);
         if (wide && !fast && key.sameSky(sharp.lastKey())) {
             others.of(key(p, half.w, half.h, 0));
             return sharp.of(key);
