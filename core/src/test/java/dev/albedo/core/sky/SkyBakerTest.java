@@ -4,6 +4,9 @@ import dev.albedo.core.config.SkyDesign;
 import dev.albedo.core.config.SkyTurning;
 import org.junit.jupiter.api.Test;
 
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicInteger;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class SkyBakerTest {
@@ -39,5 +42,29 @@ class SkyBakerTest {
         assertTrue(baker.current(), "a new turning also keeps the pixels");
         assertSame(sharp.argb(), baker.image().argb());
         assertEquals(turning, baker.image().design());
+    }
+
+    @Test
+    void aBakeThatFailsIsNotAwaitedOrRepeated() throws InterruptedException {
+        AtomicInteger errors = new AtomicInteger();
+        CountDownLatch asked = new CountDownLatch(1);
+        SkyBaker baker = new SkyBaker(-8, H, e -> {
+            errors.incrementAndGet();
+            try {
+                asked.await();
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        baker.request(SkyPresets.NEBULA);
+        assertTrue(baker.waits(), "the bake goes on");
+        asked.countDown();
+        for (int i = 0; i < 400 && baker.waits(); i++) Thread.sleep(10);
+        for (int i = 0; i < 20; i++) {
+            baker.request(SkyPresets.NEBULA);
+            assertFalse(baker.waits());
+            Thread.sleep(5);
+        }
+        assertEquals(1, errors.get());
     }
 }

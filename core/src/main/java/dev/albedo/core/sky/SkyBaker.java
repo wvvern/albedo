@@ -30,6 +30,8 @@ public final class SkyBaker {
     private final AtomicLong generation = new AtomicLong();
     private volatile SkyDesign requested;
     private volatile SkyImage image;
+    /** The generation of the last bake that ended, with an image or without one. */
+    private volatile long ended;
 
     /** @param errors receives a failure of a bake, which then keeps the last image */
     public SkyBaker(int width, int height, Consumer<Throwable> errors) {
@@ -63,8 +65,9 @@ public final class SkyBaker {
                 SkyImage done = SkyGenerator.bake(design, width, height, parallel(stale));
                 if (done != null) publish(mine, done);
             } catch (RuntimeException | OutOfMemoryError e) {
-                failed(mine);
                 errors.accept(e);
+            } finally {
+                ended = mine;
             }
         });
     }
@@ -79,12 +82,8 @@ public final class SkyBaker {
         if (generation.get() == mine) image = done;
     }
 
-    private synchronized void failed(long mine) {
-        if (generation.get() == mine) requested = null;
-    }
-
     /** Whether there is no image yet, but a bake of one runs. */
-    public synchronized boolean waits() { return requested != null && image == null; }
+    public synchronized boolean waits() { return requested != null && image == null && ended != generation.get(); }
 
     /** The last finished image, which may show an older design while a new bake runs, or null. */
     public SkyImage image() {
