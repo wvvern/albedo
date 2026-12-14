@@ -59,8 +59,7 @@ final class ExceptionPages {
         }
         Button add = Button.of(word("exception.add"), () -> add(place)).icon(Icon.PLUS);
         if (blocks.isEmpty()) return Page.of(Block.empty(word("exception.none"), add.main()));
-        blocks.add(Block.bar(add));
-        return Page.of(blocks);
+        return Page.of(blocks).bottom(Block.bar(add));
     }
 
     private List<Row> rows(Category c) {

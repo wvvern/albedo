@@ -50,7 +50,7 @@ final class ProfilePages {
                     .opens(() -> session.store.edit(now -> now.withActiveProfile(name))));
         }
         Popup paste = Popup.paste(word("profile.import"), word("profile.paste"), this::load);
-        return Page.of(Block.list(rows), Block.bar(Button.of(word("profile.add"), this::add).icon(Icon.PLUS),
+        return Page.of(Block.list(rows)).bottom(Block.bar(Button.of(word("profile.add"), this::add).icon(Icon.PLUS),
                 Button.opens(word("profile.import"), () -> paste).icon(Icon.IMPORT)));
     }
 

@@ -54,8 +54,7 @@ final class ServerPages {
         }
         List<Block> blocks = new ArrayList<Block>();
         SettingRows.addCard(blocks, rows);
-        blocks.add(Block.bar(Button.of(word("server.add"), this::add).icon(Icon.PLUS)));
-        return Page.of(blocks);
+        return Page.of(blocks).bottom(Block.bar(Button.of(word("server.add"), this::add).icon(Icon.PLUS)));
     }
 
     private static String id(Line line) { return "server/" + line.id; }
