@@ -271,30 +271,24 @@ public final class ModernHooks {
         return shading();
     }
 
+    /** Whether each light level is white. */
+    public static boolean alwaysBright() {
+        DevMode.hookRan(FULLBRIGHT);
+        return Albedo.currentPolicy().shows(Toggle.FULLBRIGHT);
+    }
+
     public static boolean overridesSky() {
         DevMode.hookRan(SKY_PASS);
         return Albedo.currentPolicy().overridesSky();
     }
 
     //? if >=1.19 {
-    /** Only the brightness option is changed; the mixin wraps every option read in the lightmap code. */
-    public static Object gamma(net.minecraft.client.OptionInstance<?> option, Object value) {
-        DevMode.hookRan(FULLBRIGHT);
-        return option == Minecraft.getInstance().options.gamma() ? (Object) Albedo.currentPolicy().gamma((Double) value) : value;
-    }
-
     public static Object entityShadows(net.minecraft.client.OptionInstance<?> option, Object value) {
         DevMode.hookRan(SHADOW);
         return !Albedo.currentPolicy().shows(Toggle.SHADOWS) && option == Minecraft.getInstance().options.entityShadows() ? Boolean.FALSE : value;
     }
     //?} else {
-    /*// The brightness option as the lightmap code reads its field.
-    public static double gamma(double value) {
-        DevMode.hookRan(FULLBRIGHT);
-        return Albedo.currentPolicy().gamma(value);
-    }
-
-    // The "entity shadows" option as the entity renderer reads its field.
+    /*// The "entity shadows" option as the entity renderer reads its field.
     public static boolean entityShadows(boolean value) {
         DevMode.hookRan(SHADOW);
         return value && Albedo.currentPolicy().shows(Toggle.SHADOWS);

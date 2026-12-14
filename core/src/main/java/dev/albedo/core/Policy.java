@@ -23,8 +23,6 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class Policy {
     public static final Policy DISABLED = new Policy(null);
-    /** Far above the brightness slider's maximum of 1.0: the lightmap ends up fully lit everywhere. */
-    static final float FULLBRIGHT_GAMMA = 16f;
 
     private final Profile profile; // null when disabled
     private final ConcurrentHashMap<TextureKey, Appearance> cache = new ConcurrentHashMap<TextureKey, Appearance>();
@@ -153,10 +151,6 @@ public final class Policy {
         if (!overridesSky()) return null;
         int c = profile.get(Category.SKY).appearance().color();
         return new float[]{Colors.red(c) / 255f, Colors.green(c) / 255f, Colors.blue(c) / 255f};
-    }
-
-    public double gamma(double setting) {
-        return profile != null && profile.is(Toggle.FULLBRIGHT) ? FULLBRIGHT_GAMMA : setting;
     }
 
     /** The state of a switch, which with the mod off is what the game does itself. */

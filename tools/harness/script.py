@@ -119,6 +119,11 @@ def without_mannequin(line: str) -> str | None:
     return None if "mannequin" in line or (line.startswith("color ") and "#5555FF" in line) else line
 
 
+def without_darkness(line: str) -> str | None:
+    """Pre-1.19 has no Darkness effect."""
+    return None if "darkness" in line else line
+
+
 def legacy_1_12(target: Target) -> bool:
     return target.legacy and target.at_least("1.12")
 
@@ -140,6 +145,7 @@ RULES = (
     Rule(modern_before("1.20.2"), old_below_name_slot),
     Rule(modern_before("1.21.5"), old_custom_name),
     Rule(lambda target: not target.at_least("1.21.9"), without_mannequin),
+    Rule(lambda target: not target.at_least("1.19"), without_darkness),
 )
 
 
