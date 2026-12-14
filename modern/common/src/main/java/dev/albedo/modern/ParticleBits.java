@@ -82,11 +82,9 @@ final class ParticleBits {
             return sprites(atlas).isEmpty() ? null : ChromaAtlases.size(atlas);
         }
 
-        /** The first sprite, because before 1.19.3 a reload puts new sprites into the same map. */
         @Override
         public Object layout(TextureAtlas atlas) {
-            Collection<TextureAtlasSprite> sprites = sprites(atlas);
-            return sprites.isEmpty() ? atlas : sprites.iterator().next();
+            return ChromaAtlases.layout(atlas);
         }
 
         private static Collection<TextureAtlasSprite> sprites(TextureAtlas atlas) {

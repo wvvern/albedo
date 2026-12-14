@@ -2,10 +2,12 @@ package dev.albedo.modern;
 
 import dev.albedo.core.ChromaHost;
 import dev.albedo.core.texture.ChromaFrames;
+import dev.albedo.modern.mixin.TextureAtlasAccessor;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -47,6 +49,15 @@ final class ChromaAtlases {
     /** The size of the texture of an atlas, or null when it is not there yet. */
     static ChromaFrames.Size size(TextureAtlas atlas) {
         return BACKEND.size(atlas);
+    }
+
+    /**
+     * A token that a reload changes, which can upload an atlas of the same size into the same GL texture: the first sprite,
+     * because before 1.19.3 a reload puts the new sprites into the same map.
+     */
+    static Object layout(TextureAtlas atlas) {
+        Collection<TextureAtlasSprite> sprites = ((TextureAtlasAccessor) atlas).albedo$texturesByName().values();
+        return sprites.isEmpty() ? atlas : sprites.iterator().next();
     }
 
     /** True while the pass moves the colors of some atlas, so that the screens draw item icons again in each frame. */

@@ -22,13 +22,9 @@ interface ChromaBackend extends ChromaFrames.Backend<TextureAtlas> {
     @Override
     Target create(TextureAtlas atlas, ChromaFrames.Size size);
 
-    /**
-     * The sprite map of the atlas, because 1.21.1 uploads a reloaded atlas of the same size into the same GL texture, and
-     * the atlas gets a new map in each upload.
-     */
     @Override
     default Object layout(TextureAtlas atlas) {
-        return ((TextureAtlasAccessor) atlas).albedo$texturesByName();
+        return ChromaAtlases.layout(atlas);
     }
 
     /**

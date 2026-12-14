@@ -72,11 +72,9 @@ final class LegacyBits {
             return size.present() ? size : null;
         }
 
-        /** The first sprite but not the missing one, which lives as long as the map, so that a reload changes the token. */
         @Override
         public Object layout(TextureMap atlas) {
-            for (TextureAtlasSprite sprite : sprites(atlas)) if (sprite != atlas.getMissingSprite()) return sprite;
-            return atlas;
+            return LegacyChroma.layout(atlas);
         }
 
         private static Collection<TextureAtlasSprite> sprites(TextureMap atlas) {

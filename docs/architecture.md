@@ -153,8 +153,8 @@ Albedo does not own the block shader (vanilla, Sodium, Iris, OptiFine, or the 1.
 
 Traps:
 
-- Each write into an atlas must come after `restore`, or shifted hues bake into the pristine copy. `ChromaFrames.shows` compares the sprite map and the texture, so `restore` never puts an old copy over a reloaded atlas.
-- Texels rebuild only when an animated texture changes (`Albedo.texturePaints`) or an atlas gets a new sprite map (1.21.1 can upload a reloaded atlas of identical dimensions into the same GL texture).
+- Each write into an atlas must come after `restore`, or shifted hues bake into the pristine copy. `ChromaFrames.shows` compares the first sprite and the texture, so `restore` never puts an old copy over a reloaded atlas.
+- Texels rebuild only when an animated texture changes (`Albedo.texturePaints`) or a reload replaces the sprites, which the first sprite tells (an atlas of the same size can go into the same GL texture, on legacy and before 1.19.3 also into the same sprite map).
 - On 1.21.6+, item icons with a moving sprite are marked dynamic (`ItemIconMixin`) so the cached item atlas redraws them while Chroma is active.
 - On 1.8.9 with OptiFine Multitexture, blocks sample per-sprite textures instead of the atlas, so the pass stops and Chroma disables itself.
 - On 1.21.11 and NeoForge 26.3, `CommandEncoder.copyTextureToTexture` copies only mip level 0 regardless of the requested level, so higher mip levels are copied with a draw pass (`chroma_copy.fsh`).

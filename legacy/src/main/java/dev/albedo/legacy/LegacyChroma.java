@@ -60,6 +60,17 @@ public final class LegacyChroma {
         return atlas == null ? Collections.<Object, TextureMap>emptyMap() : Collections.<Object, TextureMap>singletonMap(BLOCK_ATLAS, atlas);
     }
 
+    /**
+     * A token that a reload changes, which puts new sprites into the same atlas and the same GL texture: the first sprite but
+     * not the missing one, which lives as long as the atlas.
+     */
+    static Object layout(TextureMap atlas) {
+        for (TextureAtlasSprite sprite : ((TextureMapAccessor) atlas).albedo$sprites().values()) {
+            if (sprite != atlas.getMissingSprite()) return sprite;
+        }
+        return atlas;
+    }
+
     private static final class Backend implements ChromaFrames.Backend<TextureMap> {
         private LegacyChromaTarget.Program program;
 
@@ -79,10 +90,9 @@ public final class LegacyChroma {
             return new LegacyChromaTarget(program, atlas.getGlTextureId(), size);
         }
 
-        /** The atlas itself, so that only a paint change or a new texture makes the texels again. */
         @Override
         public Object layout(TextureMap atlas) {
-            return atlas;
+            return LegacyChroma.layout(atlas);
         }
 
         @Override
