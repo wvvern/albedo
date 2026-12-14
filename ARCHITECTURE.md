@@ -13,12 +13,12 @@ Albedo repaints textures when the game loads them, before any renderer sees them
 
 ## What a change does
 
-`Albedo.apply` saves the config and makes a new `Policy`, an immutable answer to every question of the renderer. Then only what changed is done again:
+Each change makes a new `Policy`, an immutable answer to every question of the renderer. A change in the menu does so when the menu closes. `Albedo.refresh` then does only what changed again:
 
 ```mermaid
 flowchart LR
-    A[Menu, key or file] --> B[Albedo.apply] --> C[Policy]
-    C --> D[Sky, fog, shadows: read in each frame]
+    A[Menu, key or file] --> B[Policy] --> C[Albedo.refresh]
+    B --> D[Sky, fog, shadows: read in each frame]
     C --> E[Textures: repainted from the originals]
     C --> F[Tint and shading: chunks rebuilt]
 ```
@@ -41,6 +41,6 @@ flowchart LR
 
 - The sky exists twice, in Java and in GLSL. Change both, then run the suite `sky-sharp`.
 - The rainbow changes the texture atlas itself. Each write to the atlas must come after `ChromaFrames` has put the original colors back.
-- Settings do not reload resources, so a reload listener must not read `Policy`.
+- Settings usually do not reload resources, so a reload listener must not read `Policy`.
 - Hooks into Sodium and its forks are optional and can stop matching without an error. Test them with `--compat`.
 - The test code in `core/src/harness` is never in a release jar; `core/src/release` has an empty `DevMode` in its place.

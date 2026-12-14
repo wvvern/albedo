@@ -40,6 +40,6 @@ When you call Gradle yourself, build one Minecraft version per run. Several at o
 
 ## Release
 
-1. CI is green on `master`, and the suites pass on all targets (`harness all`).
+1. CI is green on `master`, and the suites pass on all targets (`harness all --suite ...`).
 2. Set `mod_version` in `modern/gradle.properties`, and write the section in `CHANGELOG.md`: what players notice, one `- type: Sentence` each. `python -m tools release-notes X.Y.Z` must print it.
 3. Push `master`, then the tag `vX.Y.Z`. CI builds the 39 jars and publishes them on GitHub and Modrinth.
