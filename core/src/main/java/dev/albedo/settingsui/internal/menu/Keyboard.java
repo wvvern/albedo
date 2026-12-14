@@ -44,6 +44,8 @@ final class Keyboard {
     private boolean field(String key, boolean ctrl) {
         Edit edit = state.edit;
         if (ctrl) return clipboard(edit, Keys.letter(key, view.host.game.nameOf(key)));
+        // It comes as a letter too.
+        if (key.equals(Keys.SPACE)) return true;
         if (key.equals(Keys.ENTER) || key.equals(Keys.KEYPAD_ENTER)) {
             view.takeEdit();
             return true;
@@ -117,7 +119,16 @@ final class Keyboard {
         List<Hit> parts = reached();
         if (parts.isEmpty()) return;
         int at = parts.indexOf(now);
-        focus(parts.get(at < 0 ? by > 0 ? 0 : parts.size() - 1 : (at + by + parts.size()) % parts.size()));
+        Hit next = parts.get(at < 0 ? by > 0 ? 0 : parts.size() - 1 : (at + by + parts.size()) % parts.size());
+        if (next.scrolls && (now == null || !now.scrolls)) view.enter(by);
+        else focus(next);
+    }
+
+    /** The first part of what scrolls, or the last one. Long lists have parts only where they can be seen, so it has scrolled there. */
+    void enter(int by) {
+        List<Hit> parts = new ArrayList<>();
+        for (Hit hit : reached()) if (hit.scrolls) parts.add(hit);
+        if (!parts.isEmpty()) focus(parts.get(by > 0 ? 0 : parts.size() - 1));
     }
 
     private void focus(Hit hit) {

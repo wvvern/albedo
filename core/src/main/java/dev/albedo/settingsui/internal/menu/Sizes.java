@@ -15,7 +15,7 @@ final class Sizes {
     final float width, height, x, y, w, h;
     /** Less room, a window of less than 700, and one without a list at the side. */
     final boolean compact, narrow, tiny;
-    final float bar, side, place, placeGap, row, padding, top, bottom, left;
+    final float bar, foot, side, place, placeGap, row, padding, top, bottom, left;
 
     private final int realWidth, realHeight;
 
@@ -32,7 +32,8 @@ final class Sizes {
         float margin = tiny ? 8 : compact ? 10 : 16;
         w = Math.min(home > 0 ? 560 : 900, width - 2 * margin);
         bar = compact ? 46 : 52;
-        h = Math.min(home > 0 ? home + bar + 2 : 620, height - 2 * margin);
+        foot = home > 0 ? bar : 0;
+        h = Math.min(home > 0 ? home + bar + foot + 2 : 620, height - 2 * margin);
         x = (width - w) / 2;
         y = (height - h) / 2;
         side = home > 0 || tiny ? 0 : compact ? 150 : 188;
@@ -57,5 +58,5 @@ final class Sizes {
 
     float pageW() { return innerW() - side; }
 
-    float pageH() { return h - 2 - bar; }
+    float pageH() { return h - 2 - bar - foot; }
 }

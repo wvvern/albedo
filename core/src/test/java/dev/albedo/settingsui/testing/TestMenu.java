@@ -16,6 +16,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /** The menu without a game: opens the pages of mods, uses them as a player does, and takes pictures. */
@@ -134,8 +135,13 @@ public final class TestMenu implements Game {
         return this;
     }
 
+    /** As the game does it: the key of each letter first, then the letter. */
     public TestMenu type(String text) {
-        text.codePoints().forEach(letter -> view.type(new String(Character.toChars(letter))));
+        text.codePoints().forEach(letter -> {
+            view.key(letter == ' ' ? "key.keyboard.space" : "key.keyboard." + new String(Character.toChars(letter)).toLowerCase(Locale.ROOT), false,
+                false);
+            view.type(new String(Character.toChars(letter)));
+        });
         return frame();
     }
 

@@ -14,7 +14,7 @@ import java.util.List;
 
 /** The window: its ground, the bar at the top with the way back, and the list at the side. */
 final class Frame {
-    private static final float BEFORE_BUTTON = 10, BEFORE_TRAIL = 16, BUTTON_GAP = 4, PART_X = 7, PART_GAP = 2, ARROW = 14, SIDE_PADDING = 8;
+    private static final float BEFORE_BUTTON = 10, BEFORE_TRAIL = 9, BUTTON_GAP = 4, PART_X = 7, PART_GAP = 2, ARROW = 14, SIDE_PADDING = 8;
     private static final int DARK = 0x4D000000, SOFT = 0x33000000;
 
     private final MenuView view;
@@ -49,10 +49,15 @@ final class Frame {
             ui.iconButton("back", Icon.LEFT, Text.of("albedo.ui.back").get(), left, top, ui.theme.quiet, view::back);
             x = left + Sizes.SMALL_BUTTON + BUTTON_GAP;
         }
-        float undo = end - BUTTON_GAP - Sizes.SMALL_BUTTON, room = undo - BUTTON_GAP - x;
+        float undo = end - BUTTON_GAP - Sizes.SMALL_BUTTON, theme = undo - BUTTON_GAP - Sizes.SMALL_BUTTON;
+        float room = (view.isHome() ? theme : undo) - BUTTON_GAP - x;
         if (view.isHome()) part("trail", Text.of("albedo.ui.mods"), true, null, x, y, room, inside);
         else if (s.tiny) places(x, y, inside, room);
         else trail(x, y, room, inside);
+        if (view.isHome()) {
+            over.offer("theme", () -> over.popup(view.host.home.themes()));
+            ui.iconButton("theme", Icon.PALETTE, Text.of("albedo.ui.theme").get(), theme, top, ui.theme.quiet, () -> view.toggleOver("theme"));
+        }
         ui.iconButton("undo", Icon.UNDO, Text.of("albedo.ui.undo").get(), undo, top, ui.theme.quiet, view.store.canUndo() ? () -> view.undo(false)
             : null);
         ui.iconButton("close", Icon.X, Text.of("albedo.ui.close").get(), end, top, ui.theme.quiet, view::close);

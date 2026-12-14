@@ -53,6 +53,16 @@ final class PageView {
         }
         if (isTop) y -= Sizes.GAP;
         if (!fills) scroll(x, y, w, end - y);
+        if (page.foot != null) foot(end);
+    }
+
+    private void foot(float y) {
+        Sizes s = ui.sizes;
+        float[] before = ui.area(s.innerX(), y, s.innerW(), s.foot);
+        // Its lower corners are those of the window.
+        ui.c.shapes.round(s.innerX(), y - Sizes.ROUND_WINDOW, s.innerW(), s.foot + Sizes.ROUND_WINDOW, Sizes.ROUND_WINDOW - 1, ui.theme.side);
+        blocks.foot(page.foot, s.innerX(), y, s.innerW(), s.foot);
+        ui.leave(before);
     }
 
     private void tabs(float x, float y, float w) {
@@ -72,7 +82,9 @@ final class PageView {
         float content = s.top + blocks.height(page.blocks, w) + s.bottom, most = Math.max(0, content - h);
         float scroll = view.scroll(y, h, most);
         float[] before = ui.area(s.pageX(), y, s.pageW(), h);
+        int first = ui.state.hits.size();
         blocks.draw(page.blocks, "block", x, y + s.top - scroll, w);
+        for (Hit hit : ui.state.hits.subList(first, ui.state.hits.size())) hit.scrolls = true;
         ui.leave(before);
         if (most > 0 && !view.isHome()) bar(s.pageX() + s.pageW() - Sizes.SCROLL_BAR, y, h, content, scroll, most);
     }

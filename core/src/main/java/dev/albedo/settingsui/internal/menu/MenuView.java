@@ -58,6 +58,7 @@ public final class MenuView implements Game.View, Menu {
     private final long opened;
     private long moves, blink, tipSince = Long.MAX_VALUE;
     private String tip, said = "";
+    private final boolean followsAnother;
     private boolean showsTip;
     private int frames, builds, ticks;
 
@@ -71,7 +72,8 @@ public final class MenuView implements Game.View, Menu {
         isHome = back == null;
         opened = now();
         // A menu that follows another one is dark behind already.
-        moves = host.shows == null ? opened + DARKEN : 0;
+        followsAnother = host.meeting.isShown();
+        moves = followsAnother ? 0 : opened + DARKEN;
     }
 
     // For the pages.
@@ -100,6 +102,7 @@ public final class MenuView implements Game.View, Menu {
     private void note(Text text, Runnable undo) {
         state.note = text.get();
         state.noteUndo = undo;
+        state.noteStep = null;
         state.noteUntil = now() + NOTE;
         host.game.say(state.note);
         changed = true;
@@ -115,7 +118,7 @@ public final class MenuView implements Game.View, Menu {
         // The game can show a screen again that it closed before.
         isGone = false;
         long now = now(), phase = state.edit == null ? 0 : now / BLINK;
-        if (state.note != null && now >= state.noteUntil) {
+        if (state.note != null && (now >= state.noteUntil || isNoteOld())) {
             state.note = null;
             changed = true;
         }
@@ -140,6 +143,13 @@ public final class MenuView implements Game.View, Menu {
             narrate(x, y);
         }
         host.painter.show(surface);
+    }
+
+    /** Whether its Undo would take back something else by now. */
+    private boolean isNoteOld() {
+        if (state.noteUndo == null) return false;
+        if (state.noteStep == null && !state.down) state.noteStep = store.next();
+        return state.noteStep != null && state.noteStep != store.next();
     }
 
     private void build(Surface surface, float mouseX, float mouseY, long now) {
@@ -171,7 +181,7 @@ public final class MenuView implements Game.View, Menu {
             sizes = new Sizes(surface.width(), surface.height(), homeHeight);
             changed = true;
         }
-        new Frame(this, ui, over).draw(host.shows == null || host.shows == this ? Math.min(1, (now - opened) / (float) DARKEN) : 1);
+        new Frame(this, ui, over).draw(followsAnother ? 1 : Math.min(1, (now - opened) / (float) DARKEN));
         body.draw();
         over.draw();
         if (state.byKey) {
@@ -180,6 +190,9 @@ public final class MenuView implements Game.View, Menu {
         }
         tip(now);
         start();
+        int enters = state.enters;
+        state.enters = 0;
+        if (enters != 0) new Keyboard(this).enter(enters);
         Hit reveal = state.hit(state.reveal);
         state.reveal = null;
         if (reveal != null) reveal(reveal);
@@ -310,6 +323,12 @@ public final class MenuView implements Game.View, Menu {
         changed = true;
     }
 
+    /** The keyboard comes to the first or to the last part of what scrolls. */
+    void enter(int by) {
+        scrollTo(by > 0 ? 0 : mostScroll);
+        state.enters = by;
+    }
+
     void scrollBy(int lines) { scrollTo(memory.scroll + lines * LINE); }
 
     void holdBar(float from) { heldBar = from; }
@@ -367,7 +386,9 @@ public final class MenuView implements Game.View, Menu {
         Hit hit = state.hitAt(x, y);
         state.byKey = false;
         state.waiting = null;
-        if (state.edit != null && !(hit != null && hit.id.equals(state.edit.id)) && state.over == null) takeEdit();
+        if (state.edit != null && !(hit != null && hit.id.equals(state.edit.id)) && (state.over == null || state.edit.field.live)) {
+            takeEdit();
+        }
         state.down = true;
         state.pressed = hit;
         store.begin(null, memory.path);
@@ -446,7 +467,7 @@ public final class MenuView implements Game.View, Menu {
     }
 
     /** The next key is for this button. */
-    void waitFor(String id) { state.waiting = id.equals(state.waiting) ? null : id; }
+    void waitFor(String id) { state.waiting = id; }
 
     /** The button that waits says what the key is for. */
     void takes(Consumer<String> key) { takesKey = key; }

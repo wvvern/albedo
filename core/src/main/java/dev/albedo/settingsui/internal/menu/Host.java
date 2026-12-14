@@ -32,7 +32,7 @@ public final class Host {
     private final BiConsumer<String, Throwable> log;
     private final Memory memory = new Memory(), homeMemory = new Memory();
     private final Set<String> logged = new HashSet<>();
-    private final HomePages home;
+    final HomePages home;
     private int ticks;
 
     /** clock: in nanoseconds. */
@@ -45,7 +45,7 @@ public final class Host {
         Words.install(mod.id(), game::translate, missing -> log.accept(missing, null));
         looks = new Looks(game.configFolder().resolve("settings-ui").resolve(Family.NAME + ".json"), problem -> log.accept(problem, null));
         home = new HomePages(this);
-        meeting.add(mod, this::open, this::openHome);
+        meeting.add(mod, this::open, this::openHome, () -> shows != null);
     }
 
     public static Host join(InstalledMod mod, Game game, BiConsumer<String, Throwable> log) {

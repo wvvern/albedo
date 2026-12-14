@@ -23,6 +23,8 @@ public final class PageData implements Page {
     public final List<BlockData> top = new ArrayList<>(), blocks;
     public final List<Tab> tabs = new ArrayList<>();
     public Text title;
+    /** On the first page: a row at the foot of the window, which does not scroll. */
+    public RowData foot;
 
     public PageData(List<Block> blocks) {
         this.blocks = BlockData.of(blocks);

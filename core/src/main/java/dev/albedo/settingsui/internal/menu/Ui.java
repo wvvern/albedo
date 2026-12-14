@@ -35,6 +35,8 @@ final class Ui {
     String tip;
     /** What the words belong to. */
     Hit tipOf;
+    /** Right of it and not below, where the next row is. */
+    boolean isTipBeside;
 
     Ui(Painter painter, Theme theme, Sizes sizes, State state, float mouseX, float mouseY) {
         this.c = painter;
@@ -91,7 +93,8 @@ final class Ui {
     /** The ring around what has the keyboard. */
     void ring(Hit hit) {
         int thick = Math.max(1, Math.round(2 * c.scale()));
-        c.shapes.border(hit.x - 3, hit.y - 3, hit.w + 6, hit.h + 6, hit.round + 2, thick, theme.ring, theme.ring);
+        float x = hit.x - hit.ringX, y = hit.y - hit.ringY, w = hit.w + 2 * hit.ringX, h = hit.h + 2 * hit.ringY;
+        c.shapes.border(x, y, w, h, hit.round + 2, thick, theme.ring, theme.ring);
     }
 
     // Words and icons.
@@ -136,9 +139,17 @@ final class Ui {
         if (over(part)) tip(text, part);
     }
 
+    /** Says it beside words of this width, while the mouse rests on their place in a row. */
+    void tipBeside(String text, float x, float y, float w, float h, float words) {
+        if (!over(x, y, w, h)) return;
+        tip(text, new Hit("", x, y, words, h, area));
+        isTipBeside = true;
+    }
+
     void tip(String text, Hit of) {
         tip = text;
         tipOf = of;
+        isTipBeside = false;
     }
 
     void icon(Icon icon, float x, float y, float h, float size, int argb) { c.icon(icon, x, y + (h - size) / 2, size, argb); }

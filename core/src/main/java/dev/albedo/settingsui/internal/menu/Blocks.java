@@ -95,7 +95,7 @@ final class Blocks {
     }
 
     void draw(BlockData block, String id, float x, float y, float w, float h) {
-        if (h <= 0 || !ui.isSeen(y - ui.sizes.h, h + 2 * ui.sizes.h)) return;
+        if (h <= 0) return;
         switch (block.kind) {
             case BAR:
                 rows.draw(block.rows.get(0), Place.BAR, null, x, y, w, h, false);
@@ -110,7 +110,7 @@ final class Blocks {
                 empty(block, x, y, w, h);
                 break;
             case PREVIEW:
-                picture(block, x, y, w, h);
+                if (ui.isSeen(y, h)) picture(block, x, y, w, h);
                 break;
             case SPLIT:
                 draw(block.left, id + "/left", x, y, leftWidth(w));
@@ -124,6 +124,9 @@ final class Blocks {
                 card(block, id, x, y, w, h);
         }
     }
+
+    /** The row at the foot of the window. */
+    void foot(RowData row, float x, float y, float w, float h) { rows.draw(row, Place.FOOT, null, x, y, w, h, true); }
 
     private void container(float x, float y, float w, float h) { ui.card(x, y, w, h, Sizes.ROUND_CARD, ui.theme.card); }
 
@@ -139,7 +142,7 @@ final class Blocks {
 
     private Place placeOf(BlockData block, RowData row) {
         if (block.kind == Kind.LIST) return block.move == null ? Place.LIST : Place.ORDERED;
-        if (view.isHome()) return row.icon == null ? Place.HOME : Place.MODS;
+        if (view.isHome()) return Place.MODS;
         return block.rows.contains(row) ? Place.CARD : Place.INSIDE;
     }
 
@@ -221,8 +224,9 @@ final class Blocks {
     private void manyRows(BlockData block, float x, float y, float w, float h) {
         container(x, y, w, h);
         float high = rowHeight(block, w), top = y + EDGE;
-        // One more at each end, for the keyboard.
-        int from = Math.max(0, (int) ((ui.areaTop() - top) / high) - 1), to = Math.min(block.count, (int) ((ui.areaBottom() - top) / high) + 2);
+        // One more at each end for the keyboard, and always one, to which it can go.
+        int from = Math.max(0, Math.min(block.count, (int) ((ui.areaTop() - top) / high)) - 1);
+        int to = Math.min(block.count, Math.max(0, (int) ((ui.areaBottom() - top) / high) + 1) + 1);
         for (int i = from; i < to; i++) {
             Row row = block.row.apply(i);
             rows.draw((RowData) row, Place.ROWS, null, x + EDGE, top + i * high, w - 2 * EDGE, high, i > 0);
@@ -234,7 +238,9 @@ final class Blocks {
     private void tiles(BlockData block, float x, float y, float w) {
         int columns = columns(w);
         float wide = (w + Sizes.TILE_GAP) / columns - Sizes.TILE_GAP, line = Sizes.TILE + Sizes.TILE_GAP;
-        int from = Math.max(0, (int) ((ui.areaTop() - y) / line) - 1), to = (int) ((ui.areaBottom() - y) / line) + 2;
+        int lines = (block.count + columns - 1) / columns;
+        int from = Math.max(0, Math.min(lines, (int) ((ui.areaTop() - y) / line)) - 1);
+        int to = Math.max(0, (int) ((ui.areaBottom() - y) / line) + 1) + 1;
         for (int i = from * columns; i < Math.min(block.count, to * columns); i++) {
             tile(block.tile.apply(i), "tile/" + i, x + i % columns * (wide + Sizes.TILE_GAP), y + i / columns * line, wide);
         }

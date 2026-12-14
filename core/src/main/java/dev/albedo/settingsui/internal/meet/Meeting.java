@@ -4,7 +4,10 @@ package dev.albedo.settingsui.internal.meet;
 import dev.albedo.settingsui.api.Icon;
 import dev.albedo.settingsui.api.InstalledMod;
 import dev.albedo.settingsui.api.Text;
+import dev.albedo.settingsui.internal.text.JarFile;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -37,6 +40,13 @@ public final class Meeting {
             this.id = id;
             this.name = name;
             this.icon = iconOf(part(id, "icon", String.class));
+        }
+
+        /** The PNG file of its real icon, or null. */
+        public byte[] picture() {
+            Supplier<?> picture = part(id, "picture", Supplier.class);
+            Object file = picture == null ? null : call(id, "picture", picture::get);
+            return file instanceof byte[] ? (byte[]) file : null;
         }
 
         /** Null when the mod cannot tell; its row then has no switch. */
@@ -78,18 +88,28 @@ public final class Meeting {
         }
     }
 
-    /** open: shows the settings of this mod, with the way back. home: shows the home page. */
-    public void add(InstalledMod mod, Consumer<Runnable> open, Runnable home) {
+    /** open: shows the settings of this mod, with the way back. home: shows the home page. shows: whether a menu of this copy is open. */
+    public void add(InstalledMod mod, Consumer<Runnable> open, Runnable home, BooleanSupplier shows) {
         Map<String, Object> entry = new HashMap<>();
         entry.put("version", VERSION);
         entry.put("name", (Supplier<String>) () -> mod.name().get());
         entry.put("icon", mod.icon().name());
+        entry.put("picture", (Supplier<byte[]>) () -> pictureOf(mod));
         entry.put("open", open);
         entry.put("on", (BooleanSupplier) mod::isOn);
         entry.put("turn", (Consumer<Boolean>) mod::turn);
         entry.put("home", home);
+        entry.put("shows", shows);
         entry.put("keys", (Supplier<Map<String, String>>) () -> words(mod.keys()));
         place.put(mod.id(), Collections.unmodifiableMap(entry));
+    }
+
+    private static byte[] pictureOf(InstalledMod mod) {
+        try {
+            return JarFile.read(mod.getClass(), mod.picture());
+        } catch (IOException broken) {
+            throw new UncheckedIOException(broken);
+        }
     }
 
     private static Icon iconOf(String name) {
@@ -137,6 +157,15 @@ public final class Meeting {
         for (String id : ids()) if (part(id, "home", Runnable.class) != null) homes.add(id);
         homes.sort((a, b) -> Integer.compare(version(b), version(a)));
         for (String id : homes) if (run(id, "home", part(id, "home", Runnable.class))) return;
+    }
+
+    /** Whether a menu of any copy is open. */
+    public boolean isShown() {
+        for (String id : ids()) {
+            BooleanSupplier shows = part(id, "shows", BooleanSupplier.class);
+            if (shows != null && Boolean.TRUE.equals(call(id, "shows", shows::getAsBoolean))) return true;
+        }
+        return false;
     }
 
     private int version(String id) {

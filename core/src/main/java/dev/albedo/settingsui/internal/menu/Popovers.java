@@ -20,7 +20,7 @@ final class Popovers {
     private static final float FORM = 270, FORM_PADDING = 12, FORM_GAP = 10, LINES = 90;
     private static final float BELOW = 6, FREE = 8, FREE_BESIDE = 10, POINTER = 2;
     private static final float NOTE = 44, NOTE_BOTTOM = 14, NOTE_PADDING = 14, NOTE_GAP = 12;
-    private static final float TIP = 26.8f, TIP_PADDING = 8, TIP_TOP = 5;
+    private static final float TIP = 26.8f, TIP_PADDING = 8, TIP_TOP = 5, TIP_BESIDE = 10;
     private static final float WHEEL = 36;
 
     private final MenuView view;
@@ -44,6 +44,7 @@ final class Popovers {
         ui.cover();
         if (state.over != null && open == null) state.closeOver();
         if (state.over != null) {
+            ui.tip = null;
             // A press beside it only closes it.
             ui.hit("outside", 0, 0, ui.sizes.width, ui.sizes.height, view::closeOver).hasFocus = false;
             open.run();
@@ -223,8 +224,10 @@ final class Popovers {
         Hit part = ui.tipOf;
         float w = ui.width(ui.tip, Weight.SMALL) + 2 * TIP_PADDING;
         Sizes s = ui.sizes;
-        float x = Math.max(s.x + FREE, Math.min(s.x + s.w - w - FREE, part.x)), y = part.y + part.h + BELOW;
-        if (y + TIP > s.y + s.h - FREE) y = part.y - BELOW - TIP;
+        boolean beside = ui.isTipBeside;
+        float x = Math.max(s.x + FREE, Math.min(s.x + s.w - w - FREE, beside ? part.x + part.w + TIP_BESIDE : part.x));
+        float y = beside ? part.y + (part.h - TIP) / 2 : part.y + part.h + BELOW;
+        if (y + TIP > s.y + s.h - FREE && !beside) y = part.y - BELOW - TIP;
         ui.c.shapes.shadow(x, y, w, TIP, Sizes.ROUND, 1, 4, 0, 0x22000000);
         ui.raised(x, y, w, TIP, Sizes.ROUND, ui.theme.popup);
         ui.c.writer.write(ui.tip, Weight.SMALL, x + TIP_PADDING, y + TIP_TOP, ui.theme.quiet);

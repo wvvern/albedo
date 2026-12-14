@@ -12,12 +12,13 @@ import dev.albedo.settingsui.internal.page.RowData;
 /** Where the name and the controls of a row are, from its left side. */
 final class RowPlan {
     /** What a row stands in, which says how much room is around its parts. */
-    enum Place { CARD, GRID, ROWS, INSIDE, LIST, ORDERED, BAR, MODS, HOME }
+    enum Place { CARD, GRID, ROWS, INSIDE, LIST, ORDERED, BAR, MODS, FOOT }
 
-    static final float PADDING = 14, ICON_GAP = 10, ARROW_ROOM = 30, MOD_ICON = 34, LEAD = 32, CHECK = 20, GRIP = 22;
+    static final float PADDING = 14, ICON_GAP = 10, ARROW_ROOM = 30, LEAD = 32, CHECK = 20, GRIP = 22;
+    static final float PADDING_FOOT = 16, MOD_ICON = 64, BEFORE_MOD = 10;
     private static final float NAME = 132, NAME_NARROW = 104, NAME_INSIDE = 140, NAME_OF_ROWS = 220, NAME_OF_ROWS_NARROW = 150, LEAST_NAME = 64;
     private static final float CHIP = 22, SLIDER = 330, LEAST_SLIDER = 120, NAME_FIELD = 260, LEAST_FIELD = 90, LEAST_BAR_FIELD = 130;
-    private static final float ITEM = 44, MOD = 62, HOME_ROW = 52, SAMPLE_ROW = 60, SAMPLE = 26, AROUND = 12, AROUND_ITEM = 8, STACK_GAP = 4;
+    private static final float ITEM = 44, SAMPLE_ROW = 60, SAMPLE = 26, AROUND = 12, AROUND_ITEM = 8, AROUND_MOD = 20, STACK_GAP = 4;
 
     final float nameX, nameW;
     final float[] x, w;
@@ -40,9 +41,9 @@ final class RowPlan {
         this.controls = controls;
         isItem = place == Place.LIST || place == Place.ORDERED;
         isBar = place == Place.BAR;
-        gap = isItem || isBar ? Sizes.NEAR : Sizes.GAP;
+        gap = isItem || isBar ? Sizes.NEAR : place == Place.MODS ? PADDING : Sizes.GAP;
         hasChipFirst = place == Place.GRID && !row.controls.isEmpty() && kindOf(0) == Kind.CHIP;
-        float right = width - (isBar ? 0 : isItem ? Sizes.NEAR : PADDING);
+        float right = width - (isBar ? 0 : isItem ? Sizes.NEAR : place == Place.FOOT ? PADDING_FOOT : PADDING);
         nameX = left();
         x = new float[row.controls.size()];
         w = new float[x.length];
@@ -74,7 +75,9 @@ final class RowPlan {
             case INSIDE:
                 return left + PADDING + LEAD;
             case MODS:
-                return left + PADDING + MOD_ICON + Sizes.GAP;
+                return left + BEFORE_MOD + MOD_ICON + PADDING;
+            case FOOT:
+                return left + PADDING_FOOT;
             default:
                 return left + PADDING + (hasChipFirst ? CHIP + Sizes.GAP : 0);
         }
@@ -149,9 +152,10 @@ final class RowPlan {
     /** hasLine: a divider is above it. */
     float height(boolean hasLine) {
         if (place == Place.BAR) return Math.max(Writer.LINE, controlsHeight());
-        float least = isItem ? ITEM : place == Place.MODS ? MOD : place == Place.HOME ? HOME_ROW : row.sample != null ? SAMPLE_ROW : ui.sizes.row;
+        float least = isItem ? ITEM : row.sample != null ? SAMPLE_ROW : ui.sizes.row;
         float name = Writer.LINE + (row.sample == null ? 0 : SAMPLE), inside = Math.max(controlsHeight(), name);
         if (isStacked) inside = name + STACK_GAP + controlsHeight();
+        if (place == Place.MODS) return Math.max(inside, MOD_ICON) + AROUND_MOD + (hasLine ? 1 : 0);
         return Math.max(least, inside + (isItem ? AROUND_ITEM : AROUND) + (hasLine ? 1 : 0));
     }
 

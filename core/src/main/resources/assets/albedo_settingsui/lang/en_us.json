@@ -35,7 +35,6 @@
   "albedo.ui.say.place": "%s, page",
   "albedo.ui.say.slider": "%s, slider, %s",
   "albedo.ui.say.switch": "%s, switch, %s",
-  "albedo.ui.say.tab": "%s, tab",
   "albedo.ui.theme": "Theme",
   "albedo.ui.undo": "Undo",
   "albedo.ui.up": "Move up"

@@ -69,6 +69,8 @@ final class State {
     String start;
     /** The part that comes into view after the next build. */
     String reveal;
+    /** Where the keyboard comes into the page in the next build: 1 at its first part, -1 at its last one, else 0. */
+    int enters;
     /** The key button that waits for a key. */
     String waiting;
     Over over;
@@ -78,6 +80,8 @@ final class State {
 
     String note;
     Runnable noteUndo;
+    /** The step that it takes back. */
+    Object noteStep;
     long noteUntil;
 
     Hit hit(String id) {
@@ -107,5 +111,6 @@ final class State {
         edit = null;
         carried = null;
         focus = start = reveal = waiting = null;
+        enters = 0;
     }
 }

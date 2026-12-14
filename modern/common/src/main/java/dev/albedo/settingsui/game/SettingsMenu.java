@@ -83,8 +83,8 @@ public final class SettingsMenu {
             if (key == null) return;
             boolean clicked = false;
             while (key.consumeClick()) clicked = true;
-            boolean pressed = PRESS.pressed(clicked, isDown(key.saveString()));
-            if (pressed && current() == null && !isDown(DEBUG_KEY)) host.keyPressed();
+            boolean pressed = PRESS.pressed(clicked, isDown(key.saveString()), current() != null);
+            if (pressed && !isDown(DEBUG_KEY)) host.keyPressed();
         } catch (Exception | LinkageError failed) {
             fail(failed);
         }

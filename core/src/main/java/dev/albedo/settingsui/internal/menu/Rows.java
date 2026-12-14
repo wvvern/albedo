@@ -19,7 +19,7 @@ import java.util.function.IntConsumer;
 
 /** Draws a row: its name, its controls, and the menu to reset it. */
 final class Rows {
-    private static final float NAME_SIZE = 15, SAMPLE_SIZE = 20, SAMPLE = 26;
+    private static final float NAME_SIZE = 15, SAMPLE_SIZE = 20, SAMPLE = 26, ROUND_MOD = 12;
 
     private final MenuView view;
     private final Ui ui;
@@ -56,7 +56,6 @@ final class Rows {
 
     /** h: with the divider above it. order: null for a row that has none. */
     void draw(RowData row, Place place, Order order, float x, float y, float w, float h, boolean hasLine) {
-        if (!ui.isSeen(y - h, 3 * h)) return;
         RowPlan plan = new RowPlan(row, place, w - behind(row), ui, controls);
         float top = hasLine ? y + 1 : y, high = hasLine ? h - 1 : h;
         if (hasLine) ui.c.line(x, y, w, ui.theme.line);
@@ -107,27 +106,32 @@ final class Rows {
 
     private void name(RowData row, Place place, boolean picks, RowPlan plan, float left, float y, float h) {
         float x = left + plan.nameX, w = plan.nameW;
-        if (place == Place.MODS) modIcon(row.icon, left + RowPlan.PADDING, y, h);
+        if (place == Place.MODS) modIcon(row, left + RowPlan.BEFORE_MOD, y, h);
         if (place == Place.LIST && row.chosen) ui.icon(Icon.CHECK, left + 12, y, h, Sizes.ICON, ui.theme.ink);
         if (row.name == null) return;
         if (row.inside != null) arrow(row, x - RowPlan.ARROW_ROOM - 8, y, h);
         boolean isOver = opens(row, x, y, w, h), isChosen = picks && row.chosen;
-        boolean isFaded = row.quiet && !hasSlider(row) || row.sample != null || picks && !isChosen && !isOver;
+        boolean isFaded = place == Place.FOOT || row.quiet && !hasSlider(row) || row.sample != null || picks && !isChosen && !isOver;
         int ink = row.wrong ? ui.theme.bad : isFaded ? ui.theme.quiet : ui.theme.ink;
         if (plan.iconRoom() > 0) ui.icon(row.icon, x, y, h, Sizes.ICON, ink);
         x += plan.iconRoom();
         w -= plan.iconRoom();
         float line = row.sample == null ? h : Writer.LINE, top = row.sample == null ? y : y + (h - Writer.LINE - SAMPLE) / 2;
-        Weight weight = isChosen || place == Place.MODS || place == Place.HOME ? Weight.STRONG : Weight.TEXT;
-        if (!picture(row.drawn, NAME_SIZE, x, top, w, line, ink)) ui.text(row.name, weight, x, top, w, line, ink);
+        Weight weight = isChosen || place == Place.MODS ? Weight.STRONG : Weight.TEXT;
+        float words = picture(row.drawn, NAME_SIZE, x, top, w, line, ink) ? w : ui.text(row.name, weight, x, top, w, line, ink);
         if (row.sample != null) picture(row.sample, SAMPLE_SIZE, x, top + Writer.LINE, w, SAMPLE, ui.theme.ink);
-        if (row.detail != null) ui.tip(row.detail, x, top + (line - Writer.LINE) / 2, w, Writer.LINE);
+        if (row.detail != null) ui.tipBeside(row.detail, x, top, w, line, words);
     }
 
-    private void modIcon(Icon icon, float x, float y, float h) {
-        float size = RowPlan.MOD_ICON, inside = 18;
-        ui.raised(x, y + (h - size) / 2, size, size, Sizes.ROUND_CARD, ui.theme.control);
-        ui.icon(icon, x + (size - inside) / 2, y, h, inside, ui.theme.ink);
+    private void modIcon(RowData row, float x, float y, float h) {
+        float size = RowPlan.MOD_ICON, inside = 28, scale = ui.c.scale();
+        Image picture = row.picture == null ? null : row.picture.apply(Math.round(size * scale));
+        if (picture != null) {
+            ui.c.image(picture, x + (size - picture.width / scale) / 2, y + (h - picture.height / scale) / 2, -1);
+            return;
+        }
+        ui.raised(x, y + (h - size) / 2, size, size, ROUND_MOD, ui.theme.control);
+        ui.icon(row.icon, x + (size - inside) / 2, y, h, inside, ui.theme.quiet);
     }
 
     private void arrow(RowData row, float x, float y, float h) {
@@ -145,14 +149,18 @@ final class Rows {
         Hit hit = ui.hit(row.id, x, y, w, h, open);
         // The arrow before it does the same.
         hit.hasFocus = row.inside == null;
+        // Free of the lines between the rows and of the words.
+        hit.ringX = 6;
+        hit.ringY = -4;
         hit.spoken = Ui.say(row.chosen ? "chosen" : "button", row.name.get());
         return ui.over(hit);
     }
 
     private static boolean hasSlider(RowData row) { return row.controls.stream().anyMatch(Controls::isWide); }
 
-    /** What the mod drew, in the middle of a line. Returns false while there is nothing. */
+    /** What the mod drew, in the middle of a line. Returns false while there is nothing. Nobody asks the mod for what is out of view. */
     private boolean picture(Row.Drawn drawn, float size, float x, float y, float w, float h, int argb) {
+        if (drawn != null && !ui.isSeen(y, h)) return true;
         Image image = drawn == null ? null : drawn.draw(Math.round(size * ui.c.scale()), Math.round(w * ui.c.scale()));
         if (image == null) return false;
         float[] before = ui.area(x, y - h, w, 3 * h);

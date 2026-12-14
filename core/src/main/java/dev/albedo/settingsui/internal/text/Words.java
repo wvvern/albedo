@@ -1,9 +1,7 @@
 // From settings-ui (Apache License 2.0), renamed by its sync tool. Do not edit: the next sync replaces this file.
 package dev.albedo.settingsui.internal.text;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -20,7 +18,6 @@ import java.util.regex.Pattern;
  */
 public final class Words {
     private static final Pattern HOLE = Pattern.compile("%(?:(\\d{1,4})\\$)?s|%%");
-    private static final int BUFFER = 8192;
 
     private static final Map<String, String> ENGLISH = new HashMap<>();
     private static UnaryOperator<String> game = key -> null;
@@ -72,12 +69,10 @@ public final class Words {
     }
 
     private static void read(String file) {
-        try (InputStream in = Words.class.getResourceAsStream(file)) {
-            if (in == null) return;
-            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-            byte[] buffer = new byte[BUFFER];
-            for (int n = in.read(buffer); n >= 0; n = in.read(buffer)) bytes.write(buffer, 0, n);
-            for (Map.Entry<String, String> word : JsonObject.read(new String(bytes.toByteArray(), StandardCharsets.UTF_8)).entrySet()) {
+        try {
+            byte[] bytes = JarFile.read(Words.class, file);
+            if (bytes == null) return;
+            for (Map.Entry<String, String> word : JsonObject.read(new String(bytes, StandardCharsets.UTF_8)).entrySet()) {
                 ENGLISH.put(word.getKey(), JsonObject.string(word.getValue()));
             }
         } catch (IOException | IllegalArgumentException broken) {

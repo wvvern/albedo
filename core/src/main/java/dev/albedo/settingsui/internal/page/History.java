@@ -114,6 +114,9 @@ public final class History<S> implements Store<S> {
         return !past.isEmpty();
     }
 
+    /** The step that Undo takes back now, to see whether it is still the same one. Null for none. */
+    public Object next() { return past.peek(); }
+
     /** False when the mod could not save the last change. The next change saves it too. */
     public boolean isSaved() { return !unsaved; }
 

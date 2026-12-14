@@ -3,6 +3,7 @@ package dev.albedo.settingsui.internal.page;
 
 import dev.albedo.settingsui.api.Control;
 import dev.albedo.settingsui.api.Icon;
+import dev.albedo.settingsui.api.Image;
 import dev.albedo.settingsui.api.Row;
 import dev.albedo.settingsui.api.Text;
 
@@ -10,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.IntFunction;
 
 public final class RowData implements Row {
     /** Null for a row of controls alone. */
@@ -22,6 +24,8 @@ public final class RowData implements Row {
     /** Null for a row that nobody opens. */
     public List<RowData> inside;
     public Drawn drawn, sample;
+    /** For a mod on the first page: its own icon, whose longer side is as long as this number says, or null. */
+    public IntFunction<Image> picture;
 
     public RowData(Text name, Control... controls) {
         this.name = name;

@@ -77,8 +77,8 @@ public final class SettingsMenu {
             if (key == null) return;
             boolean clicked = false;
             while (key.isPressed()) clicked = true;
-            boolean pressed = PRESS.pressed(clicked, isDown(key.getKeyCode()));
-            if (pressed && current() == null && !isDown(Keyboard.KEY_F3)) host.keyPressed();
+            boolean pressed = PRESS.pressed(clicked, isDown(key.getKeyCode()), current() != null);
+            if (pressed && !isDown(Keyboard.KEY_F3)) host.keyPressed();
         } catch (Exception | LinkageError failed) {
             fail(failed);
         }
