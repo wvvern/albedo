@@ -74,7 +74,6 @@ final class ColorPicker {
         ui.c.fill(x, y, INSIDE, SQUARE, WHITE);
         ui.c.shapes.ramp(x, y, INSIDE, SQUARE, true, BLACK | new Hsv(now.hue, 1, 1).rgb());
         ui.c.shapes.ramp(x, y, INSIDE, SQUARE, false, BLACK);
-        ui.c.shapes.cut(x, y, INSIDE, SQUARE, Sizes.ROUND, ui.theme.popup);
         knob(x + now.saturation * INSIDE, y + (1 - now.value) * SQUARE, rgb);
     }
 
@@ -91,7 +90,6 @@ final class ColorPicker {
             ui.c.fill(from, y, wide, HUE, BLACK | new Hsv((float) i / HUES, 1, 1).rgb());
             ui.c.shapes.ramp(from, y, wide, HUE, true, BLACK | new Hsv((i + 1f) / HUES % 1, 1, 1).rgb());
         }
-        ui.c.shapes.cut(x, y, INSIDE, HUE, Sizes.ROUND, ui.theme.popup);
         knob(x + now.hue * INSIDE, y + HUE / 2, new Hsv(now.hue, 1, 1).rgb());
     }
 
@@ -109,28 +107,27 @@ final class ColorPicker {
             value.edit(now -> alpha << 24 | argb & 0xFFFFFF);
         };
         hit.spoken = Ui.say("slider", Text.of("albedo.ui.opacity").get(), percent(argb).get());
-        ui.squares(x, y, INSIDE, HUE, Sizes.ROUND);
+        ui.squares(x, y, INSIDE, HUE);
         ui.c.shapes.ramp(x, y, INSIDE, HUE, true, BLACK | argb);
-        ui.c.shapes.cut(x, y, INSIDE, HUE, Sizes.ROUND, ui.theme.popup);
         knob(x + (argb >>> 24) / (float) OPAQUE * INSIDE, y + HUE / 2, argb & 0xFFFFFF);
     }
 
     private void knob(float x, float y, int rgb) {
         float half = RING / 2;
-        ui.c.shapes.round(x - half - 1, y - half - 1, RING + 2, RING + 2, half + 1, RING_SHADE);
-        ui.c.shapes.round(x - half, y - half, RING, RING, half, WHITE);
-        ui.c.shapes.round(x - half + 2, y - half + 2, RING - 4, RING - 4, half - 2, BLACK | rgb);
+        float line = ui.c.thinnest();
+        ui.c.fill(x - half - line, y - half - line, RING + 2 * line, RING + 2 * line, RING_SHADE);
+        ui.c.fill(x - half, y - half, RING, RING, WHITE);
+        ui.c.fill(x - half + 2, y - half + 2, RING - 4, RING - 4, BLACK | rgb);
     }
 
     private void quick(int index, float x, float y) {
         int rgb = QUICK[index];
         Hit hit = ui.hit("color/" + index, x, y, CHIP, CHIP, () -> put(rgb));
-        hit.round = 5;
         hit.group = "menu";
         hit.spoken = Ui.say("button", Hsv.code(rgb));
         ui.over(hit);
-        ui.c.shapes.round(x, y, CHIP, CHIP, 5, BLACK | rgb);
-        ui.c.shapes.border(x + 1, y + 1, CHIP - 2, CHIP - 2, 4, ui.c.thin(), 0, 0x33FFFFFF);
-        ui.c.shapes.border(x, y, CHIP, CHIP, 5, ui.c.thin(), ui.theme.edge, ui.theme.edge);
+        ui.c.fill(x, y, CHIP, CHIP, BLACK | rgb);
+        ui.c.line(x + 1, y + 1, CHIP - 2, 0x33FFFFFF);
+        ui.c.frame(x, y, CHIP, CHIP, ui.theme.edge);
     }
 }

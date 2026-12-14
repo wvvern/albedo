@@ -133,6 +133,7 @@ public final class MenuView implements Game.View, Menu {
         if ((x != tipX || y != tipY) && tip != null && !showsTip) tipSince = now;
         tipX = x;
         tipY = y;
+        if (host.painter.blur(surface, sizes.scale)) changed = true;
         boolean tips = tip != null && !showsTip && now - tipSince >= TIP;
         if (isNew || changed || phase != blink || moves > 0 || tips || host.painter.isFull() || !ui.isSameAt(x, y)) {
             blink = phase;
@@ -340,8 +341,8 @@ public final class MenuView implements Game.View, Menu {
         if (state.over != null) {
             float[] box = state.over.box;
             changed |= hit.y < box[1] || hit.y + hit.h > box[3];
-            if (hit.y < box[1] + Sizes.ROUND) state.over.scroll -= box[1] + Sizes.ROUND - hit.y;
-            else if (hit.y + hit.h > box[3] - Sizes.ROUND) state.over.scroll += hit.y + hit.h - box[3] + Sizes.ROUND;
+            if (hit.y < box[1] + Sizes.NEAR) state.over.scroll -= box[1] + Sizes.NEAR - hit.y;
+            else if (hit.y + hit.h > box[3] - Sizes.NEAR) state.over.scroll += hit.y + hit.h - box[3] + Sizes.NEAR;
         } else if (hit.group != null && hit.group.equals("side")) {
             Sizes s = ui.sizes;
             if (hit.y < s.pageY()) memory.side -= s.pageY() - hit.y + Sizes.NEAR;

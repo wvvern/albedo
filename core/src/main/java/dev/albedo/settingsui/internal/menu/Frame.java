@@ -5,9 +5,11 @@ import dev.albedo.settingsui.api.Button;
 import dev.albedo.settingsui.api.Icon;
 import dev.albedo.settingsui.api.Popup;
 import dev.albedo.settingsui.api.Text;
+import dev.albedo.settingsui.internal.draw.Shapes.Corner;
 import dev.albedo.settingsui.internal.draw.Weight;
 import dev.albedo.settingsui.internal.draw.Writer;
 import dev.albedo.settingsui.internal.page.PlaceData;
+import dev.albedo.settingsui.internal.theme.Theme;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,7 +17,8 @@ import java.util.List;
 /** The window: its ground, the bar at the top with the way back, and the list at the side. */
 final class Frame {
     private static final float BEFORE_BUTTON = 10, BEFORE_TRAIL = 9, BUTTON_GAP = 4, PART_X = 7, PART_GAP = 2, ARROW = 14, SIDE_PADDING = 8;
-    private static final int DARK = 0x4D000000, SOFT = 0x33000000;
+    /** How round the shadow of the window is. */
+    private static final float SHADOW = 12;
 
     private final MenuView view;
     private final Ui ui;
@@ -31,13 +34,13 @@ final class Frame {
 
     /** shown: from 0 to 1, how dark it is behind the window while it opens. */
     void draw(float shown) {
-        ui.c.fill(0, 0, s.width, s.height, Math.round((DARK >>> 24) * shown) << 24);
-        ui.c.shapes.shadow(s.x, s.y, s.w, s.h, Sizes.ROUND_WINDOW, 12, 32, -8, ui.theme.shade);
-        ui.c.shapes.shadow(s.x, s.y, s.w, s.h, Sizes.ROUND_WINDOW, 2, 6, 0, SOFT);
-        ui.c.shapes.round(s.x, s.y, s.w, s.h, Sizes.ROUND_WINDOW, ui.theme.ground);
+        ui.darken(shown);
+        ui.c.shapes.shadow(s.x, s.y, s.w, s.h, Corner.WINDOW, SHADOW, 12, 32, -8, ui.theme.shade);
+        ui.c.shapes.shadow(s.x, s.y, s.w, s.h, Corner.WINDOW, SHADOW, 2, 6, 0, Theme.NEAR_WINDOW);
+        ui.ground(s.x, s.y, s.w, s.h, Corner.WINDOW, ui.grounds.window);
         bar();
         if (s.side > 0) side();
-        ui.c.shapes.border(s.x, s.y, s.w, s.h, Sizes.ROUND_WINDOW, ui.c.thin(), ui.theme.edge, ui.theme.top);
+        ui.c.shapes.border(s.x, s.y, s.w, s.h, Corner.WINDOW, ui.theme.edge, ui.theme.top);
     }
 
     private void bar() {
@@ -88,7 +91,7 @@ final class Frame {
             Hit hit = ui.hit(id, x, y + (h - high) / 2, w, high, click);
             hit.spoken = Ui.say("button", name.get());
             isOver = ui.over(hit);
-            if (isOver) ui.c.shapes.round(x, hit.y, w, high, Sizes.ROUND, ui.theme.control);
+            if (isOver) ui.c.shapes.box(x, hit.y, w, high, Corner.KEY, ui.theme.control);
         }
         ui.text(name, weight, x + PART_X, y, words, h, isLast || isOver ? ui.theme.ink : ui.theme.quiet);
         return x + w + PART_GAP;
@@ -112,7 +115,7 @@ final class Frame {
         float x = s.innerX(), y = s.pageY(), h = s.pageH(), right = x + s.side;
         float[] before = ui.area(x, y, s.side, h);
         // Its lower left corner is that of the window.
-        ui.c.shapes.round(x, y - Sizes.ROUND_WINDOW, s.side + Sizes.ROUND_WINDOW, h + Sizes.ROUND_WINDOW, Sizes.ROUND_WINDOW - 1, ui.theme.side);
+        ui.c.shapes.box(s.x, s.y, s.w, s.h, Corner.WINDOW, ui.grounds.side);
         ui.c.upright(right - 1, y, h, ui.theme.line);
         float content = 2 * SIDE_PADDING - s.placeGap;
         for (PlaceData place : view.places) content += (hasLine(place) ? 2 * BUTTON_GAP + 1 + s.placeGap : 0) + s.place + s.placeGap;
@@ -139,7 +142,7 @@ final class Frame {
         hit.hasFocus = isOpen || takesFocus;
         hit.spoken = Ui.say(isOpen ? "chosen_place" : "place", place.name.get());
         boolean lit = ui.over(hit) || isOpen;
-        if (isOpen) ui.card(x, y, w, s.place, Sizes.ROUND, ui.theme.control);
+        if (isOpen) ui.raised(x, y, w, s.place, Corner.KEY, ui.theme.control);
         int ink = lit ? ui.theme.ink : ui.theme.quiet;
         float at = x + BEFORE_BUTTON;
         ui.icon(place.icon, at, y, s.place, Sizes.ICON, ink);

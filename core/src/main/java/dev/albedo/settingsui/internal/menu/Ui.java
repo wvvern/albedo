@@ -4,6 +4,7 @@ package dev.albedo.settingsui.internal.menu;
 import dev.albedo.settingsui.api.Icon;
 import dev.albedo.settingsui.api.Text;
 import dev.albedo.settingsui.internal.draw.Painter;
+import dev.albedo.settingsui.internal.draw.Shapes.Corner;
 import dev.albedo.settingsui.internal.draw.Weight;
 import dev.albedo.settingsui.internal.draw.Writer;
 import dev.albedo.settingsui.internal.theme.Theme;
@@ -17,10 +18,13 @@ final class Ui {
     private static final float SQUARE = 4;
     private static final int DARK_SQUARE = 0xFF8F8F8F, LIGHT_SQUARE = 0xFFC4C4C4;
     private static final char ELLIPSIS = 0x2026;
-    private static final int SHADE = 0x1F000000, LIGHT_SHADE = 0x1A000000, CAPITALS = 5;
+    private static final int CAPITALS = 5;
+    /** How round the shadow of what opens is. */
+    private static final float SHADOW = 8;
 
     final Painter c;
     final Theme theme;
+    final Theme.Grounds grounds;
     final Sizes sizes;
     final State state;
     private final float mouseX, mouseY;
@@ -28,6 +32,8 @@ final class Ui {
     private final List<Hit> watched = new ArrayList<>();
     private final List<Boolean> inside = new ArrayList<>();
     private float[] area;
+    /** The color of the game behind the menu: white, or darker. */
+    private int game;
     /** Where something lies over the page, and from which rectangle on they belong to it. */
     private final float[] cover;
     private int coverFrom = Integer.MAX_VALUE;
@@ -41,6 +47,7 @@ final class Ui {
     Ui(Painter painter, Theme theme, Sizes sizes, State state, float mouseX, float mouseY) {
         this.c = painter;
         this.theme = theme;
+        grounds = painter.isGlass() ? theme.glass : theme.solid;
         this.sizes = sizes;
         this.state = state;
         this.mouseX = mouseX;
@@ -51,50 +58,52 @@ final class Ui {
 
     // Surfaces.
 
-    /** Raised, with a border that is brighter above. */
-    void raised(float x, float y, float w, float h, float round, int argb) {
-        c.shapes.round(x, y, w, h, round, argb);
-        c.shapes.border(x, y, w, h, round, c.thin(), theme.edge, theme.top);
+    /** The game around the window. shown: from 0 to 1. */
+    void darken(float shown) {
+        int dark = Math.round((Theme.BEHIND >>> 24) * shown), light = 255 - dark;
+        game = 0xFF000000 | light << 16 | light << 8 | light;
+        c.fill(0, 0, sizes.width, sizes.height, dark << 24);
     }
 
-    /** A container, a chosen tab or place. */
-    void card(float x, float y, float w, float h, float round, int argb) {
-        c.shapes.shadow(x, y, w, h, round, 1, 2, 0, SHADE);
-        raised(x, y, w, h, round, argb);
+    /** One of the grounds that have nothing of the menu behind them. */
+    void ground(float x, float y, float w, float h, Corner corner, int argb) {
+        if (c.isGlass()) c.shapes.glass(x, y, w, h, corner, game);
+        c.shapes.box(x, y, w, h, corner, argb);
+    }
+
+    /** Raised, with a border that is brighter above: containers, buttons, a chosen tab or place. */
+    void raised(float x, float y, float w, float h, Corner corner, int argb) {
+        c.shapes.box(x, y, w, h, corner, argb);
+        c.shapes.border(x, y, w, h, corner, theme.edge, theme.top);
     }
 
     /** The same with the border around what draw puts into it. */
     void frame(float x, float y, float w, float h, int argb, Runnable draw) {
-        c.shapes.shadow(x, y, w, h, Sizes.ROUND_CARD, 1, 2, 0, SHADE);
-        c.shapes.round(x, y, w, h, Sizes.ROUND_CARD, argb);
+        c.shapes.box(x, y, w, h, Corner.CARD, argb);
         draw.run();
-        c.shapes.cut(x, y, w, h, Sizes.ROUND_CARD, theme.ground);
-        c.shapes.border(x, y, w, h, Sizes.ROUND_CARD, c.thin(), theme.edge, theme.top);
+        if (c.isGlass()) c.shapes.cutGlass(x, y, w, h, Corner.CARD, game);
+        c.shapes.cut(x, y, w, h, Corner.CARD, grounds.window);
+        c.shapes.border(x, y, w, h, Corner.CARD, theme.edge, theme.top);
     }
 
     /** Gray squares, which show how see-through a color over them is. */
-    void squares(float x, float y, float w, float h, float round) {
-        c.shapes.round(x, y, w, h, round, DARK_SQUARE);
-        c.shapes.squares(x, y, w, h, round, SQUARE, LIGHT_SQUARE);
-    }
-
-    void button(float x, float y, float w, float h, int argb) {
-        c.shapes.shadow(x, y, w, h, Sizes.ROUND, 1, 2, 0, LIGHT_SHADE);
-        raised(x, y, w, h, Sizes.ROUND, argb);
+    void squares(float x, float y, float w, float h) {
+        c.fill(x, y, w, h, DARK_SQUARE);
+        c.shapes.squares(x, y, w, h, SQUARE, LIGHT_SQUARE);
     }
 
     /** What lies over the page. */
     void popup(float x, float y, float w, float h) {
-        c.shapes.shadow(x, y, w, h, Sizes.ROUND_POPUP, 8, 22, -6, theme.shade);
-        c.shapes.shadow(x, y, w, h, Sizes.ROUND_POPUP, 1, 4, 0, 0x22000000);
-        raised(x, y, w, h, Sizes.ROUND_POPUP, theme.popup);
+        c.shapes.shadow(x, y, w, h, Corner.CARD, SHADOW, 8, 22, -6, theme.shade);
+        c.shapes.shadow(x, y, w, h, Corner.CARD, SHADOW, 1, 4, 0, Theme.NEAR_POPUP);
+        ground(x, y, w, h, Corner.CARD, grounds.popup);
+        c.shapes.border(x, y, w, h, Corner.CARD, theme.edge, theme.top);
     }
 
     /** The ring around what has the keyboard. */
     void ring(Hit hit) {
-        int thick = Math.max(1, Math.round(2 * c.scale()));
         float x = hit.x - hit.ringX, y = hit.y - hit.ringY, w = hit.w + 2 * hit.ringX, h = hit.h + 2 * hit.ringY;
-        c.shapes.border(x, y, w, h, hit.round + 2, thick, theme.ring, theme.ring);
+        c.shapes.border(x, y, w, h, Corner.SHARP, theme.ring, theme.ring);
     }
 
     // Words and icons.
@@ -223,7 +232,7 @@ final class Ui {
         hit.hasFocus = action != null;
         hit.spoken = say("button", name);
         boolean over = over(hit), lit = over && action != null;
-        if (lit) c.shapes.round(x, y, hit.w, hit.h, Sizes.ROUND, theme.control);
+        if (lit) c.shapes.box(x, y, hit.w, hit.h, Corner.KEY, theme.control);
         if (over) tip(name, hit);
         c.fade(action == null ? OFF : 1);
         icon(icon, x + (hit.w - Sizes.ICON) / 2, y, hit.h, Sizes.ICON, lit && argb == theme.quiet ? theme.ink : argb);
@@ -245,8 +254,8 @@ final class Ui {
         if (name != null) hit.spoken = say("button", name.get());
         boolean over = over(hit) && action != null;
         c.fade(action == null ? OFF : main && over ? 0.9f : 1);
-        if (main) c.shapes.round(x, y, w, hit.h, Sizes.ROUND, theme.accent);
-        else button(x, y, w, hit.h, over ? theme.hover : theme.control);
+        if (main) c.shapes.box(x, y, w, hit.h, Corner.KEY, theme.accent);
+        else raised(x, y, w, hit.h, Corner.KEY, over ? theme.hover : theme.control);
         int ink = main ? theme.onAccent : theme.ink;
         float at = x + (w - buttonWidth(name, icon, arrow)) / 2 + BUTTON_PADDING;
         if (icon != null) icon(icon, at, y, hit.h, Sizes.ICON, ink);

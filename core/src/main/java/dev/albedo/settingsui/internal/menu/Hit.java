@@ -24,8 +24,6 @@ final class Hit {
     boolean hasFocus = true, isField;
     /** It moves when the page scrolls. */
     boolean scrolls;
-    /** The round corners of the ring around it. */
-    float round = Sizes.ROUND;
     /** How far that ring goes beyond it. */
     float ringX = 3, ringY = 3;
     /** What the narrator says. */

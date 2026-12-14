@@ -7,6 +7,7 @@ import dev.albedo.settingsui.api.Icon;
 import dev.albedo.settingsui.api.Image;
 import dev.albedo.settingsui.api.Text;
 import dev.albedo.settingsui.api.Value;
+import dev.albedo.settingsui.internal.draw.Shapes.Corner;
 import dev.albedo.settingsui.internal.draw.Weight;
 import dev.albedo.settingsui.internal.draw.Writer;
 import dev.albedo.settingsui.internal.page.ControlData;
@@ -20,7 +21,7 @@ final class Controls {
     private static final float SWITCH = 36, SWITCH_HEIGHT = 20, WAY = 16, SWITCH_KNOB = 14, SWITCH_EDGE = 3, TURN = 120;
     private static final float SEGMENT = 26, SEGMENT_EDGE = 3, SEGMENT_GAP = 2;
     private static final float KEY = 88, PICKER = 150, PICKER_IN_BAR = 118;
-    private static final float CHIP = 18, CHIP_ROUND = 5, CHIP_PADDING = 8, CODE_PADDING = 11;
+    private static final float CHIP = 18, CHIP_PADDING = 8, CODE_PADDING = 11;
     private static final float KNOB = 16, TRACK = 4, NUMBER = 48, SLIDER_HEIGHT = 20;
     private static final float WORD = 60, LARGE_CHIP = 26, PICTURE = 24, PICTURE_GAP = 4, NOTE_GAP = 6;
     private static final int MOST_PICTURES = 5;
@@ -173,14 +174,13 @@ final class Controls {
             view.turned(id);
             value.edit(now -> !Boolean.TRUE.equals(now));
         });
-        hit.round = SWITCH_HEIGHT / 2;
         hit.spoken = Ui.say("switch", says, data.words());
-        float on = Boolean.TRUE.equals(value.get()) ? view.turning(id) : 1 - view.turning(id);
-        ui.c.shapes.round(x, y, SWITCH, SWITCH_HEIGHT, SWITCH_HEIGHT / 2, between(ui.theme.hover, ui.theme.accent, on));
-        int edge = between(ui.theme.edge, ui.theme.edge & 0xFFFFFF, on);
-        ui.c.shapes.border(x, y, SWITCH, SWITCH_HEIGHT, SWITCH_HEIGHT / 2, ui.c.thin(), edge, edge);
-        int knob = between(ui.theme.quiet, ui.theme.onAccent, on);
-        ui.c.shapes.round(x + SWITCH_EDGE + WAY * on, y + SWITCH_EDGE, SWITCH_KNOB, SWITCH_KNOB, SWITCH_KNOB / 2, knob);
+        boolean isOn = Boolean.TRUE.equals(value.get());
+        float way = isOn ? view.turning(id) : 1 - view.turning(id);
+        ui.c.shapes.box(x, y, SWITCH, SWITCH_HEIGHT, Corner.KEY, isOn ? ui.theme.accent : ui.theme.hover);
+        if (!isOn) ui.c.shapes.border(x, y, SWITCH, SWITCH_HEIGHT, Corner.KEY, ui.theme.edge, ui.theme.edge);
+        ui.c.shapes.box(x + SWITCH_EDGE + WAY * way, y + SWITCH_EDGE, SWITCH_KNOB, SWITCH_KNOB, Corner.KEY,
+            isOn ? ui.theme.onAccent : ui.theme.quiet);
     }
 
     /** How far a switch is on its way, from the time since it was turned. */
@@ -215,8 +215,7 @@ final class Controls {
 
     private void segments(String id, List<Text> names, int chosen, String says, float x, float y, IntConsumer choose) {
         float wide = segments(names), at = x + SEGMENT_EDGE, top = y + SEGMENT_EDGE;
-        ui.c.shapes.round(x, y, wide, Sizes.CONTROL, Sizes.ROUND_CARD, ui.theme.sunk);
-        ui.c.shapes.border(x, y, wide, Sizes.CONTROL, Sizes.ROUND_CARD, ui.c.thin(), ui.theme.edge, ui.theme.edge);
+        ui.c.shapes.box(x, y, wide, Sizes.CONTROL, Corner.KEY, ui.theme.sunk);
         for (int i = 0; i < names.size(); i++) {
             int index = i;
             float each = ui.width(names.get(i), Weight.TEXT) + 2 * tabPadding;
@@ -225,7 +224,7 @@ final class Controls {
             hit.hasFocus = i == chosen || chosen < 0 && i == 0;
             hit.spoken = i == chosen ? Ui.say(says, names.get(i).get()) : Ui.say("button", names.get(i).get());
             boolean over = ui.over(hit);
-            if (i == chosen) ui.card(at, top, each, SEGMENT, Sizes.ROUND, ui.theme.control);
+            if (i == chosen) ui.raised(at, top, each, SEGMENT, Corner.KEY, ui.theme.control);
             int ink = i == chosen || over ? ui.theme.ink : ui.theme.quiet;
             Weight weight = i == chosen ? Weight.STRONG : Weight.TEXT;
             // Bolder words are a little wider. They may go into the padding.
@@ -249,7 +248,7 @@ final class Controls {
         Hit hit = ui.hit(id, x, y, w, Sizes.CONTROL, () -> view.toggleOver(id));
         hit.spoken = Ui.say("choice", says, words);
         over.offer(id, () -> over.options(names, chosen, choose));
-        ui.button(x, y, w, hit.h, ui.over(hit) ? ui.theme.hover : ui.theme.control);
+        ui.raised(x, y, w, hit.h, Corner.KEY, ui.over(hit) ? ui.theme.hover : ui.theme.control);
         float room = w - 2 * Ui.BUTTON_PADDING - Ui.ARROW - Ui.ICON_GAP;
         ui.text(words, true, Weight.TEXT, x + Ui.BUTTON_PADDING, y, room + 1, hit.h, ui.theme.ink, 0);
         ui.icon(Icon.DOWN, x + w - Ui.BUTTON_PADDING - Ui.ARROW, y, hit.h, Ui.ARROW, ui.theme.faint);
@@ -267,21 +266,19 @@ final class Controls {
         Hit hit = ui.hit(id, x, y, track, SLIDER_HEIGHT, put);
         hit.drag = put;
         hit.step = steps -> value.edit(now -> Math.max(data.min, Math.min(data.max, (now == null ? data.min : now) + steps * data.step)));
-        hit.round = SLIDER_HEIGHT / 2;
         hit.spoken = Ui.say("slider", says, data.words());
         ui.over(hit);
         Double now = value.get();
         float part = now == null ? 0 : (float) Math.max(0, Math.min(1, (now - data.min) / (data.max - data.min))),
             top = y + (SLIDER_HEIGHT - TRACK) / 2;
         // Mixed with the row and not see-through, because the parts lie on each other.
-        int full = quiet ? between(ui.theme.card, ui.theme.accent, Ui.OFF) : ui.theme.accent;
-        ui.c.shapes.round(x, top, track, TRACK, TRACK / 2, quiet ? between(ui.theme.card, ui.theme.hover, Ui.OFF) : ui.theme.hover);
-        if (part > 0) ui.c.shapes.round(x, top, Math.max(TRACK, track * part), TRACK, TRACK / 2, full);
+        int full = quiet ? between(ui.theme.solid.card, ui.theme.accent, Ui.OFF) : ui.theme.accent;
+        ui.c.fill(x, top, track, TRACK, quiet ? between(ui.theme.solid.card, ui.theme.hover, Ui.OFF) : ui.theme.hover);
+        ui.c.fill(x, top, track * part, TRACK, full);
         float knob = x + (track - KNOB) * part, knobTop = y + (SLIDER_HEIGHT - KNOB) / 2;
-        if (!quiet) ui.c.shapes.shadow(knob, knobTop, KNOB, KNOB, KNOB / 2, 1, 3, 0, 0x44000000);
-        ui.c.shapes.round(knob, knobTop, KNOB, KNOB, KNOB / 2, full);
-        ui.c.shapes.round(knob + 2, knobTop + 2, KNOB - 4, KNOB - 4, KNOB / 2 - 2,
-            quiet ? between(ui.theme.card, ui.theme.ground, Ui.OFF) : ui.theme.ground);
+        int inside = quiet ? between(ui.theme.solid.card, ui.theme.solid.window, Ui.OFF) : ui.theme.solid.window;
+        ui.c.shapes.box(knob, knobTop, KNOB, KNOB, Corner.KEY, inside);
+        ui.c.shapes.border(knob, knobTop, KNOB, KNOB, Corner.KEY, full, full);
         ui.text(Writer.digits(data.words()), false, Weight.TEXT, x + w - NUMBER - Sizes.GAP, y, NUMBER + Sizes.GAP, SLIDER_HEIGHT, ui.theme.quiet, 1);
     }
 
@@ -289,14 +286,13 @@ final class Controls {
 
     private void color(ControlData data, String id, String says, float x, float y, float w) {
         Hit hit = colorHit(data, id, says, x, y, w, Sizes.CONTROL);
-        ui.button(x, y, w, hit.h, ui.over(hit) ? ui.theme.hover : ui.theme.control);
+        ui.raised(x, y, w, hit.h, Corner.KEY, ui.over(hit) ? ui.theme.hover : ui.theme.control);
         swatch(data, x + CHIP_PADDING, y + (hit.h - CHIP) / 2, CHIP);
         ui.text(Writer.digits(data.words()), false, Weight.TEXT, x + CHIP_PADDING + CHIP + Ui.ICON_GAP, y, w, hit.h, ui.theme.ink, 0);
     }
 
     private void chip(ControlData data, String id, String says, boolean quiet, float x, float y, float w) {
         Hit hit = colorHit(data, id, says, x, y, w, w);
-        hit.round = CHIP_ROUND;
         ui.over(hit);
         ui.c.fade(quiet ? Ui.OFF : 1);
         swatch(data, x, y, w);
@@ -312,11 +308,11 @@ final class Controls {
 
     private void swatch(ControlData data, float x, float y, float size) {
         Integer argb = data.<Integer>value().get();
-        if (argb != null && data.isSeeThrough) ui.squares(x, y, size, size, CHIP_ROUND);
-        if (argb == null) ui.c.shapes.round(x, y, size, size, CHIP_ROUND, ui.theme.hover);
-        else ui.c.shapes.round(x, y, size, size, CHIP_ROUND, data.isSeeThrough ? argb : 0xFF000000 | argb);
-        ui.c.shapes.border(x + 1, y + 1, size - 2, size - 2, CHIP_ROUND - 1, ui.c.thin(), 0, 0x40FFFFFF);
-        ui.c.shapes.border(x, y, size, size, CHIP_ROUND, ui.c.thin(), 0x4D000000, 0x4D000000);
+        if (argb != null && data.isSeeThrough) ui.squares(x, y, size, size);
+        if (argb == null) ui.c.fill(x, y, size, size, ui.theme.hover);
+        else ui.c.fill(x, y, size, size, data.isSeeThrough ? argb : 0xFF000000 | argb);
+        ui.c.line(x + 1, y + 1, size - 2, 0x40FFFFFF);
+        ui.c.frame(x, y, size, size, 0x4D000000);
     }
 
     // A key.
@@ -334,7 +330,7 @@ final class Controls {
         if (waits) view.takes(value::set);
         String words = keyText(data, id), key = value.get();
         hit.spoken = Ui.say("key", says, words);
-        ui.button(x, y, w, hit.h, over ? ui.theme.hover : ui.theme.control);
+        ui.raised(x, y, w, hit.h, Corner.KEY, over ? ui.theme.hover : ui.theme.control);
         List<String> others = key == null || waits ? java.util.Collections.emptyList() : view.host.usesOf(key, data.name == null ? null
             : data.name.get());
         ui.text(words, true, Weight.TEXT, x + 4, y, w - 8, hit.h, others.isEmpty() ? ui.theme.ink : ui.theme.bad, 0.5f);

@@ -36,6 +36,7 @@ public final class GameSurface implements Surface {
 
     private final Minecraft mc = Minecraft.getMinecraft();
     private final Map<String, Texture> textures = new HashMap<>();
+    private final Behind behind = new Behind();
     private int scale = 1;
 
     public GameSurface now() {
@@ -66,7 +67,13 @@ public final class GameSurface implements Surface {
         GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, left, top, w, bottom - top, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, pixels);
     }
 
-    @Override public void free(String name) { TextureUtil.deleteTexture(textures.remove(name).id); }
+    @Override public boolean blur(float deviation) { return behind.draw(width(), height(), deviation); }
+
+    @Override
+    public void free(String name) {
+        if (name.equals(GAME)) behind.free();
+        else TextureUtil.deleteTexture(textures.remove(name).id);
+    }
 
     @Override
     public void quads(String texture, float[] at, int[] argb, int count) {
@@ -76,19 +83,22 @@ public final class GameSurface implements Surface {
         GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
         // The alpha test throws away what is less than a tenth opaque.
         GlStateManager.disableAlpha();
-        GlStateManager.bindTexture(textures.get(texture).id);
+        // The pictures of the game begin at the bottom.
+        boolean isUpsideDown = texture.equals(GAME);
+        GlStateManager.bindTexture(isUpsideDown ? behind.result().framebufferTexture : textures.get(texture).id);
         GL11.glBegin(GL11.GL_QUADS);
         for (int i = 0; i < count; i++) {
             int o = i * NUMBERS, color = argb[i];
             float x0 = at[o] * unit, y0 = at[o + 1] * unit, x1 = at[o + 2] * unit, y1 = at[o + 3] * unit;
+            float v0 = isUpsideDown ? 1 - at[o + 5] : at[o + 5], v1 = isUpsideDown ? 1 - at[o + 7] : at[o + 7];
             GL11.glColor4ub((byte) (color >> 16), (byte) (color >> 8), (byte) color, (byte) (color >>> 24));
-            GL11.glTexCoord2f(at[o + 4], at[o + 5]);
+            GL11.glTexCoord2f(at[o + 4], v0);
             GL11.glVertex2f(x0, y0);
-            GL11.glTexCoord2f(at[o + 4], at[o + 7]);
+            GL11.glTexCoord2f(at[o + 4], v1);
             GL11.glVertex2f(x0, y1);
-            GL11.glTexCoord2f(at[o + 6], at[o + 7]);
+            GL11.glTexCoord2f(at[o + 6], v1);
             GL11.glVertex2f(x1, y1);
-            GL11.glTexCoord2f(at[o + 6], at[o + 5]);
+            GL11.glTexCoord2f(at[o + 6], v0);
             GL11.glVertex2f(x1, y0);
         }
         GL11.glEnd();

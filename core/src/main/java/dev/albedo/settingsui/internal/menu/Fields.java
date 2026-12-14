@@ -2,6 +2,7 @@
 package dev.albedo.settingsui.internal.menu;
 
 import dev.albedo.settingsui.api.Icon;
+import dev.albedo.settingsui.internal.draw.Shapes.Corner;
 import dev.albedo.settingsui.internal.draw.Weight;
 import dev.albedo.settingsui.internal.draw.Writer;
 
@@ -25,9 +26,8 @@ final class Fields {
         if (edit != null) edit.field = field;
         ui.over(hit);
         boolean used = edit != null || state.byKey && hit.id.equals(state.focus);
-        ui.c.shapes.round(hit.x, hit.y, hit.w, hit.h, Sizes.ROUND, ui.theme.sunk);
-        ui.c.shapes.border(hit.x, hit.y, hit.w, hit.h, Sizes.ROUND, ui.c.thin(), used ? ui.theme.ring : ui.theme.edge, used ? ui.theme.ring
-            : ui.theme.edge);
+        ui.c.shapes.box(hit.x, hit.y, hit.w, hit.h, Corner.KEY, ui.theme.sunk);
+        if (used) ui.c.shapes.border(hit.x, hit.y, hit.w, hit.h, Corner.KEY, ui.theme.ring, ui.theme.ring);
         return edit;
     }
 

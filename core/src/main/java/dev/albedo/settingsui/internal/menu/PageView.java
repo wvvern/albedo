@@ -2,6 +2,7 @@
 package dev.albedo.settingsui.internal.menu;
 
 import dev.albedo.settingsui.api.Text;
+import dev.albedo.settingsui.internal.draw.Shapes.Corner;
 import dev.albedo.settingsui.internal.page.BlockData;
 import dev.albedo.settingsui.internal.page.BlockData.Kind;
 import dev.albedo.settingsui.internal.page.PageData;
@@ -60,7 +61,7 @@ final class PageView {
         Sizes s = ui.sizes;
         float[] before = ui.area(s.innerX(), y, s.innerW(), s.foot);
         // Its lower corners are those of the window.
-        ui.c.shapes.round(s.innerX(), y - Sizes.ROUND_WINDOW, s.innerW(), s.foot + Sizes.ROUND_WINDOW, Sizes.ROUND_WINDOW - 1, ui.theme.side);
+        ui.c.shapes.box(s.x, s.y, s.w, s.h, Corner.WINDOW, ui.grounds.side);
         blocks.foot(page.foot, s.innerX(), y, s.innerW(), s.foot);
         ui.leave(before);
     }
@@ -99,6 +100,6 @@ final class PageView {
         hit.hasFocus = false;
         hit.drag = (px, py) -> view.scrollTo((py - y - view.heldBar()) / way * most);
         ui.over(hit);
-        ui.c.shapes.round(x + (Sizes.SCROLL_BAR - THUMB) / 2, top, THUMB, thumb, THUMB / 2, ui.theme.hover);
+        ui.c.fill(x + 1, top, THUMB, thumb, ui.theme.hover);
     }
 }

@@ -1,6 +1,7 @@
 // From settings-ui (Apache License 2.0), renamed by its sync tool. Do not edit: the next sync replaces this file.
 package dev.albedo.settingsui.testing;
 
+import dev.albedo.settingsui.internal.port.Blur;
 import dev.albedo.settingsui.internal.port.Surface;
 
 import java.io.ByteArrayOutputStream;
@@ -8,7 +9,6 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +30,21 @@ public final class PixelSurface implements Surface {
     }
 
     public final int width, height, scale;
-    public boolean failsToFree;
+    public boolean failsToFree, canBlur = true;
+    private final Blur<Texture> blur = new Blur<Texture>() {
+        @Override protected Texture make(int wide, int high) { return new Texture(wide, high); }
+
+        @Override protected void free(Texture picture) { }
+
+        @Override
+        protected void copy(Texture from, Texture to) {
+            int wide = from == null ? width : from.width, high = from == null ? height : from.height;
+            for (int i = 0; i < to.argb.length; i++) {
+                float u = (i % to.width + 0.5f) / to.width, v = (i / to.width + 0.5f) / to.height;
+                to.argb[i] = soft(from == null ? pixels : from.argb, wide, high, u, v);
+            }
+        }
+    };
     private final int[] pixels;
     private final List<Runnable> drawn = new ArrayList<>();
     public final List<String> calls = new ArrayList<>();
@@ -59,8 +73,31 @@ public final class PixelSurface implements Surface {
     public void free(String name) {
         if (failsToFree) throw new IllegalStateException("the graphics card is gone");
         if (textures.remove(name) == null) throw new IllegalStateException("no texture " + name);
+        if (name.equals(GAME)) blur.free();
         calls.add("free " + name);
     }
+
+    @Override
+    public boolean blur(float deviation) {
+        if (!canBlur) return false;
+        if (blur.use(width, height, deviation)) textures.put(GAME, blur.result());
+        drawn.add(blur::run);
+        return true;
+    }
+
+    /** Between the four nearest pixels, as the graphics card does it where it is told to. */
+    private static int soft(int[] argb, int wide, int high, float u, float v) {
+        float x = Math.max(0, Math.min(wide - 1, u * wide - 0.5f)), y = Math.max(0, Math.min(high - 1, v * high - 0.5f));
+        int left = (int) x, top = (int) y, right = Math.min(wide - 1, left + 1), bottom = Math.min(high - 1, top + 1), out = 0;
+        for (int shift = 0; shift < 32; shift += 8) {
+            float above = between(argb[top * wide + left] >>> shift & 255, argb[top * wide + right] >>> shift & 255, x - left);
+            float below = between(argb[bottom * wide + left] >>> shift & 255, argb[bottom * wide + right] >>> shift & 255, x - left);
+            out |= Math.round(between(above, below, y - top)) << shift;
+        }
+        return out;
+    }
+
+    private static float between(float from, float to, float part) { return from + (to - from) * part; }
 
     /** The names of the textures that nobody freed. */
     public Set<String> textures() { return textures.keySet(); }
@@ -68,14 +105,14 @@ public final class PixelSurface implements Surface {
     @Override
     public void quads(String name, float[] at, int[] argb, int count) {
         calls.add("quads " + name + " " + count);
-        drawn.add(() -> paint(textures.get(name), at, argb, count));
+        drawn.add(() -> paint(textures.get(name), name.equals(GAME), at, argb, count));
     }
 
-    /** A frame begins, over one color. */
-    public void start(int ground) {
+    /** A frame begins, over the picture of the game. */
+    public void start(int[] game) {
         calls.clear();
         drawn.clear();
-        drawn.add(() -> Arrays.fill(pixels, ground));
+        drawn.add(() -> System.arraycopy(game, 0, pixels, 0, pixels.length));
     }
 
     /** Only a frame that somebody looks at is painted, because that takes long. */
@@ -85,14 +122,15 @@ public final class PixelSurface implements Surface {
         return pixels;
     }
 
-    private void paint(Texture texture, float[] at, int[] argb, int count) {
+    private void paint(Texture texture, boolean isSoft, float[] at, int[] argb, int count) {
         for (int i = 0; i < count; i++) {
             int o = i * 8;
             for (int y = (int) at[o + 1]; y < at[o + 3]; y++) {
                 for (int x = (int) at[o]; x < at[o + 2]; x++) {
                     float u = at[o + 4] + (at[o + 6] - at[o + 4]) * (x + 0.5f - at[o]) / (at[o + 2] - at[o]);
                     float v = at[o + 5] + (at[o + 7] - at[o + 5]) * (y + 0.5f - at[o + 1]) / (at[o + 3] - at[o + 1]);
-                    int texel = texture.argb[(int) (v * texture.height) * texture.width + (int) (u * texture.width)];
+                    int texel = isSoft ? soft(texture.argb, texture.width, texture.height, u, v)
+                        : texture.argb[(int) (v * texture.height) * texture.width + (int) (u * texture.width)];
                     if (texel >>> 24 > 0) pixels[y * width + x] = blend(pixels[y * width + x], multiply(texel, argb[i]));
                 }
             }

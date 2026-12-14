@@ -15,7 +15,7 @@ import java.util.function.Supplier;
 /** Puts parts on a sheet: those of the atlas, and large pictures of the mods, each of which is a texture of its own. */
 final class Images {
     /** What each number in the first bits of a key stands for. */
-    static final long IMAGE = 0, LETTER = 1, ICON = 2, CORNER = 3, BORDER = 4, UPPER = 5, SIDES = 6, SHADOW = 7, RAMP = 8, SQUARES = 9;
+    static final long IMAGE = 0, LETTER = 1, ICON = 2, SHADOW = 3, RAMP = 4, SQUARES = 5;
     private static final int KIND = 56, SMALL = 64;
 
     private final Map<Long, String> textures = new HashMap<>();

@@ -18,6 +18,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /** The menu without a game: opens the pages of mods, uses them as a player does, and takes pictures. */
 public final class TestMenu implements Game {
@@ -33,6 +34,8 @@ public final class TestMenu implements Game {
     private final Map<Object, Object> place = new HashMap<>();
     private final Path folder;
     private final PixelSurface surface;
+    /** The picture of the game behind the menu. */
+    public final int[] world;
     private View view;
     private float mouseX = -1, mouseY = -1;
 
@@ -40,6 +43,8 @@ public final class TestMenu implements Game {
     public TestMenu(Path folder, int width, int height, int scale, InstalledMod... mods) {
         this.folder = folder;
         surface = new PixelSurface(width, height, scale);
+        world = new int[width * height];
+        Arrays.fill(world, WORLD);
         for (InstalledMod mod : mods) {
             Meeting meeting = new Meeting(place, this::log);
             hosts.put(mod.id(), new Host(mod, meeting, this, () -> time * 1_000_000, this::log));
@@ -65,7 +70,7 @@ public final class TestMenu implements Game {
 
     public TestMenu frame() {
         if (view == null) return this;
-        surface.start(WORLD);
+        surface.start(world);
         view.draw(surface, mouseX, mouseY);
         return this;
     }
@@ -150,6 +155,11 @@ public final class TestMenu implements Game {
 
     /** The pictures that the game holds now. */
     public long pictures() { return surface.textures().stream().filter(name -> name.startsWith("image")).count(); }
+
+    public Set<String> textures() { return surface.textures(); }
+
+    /** As with a graphics card that cannot. */
+    public void stopBlur() { surface.canBlur = false; }
 
     public void failToFreePictures() { surface.failsToFree = true; }
 

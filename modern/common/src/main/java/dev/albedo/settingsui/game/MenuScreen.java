@@ -101,7 +101,7 @@ public final class MenuScreen extends Screen {
         return true;
     }
 
-    /** Alt: AltGr, which writes letters, comes as Ctrl and Alt. */
+    /** Alt: AltGr, which writes letters, comes as Ctrl and Alt. F2 and F11 never get here: the game takes them before a screen. */
     private boolean key(InputConstants.Key key, boolean ctrl, boolean shift, boolean alt) {
         view.key(key.getName(), ctrl && !alt, shift);
         return true;

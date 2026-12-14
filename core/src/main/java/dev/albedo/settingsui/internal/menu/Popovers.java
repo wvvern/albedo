@@ -6,6 +6,7 @@ import dev.albedo.settingsui.api.Icon;
 import dev.albedo.settingsui.api.Popup;
 import dev.albedo.settingsui.api.Text;
 import dev.albedo.settingsui.api.Value;
+import dev.albedo.settingsui.internal.draw.Shapes.Corner;
 import dev.albedo.settingsui.internal.draw.Weight;
 import dev.albedo.settingsui.internal.menu.State.Over;
 
@@ -47,10 +48,12 @@ final class Popovers {
             ui.tip = null;
             // A press beside it only closes it.
             ui.hit("outside", 0, 0, ui.sizes.width, ui.sizes.height, view::closeOver).hasFocus = false;
+        }
+        note();
+        if (state.over != null) {
             open.run();
             state.over.isNew = false;
         }
-        note();
     }
 
     /** Where it opens, and a part that takes the mouse from what is below. */
@@ -157,7 +160,7 @@ final class Popovers {
         hit.group = "menu";
         hit.hasFocus = !isOff;
         hit.spoken = Ui.say(entry.isChosen() ? "chosen" : "button", entry.name().get());
-        if (ui.over(hit) && !isOff) ui.c.shapes.round(x, y, w, ENTRY, Sizes.ROUND, ui.theme.control);
+        if (ui.over(hit) && !isOff) ui.c.shapes.box(x, y, w, ENTRY, Corner.KEY, ui.theme.control);
         ui.c.fade(isOff ? Ui.OFF : 1);
         float at = x + ENTRY_PADDING, end = x + w - ENTRY_PADDING;
         if (entry.icon() != null) {
@@ -228,8 +231,8 @@ final class Popovers {
         float x = Math.max(s.x + FREE, Math.min(s.x + s.w - w - FREE, beside ? part.x + part.w + TIP_BESIDE : part.x));
         float y = beside ? part.y + (part.h - TIP) / 2 : part.y + part.h + BELOW;
         if (y + TIP > s.y + s.h - FREE && !beside) y = part.y - BELOW - TIP;
-        ui.c.shapes.shadow(x, y, w, TIP, Sizes.ROUND, 1, 4, 0, 0x22000000);
-        ui.raised(x, y, w, TIP, Sizes.ROUND, ui.theme.popup);
+        ui.ground(x, y, w, TIP, Corner.KEY, ui.grounds.popup);
+        ui.c.shapes.border(x, y, w, TIP, Corner.KEY, ui.theme.edge, ui.theme.top);
         ui.c.writer.write(ui.tip, Weight.SMALL, x + TIP_PADDING, y + TIP_TOP, ui.theme.quiet);
     }
 

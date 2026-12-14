@@ -5,6 +5,7 @@ import dev.albedo.settingsui.api.Icon;
 import dev.albedo.settingsui.api.Image;
 import dev.albedo.settingsui.api.Row;
 import dev.albedo.settingsui.api.Tile;
+import dev.albedo.settingsui.internal.draw.Shapes.Corner;
 import dev.albedo.settingsui.internal.draw.Weight;
 import dev.albedo.settingsui.internal.draw.Writer;
 import dev.albedo.settingsui.internal.menu.RowPlan.Place;
@@ -20,7 +21,9 @@ import java.util.List;
 final class Blocks {
     private static final float EDGE = 1, EMPTY = 34, LEAST_TILE = 150, TILE_PADDING = 9, TILE_PICTURE = 24, TILE_CHECK = 14;
     private static final float PICTURE = 128, PICTURE_COMPACT = 80, HIGH = 176, HIGH_COMPACT = 120, WORDS = 84, WORDS_COMPACT = 64;
-    private static final float WORDS_X = 16, WORDS_Y = 12, WORDS_X_COMPACT = 12, WORDS_Y_COMPACT = 8, INSIDE = 0.45f, HELD = 0.4f;
+    private static final float WORDS_X = 16, WORDS_Y = 12, WORDS_X_COMPACT = 12, WORDS_Y_COMPACT = 8, HELD = 0.4f;
+    /** How strong the ground of rows inside of another one is. */
+    private static final int INSIDE = 0x73;
     private static final int WORDS_GROUND = 0xFF23262D;
 
     private final MenuView view;
@@ -101,13 +104,13 @@ final class Blocks {
                 rows.draw(block.rows.get(0), Place.BAR, null, x, y, w, h, false);
                 break;
             case ROWS:
-                manyRows(block, x, y, w, h);
+                container(x, y, w, h, () -> manyRows(block, x, y, w));
                 break;
             case TILES:
                 tiles(block, x, y, w);
                 break;
             case EMPTY:
-                empty(block, x, y, w, h);
+                container(x, y, w, h, () -> empty(block, x, y, w));
                 break;
             case PREVIEW:
                 if (ui.isSeen(y, h)) picture(block, x, y, w, h);
@@ -118,17 +121,22 @@ final class Blocks {
                 draw(block.right, id + "/right", x + w - rightWide, ui.sizes.narrow ? y + left : y, rightWide);
                 break;
             case GRID:
-                grid(block, x, y, w, h);
+                container(x, y, w, h, () -> grid(block, x, y, w));
                 break;
             default:
-                card(block, id, x, y, w, h);
+                container(x, y, w, h, () -> card(block, id, x, y, w, h));
         }
     }
 
     /** The row at the foot of the window. */
     void foot(RowData row, float x, float y, float w, float h) { rows.draw(row, Place.FOOT, null, x, y, w, h, true); }
 
-    private void container(float x, float y, float w, float h) { ui.card(x, y, w, h, Sizes.ROUND_CARD, ui.theme.card); }
+    /** The border lies on what is inside. */
+    private void container(float x, float y, float w, float h, Runnable inside) {
+        ui.c.shapes.box(x, y, w, h, Corner.CARD, ui.grounds.card);
+        inside.run();
+        ui.c.shapes.border(x, y, w, h, Corner.CARD, ui.theme.edge, ui.theme.top);
+    }
 
     /** With the rows inside of those that are open. */
     private List<RowData> flat(BlockData block) {
@@ -151,7 +159,6 @@ final class Blocks {
     }
 
     private void card(BlockData block, String id, float x, float y, float w, float h) {
-        container(x, y, w, h);
         List<RowData> all = flat(block);
         Carried carried = ui.state.carried != null && ui.state.carried.list.equals(id) ? ui.state.carried : null;
         float at = y + EDGE, inner = x + EDGE, wide = w - 2 * EDGE;
@@ -162,7 +169,11 @@ final class Blocks {
             float high = rowHeight(block, all, i, w);
             tops[i] = at;
             Place place = placeOf(block, row);
-            ground(row, place, inner, at, wide, high, i == 0, i == all.size() - 1);
+            if (place == Place.INSIDE || place == Place.ORDERED && row.chosen) {
+                float[] before = ui.area(inner, at, wide, high);
+                ui.c.shapes.box(x, y, w, h, Corner.CARD, place == Place.INSIDE ? INSIDE << 24 | ui.theme.sunk & 0xFFFFFF : ui.theme.chosen);
+                ui.leave(before);
+            }
             if (place == Place.ORDERED) {
                 int index = i;
                 ui.c.fade(carried != null && carried.from == i ? HELD : 1);
@@ -177,18 +188,6 @@ final class Blocks {
         tops[all.size()] = at;
         if (carried == null || carried.to == carried.from) return;
         ui.c.fill(inner, tops[carried.to > carried.from ? carried.to + 1 : carried.to] - 1, wide, 2, ui.theme.accent);
-    }
-
-    /** Behind a row that is chosen, or that stands inside of another one. */
-    private void ground(RowData row, Place place, float x, float y, float w, float h, boolean isFirst, boolean isLast) {
-        boolean isChosen = place == Place.ORDERED && row.chosen;
-        if (!isChosen && place != Place.INSIDE) return;
-        int sunk = ui.theme.sunk, argb = isChosen ? ui.theme.control : Math.round(255 * INSIDE) << 24 | sunk & 0xFFFFFF;
-        // The container is round, and so are the first and the last row in it.
-        float round = Sizes.ROUND_CARD - EDGE, over = isFirst ? 0 : round, under = isLast ? 0 : round;
-        float[] before = ui.area(x, y, w, h);
-        ui.c.shapes.round(x, y - over, w, h + over + under, round, argb);
-        ui.leave(before);
     }
 
     /** tops: the upper sides of all rows, which are known when the mouse moves. */
@@ -209,8 +208,7 @@ final class Blocks {
         ui.icon(Icon.GRIP, x + 4 + (RowPlan.GRIP - 15) / 2, y, h, 15, ui.theme.faint);
     }
 
-    private void grid(BlockData block, float x, float y, float w, float h) {
-        container(x, y, w, h);
+    private void grid(BlockData block, float x, float y, float w) {
         float half = (w - 2 * EDGE) / 2, high = ui.sizes.row;
         for (int i = 0; i < block.rows.size(); i++) {
             float left = x + EDGE + i % 2 * half, top = y + EDGE + i / 2 * high;
@@ -221,8 +219,7 @@ final class Blocks {
 
     private float rowHeight(BlockData block, float w) { return rows.height((RowData) block.row.apply(0), Place.ROWS, w - 2 * EDGE, true); }
 
-    private void manyRows(BlockData block, float x, float y, float w, float h) {
-        container(x, y, w, h);
+    private void manyRows(BlockData block, float x, float y, float w) {
         float high = rowHeight(block, w), top = y + EDGE;
         // One more at each end for the keyboard, and always one, to which it can go.
         int from = Math.max(0, Math.min(block.count, (int) ((ui.areaTop() - top) / high)) - 1);
@@ -250,9 +247,9 @@ final class Blocks {
         Hit hit = ui.hit(id, x, y, w, Sizes.TILE, tile.press());
         hit.spoken = Ui.say(tile.isChosen() ? "chosen" : "button", tile.name().get());
         boolean over = ui.over(hit), chosen = tile.isChosen();
-        if (chosen) ui.c.shapes.round(x, y, w, hit.h, Sizes.ROUND, ui.theme.control);
-        int edge = chosen ? ui.theme.ring : over ? ui.theme.top : ui.theme.line;
-        ui.c.shapes.border(x, y, w, hit.h, Sizes.ROUND, ui.c.thin(), edge, edge);
+        ui.c.shapes.box(x, y, w, hit.h, Corner.KEY, chosen || over ? ui.theme.control : ui.theme.sunk);
+        if (chosen) ui.c.shapes.border(x, y, w, hit.h, Corner.KEY, ui.theme.ring, ui.theme.ring);
+        else if (over) ui.c.shapes.border(x, y, w, hit.h, Corner.KEY, ui.theme.edge, ui.theme.top);
         float at = x + EDGE + TILE_PADDING, end = x + w - EDGE - TILE_PADDING;
         Image picture = tile.picture();
         if (picture != null) {
@@ -267,8 +264,7 @@ final class Blocks {
         ui.text(tile.name(), Weight.TEXT, at, y, end - at, hit.h, chosen || over ? ui.theme.ink : ui.theme.quiet);
     }
 
-    private void empty(BlockData block, float x, float y, float w, float h) {
-        container(x, y, w, h);
+    private void empty(BlockData block, float x, float y, float w) {
         float top = y + EDGE + EMPTY;
         ui.text(block.text, Weight.TEXT, x + Sizes.GAP, top, w - 2 * Sizes.GAP, Writer.LINE, ui.theme.quiet, 0.5f);
         RowData row = block.rows.get(0);
@@ -279,9 +275,10 @@ final class Blocks {
 
     void picture(BlockData block, float x, float y, float w, float h) {
         boolean isWords = block.size == dev.albedo.settingsui.api.Block.Size.WORDS, compact = ui.sizes.compact;
-        float aroundX = EDGE + (isWords ? compact ? WORDS_X_COMPACT : WORDS_X : 0), aroundY = EDGE + (isWords ? compact ? WORDS_Y_COMPACT : WORDS_Y
-            : 0);
-        ui.frame(x, y, w, h, isWords ? WORDS_GROUND : ui.theme.picture(), () ->
+        // A picture goes to the outer edge, and the border lies on it.
+        float aroundX = isWords ? EDGE + (compact ? WORDS_X_COMPACT : WORDS_X) : 0;
+        float aroundY = isWords ? EDGE + (compact ? WORDS_Y_COMPACT : WORDS_Y) : 0;
+        ui.frame(x, y, w, h, isWords ? WORDS_GROUND : ui.theme.picture, () ->
             view.picture(block, ui, x + aroundX, y + aroundY, w - 2 * aroundX, h - 2 * aroundY));
     }
 }

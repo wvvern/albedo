@@ -7,6 +7,7 @@ import dev.albedo.settingsui.api.Icon;
 import dev.albedo.settingsui.api.Image;
 import dev.albedo.settingsui.api.Row;
 import dev.albedo.settingsui.api.Value;
+import dev.albedo.settingsui.internal.draw.Shapes.Corner;
 import dev.albedo.settingsui.internal.draw.Weight;
 import dev.albedo.settingsui.internal.draw.Writer;
 import dev.albedo.settingsui.internal.menu.RowPlan.Place;
@@ -19,7 +20,7 @@ import java.util.function.IntConsumer;
 
 /** Draws a row: its name, its controls, and the menu to reset it. */
 final class Rows {
-    private static final float NAME_SIZE = 15, SAMPLE_SIZE = 20, SAMPLE = 26, ROUND_MOD = 12;
+    private static final float NAME_SIZE = 15, SAMPLE_SIZE = 20, SAMPLE = 26;
 
     private final MenuView view;
     private final Ui ui;
@@ -127,10 +128,11 @@ final class Rows {
         float size = RowPlan.MOD_ICON, inside = 28, scale = ui.c.scale();
         Image picture = row.picture == null ? null : row.picture.apply(Math.round(size * scale));
         if (picture != null) {
-            ui.c.image(picture, x + (size - picture.width / scale) / 2, y + (h - picture.height / scale) / 2, -1);
+            float left = x + (size - picture.width / scale) / 2, top = y + (h - picture.height / scale) / 2;
+            ui.c.shapes.inside(left, top, picture.width / scale, picture.height / scale, Corner.KEY, () -> ui.c.image(picture, left, top, -1));
             return;
         }
-        ui.raised(x, y + (h - size) / 2, size, size, ROUND_MOD, ui.theme.control);
+        ui.raised(x, y + (h - size) / 2, size, size, Corner.KEY, ui.theme.control);
         ui.icon(row.icon, x + (size - inside) / 2, y, h, inside, ui.theme.quiet);
     }
 

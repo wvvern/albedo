@@ -38,6 +38,7 @@ public final class GameSurface implements Surface {
     private final String namespace;
     private final Minecraft mc = Minecraft.getInstance();
     private final Map<String, DynamicTexture> textures = new HashMap<>();
+    private final Behind behind;
     //? if >=1.21.6 {
     /** What the last frame drew, which most often is the same again. */
     private final java.util.List<Quads> drawn = new java.util.ArrayList<>();
@@ -55,6 +56,7 @@ public final class GameSurface implements Surface {
 
     GameSurface(String namespace) {
         this.namespace = namespace;
+        behind = new Behind(namespace);
     }
 
     //? if >=26.1 {
@@ -126,7 +128,25 @@ public final class GameSurface implements Surface {
     }
 
     @Override
+    public boolean blur(float deviation) {
+        if (!behind.prepare(width(), height(), deviation)) return false;
+        //? if <1.21.6 {
+        /*// Here the game has drawn all that is behind the menu, and later versions do it after this.
+        behind.draw();
+        net.minecraft.client.renderer.texture.AbstractTexture texture = behind.newTexture();
+        if (texture != null) mc.getTextureManager().register(id(GAME), texture);
+        *///?}
+        return true;
+    }
+
+    @Override
     public void free(String texture) {
+        if (texture.equals(GAME)) {
+            //? if <1.21.6
+            /*mc.getTextureManager().release(id(GAME));*/
+            behind.free();
+            return;
+        }
         DynamicTexture known = textures.remove(texture);
         mc.getTextureManager().release(id(texture));
         // Older versions only free it on the graphics card.
@@ -137,10 +157,16 @@ public final class GameSurface implements Surface {
     @Override
     public void quads(String texture, float[] at, int[] argb, int count) {
         float unit = 1f / scale();
+        //? if <1.21.6 {
+        /*// The pictures of the game begin at the bottom.
+        boolean isUpsideDown = texture.equals(GAME);
+        *///?}
         //? if >=1.21.6 {
+        Behind game = texture.equals(GAME) ? behind : null;
+        net.minecraft.client.gui.render.TextureSetup setup = game != null ? game.texture() : Quads.setup(textures.get(texture));
         Quads known = next < drawn.size() ? drawn.get(next) : null, quads = known;
-        if (known == null || !known.isOf(textures.get(texture), at, count, unit, g.guiWidth(), g.guiHeight())) {
-            quads = new Quads(textures.get(texture), at, argb, count, unit, g.guiWidth(), g.guiHeight());
+        if (known == null || !known.isOf(setup, at, count, unit, g.guiWidth(), g.guiHeight())) {
+            quads = new Quads(setup, game, at, argb, count, unit, g.guiWidth(), g.guiHeight());
             while (drawn.size() > next) drawn.remove(drawn.size() - 1);
             drawn.add(quads);
         }
@@ -152,7 +178,7 @@ public final class GameSurface implements Surface {
         *///?}
         //?} elif >=1.21.2 {
         /*g.drawSpecial(source -> corners(source.getBuffer(net.minecraft.client.renderer.RenderType.guiTextured(id(texture))), at, argb, count,
-            unit, 0));
+            unit, 0, isUpsideDown));
         *///?} elif >=1.17 {
         /*//? if >=1.20
         g.flush();
@@ -165,11 +191,11 @@ public final class GameSurface implements Surface {
         RenderSystem.setShaderFogStart(Float.MAX_VALUE);
         //? if >=1.21 {
         com.mojang.blaze3d.vertex.BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, FORMAT);
-        corners(buffer, at, argb, count, unit, 0);
+        corners(buffer, at, argb, count, unit, 0, isUpsideDown);
         com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(buffer.buildOrThrow());
         //?} else {
         /^Tesselator.getInstance().getBuilder().begin(VertexFormat.Mode.QUADS, FORMAT);
-        corners(Tesselator.getInstance().getBuilder(), at, argb, count, unit, 0);
+        corners(Tesselator.getInstance().getBuilder(), at, argb, count, unit, 0, isUpsideDown);
         Tesselator.getInstance().end();
         ^///?}
         RenderSystem.setShaderFogStart(fog);
@@ -180,7 +206,7 @@ public final class GameSurface implements Surface {
         // The alpha test throws away what is less than a tenth opaque.
         RenderSystem.disableAlphaTest();
         Tesselator.getInstance().getBuilder().begin(org.lwjgl.opengl.GL11.GL_QUADS, FORMAT);
-        corners(Tesselator.getInstance().getBuilder(), at, argb, count, unit, 0);
+        corners(Tesselator.getInstance().getBuilder(), at, argb, count, unit, 0, isUpsideDown);
         Tesselator.getInstance().end();
         RenderSystem.enableAlphaTest();
         *///?}
@@ -222,16 +248,17 @@ public final class GameSurface implements Surface {
     }
     //?}
 
-    static void corners(VertexConsumer buffer, float[] at, int[] argb, int count, float unit, float z) {
+    static void corners(VertexConsumer buffer, float[] at, int[] argb, int count, float unit, float z, boolean isUpsideDown) {
         for (int i = 0; i < count; i++) {
             int o = i * NUMBERS, color = argb[i];
             for (int corner = 0; corner < 4; corner++) {
                 int x = corner < 2 ? 0 : 2, y = corner == 0 || corner == 3 ? 1 : 3;
+                float u = at[o + 4 + x], v = isUpsideDown ? 1 - at[o + 4 + y] : at[o + 4 + y];
                 //? if >=1.21 {
-                buffer.addVertex(at[o + x] * unit, at[o + y] * unit, z).setColor(color).setUv(at[o + 4 + x], at[o + 4 + y]);
+                buffer.addVertex(at[o + x] * unit, at[o + y] * unit, z).setColor(color).setUv(u, v);
                 //?} else {
                 /*buffer.vertex(at[o + x] * unit, at[o + y] * unit, z).color(color >> 16 & 255, color >> 8 & 255, color & 255, color >>> 24)
-                    .uv(at[o + 4 + x], at[o + 4 + y]).endVertex();
+                    .uv(u, v).endVertex();
                 *///?}
             }
         }

@@ -16,14 +16,26 @@ import java.util.function.Consumer;
  */
 public final class Painter {
     private final Pen pen = new Pen();
+    private static final float DEVIATION = 24;
+    private boolean isGlass;
     private final Deque<int[]> clips = new ArrayDeque<>();
     private final Deque<Float> fades = new ArrayDeque<>();
     public final Shapes shapes = new Shapes(pen);
     public final Writer writer = new Writer(pen);
 
+    /** For each frame, before anything else: the game behind the menu, blurred. Returns true when all must be drawn again. */
+    public boolean blur(Surface surface, float scale) {
+        boolean was = isGlass;
+        isGlass = surface.blur(DEVIATION * scale);
+        return was != isGlass;
+    }
+
+    /** Whether shapes.glass shows the game. */
+    public boolean isGlass() { return isGlass; }
+
     /** Forgets what was drawn and starts again. scale: real pixels for each unit. */
     public void begin(Surface surface, float scale) {
-        if (scale != pen.scale) clear();
+        if (scale != pen.scale) forget();
         pen.scale = scale;
         pen.opacity = 1;
         pen.surface = surface;
@@ -55,6 +67,12 @@ public final class Painter {
 
     /** The menu closes: nothing is drawn any more. */
     public void clear() {
+        forget();
+        if (isGlass) pen.surface.free(Surface.GAME);
+        isGlass = false;
+    }
+
+    private void forget() {
         if (pen.images != null) pen.images.freeAll();
         pen.images = null;
         writer.forget();
@@ -63,8 +81,11 @@ public final class Painter {
 
     public float scale() { return pen.scale; }
 
-    /** The thickness of a border in real pixels. */
-    public int thin() { return Math.max(1, (int) pen.scale); }
+    /** The thickness of a line, in units. */
+    public float thinnest() { return thin() / pen.scale; }
+
+    /** The same in real pixels. */
+    private int thin() { return Math.max(1, (int) pen.scale); }
 
     /** For all that comes next: weaker by this part, 1 as it is. Each needs its unfade. */
     public void fade(float part) {
@@ -96,6 +117,15 @@ public final class Painter {
     public void upright(float x, float y, float h, int argb) {
         int left = pen.pixel(x);
         pen.images.fill(pen.sheet, left, pen.pixel(y), left + thin(), pen.pixel(y + h), pen.color(argb));
+    }
+
+    /** Inside of a rectangle, as thick as a line. */
+    public void frame(float x, float y, float w, float h, int argb) {
+        float thin = thinnest();
+        line(x, y, w, argb);
+        line(x, y + h - thin, w, argb);
+        upright(x, y + thin, h - 2 * thin, argb);
+        upright(x + w - thin, y + thin, h - 2 * thin, argb);
     }
 
     public void icon(Icon icon, float x, float y, float size, int argb) {

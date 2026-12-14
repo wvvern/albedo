@@ -14,7 +14,10 @@ public interface InstalledMod {
     /** Stands for the mod where it has no picture. */
     Icon icon();
 
-    /** The PNG file in the jar of the mod that shows its real icon, at least 96 pixels wide. Without such a file the menu shows icon(). */
+    /**
+     * The PNG file in the jar of the mod that shows its real icon, 256 pixels wide, which is enough for every window. Without such a file the menu
+     * shows icon().
+     */
     default String picture() { return "/" + id() + "-icon.png"; }
 
     boolean isOn();
