@@ -204,7 +204,10 @@ public final class ChromaFrames<A> {
         if (DevMode.enabled()) DevMode.hooks().chromaFrameEnd(targets);
     }
 
-    /** Gives the atlases back their painted colors, before the game or Albedo writes into them. */
+    /**
+     * Gives the atlases back their painted colors, before the game or Albedo writes into them. A write of another mod is lost if it comes
+     * after a frame and before the textures tick.
+     */
     public void restore() {
         if (shown.isEmpty()) return;
         to(Pass.IDLE);
