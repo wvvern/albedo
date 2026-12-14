@@ -30,6 +30,7 @@ import org.joml.Vector4f;
 public final class PearlSky {
     private static GpuBuffer sphere;
     private static int vertexCount;
+    private static SkyImage shown;
     /** The transforms of the sharp sky of the sky pass, which waits for the solid world. */
     private static final SkyDefer<GpuBufferSlice> DEFER = new SkyDefer<>();
     // The texture with no blend, no depth test or write and no cull (the sky is the first thing in the frame), compiled on
@@ -51,8 +52,15 @@ public final class PearlSky {
 
     private PearlSky() {}
 
+    /** The game compiles a sky shader in the background, so the sky of before stays until the new one can be sharp at once. */
     static void frameStart() {
         DEFER.frameStart();
+        SkyImage next = Albedo.skyImage();
+        if (next == null || !SharpSky.compiling(next)) shown = next;
+    }
+
+    static SkyImage image() {
+        return shown;
     }
 
     private static GpuBuffer buildSphere() {
@@ -66,7 +74,7 @@ public final class PearlSky {
      * because a texture write is not allowed inside a pass.
      */
     public static void beforePass(boolean overworldSkybox) {
-        SkyImage img = Albedo.skyImage();
+        SkyImage img = shown;
         if (img == null || !overworldSkybox) return;
         BakedSkyTexture.upload(img);
         if (sphere == null) sphere = buildSphere();
@@ -83,7 +91,7 @@ public final class PearlSky {
 
     /** Draws the last uploaded image in the shared sky pass, also when a newer one waits for the next frame, and returns false when there is no custom sky. */
     public static boolean draw(RenderPass pass) {
-        SkyImage img = Albedo.skyImage();
+        SkyImage img = shown;
         DynamicTexture texture = BakedSkyTexture.current();
         if (img == null || texture == null || sphere == null) return false;
         float k = ModernSky.brightness(img);

@@ -28,6 +28,7 @@
 - fix: Show each ready-made sky as it was made, where it took over the star trails and the turning of the sky before it
 - feat: Name each switch on the World page for what it hides, such as Hide titles, so that on means hidden. Your settings stay as they are
 - feat: Show each change in the world while the menu is open
+- fix: Change to another custom sky without a blurred one in between on 26.3
 - fix: Keep opaque blocks opaque: a hidden or see-through grass block is black or in its full color, as other blocks are, where you saw caves through it
 - feat: Set the opacity of a color with its own slider on the pages of the textures
 - feat: Copy an exception or a layer of the sky, and hide a layer with one click

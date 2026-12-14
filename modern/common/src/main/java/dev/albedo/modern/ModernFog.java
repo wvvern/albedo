@@ -37,7 +37,7 @@ public final class ModernFog {
      */
     private static float[] rgb(Camera camera) {
         if (fogHidesSky(camera)) return null;
-        SkyImage img = Albedo.skyImage();
+        SkyImage img = ModernSky.image();
         if (img != null && ModernSky.vanillaWithPack()) return null;
         net.minecraft.client.multiplayer.ClientLevel level = Minecraft.getInstance().level;
         if (level == null || level.dimension() != net.minecraft.world.level.Level.OVERWORLD) img = null;

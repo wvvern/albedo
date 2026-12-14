@@ -20,6 +20,7 @@ import com.mojang.renderpearl.api.textures.AddressMode;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import dev.albedo.core.shader.ShaderState;
 import dev.albedo.core.sky.SkyClock;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyProgram;
@@ -144,6 +145,11 @@ final class SharpSky {
         SkyTurn turn = ModernSky.turn(img);
         if (img.program().moves() || !turn.still()) writeFrame(block, img.program().at(SkyClock.longSeconds(), turn));
         return true;
+    }
+
+    /** Starts or goes on with the compile of the shader that draws this image sharp, and returns whether it still runs. */
+    static boolean compiling(SkyImage img) {
+        return ModernSky.wantsSharp(img) && SHARP.get(img.sharpSteps()).compile() == ShaderState.RUNNING;
     }
 
     /** True when the sky shader draws the image of the last {@link #prepare}. */

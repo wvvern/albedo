@@ -41,13 +41,22 @@ public final class ModernSky {
         *///?}
     }
 
+    /** The custom sky of this frame, or null. */
+    static SkyImage image() {
+        //? if renderpearl {
+        return PearlSky.image();
+        //?} else {
+        /*return Albedo.skyImage();
+        *///?}
+    }
+
     /** True when the custom sky replaces the vanilla sky disc in this frame. */
     public static boolean active() {
-        return Albedo.skyImage() != null && !vanillaWithPack();
+        return image() != null && !vanillaWithPack();
     }
 
     public static boolean hidesStars() {
-        SkyImage img = Albedo.skyImage();
+        SkyImage img = image();
         return img != null && !vanillaWithPack() && img.design().celestial() == SkyDesign.Celestial.HIDE;
     }
 
