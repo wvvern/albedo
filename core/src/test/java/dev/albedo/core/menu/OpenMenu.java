@@ -56,6 +56,7 @@ final class OpenMenu implements Menu {
         PageData page = page();
         List<BlockData> all = new ArrayList<BlockData>(page.top);
         all.addAll(page.blocks);
+        if (page.bottom != null) all.addAll(page.bottom);
         for (int i = 0; i < all.size(); i++) {
             all.addAll(all.get(i).left);
             all.addAll(all.get(i).right);
