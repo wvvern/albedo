@@ -80,6 +80,19 @@ public final class LegacyChroma {
         return out;
     }
 
+    /**
+     * A token that a reload changes, which can put new colors into the same object and the same GL texture: for an atlas the first sprite
+     * but not the missing one, which lives as long as the atlas.
+     */
+    static Object layout(AbstractTexture texture) {
+        if (!(texture instanceof TextureMap)) return ((SimpleTextureUpload.State) texture).albedo$load();
+        TextureMap atlas = (TextureMap) texture;
+        for (TextureAtlasSprite sprite : ((TextureMapAccessor) atlas).albedo$sprites().values()) {
+            if (sprite != atlas.getMissingSprite()) return sprite;
+        }
+        return atlas;
+    }
+
     private static final class Backend implements ChromaFrames.Backend<AbstractTexture> {
         private LegacyChromaTarget.Program program;
 
@@ -99,10 +112,9 @@ public final class LegacyChroma {
             return new LegacyChromaTarget(program, texture.getGlTextureId(), size);
         }
 
-        /** The texture itself, so that only a paint change or a new texture makes the texels again. */
         @Override
         public Object layout(AbstractTexture texture) {
-            return texture;
+            return LegacyChroma.layout(texture);
         }
 
         @Override

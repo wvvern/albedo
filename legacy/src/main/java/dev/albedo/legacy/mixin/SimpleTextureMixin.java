@@ -28,10 +28,12 @@ public abstract class SimpleTextureMixin extends AbstractTexture implements Simp
 
     private boolean albedo$blur;
     private boolean albedo$clamp;
+    private Object albedo$load;
 
     @Redirect(method = "loadTexture", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/texture/TextureUtil;readBufferedImage(Ljava/io/InputStream;)Ljava/awt/image/BufferedImage;"))
     private BufferedImage albedo$flatten(InputStream in) throws IOException {
+        albedo$load = new Object();
         return LegacyHooks.processTexture((SimpleTexture) (Object) this, textureLocation, TextureUtil.readBufferedImage(in));
     }
 
@@ -57,5 +59,10 @@ public abstract class SimpleTextureMixin extends AbstractTexture implements Simp
     @Override
     public boolean albedo$clamp() {
         return albedo$clamp;
+    }
+
+    @Override
+    public Object albedo$load() {
+        return albedo$load;
     }
 }

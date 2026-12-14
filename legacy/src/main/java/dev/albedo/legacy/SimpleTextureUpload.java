@@ -19,6 +19,9 @@ public final class SimpleTextureUpload implements TextureStore.Upload {
         boolean albedo$blur();
 
         boolean albedo$clamp();
+
+        /** Another one after each time that the game loads the texture. */
+        Object albedo$load();
     }
 
     private final SimpleTexture texture;
