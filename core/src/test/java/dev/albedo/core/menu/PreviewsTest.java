@@ -26,6 +26,8 @@ import java.util.Collections;
 import java.util.Deque;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -62,8 +64,15 @@ class PreviewsTest {
     private final Deque<Runnable> ahead = new ArrayDeque<Runnable>();
     private final Deque<Runnable> later = new ArrayDeque<Runnable>();
     private Profile now = VANILLA;
-    private final Previews previews = new Previews(new Thumbnails(store, location -> null, PreviewsTest::fail), () -> now, work::add, work::add,
+    private final Previews previews = new Previews(new Thumbnails(store, location -> null, PreviewsTest::fail), this::now, work::add, work::add,
             ahead::add, later::add, PreviewsTest::fail);
+
+    private final Set<Thread> askers = ConcurrentHashMap.newKeySet();
+
+    private Profile now() {
+        askers.add(Thread.currentThread());
+        return now;
+    }
 
     private static void fail(Throwable e) { throw new AssertionError(e); }
 
@@ -216,6 +225,22 @@ class PreviewsTest {
         } finally {
             SkyView.unseenMs = before;
         }
+    }
+
+    @Test
+    void onlyTheClientThreadAsksForTheSettings() throws InterruptedException {
+        texture("block/stone", 16, 16, GRAY);
+        for (Block block : new Block[]{previews.sky(), previews.place(Category.BLOCKS), previews.teams()}) draw(block, 1000, 100);
+        for (int round = 0; round < 3; round++) {
+            Thread other = new Thread(() -> {
+                finish();
+                prepare();
+            });
+            other.start();
+            other.join();
+            draw(previews.sky(), 1000, 100);
+        }
+        assertEquals(Collections.singleton(Thread.currentThread()), askers);
     }
 
     @Test
