@@ -62,6 +62,7 @@ final class TextureView implements Drawing {
     private List<Thumbnail> look = Collections.emptyList();
     private Painted shown;
     private Image image;
+    private float scale;
 
     /**
      * @param stamp a number that changes with the textures of the game
@@ -74,9 +75,29 @@ final class TextureView implements Drawing {
         picture = new Picture<Key, Painted>(worker, errors, this::paint);
     }
 
+    /** The picture is asked for with the page, because the page already has to know whether it moves. */
     Block block() {
+        if (shown != null) painted(image.width, image.height, scale);
         Painted last = picture.last();
-        return last == null || last.speed > 0 ? Block.moving(Block.Size.NORMAL, this) : Block.preview(Block.Size.NORMAL, this);
+        return last == null || last.speed > 0 || !isCurrent() ? Block.moving(Block.Size.NORMAL, this) : Block.preview(Block.Size.NORMAL, this);
+    }
+
+    private boolean isCurrent() { return new Key(now.get(), stamp.getAsInt(), 0, 0).sameLook(picture.lastKey()); }
+
+    /** Whether the last picture has all that the key wants, apart from the moment of a rainbow. */
+    private boolean has(Key key) {
+        Painted last = picture.last();
+        return key.sameLook(picture.lastKey()) && last.textures.size() >= Math.min(key.shown, last.count);
+    }
+
+    /** Another look is there at once when it can be, but the next colors of a rainbow come when they are ready. */
+    private Painted painted(int width, int height, float scale) {
+        Key key = key(width, height, scale);
+        if (has(key)) return picture.of(key);
+        picture.soon(key);
+        // How many have room is known only now, as after a look that hid all of them.
+        key = key(width, height, scale);
+        return has(key) ? picture.last() : picture.soon(key);
     }
 
     private Key key(int width, int height, float scale) {
@@ -110,11 +131,12 @@ final class TextureView implements Drawing {
 
     @Override
     public void draw(Canvas canvas, int width, int height) {
-        Painted p = picture.of(key(width, height, canvas.scale()));
+        scale = canvas.scale();
+        Painted p = painted(width, height, scale);
         if (p == null || p.textures.isEmpty()) return;
         if (p != shown || image.width != width || image.height != height) {
             shown = p;
-            image = image(p, width, height, canvas.scale());
+            image = image(p, width, height, scale);
         }
         canvas.image(image, 0, 0, width, height);
     }

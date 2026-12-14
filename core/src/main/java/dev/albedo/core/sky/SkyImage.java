@@ -60,6 +60,9 @@ public final class SkyImage {
 
     public int termTextureHeight() { return program.terms() == 0 ? 1 : termHeight * program.terms(); }
 
+    /** About how much memory the pixels take. */
+    public int bytes() { return 4 * argb.length + 2 * terms.length; }
+
     public boolean drawsSharp() { return design.render() == SkyDesign.Render.SHARP && program.drawsSharp(); }
 
     public SkyImage withDesign(SkyDesign next) {

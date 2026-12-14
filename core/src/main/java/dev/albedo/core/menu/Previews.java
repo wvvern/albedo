@@ -15,8 +15,8 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -53,7 +53,8 @@ final class Previews {
 
     private final Thumbnails textures;
     private final Supplier<Profile> now;
-    private final Executor worker;
+    /** The thread of the previews, for which the menu can wait, and the one of all that takes longer. */
+    private final Executor quick, worker;
     private final Consumer<Throwable> errors;
     private final Map<Category, TextureView> places = new EnumMap<Category, TextureView>(Category.class);
     private final TextureView teams;
@@ -63,17 +64,31 @@ final class Previews {
     private Category someOf;
     private List<String> someIds;
 
-    Previews(Thumbnails textures, Supplier<Profile> now, Consumer<Throwable> errors) { this(textures, now, worker(), errors); }
+    Previews(Thumbnails textures, Supplier<Profile> now, Consumer<Throwable> errors) {
+        this(textures, now, worker("albedo-previews", Thread.NORM_PRIORITY), worker("albedo-pictures", Thread.MIN_PRIORITY),
+                worker("albedo-skies", Thread.MIN_PRIORITY), errors);
+    }
 
-    /** @param errors receives what goes wrong on the thread of the pictures */
-    Previews(Thumbnails textures, Supplier<Profile> now, Executor worker, Consumer<Throwable> errors) {
+    private Previews(Thumbnails textures, Supplier<Profile> now, Executor quick, Executor worker, ScheduledExecutorService ahead,
+            Consumer<Throwable> errors) {
+        this(textures, now, quick, worker, ahead, r -> ahead.schedule(r, 1, TimeUnit.SECONDS), errors);
+    }
+
+    /**
+     * @param ahead the thread that prepares skies
+     * @param later the same thread, about a second later
+     * @param errors receives what goes wrong on the threads of the pictures
+     */
+    Previews(Thumbnails textures, Supplier<Profile> now, Executor quick, Executor worker, Executor ahead, Executor later,
+            Consumer<Throwable> errors) {
         this.textures = textures;
         this.now = now;
+        this.quick = quick;
         this.worker = worker;
         this.errors = errors;
         for (Category c : SHOWN.keySet()) places.put(c, view(p -> pictures(p, c, SHOWN.get(c))));
         teams = view(this::players);
-        sky = new SkyView(now, textures, worker, errors);
+        sky = new SkyView(now, textures, quick, worker, ahead, later, errors);
         icons = new Icons(now, textures, worker, errors);
     }
 
@@ -83,7 +98,7 @@ final class Previews {
         SHOWN.put(c, Collections.unmodifiableList(out));
     }
 
-    private TextureView view(Function<Profile, List<Thumbnail>> of) { return new TextureView(now, textures::stamp, of, worker, errors); }
+    private TextureView view(Function<Profile, List<Thumbnail>> of) { return new TextureView(now, textures::stamp, of, quick, errors); }
 
     /** The textures that stand for a category. */
     Block place(Category c) { return places.get(c).block(); }
@@ -130,13 +145,14 @@ final class Previews {
         return out;
     }
 
-    private static Executor worker() {
-        ThreadPoolExecutor pool = new ThreadPoolExecutor(1, 1, 30, TimeUnit.SECONDS, new LinkedBlockingQueue<Runnable>(), r -> {
-            Thread t = new Thread(r, "albedo-pictures");
+    private static ScheduledExecutorService worker(String name, int priority) {
+        ScheduledThreadPoolExecutor pool = new ScheduledThreadPoolExecutor(1, r -> {
+            Thread t = new Thread(r, name);
             t.setDaemon(true);
-            t.setPriority(Thread.MIN_PRIORITY);
+            t.setPriority(priority);
             return t;
         });
+        pool.setKeepAliveTime(30, TimeUnit.SECONDS);
         pool.allowCoreThreadTimeOut(true);
         return pool;
     }

@@ -57,9 +57,11 @@ class PreviewsTest {
 
     private final TextureStore store = new TextureStore();
     private final Deque<Runnable> work = new ArrayDeque<Runnable>();
+    private final Deque<Runnable> ahead = new ArrayDeque<Runnable>();
+    private final Deque<Runnable> later = new ArrayDeque<Runnable>();
     private Profile now = VANILLA;
-    private final Previews previews = new Previews(new Thumbnails(store, location -> null, PreviewsTest::fail), () -> now, work::add,
-            PreviewsTest::fail);
+    private final Previews previews = new Previews(new Thumbnails(store, location -> null, PreviewsTest::fail), () -> now, work::add, work::add,
+            ahead::add, later::add, PreviewsTest::fail);
 
     private static void fail(Throwable e) { throw new AssertionError(e); }
 
@@ -75,6 +77,8 @@ class PreviewsTest {
     }
 
     private void finish() { while (!work.isEmpty()) work.remove().run(); }
+
+    private void prepare() { while (!ahead.isEmpty()) ahead.remove().run(); }
 
     private static Paper draw(Block block, int w, int h) {
         Paper paper = new Paper();
@@ -186,6 +190,53 @@ class PreviewsTest {
         SkyDesign turning = SkyPresets.DUSK.withTurning(SkyTurning.DEFAULT);
         now = now.with(Category.SKY, now.get(Category.SKY).withSky(turning));
         assertTrue(moves(previews.sky()));
+    }
+
+    @Test
+    void thePreparedSkiesAreFreedAfterThePageCloses() {
+        int before = SkyView.unseenMs;
+        try {
+            SkyView.unseenMs = Integer.MAX_VALUE;
+            drawn(previews.sky(), 64, 32);
+            prepare();
+            later.remove().run();
+            assertEquals(1, later.size(), "the page is still open");
+            draw(previews.sky(), 64, 32);
+            assertTrue(ahead.isEmpty());
+            SkyView.unseenMs = 0;
+            later.remove().run();
+            assertTrue(later.isEmpty());
+            draw(previews.sky(), 64, 32);
+            assertEquals(1, ahead.size(), "they are prepared again for the next visit");
+            prepare(); // the page closes before the end
+            draw(previews.sky(), 64, 32);
+            assertEquals(1, ahead.size());
+        } finally {
+            SkyView.unseenMs = before;
+        }
+    }
+
+    @Test
+    void anotherSizeStopsThePreparationOfTheOneBefore() {
+        drawn(previews.sky(), 64, 32);
+        assertEquals(1, ahead.size());
+        draw(previews.sky(), 128, 32);
+        prepare();
+        drawn(previews.sky(), 64, 32);
+        assertEquals(1, ahead.size(), "the first preparation did not end");
+    }
+
+    @Test
+    void aTurningSkyDoesNotWaitForTheSkiesThatArePrepared() throws InterruptedException {
+        SkyDesign turning = SkyPresets.DUSK.withTurning(SkyTurning.DEFAULT.withTurnsPerDay(2));
+        now = now.with(Category.SKY, now.get(Category.SKY).withStyle(Appearance.Mode.LAYERS).withSky(turning));
+        Image first = drawn(previews.sky(), 1400, 100).images.get(0);
+        assertEquals(1400, first.width);
+        assertEquals(1, ahead.size(), "the other skies are not ready yet");
+        Thread.sleep(600);
+        Image next = drawn(previews.sky(), 1400, 100).images.get(0);
+        assertEquals(1400, next.width);
+        assertNotSame(first, next);
     }
 
     @Test
