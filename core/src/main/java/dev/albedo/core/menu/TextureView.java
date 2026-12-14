@@ -11,7 +11,6 @@ import dev.albedo.settingsui.api.Drawing;
 import dev.albedo.settingsui.api.Image;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.Executor;
@@ -61,8 +60,8 @@ final class TextureView implements Drawing {
     /** Only for the thread of the pictures. */
     private Key lookOf;
     private List<Thumbnail> look = Collections.emptyList();
-    private List<PixelBuffer.Heap> shown = Collections.emptyList();
-    private List<Image> images = Collections.emptyList();
+    private Painted shown;
+    private Image image;
 
     /**
      * @param stamp a number that changes with the textures of the game
@@ -113,25 +112,26 @@ final class TextureView implements Drawing {
     public void draw(Canvas canvas, int width, int height) {
         Painted p = picture.of(key(width, height, canvas.scale()));
         if (p == null || p.textures.isEmpty()) return;
-        keep(p.textures);
-        Grid grid = grid(p, width, height, canvas.scale());
-        for (int i = 0; i < Math.min(grid.shown, images.size()); i++) {
-            Image img = images.get(i);
-            int w = img.width * grid.step, h = img.height * grid.step;
-            canvas.image(img, grid.x(i), grid.y(i) + (p.height * grid.step - h) / 2, w, h);
+        if (p != shown || image.width != width || image.height != height) {
+            shown = p;
+            image = image(p, width, height, canvas.scale());
         }
+        canvas.image(image, 0, 0, width, height);
     }
 
-    /** The game gets a new image only for a texture with other pixels. */
-    private void keep(List<PixelBuffer.Heap> next) {
-        if (next == shown) return;
-        List<Image> made = new ArrayList<Image>(next.size());
-        for (int i = 0; i < next.size(); i++) {
-            PixelBuffer.Heap t = next.get(i);
-            boolean same = i < shown.size() && Arrays.equals(t.argb(), shown.get(i).argb());
-            made.add(same ? images.get(i) : new Image(t.width(), t.height(), t.argb()));
+    /** One picture with all of them, because the menu keeps each small one that it ever got until it closes, and a rainbow makes many. */
+    private static Image image(Painted p, int width, int height, float scale) {
+        Grid grid = grid(p, width, height, scale);
+        int[] out = new int[width * height];
+        for (int i = 0; i < Math.min(grid.shown, p.textures.size()); i++) {
+            PixelBuffer.Heap t = p.textures.get(i);
+            int left = grid.x(i), top = grid.y(i) + (p.height - t.height()) * grid.step / 2;
+            for (int y = Math.max(0, -top); y < Math.min(t.height() * grid.step, height - top); y++) {
+                for (int x = Math.max(0, -left); x < Math.min(t.width() * grid.step, width - left); x++) {
+                    out[(top + y) * width + left + x] = t.argb()[y / grid.step * t.width() + x / grid.step];
+                }
+            }
         }
-        images = made;
-        shown = next;
+        return new Image(width, height, out);
     }
 }

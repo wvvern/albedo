@@ -91,25 +91,39 @@ class PreviewsTest {
 
     private static boolean moves(Block block) { return ((BlockData) block).moves; }
 
+    /** The colors in the middle of the textures of a preview that has one row of them. */
+    private static List<Integer> textures(Paper paper) {
+        List<Integer> out = new ArrayList<Integer>();
+        if (paper.images.isEmpty()) return out;
+        Image image = paper.images.get(0);
+        int row = image.height / 2 * image.width, start = -1;
+        for (int x = 0; x < image.width; x++) {
+            if (image.argb()[row + x] == 0) start = -1;
+            else if (start < 0) start = x;
+            if (start >= 0 && image.argb()[row + x + 1] == 0) out.add(image.argb()[row + (start + x) / 2]);
+        }
+        return out;
+    }
+
     private static int color(Image image) { return image.argb()[image.width * 8 + 8]; }
 
     private void look(Category c, Appearance a) { now = now.with(c, now.get(c).withAppearance(a)); }
 
     @Test
-    void onlyATextureWithOtherPixelsIsUploadedAgain() {
+    void aPreviewIsOnePictureThatIsNewOnlyForAnotherLookOrSize() {
         texture("block/stone", 16, 16, GRAY);
         texture("block/dirt", 16, 16, BROWN);
         assertTrue(moves(previews.place(Category.BLOCKS)), "it looks for the first picture in each frame");
-        List<Image> before = drawn(previews.place(Category.BLOCKS), 640, 150).images;
-        assertEquals(2, before.size());
+        Paper before = drawn(previews.place(Category.BLOCKS), 640, 150);
+        assertEquals(1, before.images.size());
+        assertEquals(Arrays.asList(GRAY, BROWN), textures(before));
         assertFalse(moves(previews.place(Category.BLOCKS)));
+        assertSame(before.images.get(0), draw(previews.place(Category.BLOCKS), 640, 150).images.get(0));
         now = now.with(Category.BLOCKS, now.get(Category.BLOCKS).withRuleAt(0, ExceptionsTest.rule("Dirt", "dirt")));
-        List<Image> after = drawn(previews.place(Category.BLOCKS), 640, 150).images;
-        assertSame(before.get(0), after.get(0));
-        assertNotSame(before.get(1), after.get(1));
-        assertEquals(0xFFA12722, color(after.get(1)), "a texture with a look of its own has it here too");
-        draw(previews.place(Category.BLOCKS), 800, 300);
-        assertTrue(work.isEmpty(), "another size needs no new pictures");
+        Paper after = drawn(previews.place(Category.BLOCKS), 640, 150);
+        assertEquals(Arrays.asList(GRAY, 0xFFA12722), textures(after), "a texture with a look of its own has it here too");
+        assertNotSame(after.images.get(0), draw(previews.place(Category.BLOCKS), 800, 300).images.get(0));
+        assertTrue(work.isEmpty(), "another size needs no new paint");
     }
 
     @Test
@@ -133,8 +147,8 @@ class PreviewsTest {
     @Test
     void whatHasNoRoomIsPaintedWhenItGetsSome() {
         for (String name : new String[]{"stone", "dirt", "sand", "bricks", "glass", "obsidian"}) texture("block/" + name, 16, 16, GRAY);
-        int few = drawn(previews.place(Category.BLOCKS), 120, 126).images.size();
-        assertEquals(6, drawn(previews.place(Category.BLOCKS), 900, 126).images.size());
+        int few = textures(drawn(previews.place(Category.BLOCKS), 120, 126)).size();
+        assertEquals(6, textures(drawn(previews.place(Category.BLOCKS), 900, 126)).size());
         assertTrue(few < 6);
     }
 
@@ -142,9 +156,7 @@ class PreviewsTest {
     void anExceptionShowsItsTextures() {
         texture("block/stone", 16, 16, GRAY);
         texture("block/dirt", 16, 16, BROWN);
-        List<Image> images = drawn(previews.exception(Category.BLOCKS, Arrays.asList("minecraft:dirt")), 640, 150).images;
-        assertEquals(1, images.size());
-        assertEquals(BROWN, color(images.get(0)));
+        assertEquals(Arrays.asList(BROWN), textures(drawn(previews.exception(Category.BLOCKS, Arrays.asList("minecraft:dirt")), 640, 150)));
         assertEquals(0, drawn(previews.exception(Category.BLOCKS, new ArrayList<String>()), 640, 150).images.size());
     }
 
@@ -153,10 +165,10 @@ class PreviewsTest {
         texture("entity/steve", 64, 32, GRAY);
         Teams teams = Teams.OFF.withOn(true).withLook(Appearance.solid(0xFFFFFFFF)).with(TeamColor.values()[1], false);
         now = now.with(Category.PLAYERS, now.get(Category.PLAYERS).withTeams(teams));
-        List<Image> players = drawn(previews.teams(), 900, 400).images;
+        List<Integer> players = textures(drawn(previews.teams(), 1200, 100));
         assertEquals(TeamColor.values().length - 1, players.size());
-        assertEquals(teams.color(TeamColor.values()[0]), color(players.get(0)));
-        assertEquals(teams.color(TeamColor.values()[2]), color(players.get(1)));
+        assertEquals(teams.color(TeamColor.values()[0]), players.get(0).intValue());
+        assertEquals(teams.color(TeamColor.values()[2]), players.get(1).intValue());
     }
 
     @Test
