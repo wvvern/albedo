@@ -1,6 +1,6 @@
 {
-  "version": "f31b223",
-  "commit": "f31b223c206fad99c3da836e89d456020f7ea3bc",
+  "version": "052b839",
+  "commit": "052b839efe9046cc7bfc3b1e9827d334cc443865",
   "files": {
     "core/src/harness/java/dev/albedo/settingsui/harness/Gallery.java": "c95ab7a264239e5ac66e5972a69c65f180b1204af14cd6e92501e32ca8383a90",
     "core/src/harness/java/dev/albedo/settingsui/harness/MenuCommands.java": "aa5730a78c78a1e2a6daf3c2698b44e277fe2e556f5b4fef9d135fa81cdbbeb7",
@@ -58,9 +58,9 @@
     "core/src/main/java/dev/albedo/settingsui/internal/menu/Keys.java": "7f138aca96cd7766f4a49e48e6ebcbad0fa8f8d5efd103c831fab4962655ed9d",
     "core/src/main/java/dev/albedo/settingsui/internal/menu/Label.java": "d1769a86611b7b3125adaf3eec24e0ae2ca78c5475b01df30d19cffd895615f9",
     "core/src/main/java/dev/albedo/settingsui/internal/menu/Memory.java": "5749a016975f69e32efdccedd8a719fb7710dc7ad7e6d47fecf6772e4f2f60e0",
-    "core/src/main/java/dev/albedo/settingsui/internal/menu/MenuView.java": "07cc8bf824daa2c9fa4c941d7274445092e81f3e080499bd3413cf4461661bc4",
+    "core/src/main/java/dev/albedo/settingsui/internal/menu/MenuView.java": "1cc1daa1bd1aae0efa3c13d72c2c61f13d8dd1afc8bb9ec82011a42959f5840f",
     "core/src/main/java/dev/albedo/settingsui/internal/menu/ModPictures.java": "2cc151c350e7c55158e821207a335ad6b12850ac7ace9ccec039e9b2d33eea0d",
-    "core/src/main/java/dev/albedo/settingsui/internal/menu/PageView.java": "6724fa57fdeab70d92e05d314e0bab9db96ada28ed7a9e64f2dd703aac349c9e",
+    "core/src/main/java/dev/albedo/settingsui/internal/menu/PageView.java": "053109788427d86f70a3a9d7c99cc14136cd1a521bf099dd5631e520fdb4f1d1",
     "core/src/main/java/dev/albedo/settingsui/internal/menu/Popovers.java": "74890b4617b158f548a77c2743b49e52bc4f624f23344e3a20dd6f54c013b739",
     "core/src/main/java/dev/albedo/settingsui/internal/menu/RowPlan.java": "699e416f885af0ca90ed51255bbe57a10daf990fd8b019279e2b7bf497e0df7c",
     "core/src/main/java/dev/albedo/settingsui/internal/menu/Rows.java": "cec8ad20dbd4c6b192a99b780a7bc7d7eee0bd40d7f5f2be29d9f5cad5a626d3",

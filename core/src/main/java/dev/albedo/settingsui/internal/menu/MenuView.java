@@ -94,6 +94,7 @@ public final class MenuView implements Game.View, Menu {
     void go(List<String> path) {
         memory.path = path;
         memory.scroll = 0;
+        mostScroll = 0;
         String focus = state.focus;
         state.forget();
         state.focus = focus;

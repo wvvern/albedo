@@ -54,8 +54,9 @@ final class PageView {
             y += h + Sizes.GAP;
         }
         if (isTop) y -= Sizes.GAP;
-        if (!fills && page.bottom == null) scroll(x, y, w, end - y);
-        else if (!fills) withBottom(x, y, w, end - s.bottom);
+        if (fills) view.scroll(y, 0, 0);
+        else if (page.bottom == null) scroll(x, y, w, end - y);
+        else withBottom(x, y, w, end - s.bottom);
         if (page.foot != null) foot(end);
     }
 
