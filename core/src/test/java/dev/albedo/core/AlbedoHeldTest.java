@@ -6,6 +6,7 @@ import dev.albedo.core.config.Config;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.ServerRule;
 import dev.albedo.core.config.Toggle;
+import dev.albedo.core.sky.SkyPresets;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The settings while a menu changes them: each change shows there, a finished one is saved, and the world waits until the menu is left. */
+/** The settings while a menu changes them: each change shows there, a finished one is saved, and the world takes it as soon as it rests. */
 class AlbedoHeldTest {
     private final Albedo albedo = CoreFixture.albedo();
     private final FakePlatform p = CoreFixture.platform();
@@ -47,8 +48,11 @@ class AlbedoHeldTest {
 
     private int work() { return p.uploads + p.reloads + p.rebuilds; }
 
+    /** The ticks after which a change rests. */
+    private void rest() { for (int i = 0; i < 3; i++) albedo.clientTick(true); }
+
     @Test
-    void theWorldIsPaintedOnceWhenTheMenuIsLeft() throws IOException {
+    void theWorldTakesAChangeWhileTheMenuIsOpenWhenItRests() throws IOException {
         Config before = albedo.config();
         Policy world = Albedo.currentPolicy();
         Config red = null;
@@ -59,22 +63,37 @@ class AlbedoHeldTest {
             albedo.clientTick(true);
         }
         assertEquals(before, CoreFixture.saved(), "a change that goes on is not saved");
-        assertTrue(albedo.keep());
-        assertEquals(red, CoreFixture.saved());
-        assertEquals(red, albedo.config());
-        Config dark = red.withProfile(red.activeProfile().with(Toggle.SHADING, false));
-        albedo.show(dark);
-        assertTrue(albedo.keep());
         assertEquals(0, work());
         assertSame(world, Albedo.currentPolicy(), "a texture that loads now gets the look of the world around it");
-
-        albedo.left();
+        rest();
         assertTrue(p.uploads > 0);
+        assertEquals(before, CoreFixture.saved());
+        assertTrue(albedo.keep());
+        assertEquals(red, CoreFixture.saved());
+        p.resetCounters();
+        rest();
+        assertEquals(0, work(), "the world has it");
+
+        albedo.show(red.withProfile(red.activeProfile().with(Toggle.SHADING, false)));
+        assertTrue(albedo.keep());
+        rest();
         assertEquals(1, p.rebuilds);
         assertFalse(Albedo.currentPolicy().shows(Toggle.SHADING));
         p.resetCounters();
         albedo.left();
         assertEquals(0, work());
+    }
+
+    @Test
+    void theWorldTakesAnotherSkyWhileTheMenuIsOpen() {
+        for (SkyPresets.Preset sky : SkyPresets.all()) {
+            Config c = albedo.config();
+            Profile profile = c.activeProfile();
+            CategorySettings now = profile.get(Category.SKY);
+            albedo.show(c.withProfile(profile.with(Category.SKY, now.withStyle(Appearance.Mode.LAYERS).withSky(sky.design()))));
+            rest();
+            assertEquals(sky.design(), Albedo.currentPolicy().skyDesign(), sky.key());
+        }
     }
 
     @Test
@@ -98,7 +117,7 @@ class AlbedoHeldTest {
     }
 
     @Test
-    void whatHappensOutsideOfTheMenuWaitsForTheWorldToo() throws IOException {
+    void whatHappensOutsideOfTheMenuReachesTheWorldToo() throws IOException {
         albedo.show(blocks(albedo.config(), 0xFFFF0000));
         albedo.keep();
         File file = new File(CoreFixture.dir(), "albedo/config.json");
@@ -109,8 +128,7 @@ class AlbedoHeldTest {
         assertEquals(0xFF00FF00, albedo.config().activeProfile().get(Category.BLOCKS).appearance().color());
         albedo.toggle();
         assertFalse(albedo.config().enabled());
-        assertEquals(0, work());
-        albedo.left();
+        rest();
         assertTrue(p.uploads > 0);
         assertSame(Policy.DISABLED, Albedo.currentPolicy());
     }

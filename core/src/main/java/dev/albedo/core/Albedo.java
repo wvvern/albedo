@@ -34,6 +34,8 @@ public final class Albedo {
     public static final String NAME = "Albedo";
     private static final String MESSAGE_PREFIX = NAME + ": ";
     private static final int SLOW_TICK_INTERVAL = 20;
+    /** The ticks without a change after which the world takes what the menu shows, so that a moving slider does not paint each step. */
+    private static final int SETTLE_TICKS = 3;
     private static final int SKY_WIDTH = 2048, SKY_HEIGHT = 1024;
     private static final int COLORMAP_SIZE = 256;
 
@@ -48,8 +50,12 @@ public final class Albedo {
     private Profile replaced;
     private volatile Config effective;
     private volatile Policy policy = Policy.DISABLED;
-    /** Whether a menu changes the settings, so that the world keeps its policy until {@link #left}. */
+    /** Whether a menu changes the settings, so that the world takes them only when they rest for {@link #SETTLE_TICKS}. */
     private boolean held;
+    /** The ticks until the world takes the settings of the menu, or 0 when it has them. */
+    private int settling;
+    /** Whether the resources must reload as soon as the player finished the change. */
+    private boolean reloadDue;
     /** Whether the menu showed something that the file does not have. */
     private boolean unkept;
     private final Store<Config> settings = Store.of(new Settings<Config>() {
@@ -126,7 +132,8 @@ public final class Albedo {
 
     private void update() {
         effective = visit.effective(config);
-        if (!held) takePolicy();
+        if (held) settling = SETTLE_TICKS;
+        else takePolicy();
     }
 
     private void takePolicy() {
@@ -276,6 +283,8 @@ public final class Albedo {
                 }
             }
         }
+        if (settling > 0 && --settling == 0) settle();
+        if (reloadDue && !unkept) reloadNow();
         if (stale) refresh(policy);
         DevMode.hooks().tick();
     }
@@ -352,7 +361,7 @@ public final class Albedo {
 
     /**
      * Takes settings that a menu made from {@link #config}, as often as a slider moves: nothing is saved before {@link #keep}, and the
-     * world stays as it is until {@link #left}.
+     * world takes them a moment after the last move.
      */
     public void show(Config next) {
         if (next.equals(effective)) return;
@@ -378,14 +387,26 @@ public final class Albedo {
         return !unkept && !unsaved || save();
     }
 
-    /** The menu is gone, for whatever reason: the world takes the settings, with one repaint at most. */
+    /** The menu is gone, for whatever reason: the world takes what it does not have yet. */
     public RefreshResult left() {
         if (unkept) save();
         if (!held) return RefreshResult.painted(0, false, 0);
         held = false;
+        RefreshResult result = settling > 0 ? settle() : RefreshResult.painted(0, false, 0);
+        if (reloadDue) reloadNow();
+        return result;
+    }
+
+    private RefreshResult settle() {
+        settling = 0;
         Policy old = policy;
         takePolicy();
         return refresh(old);
+    }
+
+    private void reloadNow() {
+        reloadDue = false;
+        platform.reloadResources();
     }
 
     private void watchServer() {
@@ -412,7 +433,9 @@ public final class Albedo {
         String line = result.describe();
         if (result.outcome == RefreshResult.Outcome.RELOADED) {
             platform.warn(line, null);
-            platform.reloadResources();
+            // A reload takes the mouse from the menu, so it waits for the end of a drag.
+            if (held && unkept) reloadDue = true;
+            else reloadNow();
         } else if (line != null) {
             platform.info(line);
         }

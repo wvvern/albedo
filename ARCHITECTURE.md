@@ -13,7 +13,7 @@ Albedo repaints textures when the game loads them, before any renderer sees them
 
 ## What a change does
 
-Each change makes a new `Policy`, an immutable answer to every question of the renderer. A change in the menu does so when the menu closes. `Albedo.refresh` then does only what changed again:
+Each change makes a new `Policy`, an immutable answer to every question of the renderer. A change in the menu does so a moment after the last move of a slider. `Albedo.refresh` then does only what changed again:
 
 ```mermaid
 flowchart LR

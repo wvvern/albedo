@@ -87,7 +87,7 @@ wait 5
 key DOWN
 wait 5
 screenshot 09-keyboard
-# The changes reach the world when the menu closes.
+# The changes reach the world while the menu is open.
 menu open profiles
 wait 10
 menu click profile/quake-white/row
