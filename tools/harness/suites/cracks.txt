@@ -13,6 +13,7 @@ legacy: run tp @p 0.5 4 0.5 176 3
 profilejson {"albedoProfile":1,"name":"cracks","profile":{"blocks":{"mode":"solid","color":"#C0C0C0"},"block_breaking":{"mode":"recolor","color":"#808080","chroma":100,"chromaSpeed":100,"chromaSaturation":100},"shading":false}}
 fullbright on
 wait 40
+keepframe
 modern: crack -1 -59 -4 2
 modern: crack 0 -59 -4 5
 modern: crack 1 -59 -4 7
@@ -22,6 +23,7 @@ legacy: crack 0 5 -4 5
 legacy: crack 1 5 -4 7
 legacy: crack 0 6 -4 9
 wait 10
+framechanged cracks
 frames 10 k01-row
 wait 10
 screenshot k02-later

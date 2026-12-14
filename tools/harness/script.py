@@ -15,7 +15,7 @@ from tools.report import ToolError
 
 SUITES = Path(__file__).with_name("suites")
 BUILD_PREFIX = re.compile(r"^(modern|legacy):\s*")
-HEIGHT_WORDS = {"fill": (3, 6), "setblock": (3,), "tp": (4,), "summon": (4,), "particle": (4,)}
+HEIGHT_WORDS = {"crack": (2,), "fill": (3, 6), "setblock": (3,), "tp": (4,), "summon": (4,), "particle": (4,)}
 OLD_GROUND_OFFSET = 64
 
 
@@ -71,9 +71,10 @@ def old_grass_name(line: str) -> str:
 def move_scene_up(line: str) -> str:
     """Shift superflat Y coordinates in [-64, 0) up by 64 for pre-1.18 world height."""
     words = line.split(" ")
-    if words[0] != "run" or len(words) < 5:
+    if len(words) < 5:
         return line
-    for index in HEIGHT_WORDS.get(words[1], ()):
+    verb = words[1] if words[0] == "run" else words[0]
+    for index in HEIGHT_WORDS.get(verb, ()):
         try:
             height = float(words[index])
         except (IndexError, ValueError):
