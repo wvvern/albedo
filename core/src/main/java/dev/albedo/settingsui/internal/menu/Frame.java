@@ -33,10 +33,13 @@ final class Frame {
         this.s = ui.sizes;
     }
 
-    void draw() {
+    /** shown: how much of the darkness and the shadow is there already, from 0 to 1. */
+    void draw(float shown) {
+        ui.c.fade(shown);
         ui.darken();
         ui.c.shapes.shadow(s.x, s.y, s.w, s.h, Corner.WINDOW, SHADOW, 12, 32, -8, ui.theme.shade);
         ui.c.shapes.shadow(s.x, s.y, s.w, s.h, Corner.WINDOW, SHADOW, 2, 6, 0, Theme.NEAR_WINDOW);
+        ui.c.unfade();
         ui.ground(s.x, s.y, s.w, s.h, Corner.WINDOW, ui.grounds.window);
         bar();
         if (s.side > 0) side();

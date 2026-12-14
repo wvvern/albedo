@@ -7,6 +7,7 @@ import dev.albedo.settingsui.api.Page;
 import dev.albedo.settingsui.api.Pages;
 import dev.albedo.settingsui.api.Place;
 import dev.albedo.settingsui.api.Text;
+import dev.albedo.settingsui.internal.draw.Shapes.Corner;
 import dev.albedo.settingsui.internal.menu.State.Over;
 import dev.albedo.settingsui.internal.page.BlockData;
 import dev.albedo.settingsui.internal.page.History;
@@ -64,6 +65,8 @@ public final class MenuView implements Game.View, Menu {
     private String closedWith;
     /** When it was first shown, or long ago. */
     private long opened;
+    /** How much of the menu is not there yet, from 1 to 0. */
+    private float hidden;
     private long moves, blink, tipSince = Long.MAX_VALUE;
     private String tip, said = "";
     private final boolean followsAnother;
@@ -123,9 +126,11 @@ public final class MenuView implements Game.View, Menu {
             if (!host.game.isDown(closedWith)) close();
             return;
         }
-        look();
         long now = now();
-        float hidden = hidden(now);
+        if (ui == null) begin(now);
+        held.look();
+        float left = Math.max(0, 1 - (now - opened) / (float) FADE);
+        hidden = left * left;
         frames++;
         // The game can show a screen again that it closed before.
         isGone = false;
@@ -149,30 +154,25 @@ public final class MenuView implements Game.View, Menu {
         boolean tips = tip != null && !showsTip && now - tipSince >= TIP;
         if (isNew || changed || phase != blink || moves > 0 || tips || host.painter.isFull() || !ui.isSameAt(x, y)) {
             blink = phase;
-            if (now > moves) moves = 0;
+            if (now >= moves) moves = 0;
             for (int i = 0; i < TRIES && (i == 0 || changed); i++) build(surface, x, y, now);
             changed = false;
             host.shows = this;
             narrate(x, y);
         }
         host.painter.show(surface);
-        if (hidden > 0) host.painter.veil(surface, hidden);
     }
 
-    /** How much of the menu is not there yet, from 1 to 0. */
-    private float hidden(long now) {
-        if (ui == null) opened = followsAnother ? now - FADE : now;
-        float left = Math.max(0, 1 - (now - opened) / (float) FADE);
-        return left * left;
+    private void begin(long now) {
+        holdKeys();
+        opened = followsAnother ? now - FADE : now;
+        moves = opened + FADE;
     }
 
-    /** At the keys. One that was down before the menu was there does not close it. */
-    private void look() {
-        if (ui == null) {
-            held.hold(host.game.menuKey());
-            held.hold(host.game.inventoryKey());
-        }
-        held.look();
+    /** One that is down before the menu is there, or while the mouse is, does not close it. The game may not tell of it. */
+    private void holdKeys() {
+        held.hold(host.game.menuKey());
+        held.hold(host.game.inventoryKey());
     }
 
     private boolean isNoteOld(long now) {
@@ -208,9 +208,12 @@ public final class MenuView implements Game.View, Menu {
             sizes = new Sizes(surface.width(), surface.height(), homeHeight);
             changed = true;
         }
-        new Frame(this, ui, over).draw();
+        float veil = host.painter.isGlass() ? hidden : 0;
+        new Frame(this, ui, over).draw(1 - veil);
         body.draw();
         over.draw();
+        // Only over the window, because the picture has nothing of what the game draws over its world.
+        if (veil > 0) ui.c.shapes.veil(sizes.x, sizes.y, sizes.w, sizes.h, Corner.WINDOW, Math.round(255 * veil) << 24 | 0xFFFFFF);
         if (state.byKey) {
             Hit focus = state.hit(state.focus);
             if (focus != null && !focus.isField && focus.isSeen()) ui.ring(focus);
@@ -459,6 +462,7 @@ public final class MenuView implements Game.View, Menu {
     @Override
     public void release() {
         if (!state.down) return;
+        holdKeys();
         Hit hit = state.pressed;
         state.down = false;
         state.pressed = null;
@@ -485,10 +489,9 @@ public final class MenuView implements Game.View, Menu {
 
     @Override
     public boolean key(String key, boolean ctrl, boolean shift) {
-        if (ui == null) return true;
-        boolean isNew = held.press(key);
-        if (state.down) return true;
+        if (ui == null || state.down) return true;
         boolean[] used = {true};
+        boolean isNew = held.press(key);
         run(() -> used[0] = new Keyboard(this).key(key, isNew, ctrl, shift));
         return used[0];
     }

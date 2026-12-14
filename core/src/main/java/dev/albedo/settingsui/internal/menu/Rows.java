@@ -26,6 +26,8 @@ final class Rows {
     private final Ui ui;
     private final Controls controls;
     private final Popovers over;
+    /** The room at the right that the parts of the rows leave free, for a scroll bar. */
+    float aside;
 
     Rows(MenuView view, Ui ui, Controls controls, Popovers over) {
         this.view = view;
@@ -49,7 +51,7 @@ final class Rows {
         }
     }
 
-    float behind(RowData row) { return row.inside == null ? 0 : RowPlan.behind(row); }
+    float behind(RowData row) { return aside + (row.inside == null ? 0 : RowPlan.behind(row)); }
 
     float height(RowData row, Place place, float w, boolean hasLine) {
         return new RowPlan(row, place, w - behind(row), ui, controls).height(hasLine);
@@ -176,7 +178,7 @@ final class Rows {
     private void arrow(RowData row, float x, float y, float h) {
         boolean isOpen = view.isOpen(row);
         Icon icon = isOpen ? Icon.DOWN : Icon.RIGHT;
-        Hit hit = ui.iconButton(row.id + "/inside", icon, row.name.get(), x, y + (h - Sizes.SMALL_BUTTON) / 2, ui.theme.quiet,
+        Hit hit = ui.iconButton(row.id + "/inside", icon, null, x, y + (h - Sizes.SMALL_BUTTON) / 2, ui.theme.quiet,
             () -> view.turnInside(row));
         hit.spoken = Ui.say(isOpen ? "open" : "closed", row.name.get());
     }

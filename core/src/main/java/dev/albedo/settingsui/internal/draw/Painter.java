@@ -23,7 +23,7 @@ public final class Painter {
     public final Shapes shapes = new Shapes(pen);
     public final Writer writer = new Writer(pen);
 
-    /** For each frame, before anything else: the game behind the menu, blurred. Returns true when all must be drawn again. fades: for veil. */
+    /** For each frame, before anything else: the game behind the menu, blurred. Returns true when all must be drawn again. fades: for Shapes.veil. */
     public boolean blur(Surface surface, float scale, boolean fades) {
         boolean was = isGlass;
         isGlass = surface.blur(DEVIATION * scale, fades);
@@ -63,15 +63,6 @@ public final class Painter {
         pen.surface = surface;
         pen.images.use(surface);
         pen.sheet.send(surface);
-    }
-
-    /**
-     * The game as it is, over all that was shown, so that the menu is one picture and its parts do not show through each other. part: from 0 to 1,
-     * how much of the menu it hides. Nothing where the game cannot be blurred.
-     */
-    public void veil(Surface surface, float part) {
-        int argb = Math.round(255 * part) << 24 | 0xFFFFFF;
-        if (isGlass) surface.quads(Surface.SHARP, new float[] {0, 0, surface.width(), surface.height(), 0, 0, 1, 1}, new int[] {argb}, 1);
     }
 
     /** The menu closes: nothing is drawn any more. */

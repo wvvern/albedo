@@ -88,9 +88,9 @@ public final class Shapes {
         return (x0, y0, x1, y1) -> pen.images.fill(pen.sheet, x0, y0, x1, y1, color);
     }
 
-    private Part game(int argb) {
+    private Part game(String texture, int argb) {
         float w = pen.surface.width(), h = pen.surface.height();
-        return (x0, y0, x1, y1) -> pen.sheet.quad(Surface.GAME, x0, y0, x1, y1, x0 / w, y0 / h, x1 / w, y1 / h, argb);
+        return (x0, y0, x1, y1) -> pen.sheet.quad(texture, x0, y0, x1, y1, x0 / w, y0 / h, x1 / w, y1 / h, argb);
     }
 
     public void box(float x, float y, float w, float h, Corner corner, int argb) { new Box(x, y, w, h, corner).inside(fill(argb)); }
@@ -111,10 +111,17 @@ public final class Shapes {
     public void cut(float x, float y, float w, float h, Corner corner, int argb) { new Box(x, y, w, h, corner).outside(fill(argb)); }
 
     /** The game behind the menu, blurred, in this shape. Only where the painter says so. argb: white leaves it as it is. */
-    public void glass(float x, float y, float w, float h, Corner corner, int argb) { new Box(x, y, w, h, corner).inside(game(argb)); }
+    public void glass(float x, float y, float w, float h, Corner corner, int argb) { new Box(x, y, w, h, corner).inside(game(Surface.GAME, argb)); }
 
     /** The same outside of the corners of a box. */
-    public void cutGlass(float x, float y, float w, float h, Corner corner, int argb) { new Box(x, y, w, h, corner).outside(game(argb)); }
+    public void cutGlass(float x, float y, float w, float h, Corner corner, int argb) {
+        new Box(x, y, w, h, corner).outside(game(Surface.GAME, argb));
+    }
+
+    /** The game as it is, over a box that fades in. It is one picture then, whose parts do not show through each other. */
+    public void veil(float x, float y, float w, float h, Corner corner, int argb) {
+        new Box(x, y, w, h, corner).inside(game(Surface.SHARP, argb));
+    }
 
     /** Inside of a box. top: the color of what is open to above. */
     public void border(float x, float y, float w, float h, Corner corner, int argb, int top) {

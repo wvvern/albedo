@@ -15,17 +15,16 @@ final class HeldKeys {
         this.game = game;
     }
 
-    /** Returns true for a new press. */
+    /** Returns true for a new press. A repeat can come when the key is up already, in the same frame, so only look forgets it. */
     boolean press(String key) {
-        look();
         if (keys.contains(key)) return false;
         hold(key);
         return true;
     }
 
     /** Null is no key. */
-    void hold(String key) { if (key != null && game.isDown(key)) keys.add(key); }
+    void hold(String key) { if (key != null && !keys.contains(key) && game.isDown(key)) keys.add(key); }
 
-    /** Forgets the keys that are up again. */
+    /** In each frame: forgets the keys that are up again. */
     void look() { for (int i = keys.size() - 1; i >= 0; i--) if (!game.isDown(keys.get(i))) keys.remove(i); }
 }

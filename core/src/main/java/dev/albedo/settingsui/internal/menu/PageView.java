@@ -6,6 +6,7 @@ import dev.albedo.settingsui.internal.draw.Shapes.Corner;
 import dev.albedo.settingsui.internal.page.BlockData;
 import dev.albedo.settingsui.internal.page.BlockData.Kind;
 import dev.albedo.settingsui.internal.page.PageData;
+import dev.albedo.settingsui.internal.theme.Theme;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -86,35 +87,41 @@ final class PageView {
         float below = page.bottom.isEmpty() ? 0 : blocks.height(page.bottom, w) + Sizes.GAP, high = blocks.height(page.blocks, w), top = y + s.top;
         float shown = Math.max(0, Math.min(high, end - below - top));
         BlockData only = page.blocks.size() == 1 ? page.blocks.get(0) : null;
-        if (only != null && Blocks.hasRows(only)) list(only, x, top, w, shown, high);
+        if (only != null && Blocks.hasRows(only)) list(only, x, top, w, shown, high > shown + 0.5f);
         else scroll(x, y, w, shown + s.top);
         blocks.draw(page.bottom, "bottom", x, top + shown + Sizes.GAP, w);
     }
 
     /** One block whose rows scroll inside of it. */
-    private void list(BlockData block, float x, float y, float w, float shown, float high) {
-        boolean isCut = high > shown + 0.5f;
-        float most = isCut ? high - shown : 0, scroll = view.scroll(y, shown, most);
+    private void list(BlockData block, float x, float y, float w, float shown, boolean isCut) {
+        blocks.aside(isCut ? Sizes.SCROLL_BAR : 0);
+        float high = blocks.height(block, w), most = isCut ? high - shown : 0, scroll = view.scroll(y, shown, most);
         int first = ui.state.hits.size();
-        blocks.list(block, "block0", x, y, w, shown, scroll, isCut ? Sizes.SCROLL_BAR : 0);
+        blocks.list(block, "block0", x, y, w, shown, scroll);
+        blocks.aside(0);
         for (Hit hit : ui.state.hits.subList(first, ui.state.hits.size())) hit.scrolls = true;
-        if (isCut) bar(x + w - 1 - Sizes.SCROLL_BAR, y + Sizes.BAR_END, shown - 2 * Sizes.BAR_END, high, scroll, most);
+        float step = ui.c.pixel(), right = x + w - step;
+        // Free of the border around it.
+        if (isCut) bar(right - Sizes.SCROLL_BAR, right - 3 * step, y + 3 * step, shown - 6 * step, high, scroll, most);
         if (ui.state.over == null) ui.state.follow(block.rows);
     }
 
     private void scroll(float x, float y, float w, float h) {
         Sizes s = ui.sizes;
-        float content = s.top + blocks.height(page.blocks, w) + s.bottom, most = Math.max(0, content - h);
+        // What stands below the blocks has that room below itself.
+        float content = s.top + blocks.height(page.blocks, w) + (page.bottom == null ? s.bottom : 0), most = Math.max(0, content - h);
         float scroll = view.scroll(y, h, most);
         float[] before = ui.area(s.pageX(), y, s.pageW(), h);
         int first = ui.state.hits.size();
         blocks.draw(page.blocks, "block", x, y + s.top - scroll, w);
         for (Hit hit : ui.state.hits.subList(first, ui.state.hits.size())) hit.scrolls = true;
         ui.leave(before);
-        if (most > 0 && !view.isHome()) bar(s.pageX() + s.pageW() - Sizes.SCROLL_BAR, y, h, content, scroll, most);
+        float right = s.pageX() + s.pageW() - Sizes.SCROLL_BAR;
+        if (most > 0 && !view.isHome()) bar(right, right + 1, y, h, content, scroll, most);
     }
 
-    private void bar(float x, float y, float h, float content, float scroll, float most) {
+    /** left: of what is drawn. */
+    private void bar(float x, float left, float y, float h, float content, float scroll, float most) {
         float thumb = Math.max(LEAST_THUMB, h * h / content), way = h - thumb, top = y + way * scroll / most;
         Hit hit = ui.hit("scroll", x, y, Sizes.SCROLL_BAR, h, (px, py) -> {
             boolean isOnThumb = py >= top && py < top + thumb;
@@ -124,6 +131,6 @@ final class PageView {
         hit.hasFocus = false;
         hit.drag = (px, py) -> view.scrollTo((py - y - view.heldBar()) / way * most);
         ui.over(hit);
-        ui.c.fill(x + 1, top, 2 * ui.c.pixel(), thumb, ui.theme.hover);
+        ui.c.fill(left, top, 2 * ui.c.pixel(), thumb, ui.theme.faint(Theme.TRACK));
     }
 }

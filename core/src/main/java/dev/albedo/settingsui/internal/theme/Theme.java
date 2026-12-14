@@ -24,6 +24,8 @@ public final class Theme {
 
     /** The same in all themes: what darkens the game, then the shadow close to the window, and to what lies over the page. */
     public static final int BEHIND = 0x4D000000, NEAR_WINDOW = 0x33000000, NEAR_POPUP = 0x22000000;
+    /** How strong the track of a slider is, and a scroll bar, see faint. */
+    public static final int TRACK = 0x4D;
 
     /** Also what the file says, so it never changes. */
     public final String name;
@@ -64,6 +66,9 @@ public final class Theme {
         picture = argb(b[8]);
         chosen = argb(b[9]);
     }
+
+    /** The color of hints, less than opaque. */
+    public int faint(int opacity) { return opacity << 24 | faint & 0xFFFFFF; }
 
     /** What lies below everything else. */
     public static final class Grounds {

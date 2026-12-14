@@ -258,14 +258,14 @@ final class Ui {
 
     static String say(String kind, Object... words) { return Text.of("albedo.ui.say." + kind, words).get(); }
 
-    /** Only an icon. action: null while it is off. */
+    /** Only an icon. name: null when the words beside it say the same. action: null while it is off. */
     Hit iconButton(String id, Icon icon, String name, float x, float y, int argb, Runnable action) {
         Hit hit = hit(id, x, y, Sizes.SMALL_BUTTON, Sizes.SMALL_BUTTON, action);
         hit.hasFocus = action != null;
-        hit.spoken = say("button", name);
+        if (name != null) hit.spoken = say("button", name);
         boolean over = over(hit), lit = over && action != null;
         if (lit) c.shapes.box(x, y, hit.w, hit.h, Corner.KEY, theme.control);
-        if (over) tip(name, hit);
+        if (over && name != null) tip(name, hit);
         c.fade(action == null ? OFF : 1);
         icon(icon, x + (hit.w - Sizes.ICON) / 2, y, hit.h, Sizes.ICON, lit && argb == theme.quiet ? theme.ink : argb);
         c.unfade();

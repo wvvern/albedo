@@ -134,16 +134,16 @@ final class State {
         edit = null;
     }
 
-    /** The chosen row of a list comes into view with the page, and later one that is new. */
+    /** The chosen row of a list comes into view with the page, and later one that is new, but not those that a search finds. */
     void follow(List<RowData> now) {
         List<String> ids = new ArrayList<>();
-        String shown = null;
+        List<String> found = new ArrayList<>();
         for (RowData row : now) {
             ids.add(row.id);
-            if (rows == null ? row.chosen : !rows.contains(row.id)) shown = row.id;
+            if (rows == null ? row.chosen : !rows.contains(row.id)) found.add(row.id);
         }
         rows = ids;
-        if (shown != null) reveal = shown + "/row";
+        if (found.size() == 1) reveal = found.get(0) + "/row";
     }
 
     /** Another page opens. */

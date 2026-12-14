@@ -129,13 +129,16 @@ final class Blocks {
 
     static boolean hasRows(BlockData block) { return block.kind == Kind.CARD || block.kind == Kind.LIST || block.kind == Kind.ROWS; }
 
-    /** Such a block, of which only a part is shown. bar: the room at the right that the rows leave free. */
-    void list(BlockData block, String id, float x, float y, float w, float shown, float scroll, float bar) {
+    /** The room that the parts of all rows leave free at the right. */
+    void aside(float room) { rows.aside = room; }
+
+    /** Such a block, of which only a part is shown. */
+    void list(BlockData block, String id, float x, float y, float w, float shown, float scroll) {
         if (shown <= 0) return;
         ui.container(x, y, w, shown, () -> {
             float[] before = ui.area(x, y, w, shown);
-            if (block.kind == Kind.ROWS) manyRows(block, x, y - scroll, w - bar);
-            else card(block, id, x, y - scroll, w - bar);
+            if (block.kind == Kind.ROWS) manyRows(block, x, y - scroll, w);
+            else card(block, id, x, y - scroll, w);
             ui.leave(before);
         });
     }

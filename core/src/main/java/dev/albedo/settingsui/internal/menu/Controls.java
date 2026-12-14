@@ -12,6 +12,7 @@ import dev.albedo.settingsui.internal.draw.Weight;
 import dev.albedo.settingsui.internal.draw.Writer;
 import dev.albedo.settingsui.internal.page.ControlData;
 import dev.albedo.settingsui.internal.page.ControlData.Kind;
+import dev.albedo.settingsui.internal.theme.Theme;
 
 import java.util.List;
 import java.util.function.IntConsumer;
@@ -27,8 +28,8 @@ final class Controls {
     private static final float KNOB = 16, NUMBER = 48, SLIDER_HEIGHT = 20;
     private static final float WORD = 60, LARGE_CHIP = 26, PICTURE = 24, PICTURE_GAP = 4, NOTE_GAP = 6;
     private static final int MOST_PICTURES = 5;
-    /** How strong the track of a slider is, and the border of the knob of one that is muted. */
-    private static final int TRACK_OPACITY = 0x4D, QUIET_OPACITY = 0x99;
+    /** How strong the border of the knob of a muted slider is. */
+    private static final int QUIET_OPACITY = 0x99;
 
     private final MenuView view;
     private final Ui ui;
@@ -274,15 +275,13 @@ final class Controls {
             size = 2 * ui.c.pixels(KNOB / 2);
         float knob = x + (track - KNOB) * part + (KNOB - size) / 2, knobTop = y + (SLIDER_HEIGHT - size) / 2;
         float high = 2 * ui.c.pixel(), top = y + (SLIDER_HEIGHT - high) / 2;
-        ui.c.fill(x, top, track, high, faint(TRACK_OPACITY));
+        ui.c.fill(x, top, track, high, ui.theme.faint(Theme.TRACK));
         if (!quiet) ui.c.fill(x, top, knob - x, high, ui.theme.accent);
-        int line = quiet ? faint(QUIET_OPACITY) : ui.theme.accent;
+        int line = quiet ? ui.theme.faint(QUIET_OPACITY) : ui.theme.accent;
         ui.c.shapes.box(knob, knobTop, size, size, Corner.KEY, ui.theme.solid.window);
         ui.c.shapes.border(knob, knobTop, size, size, Corner.KEY, line, line);
         ui.text(Writer.digits(data.words()), false, Weight.TEXT, x + w - NUMBER - Sizes.GAP, y, NUMBER + Sizes.GAP, SLIDER_HEIGHT, ui.theme.quiet, 1);
     }
-
-    private int faint(int opacity) { return opacity << 24 | ui.theme.faint & 0xFFFFFF; }
 
     // A color.
 
