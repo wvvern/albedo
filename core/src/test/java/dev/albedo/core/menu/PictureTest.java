@@ -7,6 +7,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.locks.LockSupport;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -90,5 +93,42 @@ class PictureTest {
         fails.of("b");
         finish();
         assertEquals("b", fails.of("b"));
+    }
+
+    @Test
+    void aSliderWithSlowPicturesDoesNotStopTheGameAtEachStep() {
+        for (int paint : new int[] {20, 300}) {
+            ExecutorService thread = Executors.newSingleThreadExecutor();
+            try {
+                Picture<Integer, Integer> picture = new Picture<Integer, Integer>(thread, e -> { }, (key, newest) -> {
+                    LockSupport.parkNanos(key == 0 ? 0 : paint * 1_000_000L);
+                    return key;
+                });
+                picture.soon(0);
+                int waited = 0;
+                for (int step = 1; step <= 30; step++) {
+                    long start = System.nanoTime();
+                    picture.soon(step);
+                    if (System.nanoTime() - start > 5_000_000L) waited++;
+                }
+                assertTrue(waited <= 5, waited + " of 30 steps waited for pictures of " + paint + " ms");
+            } finally {
+                thread.shutdownNow();
+            }
+        }
+    }
+
+    @Test
+    void aFastPictureIsThereAtOnceAlsoInARow() {
+        int before = Picture.waitMs;
+        Picture.waitMs = 10_000;
+        ExecutorService thread = Executors.newSingleThreadExecutor();
+        try {
+            Picture<Integer, Integer> picture = new Picture<Integer, Integer>(thread, e -> { }, (key, newest) -> key);
+            for (int step = 0; step < 30; step++) assertEquals(step, picture.soon(step).intValue());
+        } finally {
+            thread.shutdownNow();
+            Picture.waitMs = before;
+        }
     }
 }

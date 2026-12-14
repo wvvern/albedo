@@ -4,23 +4,23 @@ import dev.albedo.core.config.SkyDesign;
 
 /** The brightness of a custom sky with {@link SkyDesign.Light#DAY_NIGHT}, from the vanilla sky formula, the same on every version. */
 public final class SkyLight {
-    /** The least brightness, so that a night sky keeps a trace of its colors. */
-    private static final float NIGHT = 0.04f;
+    /** The least brightness, at night and in thunder: dim, but all colors can be told apart and the stars are still bright. */
+    static final float NIGHT = 0.65f;
     static final double DAY_TICKS = 24000;
 
     private SkyLight() {}
 
     /**
-     * The factor for the sky and fog colors: 1 at noon in clear weather, low at night and in rain or thunder.
+     * The factor for the sky and fog colors: 1 at noon in clear weather, lower at night and in rain or thunder.
      *
      * @param dayTime the time of day in ticks, where 0 is sunrise and 6000 is noon
      * @param rain the rain level from 0 to 1
      * @param thunder the thunder level from 0 to 1
      */
     public static float brightness(double dayTime, float rain, float thunder) {
-        float day = (float) Math.max(0, Math.min(1, Math.cos(sunAngle(dayTime) * 2 * Math.PI) * 2.0 + 0.5));
+        float day = SkyMath.smooth(0, 1, (float) (Math.cos(sunAngle(dayTime) * 2 * Math.PI) * 2.0 + 0.5));
         float weather = (1 - 0.3f * rain) * (1 - 0.6f * thunder);
-        return Math.max(NIGHT, day * weather);
+        return Math.max(NIGHT, (NIGHT + (1 - NIGHT) * day) * weather);
     }
 
     /**

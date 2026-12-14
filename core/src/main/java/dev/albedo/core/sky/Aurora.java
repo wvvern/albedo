@@ -37,12 +37,41 @@ final class Aurora {
     static final float BAND = 8f;
     static final float GAP = 0.6f;
     static final float EDGE_ON = 2.5f;
+    /** The largest swing of the drift to both sides and the largest rise, in radians. */
+    static final double SWAY = Math.toRadians(12), RISE = Math.toRadians(14);
 
     private Aurora() {}
 
-    static float clock(double seconds, float speed) {
-        double t = seconds * speed * 2;
-        return (float) (t - PERIOD * Math.floor(t / PERIOD));
+    /** The seconds of the curtains for each second, where a speed of 50 percent is 1 and the double of it is four times as fast. */
+    static double rate(float speed) { return 4.0 * speed * speed; }
+
+    static float clock(double seconds) { return (float) (seconds - PERIOD * Math.floor(seconds / PERIOD)); }
+
+    /** How far the curtains went around the sky and up at a time of their clock, in radians. Both are 0 at 0 and after a period. */
+    static double[] path(int seed, float t) {
+        boolean east = Noise.unit(Noise.hash(0, 0, 3, seed + 801)) < 0.5f;
+        double turns = 3 + pick(1, seed, 2), sway = pick(2, seed, 5) + 5, rise = pick(3, seed, 5) + 6, phase = 2 * Math.PI * pick(4, seed, 64) / 64;
+        double around = turns * t * TURN + SWAY * (Math.sin(sway * t * TURN + phase) - Math.sin(phase));
+        return new double[]{east ? around : -around, RISE * (1 - Math.cos(rise * t * TURN)) / 2};
+    }
+
+    private static int pick(int i, int seed, int count) { return (int) (Noise.unit(Noise.hash(i, 0, 3, seed + 801)) * count); }
+
+    /** Turns the frame of a layer along its path, so that the curtains drift and the shader has nothing more to compute. */
+    static void drift(float[] block, int layer, float t) {
+        double[] path = path((int) block[SkyProgram.index(layer, SkyProgram.SEED)], t);
+        double ca = Math.cos(path[0]), sa = Math.sin(path[0]), cu = Math.cos(path[1]), su = Math.sin(path[1]);
+        int x = SkyProgram.index(layer, SkyProgram.LOCAL), y = x + 4, z = x + 8;
+        for (int row = x; row <= z; row += 4) {
+            double east = block[row], south = block[row + 2];
+            block[row] = (float) (east * ca - south * sa);
+            block[row + 2] = (float) (east * sa + south * ca);
+        }
+        for (int c = 0; c < 3; c++) {
+            double up = block[y + c], back = block[z + c];
+            block[y + c] = (float) (up * cu + back * su);
+            block[z + c] = (float) (back * cu - up * su);
+        }
     }
 
     static void sample(float[] block, int layer, float[] p, float footprint, float[] out) {

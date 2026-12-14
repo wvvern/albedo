@@ -77,9 +77,25 @@ public final class SkyBaker {
         return SkyGenerator.bake(design, width, height, parallel(stale));
     }
 
+    /** Bakes on the calling thread alone for as long as {@code hurry} does not say that somebody waits for it. */
+    public static SkyImage bakeAhead(SkyDesign design, int width, int height, BooleanSupplier stale, BooleanSupplier hurry) {
+        return SkyGenerator.bake(design, width, height, (count, row) -> {
+            for (int i = 0; i < count; i++) {
+                if (stale.getAsBoolean()) return false;
+                int from = i;
+                if (hurry.getAsBoolean()) return parallel(stale).run(count - from, k -> row.accept(from + k));
+                row.accept(i);
+            }
+            return true;
+        });
+    }
+
     /** Keeps a finished image only while no newer request came, under the lock of {@link #request} so that a clear stays. */
     private synchronized void publish(long mine, SkyImage done) {
-        if (generation.get() == mine) image = done;
+        if (generation.get() != mine) return;
+        SkyImage last = image;
+        if (last != null) done.program().goOnFrom(last.program(), SkyClock.longSeconds());
+        image = done;
     }
 
     /** Whether there is no image yet, but a bake of one runs. */

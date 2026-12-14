@@ -103,7 +103,7 @@ class SkyProgramTest {
         int layer = 0;
         while ((int) still[SkyProgram.index(layer, SkyProgram.KIND)] != SkyProgram.KIND_AURORA) layer++;
         float speed = still[SkyProgram.index(layer, SkyProgram.SPEED)];
-        assertEquals(Aurora.clock(3612.5, speed), frame[SkyProgram.index(layer, SkyProgram.CLOCK)]);
+        assertEquals(Aurora.clock(3612.5 * Aurora.rate(speed)), frame[SkyProgram.index(layer, SkyProgram.CLOCK)]);
         float[] m = turn.matrix();
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 3; col++) assertEquals(m[col * 4 + row], frame[SkyProgram.WORLD + row * 4 + col], 1e-6f);

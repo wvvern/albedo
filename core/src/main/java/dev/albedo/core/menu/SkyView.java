@@ -5,6 +5,7 @@ import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.CategorySettings;
 import dev.albedo.core.config.Profile;
+import dev.albedo.core.config.SkyDesign;
 import dev.albedo.core.sky.SkyClock;
 import dev.albedo.core.texture.Thumbnails;
 import dev.albedo.settingsui.api.Block;
@@ -12,6 +13,8 @@ import dev.albedo.settingsui.api.Canvas;
 import dev.albedo.settingsui.api.Drawing;
 import dev.albedo.settingsui.api.Image;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -21,7 +24,9 @@ final class SkyView implements Drawing {
     /** A wider picture shows with half of its pixels while a slider moves or the sky turns fast, because a whole one takes too long. */
     private static final int QUICK_WIDTH = 800;
     private static final double SECOND_STEPS = 10, FAST_STEPS = 3, DAY_SECONDS = 1200;
-    private static final int CLOUDS = 7, CLOUD = 0xBFFFFFFF, FAINT_CLOUD = 0x38FFFFFF;
+    /** The menu asks for the block of an open page several times in this time. */
+    static volatile int unseenMs = 1500;
+    private static final int CLOUDS = 7, MOST_PREPARED = 12, CLOUD = 0xBFFFFFFF, FAINT_CLOUD = 0x38FFFFFF;
 
     private static final class Key {
         final Profile profile;
@@ -50,19 +55,87 @@ final class SkyView implements Drawing {
     private final Supplier<Profile> now;
     private final Thumbnails textures;
     private final Picture<Key, PixelBuffer.Heap> quick, sharp;
+    /** The bakes of the skies that the player can choose, so that each is there at once. */
+    private final Picture<Key, Boolean> others;
+    private final Skyline small;
+    private final Executor later;
+    /** The width of the pictures of the quick thread. */
+    private volatile int smallWidth;
+    private volatile long seen;
+    /** Only for the thread that prepares. */
+    private boolean isWatched;
     private PixelBuffer.Heap shown;
     private Image image;
+    private int width, height;
 
-    SkyView(Supplier<Profile> now, Thumbnails textures, Executor worker, Consumer<Throwable> errors) {
+    /**
+     * @param quickly the thread of the pictures that the menu may wait for
+     * @param ahead the thread that only prepares skies, so that nothing else waits for them
+     * @param later the same thread, about a second later
+     */
+    SkyView(Supplier<Profile> now, Thumbnails textures, Executor quickly, Executor worker, Executor ahead, Executor later,
+            Consumer<Throwable> errors) {
         this.now = now;
         this.textures = textures;
-        Skyline small = new Skyline(textures), large = new Skyline(textures);
-        quick = new Picture<Key, PixelBuffer.Heap>(worker, errors, (key, newest) -> small.paint(key.profile, key.w, key.h, () -> false));
+        this.later = later;
+        small = new Skyline(textures);
+        Skyline large = new Skyline(textures);
+        quick = new Picture<Key, PixelBuffer.Heap>(quickly, errors, (key, newest) -> small.paint(key.profile, key.w, key.h, () -> false));
+        others = new Picture<Key, Boolean>(ahead, errors, this::prepare);
         sharp = new Picture<Key, PixelBuffer.Heap>(worker, errors, (key, newest) -> large.paint(key.profile, key.w, key.h,
                 () -> !key.sameSky(newest.get())));
     }
 
-    Block block() { return turns() ? Block.moving(Block.Size.HIGH, this) : Block.preview(Block.Size.HIGH, this); }
+    /** The picture is asked for with the page, because the page already has to know whether it changes in the next frames. */
+    Block block() {
+        seen = System.nanoTime();
+        return turns() || width == 0 || !isDone(now.get()) ? Block.moving(Block.Size.HIGH, this) : Block.preview(Block.Size.HIGH, this);
+    }
+
+    private boolean isDone(Profile p) {
+        picture(p, width, height, 0, false);
+        return key(p, width, height, 0).sameSky((width > QUICK_WIDTH ? sharp : quick).lastKey());
+    }
+
+    /** The custom skies that can show next, with the one of the style first. */
+    private static List<SkyDesign> choices(Profile p) {
+        List<SkyDesign> out = new ArrayList<SkyDesign>();
+        out.add(Skies.withLayers(p).get(Category.SKY).sky());
+        for (Skies.Choice c : Skies.of(p)) if (c.design() != null) out.add(Skies.choose(p, c).get(Category.SKY).sky());
+        return out.subList(0, Math.min(MOST_PREPARED, out.size()));
+    }
+
+    private Boolean prepare(Key key, Supplier<Key> newest) {
+        if (!isWatched) {
+            isWatched = true;
+            later.execute(this::freeUnseen);
+        }
+        Boolean done = small.prepare(choices(key.profile), key.w,
+                sky -> key.w != smallWidth || !isSeen() || isOther(key.profile) && !shows(sky),
+                sky -> isOther(key.profile) && shows(sky));
+        if (done == null) others.forget(); // so that it begins again when the page comes back, or this sky
+        return done;
+    }
+
+    /** Frees the prepared skies after the page closed, which the menu does not tell. On the thread that prepares. */
+    private void freeUnseen() {
+        if (isSeen()) {
+            later.execute(this::freeUnseen);
+            return;
+        }
+        isWatched = false;
+        others.forget();
+        small.forgetPrepared();
+    }
+
+    private boolean isSeen() { return (System.nanoTime() - seen) / 1_000_000 < unseenMs; }
+
+    private boolean isOther(Profile before) { return !now.get().get(Category.SKY).equals(before.get(Category.SKY)); }
+
+    private boolean shows(SkyDesign baked) {
+        CategorySettings sky = now.get().get(Category.SKY);
+        return sky.style() == Appearance.Mode.LAYERS && sky.sky().baked().equals(baked);
+    }
 
     private boolean turns() {
         CategorySettings sky = now.get().get(Category.SKY);
@@ -71,6 +144,8 @@ final class SkyView implements Drawing {
 
     @Override
     public void draw(Canvas canvas, int width, int height) {
+        this.width = width;
+        this.height = height;
         Profile p = now.get();
         long step = 0;
         boolean fast = false;
@@ -89,12 +164,22 @@ final class SkyView implements Drawing {
         if (p.get(Category.CLOUDS).style() != Appearance.Mode.HIDDEN) clouds(canvas, p, width, height);
     }
 
+    private Key key(Profile p, int w, int h, long step) { return new Key(p, w, h, textures.stamp(), step); }
+
     private PixelBuffer.Heap picture(Profile p, int w, int h, long step, boolean fast) {
-        int stamp = textures.stamp();
-        Key key = new Key(p, w, h, stamp, step), half = new Key(p, (w + 1) / 2, (h + 1) / 2, stamp, step);
-        if (fast && w > QUICK_WIDTH) return quick.of(half);
-        if (w <= QUICK_WIDTH || key.sameSky(sharp.lastKey())) return sharp.of(key);
-        PixelBuffer.Heap before = quick.of(half), after = sharp.of(key);
+        boolean wide = w > QUICK_WIDTH;
+        Key key = key(p, w, h, step), half = wide ? key(p, (w + 1) / 2, (h + 1) / 2, step) : key;
+        smallWidth = half.w;
+        if (wide && !fast && key.sameSky(sharp.lastKey())) {
+            others.of(key(p, half.w, half.h, 0));
+            return sharp.of(key);
+        }
+        PixelBuffer.Heap before = half.sameSky(quick.lastKey()) ? quick.of(half) : quick.soon(half);
+        if (!wide || fast) {
+            if (half.sameSky(quick.lastKey())) others.of(key(p, half.w, half.h, 0));
+            return before;
+        }
+        PixelBuffer.Heap after = sharp.of(key);
         return before == null ? after : before;
     }
 

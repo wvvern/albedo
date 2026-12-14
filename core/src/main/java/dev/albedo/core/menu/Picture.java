@@ -29,11 +29,20 @@ final class Picture<K, T> {
         }
     }
 
+    /** Enough for the textures of a preview, and shorter than anybody sees. Tests give a busy computer longer. */
+    static volatile int waitMs = 30;
+    /** Of many pictures in a row, as from a slider, each gets only this part of the wait. */
+    private static final int IN_ROW_PART = 4;
+    private static final long IN_ROW_MS = 300, NANOS = 1_000_000;
+
     private final Executor worker;
     private final Consumer<Throwable> errors;
     private final Painter<K, T> painter;
     private volatile K wish;
     private volatile Done<K, T> done;
+    /** Whether the last one that somebody waited for came too late. */
+    private boolean isLate;
+    private long asked;
     private boolean working;
 
     /** @param errors receives what goes wrong on the thread of the pictures */
@@ -50,6 +59,36 @@ final class Picture<K, T> {
             start();
         }
         return last();
+    }
+
+    /**
+     * As {@link #of}, but a picture that is ready within a moment is there at once, so that it shows in the same frame as the rest of the
+     * page. When one comes too late, nobody waits for the next ones in a row, or a slider would stop the game at each step.
+     */
+    T soon(K key) {
+        if (key.equals(wish)) return last(); // it got its moment already
+        long now = System.nanoTime();
+        boolean isInRow = now - asked < IN_ROW_MS * NANOS;
+        long most = isInRow ? waitMs / IN_ROW_PART : waitMs, end = now + most * NANOS;
+        asked = now;
+        wish = key;
+        start();
+        if (isLate && isInRow) return last();
+        synchronized (this) {
+            try {
+                for (long left = most; working && left > 0 && !key.equals(lastKey()); left = (end - System.nanoTime()) / NANOS) wait(left);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        isLate = !key.equals(lastKey());
+        return last();
+    }
+
+    /** Frees the picture, so that the same key paints it again. */
+    synchronized void forget() {
+        wish = null;
+        done = null;
     }
 
     T last() {
@@ -72,7 +111,7 @@ final class Picture<K, T> {
     private void work() {
         K mine = wish;
         try {
-            T next = painter.paint(mine, () -> wish);
+            T next = mine == null ? null : painter.paint(mine, () -> wish);
             if (next != null) done = new Done<K, T>(mine, next);
         } catch (RuntimeException | OutOfMemoryError | LinkageError e) { // the picture before stays, and nothing tries the same again
             errors.accept(e);
@@ -80,6 +119,7 @@ final class Picture<K, T> {
             synchronized (this) {
                 working = false;
                 if (wish != mine) start();
+                notifyAll();
             }
         }
     }
