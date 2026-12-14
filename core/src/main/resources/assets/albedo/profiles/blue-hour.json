@@ -2,7 +2,6 @@
   "albedoProfile": 1,
   "name": "blue-hour",
   "profile": {
-    "fullbright": true,
     "blocks": {
       "mode": "recolor",
       "color": "#627095",

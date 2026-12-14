@@ -2,7 +2,6 @@
   "albedoProfile": 1,
   "name": "woodblock",
   "profile": {
-    "fullbright": true,
     "blocks": {
       "mode": "recolor",
       "color": "#B5B2A3",
