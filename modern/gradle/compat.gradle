@@ -6,6 +6,7 @@ if ('iris' in mods) {
     if ('embeddium' in mods) logger.warn('-Pcompat: Iris needs Sodium, so Embeddium is not added')
     mods = ['sodium'] + (mods - ['sodium', 'embeddium'])
 }
+// NeoForge 1.20.6 and 1.21.4 have no embeddium_neoforge, because Embeddium stops the game there.
 // NeoForge 1.20.5+ runs with Mojang names; remapping drops the JiJ metadata Sodium uses to load.
 def mojangRuntime = project.unobfuscated || (loader == 'neoforge' && stonecutter.eval(stonecutter.current.version, '>=1.20.5'))
 def runtime = mojangRuntime ? 'runtimeOnly' : 'modLocalRuntime'

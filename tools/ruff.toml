@@ -1,4 +1,4 @@
-# The style of the Python tools (docs/CODING_STANDARDS.md).
+# The style of the Python tools (RULES.md).
 line-length = 150
 target-version = "py312"
 

@@ -1,5 +1,5 @@
 # Adapter harness files excluded from release builds.
-# Core harness code lives separately in core/src/harness/ (docs/architecture.md, Harness and mod).
+# Core harness code lives separately in core/src/harness/.
 dev/albedo/modern/harness/**
 dev/albedo/modern/ModernHarnessHost.java
 dev/albedo/modern/mixin/KeyboardHandlerInvoker.java

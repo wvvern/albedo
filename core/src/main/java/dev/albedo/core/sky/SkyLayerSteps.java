@@ -40,6 +40,7 @@ public final class SkyLayerSteps {
      * code for other kinds and the GPU compiler inlines each step, and a shader compiles again only when this text changes.
      */
     public static String layerSteps(SkyProgram program) {
+        // A branch on the kind at run time, or a constant array read by a value of the pixel, makes the sky much slower on NVIDIA.
         float[] b = program.block();
         int count = (int) b[SkyProgram.LAYER_COUNT];
         boolean[] source = new boolean[count];

@@ -26,6 +26,6 @@ def main(arguments: list[str]) -> int:
     version = parser.parse_args(arguments).version.removeprefix("v")
     notes = section((project.ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), version)
     if not notes.strip():
-        raise ToolError(f"CHANGELOG.md has no section '## {version}'. Write it before you push the tag (see docs/RELEASING.md).")
+        raise ToolError(f"CHANGELOG.md has no section '## {version}'. Write it before you push the tag (see RULES.md).")
     print(notes)
     return 0

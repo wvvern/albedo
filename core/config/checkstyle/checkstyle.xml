@@ -4,7 +4,7 @@
     "https://checkstyle.org/dtds/configuration_1_3.dtd">
 
 <!--
-    Checkstyle rules for core/ (Java 8). See docs/development.md.
+    Checkstyle rules for core/ (Java 8). See RULES.md.
     Run: cd modern && ./gradlew :core:check
 
     Intentionally omitted:

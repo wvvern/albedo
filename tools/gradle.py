@@ -7,6 +7,7 @@ from tools.report import ToolError
 
 CACHES = Path.home() / ".gradle" / "caches"
 # Configure only requested subprojects; Loom mixes node mappings if all nodes configure in one run.
+# To repair such a mix, stop the Gradle daemons and delete that version under CACHES / "fabric-loom".
 ONE_NODE = "--configure-on-demand"
 # Both settings files refuse a harness build (-Pharness / -PharnessJar) without this cache, and say why.
 HARNESS_CACHE = ".gradle-harness"

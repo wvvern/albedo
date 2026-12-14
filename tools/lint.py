@@ -1,4 +1,4 @@
-"""Repository checks beyond Checkstyle (see docs/development.md).
+"""Repository checks beyond Checkstyle (see RULES.md).
 
 Each entry in CHECKS takes a Tree of tracked files and yields Problem instances.
 """
@@ -37,7 +37,7 @@ STONECUTTER_MARKER = re.compile(r"([*^]/)?//\?")
 HANDLER_NAME = re.compile(r"albedo\$[A-Za-z0-9_]*[ \t]*\(")
 CONDITION = re.compile(r"//\?.*(if|elif) ")
 VERSION = re.compile(r"[0-9]+\.[0-9]+(\.[0-9]+)?")
-BOUNDARY_TABLE = "docs/architecture.md"
+BOUNDARY_TABLE = "tools/versions.md"
 NODE_PROPERTIES = project.node_properties_file("*")
 # The copy of settings-ui follows the rules of its own repository, and nobody edits it here.
 LIBRARY_LOCK = "settings-ui.lock"
@@ -148,7 +148,7 @@ def stonecutter_active_version(tree: Tree) -> Iterator[Problem]:
 
 
 def condition_versions(tree: Tree) -> Iterator[Problem]:
-    """Ensure every version in a Stonecutter condition is listed in the boundary table of docs/architecture.md."""
+    """Ensure every version in a Stonecutter condition is listed in the boundary table."""
     table = tree.text(BOUNDARY_TABLE)
     reported = set()
     for file in tree.files:

@@ -97,7 +97,7 @@ class ConditionVersionTest(unittest.TestCase):
         tree = tree_of(
             self,
             {
-                "docs/architecture.md": b"| `1.21.5` | the frame graph |\n",
+                "tools/versions.md": b"| `1.21.5` | the frame graph |\n",
                 "modern/A.java": b"//? if >=1.21.5 {\n//?} elif >=1.20.2 {\n//? if <1.20.2 {\n",
                 "legacy/B.java": b"//? if >=9.9 {\n",
             },

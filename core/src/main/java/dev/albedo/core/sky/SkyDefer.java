@@ -3,6 +3,7 @@ package dev.albedo.core.sky;
 /**
  * The sharp sky of the sky pass that waits for the hook after the solid world, which it does only when that hook ran in
  * the frame before, so that a renderer that skips the hook gets the sky in the sky pass again from the next frame on.
+ * Until the hook runs the sky is black, so nothing that blends with it may draw in between.
  *
  * @param <T> the transforms of the sky in an adapter
  */
