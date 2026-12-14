@@ -36,6 +36,9 @@ final class HarnessSharpSky {
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build(), Util.backgroundExecutor(), steps), PearlPipeline::close);
 
+    /** How many frames may pass until the GPU gives its time. */
+    private static final int TIME_FRAMES = 60;
+
     private HarnessSharpSky() {}
 
     /** {@link dev.albedo.core.dev.HarnessHost#drawSharpSky}, which returns false while the shader compiles or when it cannot compile. */
@@ -63,12 +66,20 @@ final class HarnessSharpSky {
         Screenshot.takeScreenshot(res.target, image -> {
             int[] argb = HarnessShots.argb(image);
             image.close();
-            OptionalLong t = res.timer.value();
-            long nanos = t.isPresent() ? t.getAsLong() / d.repeat : -1;
-            res.close();
-            done.accept(argb, nanos);
+            finish(res, d.repeat, argb, done, TIME_FRAMES);
         });
         return true;
+    }
+
+    /** The image can come back before the GPU has the time, which then comes in one of the next frames. */
+    private static void finish(Resources res, int repeat, int[] argb, SkyDone done, int frames) {
+        OptionalLong t = res.timer.value();
+        if (!t.isPresent() && frames > 0) {
+            RenderSystem.queueFencedTask(() -> finish(res, repeat, argb, done, frames - 1));
+            return;
+        }
+        res.close();
+        done.accept(argb, t.isPresent() ? t.getAsLong() / repeat : -1);
     }
 
     /** The GPU objects of one {@link #draw}, which the error path or the screenshot callback frees. */
