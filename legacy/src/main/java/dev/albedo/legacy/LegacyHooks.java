@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.ResourceLocation;
 
 import java.awt.image.BufferedImage;
+import java.util.Arrays;
 import java.util.Locale;
 
 /** Thin adapter translating game types for core hooks. */
@@ -231,8 +232,9 @@ public final class LegacyHooks {
         Albedo.processColormap(name, pixels);
     }
 
-    public static float gamma(float setting) {
-        return (float) Albedo.currentPolicy().gamma(setting);
+    /** Twin of modern {@code FullbrightMixin}. */
+    public static void light(int[] levels) {
+        if (Albedo.currentPolicy().shows(Toggle.FULLBRIGHT)) Arrays.fill(levels, 0xFFFFFFFF);
     }
 
     /** Twin of modern {@code ModernHooks.particleTexture}. */

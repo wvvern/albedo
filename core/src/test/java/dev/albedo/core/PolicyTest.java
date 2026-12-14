@@ -45,11 +45,12 @@ class PolicyTest {
         assertEquals(0x80FFFFFF, p.appearanceFor(TextureClassifier.classify("minecraft:block/glass_pane_top")).color());
         assertTrue(p.appearanceFor(TextureClassifier.classify("minecraft:block/diamond_ore")).isOriginal());
         assertTrue(p.removeTint(Category.BLOCKS));
-        assertEquals(Policy.FULLBRIGHT_GAMMA, p.gamma(0.5), 0.0);
+        assertTrue(p.shows(Toggle.FULLBRIGHT));
         assertTrue(p.shows(Toggle.SHADOWS), "toggles not mentioned keep their defaults");
         assertTrue(p.overridesSky());
         assertArrayEquals(new float[]{0f, 0f, 0f}, p.skyRgb(), 0f);
-        assertEquals(0.5, Policy.of(Config.defaults().withActiveProfile("minimal")).gamma(0.5), 0.0);
+        assertFalse(Policy.of(Config.defaults().withActiveProfile("minimal")).shows(Toggle.FULLBRIGHT));
+        assertFalse(Policy.DISABLED.shows(Toggle.FULLBRIGHT));
         assertEquals(Appearance.Mode.HIDDEN, p.appearanceFor(TextureClassifier.classify("minecraft:textures/environment/sun.png")).mode());
         assertEquals(Appearance.Mode.SOLID, p.appearanceFor(TextureClassifier.classify("minecraft:textures/environment/end_sky.png")).mode());
         assertEquals(0xFFFFFFFF, p.appearanceFor(TextureClassifier.classify("minecraft:textures/colormap/grass.png")).color());
