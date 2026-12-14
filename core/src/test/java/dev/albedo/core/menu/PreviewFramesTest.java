@@ -90,6 +90,9 @@ class PreviewFramesTest {
     @ValueSource(strings = {"blocks", "blocks/fluids", "items", "sky", "blocks/exceptions/blocks.0"})
     void theFirstFrameOfAStyleIsTheLastOne(String page) {
         menu.open(Albedo.MOD_ID, page.split("/"));
+        // The menu fades in.
+        menu.time += 1000;
+        menu.tick();
         int styles = styles().size();
         assertTrue(styles > 2, page + " has " + menu.menu().parts().keySet());
         int[][] pictures = new int[styles][];
