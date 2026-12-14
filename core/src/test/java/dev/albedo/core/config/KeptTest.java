@@ -107,8 +107,11 @@ class KeptTest {
                     c.profiles().get(name + "-custom"));
         }
         for (SkyPresets.Preset p : SkyPresets.all()) {
-            String name = p.key().equals("dusk") ? "evening-walk" : "sky-" + p.key();
-            assertEquals(p.design(), c.profiles().get(name).get(Category.SKY).sky(), name);
+            boolean dusk = p.key().equals("dusk");
+            String name = dusk ? "evening-walk" : "sky-" + p.key();
+            // Until 1.0.1 Dusk was dark at night, under the sun and the stars of the game.
+            SkyDesign then = dusk ? p.design().withLight(SkyDesign.Light.DAY_NIGHT).withCelestial(SkyDesign.Celestial.SHOW) : p.design();
+            assertEquals(then, c.profiles().get(name).get(Category.SKY).sky(), name);
         }
     }
 

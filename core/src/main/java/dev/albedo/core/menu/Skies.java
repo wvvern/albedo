@@ -7,7 +7,6 @@ import dev.albedo.core.config.OwnSkies;
 import dev.albedo.core.config.Presets;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.SkyDesign;
-import dev.albedo.core.config.SkyTurning;
 import dev.albedo.core.sky.SkyPresets;
 
 import java.util.ArrayList;
@@ -67,14 +66,14 @@ public final class Skies {
         return out;
     }
 
-    /** Shows another sky, and keeps the one that the player made. */
+    /** Shows another sky, and keeps the one that the player made. A ready-made one comes as it was made, also when it shows now. */
     public static Profile choose(Profile p, Choice next) {
-        if (next.chosen) return p;
+        if (next.chosen && (next.design == null || next.kind == Kind.OWN || next.design.equals(p.get(Category.SKY).sky()))) return p;
         CategorySettings sky = parked(p);
         switch (next.kind) {
             case VANILLA: return p.with(Category.SKY, sky.withStyle(Appearance.Mode.ORIGINAL));
             case ONE_COLOR: return p.with(Category.SKY, sky.withStyle(Appearance.Mode.SOLID));
-            case READY: return p.with(Category.SKY, shown(sky, started(next.design, p.get(Category.SKY))));
+            case READY:
             case BASE: return p.with(Category.SKY, shown(sky, next.design));
             default:
                 List<SkyDesign> own = new ArrayList<SkyDesign>(sky.ownSkies().skies());
@@ -141,12 +140,6 @@ public final class Skies {
     private static SkyDesign ready(SkyDesign sky) {
         for (SkyPresets.Preset r : SkyPresets.all()) if (same(sky, r.design())) return r.design();
         return null;
-    }
-
-    /** A ready-made sky turns as the one before it, unless it needs a turning of its own. */
-    private static SkyDesign started(SkyDesign ready, CategorySettings before) {
-        boolean keeps = ready.turning().equals(SkyTurning.DEFAULT) && before.style() == Appearance.Mode.LAYERS;
-        return keeps ? ready.withTurning(before.sky().turning()) : ready;
     }
 
     private static CategorySettings shown(CategorySettings sky, SkyDesign design) {

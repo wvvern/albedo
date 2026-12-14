@@ -24,6 +24,8 @@
 - fix: Show smoke, dust, and all other particles in the color of the Particles look, because the game darkened or colored them on top of it
 - fix: Keep the true color of specks in a recolored texture: quartz stays white and gold stays gold, where they turned cyan and lime
 - fix: Darken the fog as much as the custom sky at dusk and at night, so far hills no longer glow in front of it
+- fix: Show the Dusk sky in its full colors at each time of day, where it was almost black at night under the stars of the game. A sky from before keeps Dark at night until you choose Dusk again
+- fix: Show each ready-made sky as it was made, where it took over the star trails and the turning of the sky before it
 - fix: Keep opaque blocks opaque: a hidden or see-through grass block is black or in its full color, as other blocks are, where you saw caves through it
 - feat: Set the opacity of a color with its own slider on the pages of the textures
 - feat: Copy an exception or a layer of the sky, and hide a layer with one click

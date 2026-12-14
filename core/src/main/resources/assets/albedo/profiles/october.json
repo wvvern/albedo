@@ -324,7 +324,7 @@
     },
     "sky": {
       "mode": "layers",
-      "light": "day_night",
+      "celestial": "hide",
       "extent": "sphere",
       "turning": {},
       "layers": [

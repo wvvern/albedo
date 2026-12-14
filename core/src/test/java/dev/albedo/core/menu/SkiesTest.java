@@ -49,6 +49,15 @@ class SkiesTest {
     }
 
     @Test
+    void choosingTheShownReadyMadeSkyAgainGivesItsLightBack() {
+        Profile p = choose(BLUE, Skies.Kind.READY, "dusk", 0);
+        SkyDesign dusk = p.get(Category.SKY).sky();
+        assertSame(p, choose(p, Skies.Kind.READY, "dusk", 0));
+        Profile dark = ProfileSettings.withSky(p, dusk.withLight(SkyDesign.Light.DAY_NIGHT));
+        assertEquals(p, choose(dark, Skies.Kind.READY, "dusk", 0));
+    }
+
+    @Test
     void theSkyOfTheBaseComesAfterACustomOneThatIsTakenAway() {
         Profile p = more(choose(BLUE, Skies.Kind.READY, "galaxy", 0), SkyLayer.Kind.GLOW);
         p = more(choose(p, Skies.Kind.READY, "dusk", 0), SkyLayer.Kind.GLOW);

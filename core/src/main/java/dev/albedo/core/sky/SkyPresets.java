@@ -29,7 +29,7 @@ public final class SkyPresets {
             .output(SkyLayer.Output.MASK_ONLY)
             .add(Kind.STARS).param(Param.AMOUNT, 40).param(Param.SEED, 3)
             .blend(SkyLayer.Blend.ADD).opacity(75).mask(3, SkyMask.Mode.DARK)
-            .build(SkyDesign.Celestial.SHOW, SkyDesign.Light.DAY_NIGHT, SkyDesign.Extent.SPHERE)
+            .build(SkyDesign.Celestial.HIDE, SkyDesign.Light.FIXED, SkyDesign.Extent.SPHERE)
             .withTurning(SkyTurning.STILL);
 
     /**

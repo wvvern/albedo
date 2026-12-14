@@ -119,15 +119,19 @@ class ProfileSettingsTest {
     }
 
     @Test
-    void theSkyOfTheBaseHasItsNameAndAReadySkyKeepsTheTurning() {
+    void theSkyOfTheBaseHasItsNameAndAReadySkyItsOwnTurning() {
         Profile mine = Presets.all().get("blue-hour").renamed("mine");
         Skies.Choice base = choice(mine, Skies.Kind.BASE, "blue-hour");
         assertTrue(base.chosen());
         assertFalse(Skies.isOwn(mine));
         Profile still = withLayers(mine, mine.get(Category.SKY).sky().withTurning(SkyTurning.DEFAULT.withAmount(40)));
         assertFalse(Skies.isOwn(still), "the same layers are the same sky");
-        assertEquals(40, choose(still, Skies.Kind.READY, "nebula").get(Category.SKY).sky().turning().amount());
-        assertNotEquals(40, choose(still, Skies.Kind.READY, "trails").get(Category.SKY).sky().turning().amount());
+        for (SkyPresets.Preset before : SkyPresets.all()) {
+            for (SkyPresets.Preset sky : SkyPresets.all()) {
+                Profile p = choose(choose(still, Skies.Kind.READY, before.key()), Skies.Kind.READY, sky.key());
+                assertEquals(sky.design(), p.get(Category.SKY).sky(), sky.key() + " after " + before.key());
+            }
+        }
         for (Skies.Choice c : Skies.of(Presets.all().get("prismatic"))) assertNotEquals(Skies.Kind.BASE, c.kind(), "Dusk is there once");
     }
 }
