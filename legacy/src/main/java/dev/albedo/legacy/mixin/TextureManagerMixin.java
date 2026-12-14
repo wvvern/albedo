@@ -1,5 +1,6 @@
 package dev.albedo.legacy.mixin;
 
+import dev.albedo.legacy.LegacyChroma;
 import dev.albedo.legacy.LegacyHooks;
 import dev.albedo.legacy.LegacyTeams;
 import net.minecraft.client.renderer.texture.ITextureObject;
@@ -12,9 +13,14 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** The location of each downloaded skin and cape, the textures that the game deletes, and the team copies that it binds. */
+/** The animated textures before each tick, the location of each downloaded skin and cape, the textures that the game deletes, and the team copies that it binds. */
 @Mixin(TextureManager.class)
 public abstract class TextureManagerMixin {
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void albedo$tick(CallbackInfo ci) {
+        LegacyChroma.restore();
+    }
+
     @Inject(method = "loadTexture", at = @At("HEAD"))
     private void albedo$loadTexture(ResourceLocation location, ITextureObject texture, CallbackInfoReturnable<Boolean> cir) {
         LegacyHooks.loadingTexture(location, texture);

@@ -49,6 +49,7 @@ public final class ShaderSource {
     }
 
     public static final String CHROMA = "core/chroma_classic";
+    public static final String CHROMA_SPRITES = "core/chroma_sprites_classic";
     public static final String CHROMA_COPY = "core/chroma_copy_classic";
 
     private static final Pattern INCLUDE = Pattern.compile("\\s*#\\s*include\\s*[<\"]([^>\"]+)[>\"].*");

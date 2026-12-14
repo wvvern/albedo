@@ -97,11 +97,11 @@ class ChromaTexelsTest {
         ChromaTexels.Atlas atlas = new ChromaTexels.Atlas(4, 3, frame(a, b));
         atlas.sprite("minecraft:block/moving", 0, 0, 2, 1, 1);
         assertTrue(atlas.moving());
-        int[][] levels = atlas.levels(2);
+        ChromaTexels.Level[] levels = atlas.levels(2, ChromaTexels.Atlas.WHOLE_BORDER);
         assertArrayEquals(new int[]{a, a, b, b,
                                     a, a, b, b,
-                                    a, a, b, b}, levels[0]);
-        assertArrayEquals(ChromaTexels.halve(levels[0], 4, 3), levels[1], "each level halves the level before it");
+                                    a, a, b, b}, levels[0].texels);
+        assertArrayEquals(ChromaTexels.halve(levels[0].texels, 4, 3), levels[1].texels, "each level halves the level before it");
     }
 
     @Test
@@ -110,6 +110,25 @@ class ChromaTexelsTest {
         ChromaTexels.Atlas atlas = new ChromaTexels.Atlas(3, 2, frame(a, b, b, b));
         atlas.sprite("minecraft:block/moving", 2, 1, 2, 2, 0);
         assertArrayEquals(new int[]{0, 0, 0,
-                                    0, 0, a}, atlas.levels(1)[0]);
+                                    0, 0, a}, atlas.levels(1, 0)[0].texels);
+    }
+
+    @Test
+    void onlyTheBorderThatTheGameReadsMoves() {
+        int a = ChromaTexels.pack(10, 0.1, 0.1);
+        ChromaTexels.Atlas atlas = new ChromaTexels.Atlas(32, 32, frame(a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a));
+        atlas.sprite("minecraft:block/moving", 0, 8, 4, 4, 4);
+        ChromaTexels.Level[] all = atlas.levels(3, ChromaTexels.Atlas.WHOLE_BORDER), near = atlas.levels(3, 1);
+        assertArrayEquals(new int[]{0, 8, 12, 12}, all[0].rects);
+        assertArrayEquals(new int[]{3, 11, 6, 6}, near[0].rects);
+        assertArrayEquals(new int[]{1, 5, 4, 4}, near[1].rects);
+        assertArrayEquals(new int[]{0, 2, 3, 3}, near[2].rects, "one texel of the border is left here, so all of it moves");
+        for (int i = 0; i < 3; i++) {
+            int size = 32 >> i, x = near[i].rects[0], y = near[i].rects[1], w = near[i].rects[2], h = near[i].rects[3];
+            for (int n = 0; n < size * size; n++) {
+                boolean in = n % size >= x && n % size < x + w && n / size >= y && n / size < y + h;
+                assertEquals(in ? all[i].texels[n] : 0, near[i].texels[n], "level " + i + ", texel " + n);
+            }
+        }
     }
 }

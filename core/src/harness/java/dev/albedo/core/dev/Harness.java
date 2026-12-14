@@ -444,36 +444,28 @@ public final class Harness implements DevHooks {
     }
 
     @Override
-    public void chromaRestoreBegin() {
-        chroma.restoreBegin();
-    }
-
-    @Override
-    public void chromaRestoreEnd(long cpuNanos, Map<Object, ? extends ChromaFrames.Target<?>> targets) {
-        chroma.restoreEnd(cpuNanos, targets);
+    public void chromaFrameEnd(Map<Object, ? extends ChromaFrames.Target<?>> targets) {
+        chroma.frameEnd(targets);
     }
 
     /**
      * Logs the times of the GPU pass of Chroma that {@code chromatime} measured.
      *
-     * @param frames for each frame in nanoseconds: the CPU time of the pass, the GPU time of the copy and the draws at the
-     *     start of the frame, and the GPU time of the copy back at its end
+     * @param frames for each frame in nanoseconds: the CPU time and the GPU time of the pass
      * @param bytes the GPU memory of the pass
      * @param atlases the names of the atlases that the pass turns
      */
     private static void logChromaTimes(List<long[]> frames, long bytes, String atlases) {
         int n = frames.size();
-        long[] cpu = new long[n], gpuStart = new long[n], gpuEnd = new long[n], gpu = new long[n];
+        long[] cpu = new long[n], gpu = new long[n];
         for (int i = 0; i < n; i++) {
             long[] f = frames.get(i);
             cpu[i] = f[0];
-            gpuStart[i] = f[1];
-            gpuEnd[i] = f[2];
-            gpu[i] = f[1] + f[2];
+            gpu[i] = f[1];
         }
-        HarnessLog.log(String.format(Locale.ROOT, "chromatime: %d frames, GPU p50 %.3f ms, p95 %.3f ms, max %.3f ms (start p50 %.3f ms,"
-                        + " end p50 %.3f ms), CPU p50 %.3f ms, p95 %.3f ms, GPU memory %.1f MiB for %s",
-                gpu.length, ms(gpu, 50), ms(gpu, 95), ms(gpu, 100), ms(gpuStart, 50), ms(gpuEnd, 50), ms(cpu, 50), ms(cpu, 95),
+        HarnessLog.log(String.format(Locale.ROOT, "chromatime: %d frames, GPU p50 %.3f ms, p95 %.3f ms, max %.3f ms,"
+                        + " CPU p50 %.3f ms, p95 %.3f ms, GPU memory %.1f MiB for %s",
+                gpu.length, ms(gpu, 50), ms(gpu, 95), ms(gpu, 100), ms(cpu, 50), ms(cpu, 95),
                 bytes / 1048576.0, atlases));
     }
 

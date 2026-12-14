@@ -49,6 +49,7 @@ import com.mojang.blaze3d.textures.GpuSampler;
 //?}
 *///?} else {
 import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.textures.FilterMode;
@@ -263,6 +264,17 @@ final class DeviceApi {
     // The sampler with nearest filters and a clamp at the edges.
     static GpuSampler nearest() {
         return RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+    }
+
+    // Draws a part of the triangles in a vertex buffer.
+    static void draw(RenderPass pass, GpuBuffer vertices, int first, int count) {
+        //? if >=26.2 {
+        pass.setVertexBuffer(0, vertices.slice());
+        pass.draw(count, 1, first, 0);
+        //?} else {
+        /*pass.setVertexBuffer(0, vertices);
+        pass.draw(first, count);
+        *///?}
     }
 
     static void bindTexture(RenderPass pass, String name, GpuTextureView view, GpuSampler sampler) {

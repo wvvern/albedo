@@ -7,9 +7,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Textures that the game releases, such as downloaded skins, and before 1.21.4 the names of downloaded skins. */
+/** The animated textures before each tick, and textures that the game releases, such as downloaded skins, and before 1.21.4 the names of downloaded skins. */
 @Mixin(TextureManager.class)
 public abstract class TextureManagerMixin {
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void albedo$tick(CallbackInfo ci) {
+        ModernHooks.texturesTick();
+    }
+
     //? if >=1.21.11 {
     @Inject(method = "release", at = @At("HEAD"))
     private void albedo$release(net.minecraft.resources.Identifier id, CallbackInfo ci) {

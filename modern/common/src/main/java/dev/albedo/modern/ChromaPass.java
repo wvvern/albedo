@@ -1,6 +1,7 @@
 package dev.albedo.modern;
 
 //? if renderpearl {
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
@@ -22,12 +23,13 @@ final class ChromaPass implements ChromaBackend, DeviceChromaTarget.Pipelines {
             .withUniform("AlbedoTexels", UniformType.COMBINED_IMAGE_SAMPLER)
             .build();
 
-    // Full-screen triangle per mip level with no blend or depth. Compiled on the render thread because worker-thread
+    // Two triangles for each moving sprite in each mip level with no blend or depth. Compiled on the render thread because worker-thread
     // compilation can crash the JVM on Windows (see ShaderSource.inline).
     private static final PearlPipeline PIPELINE = new PearlPipeline(RenderPipeline.builder()
             .withBindGroupLayout(LAYOUT)
             .withLocation(ModIds.id("pipeline/chroma"))
-            .withVertexShader(ModIds.id("core/chroma"))
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
+            .withVertexShader(ModIds.id("core/chroma_sprites"))
             .withFragmentShader(ModIds.id("core/chroma"))
             .withColorTargetState(ColorTargetState.DEFAULT)
             .withCull(false)

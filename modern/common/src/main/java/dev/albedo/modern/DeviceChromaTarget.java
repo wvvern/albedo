@@ -38,6 +38,9 @@ final class DeviceChromaTarget implements ChromaBackend.Target {
         void copy(RenderPass pass);
     }
 
+    /** The corners of two triangles, with x in bit 0 and y in bit 1. */
+    private static final int[] QUAD = {0, 1, 2, 2, 1, 3};
+
     private final Pipelines pipelines;
     private final GpuTexture live;
     private final GpuTexture pristine;
@@ -48,11 +51,15 @@ final class DeviceChromaTarget implements ChromaBackend.Target {
     private final GpuBuffer turns;
     private final ByteBuffer turnBytes = MemoryUtil.memAlloc(Chroma.TURN_FLOATS * 4);
     private final int levels;
+    /** Two triangles for each sprite with moving texels, where {@code first} has the first vertex of each mip level and the end. */
+    private GpuBuffer sprites;
+    private final int[] first;
 
     DeviceChromaTarget(GpuTexture live, int levels, Pipelines pipelines) {
         this.pipelines = pipelines;
         this.live = live;
         this.levels = levels;
+        first = new int[levels + 1];
         int w = live.getWidth(0), h = live.getHeight(0);
         var device = RenderSystem.getDevice();
         pristine = DeviceApi.texture("Albedo Chroma pristine", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_COPY_SRC
@@ -91,18 +98,48 @@ final class DeviceChromaTarget implements ChromaBackend.Target {
     }
 
     @Override
-    public void texels(int[][] texelLevels) {
+    public void texels(ChromaTexels.Level[] texelLevels) {
         CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
         for (int level = 0; level < levels; level++) {
             int w = texels.getWidth(level), h = texels.getHeight(level);
             ByteBuffer bytes = MemoryUtil.memAlloc(w * h * 4);
             try {
-                ChromaTexels.rgba(texelLevels[level], bytes);
+                ChromaTexels.rgba(texelLevels[level].texels, bytes);
                 DeviceApi.write(encoder, texels, bytes, level, w, h);
             } finally {
                 MemoryUtil.memFree(bytes);
             }
         }
+        sprites(texelLevels);
+    }
+
+    private void sprites(ChromaTexels.Level[] texelLevels) {
+        for (int level = 0; level < levels; level++) first[level + 1] = first[level] + texelLevels[level].rects.length / 4 * 6;
+        float[] vertices = new float[first[levels] * 5];
+        int at = 0;
+        for (int level = 0; level < levels; level++) {
+            int[] r = texelLevels[level].rects;
+            float w = texels.getWidth(level), h = texels.getHeight(level);
+            for (int i = 0; i < r.length; i += 4) {
+                for (int corner : QUAD) {
+                    vertices[at] = (r[i] + (corner & 1) * r[i + 2]) / w * 2 - 1;
+                    vertices[at + 1] = (r[i + 1] + (corner >> 1) * r[i + 3]) / h * 2 - 1;
+                    at += 5;
+                }
+            }
+        }
+        if (sprites != null) sprites.close();
+        //? if renderpearl {
+        sprites = PearlPipeline.vertexBuffer("Albedo Chroma sprites", vertices);
+        //?} else {
+        /*sprites = DeviceApi.vertexBuffer("Albedo Chroma sprites", vertices);
+        *///?}
+    }
+
+    @Override
+    public void keep() {
+        CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
+        for (int level = 0; level < levels; level++) copy(encoder, live, liveViews, pristine, pristineViews, level);
     }
 
     @Override
@@ -113,13 +150,12 @@ final class DeviceChromaTarget implements ChromaBackend.Target {
         encoder.writeToBuffer(turns.slice(), turnBytes);
         GpuSampler nearest = DeviceApi.nearest();
         for (int level = 0; level < levels; level++) {
-            copy(encoder, live, liveViews, pristine, pristineViews, level);
             try (RenderPass pass = DeviceApi.pass("Albedo Chroma", liveViews[level])) {
                 pipelines.chroma(pass);
                 pass.setUniform("AlbedoChroma", turns);
                 DeviceApi.bindTexture(pass, "AlbedoPristine", pristineViews[level], nearest);
                 DeviceApi.bindTexture(pass, "AlbedoTexels", texelViews[level], nearest);
-                DeviceApi.draw(pass, 3);
+                DeviceApi.draw(pass, sprites, first[level], first[level + 1] - first[level]);
             }
         }
     }
@@ -163,6 +199,7 @@ final class DeviceChromaTarget implements ChromaBackend.Target {
         pristine.close();
         texels.close();
         turns.close();
+        if (sprites != null) sprites.close();
         MemoryUtil.memFree(turnBytes);
     }
 }

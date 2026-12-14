@@ -10,7 +10,7 @@ import java.util.function.Supplier;
 
 /**
  * The timing of the GPU pass of Chroma for the command chromatime, which the Chroma hooks of {@link Harness} drive around
- * the recolor at the start of a frame and the restore at its end, on the render thread.
+ * the recolor at the start of a frame, on the render thread.
  */
 public final class ChromaTiming {
     /** The GPU time between {@link #begin} and {@link #end}, which the GPU gives some frames later. */
@@ -29,25 +29,22 @@ public final class ChromaTiming {
     /** Takes the times of the measured frames. */
     interface TimesSink {
         /**
-         * @param frames for each frame in nanoseconds: the CPU time of the pass, the GPU time of the recolor and the GPU
-         *     time of the restore
+         * @param frames for each frame in nanoseconds: the CPU time and the GPU time of the pass
          * @param bytes the GPU memory of the pass
          * @param atlases the names of the atlases that the pass turns
          */
         void accept(List<long[]> frames, long bytes, String atlases);
     }
 
-    private static final int RECOLOR = 0, RESTORE = 1;
-
     private final Supplier<? extends GpuTimer> timers;
     private final TimesSink sink;
     private int timedLeft;
-    /** The timers of the measured frames whose GPU times did not come yet, in the order of the frames. */
-    private final List<GpuTimer[]> pending = new ArrayList<GpuTimer[]>();
+    /** The timer of each measured frame whose GPU times did not come yet, in the order of the frames. */
+    private final List<GpuTimer> pending = new ArrayList<GpuTimer>();
     /** The times of the measured frames, where the last {@code pending.size()} rows have only the CPU time. */
     private final List<long[]> times = new ArrayList<long[]>();
-    /** The timers of this frame, or null when this frame is not measured. */
-    private GpuTimer[] frame;
+    /** The timer of this frame, or null when this frame is not measured. */
+    private GpuTimer frame;
     private long recolorCpu;
     /** Whether the pass turned the colors of some atlas in the last frame. */
     private boolean moving;
@@ -61,8 +58,8 @@ public final class ChromaTiming {
     boolean start(int frames) {
         if (!moving) return false;
         // A measurement that did not end yet gives way to the new one, and its timers close.
-        for (GpuTimer[] t : pending) close(t);
-        if (frame != null) close(frame);
+        for (GpuTimer t : pending) t.close();
+        if (frame != null) frame.close();
         frame = null;
         times.clear();
         pending.clear();
@@ -70,14 +67,14 @@ public final class ChromaTiming {
         return true;
     }
 
-    /** Makes the timers of this frame when the harness measures it, and starts the time of the recolor. */
+    /** Makes the timer of this frame when the harness measures it, and starts the time of the recolor. */
     void recolorBegin() {
-        if (timedLeft > 0) frame = new GpuTimer[]{timers.get(), timers.get()};
-        if (frame != null) frame[RECOLOR].begin();
+        if (timedLeft > 0) frame = timers.get();
+        if (frame != null) frame.begin();
     }
 
     void recolorEnd() {
-        if (frame != null) frame[RECOLOR].end();
+        if (frame != null) frame.end();
     }
 
     /** The CPU time of the pass at the start of this frame. */
@@ -85,33 +82,28 @@ public final class ChromaTiming {
         recolorCpu = nanos;
     }
 
-    void restoreBegin() {
-        if (frame != null) frame[RESTORE].begin();
-    }
-
     /**
-     * Ends a frame after the restore, which took {@code restoreCpu} nanoseconds on the CPU, takes the GPU times that the
-     * GPU gave, and gives all times to the sink when the last measured frame has its times.
+     * Ends a frame, takes the GPU times that the GPU gave, and gives all times to the sink when the last measured frame has
+     * its times.
      *
      * @param targets the GPU targets of the pass by atlas name
      */
-    void restoreEnd(long restoreCpu, Map<Object, ? extends ChromaFrames.Target<?>> targets) {
+    void frameEnd(Map<Object, ? extends ChromaFrames.Target<?>> targets) {
         moving = !targets.isEmpty();
         if (frame != null) {
-            frame[RESTORE].end();
             pending.add(frame);
-            times.add(new long[]{recolorCpu + restoreCpu});
+            times.add(new long[]{recolorCpu});
             frame = null;
             timedLeft--;
         }
         if (pending.isEmpty()) return;
         int done = times.size() - pending.size();
-        for (Iterator<GpuTimer[]> it = pending.iterator(); it.hasNext(); done++) {
-            GpuTimer[] t = it.next();
-            long recolor = t[RECOLOR].nanos(), restore = t[RESTORE].nanos();
-            if (recolor < 0 || restore < 0) return;
-            times.set(done, new long[]{times.get(done)[0], recolor, restore});
-            close(t);
+        for (Iterator<GpuTimer> it = pending.iterator(); it.hasNext(); done++) {
+            GpuTimer t = it.next();
+            long gpu = t.nanos();
+            if (gpu < 0) return;
+            times.set(done, new long[]{times.get(done)[0], gpu});
+            t.close();
             it.remove();
         }
         if (timedLeft > 0) return;
@@ -123,9 +115,5 @@ public final class ChromaTiming {
         }
         sink.accept(times, bytes, names.toString());
         times.clear();
-    }
-
-    private static void close(GpuTimer[] timers) {
-        for (GpuTimer t : timers) t.close();
     }
 }

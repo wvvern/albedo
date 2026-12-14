@@ -169,7 +169,7 @@ final class FixedChromaPass implements ChromaBackend {
         }
 
         @Override
-        public void texels(int[][] levels) {
+        public void texels(ChromaTexels.Level[] levels) {
             withState(() -> {
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, texels);
                 GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
@@ -177,18 +177,21 @@ final class FixedChromaPass implements ChromaBackend {
                 GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
                 GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
                 for (int level = 0; level < widths.length; level++) {
-                    ByteBuffer bytes = BufferUtils.createByteBuffer(levels[level].length * 4);
-                    ChromaTexels.rgba(levels[level], bytes);
+                    ByteBuffer bytes = BufferUtils.createByteBuffer(levels[level].texels.length * 4);
+                    ChromaTexels.rgba(levels[level].texels, bytes);
                     GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, level, 0, 0, widths[level], heights[level], GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, bytes);
                 }
             });
         }
 
-        // Copies each mip level of the atlas into the pristine copy, then draws the colors of this frame into the atlas.
+        @Override
+        public void keep() {
+            copyAll(live, pristine);
+        }
+
         @Override
         public void recolor(float[] turns) {
             withState(() -> {
-                for (int level = 0; level < widths.length; level++) copy(live, pristine, level);
                 GL11.glDisable(GL11.GL_BLEND);
                 GL11.glDisable(GL11.GL_DEPTH_TEST);
                 GL11.glDisable(GL11.GL_ALPHA_TEST);
@@ -214,7 +217,7 @@ final class FixedChromaPass implements ChromaBackend {
                     GL11.glEnd();
                 }
                 GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, 0, 0);
-                // A framebuffer cannot read a level below the base level, so the copies at the end of the frame need base level 0.
+                // A framebuffer cannot read a level below the base level, so the copies need base level 0.
                 baseLevel(GL13.GL_TEXTURE1, texels, 0);
                 baseLevel(GL13.GL_TEXTURE0, pristine, 0);
             });
@@ -229,8 +232,12 @@ final class FixedChromaPass implements ChromaBackend {
 
         @Override
         public void restore() {
+            copyAll(pristine, live);
+        }
+
+        private void copyAll(int from, int to) {
             withState(() -> {
-                for (int level = 0; level < widths.length; level++) copy(pristine, live, level);
+                for (int level = 0; level < widths.length; level++) copy(from, to, level);
             });
         }
 
