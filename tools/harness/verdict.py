@@ -12,6 +12,8 @@ from tools.project import Target
 RELOAD_REASON = re.compile(r"textures cannot be repainted|more textures than the mod keeps|cannot be sent to the GPU")
 # Match death messages starting with the dev player's name while excluding advancement/achievement chat lines.
 DEATH = re.compile(r"\[CHAT\] ((?:Player\d+|Dev) (?!has (?:made|just earned|reached|completed) ).*)")
+# A report of the GL itself (debug output, or the poll of the old versions), and not of GLFW, which reports a missing cursor as a GL ERROR.
+GL_ERROR = re.compile(r"GL_(?:INVALID|STACK|OUT)_\w+ error.*|\b128[0-6]: (?:Invalid|Stack|Out).*")
 LEGACY_HOOKS = ("afterSolid", "beforeClouds", "tint", "shade", "reloadStep", "textureUpload", "mouseGrab")
 MODERN_HOOKS = ("afterSolid", "tint", "fullbright", "shadow", "skyPass", "mouseGrab")
 # Renderer mods replace vanilla terrain rendering, so sodiumTint runs instead of tint/afterSolid.
@@ -32,6 +34,7 @@ class Evidence:
     taken_commands: list[str]
     image_sizes: dict[str, tuple[int, int] | None]
     has_config: bool
+    hung: bool = False
 
 
 class Loader(StrEnum):
@@ -85,6 +88,9 @@ def game_log_failures(evidence: Evidence, expected: Expectations) -> list[str]:
         failures.append("the run folder does not have config/albedo/config.json")
     if not protocol.ran_quit(evidence.harness_log):
         failures.append("the game did not get to quit")
+    if evidence.hung:
+        failures.append("the game did not end after quit")
+    failures += [f"GL error: {error}" for error in dict.fromkeys(GL_ERROR.findall(game))]
     # Minecraft silently falls back to the other backend if the forced backend fails to initialize.
     if expected.backend and not re.search(rf"(?i)Using graphics backend {expected.backend}\b", game):
         failures.append(f"the game log does not have 'Using graphics backend {expected.backend}'")

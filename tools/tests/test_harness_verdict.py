@@ -48,6 +48,16 @@ class JudgeTest(unittest.TestCase):
         failures = judge(with_log("! unknown command: skyy", "skycompare dusk: DIFFERENT mean 4.1"), EXPECTED)
         self.assertEqual(["harness error: ! unknown command: skyy", "harness compare: skycompare dusk: DIFFERENT mean 4.1"], failures)
 
+    def test_a_game_that_does_not_end_fails(self):
+        self.assertEqual(["the game did not end after quit"], judge(replace(GOOD, hung=True), EXPECTED))
+
+    def test_a_gl_error_fails_once(self):
+        modern = "[Thread-5/INFO] OpenGL debug message: id=1281, message='GL_INVALID_VALUE error generated. Wrong handle.'\n"
+        old = "########## GL ERROR ##########\n@ Post render\n1282: Invalid operation\n"
+        cursor = "########## GL ERROR ##########\n@ Render\n65547: X11: Standard cursor shape unavailable\n"
+        failures = judge(replace(GOOD, game_log=GOOD.game_log + modern + modern + old + cursor), EXPECTED)
+        self.assertEqual(["GL error: GL_INVALID_VALUE error generated. Wrong handle.'", "GL error: 1282: Invalid operation"], failures)
+
     def test_a_hook_that_did_not_run_fails(self):
         log = [line.replace("tint=100562", "tint=0") for line in GOOD.harness_log]
         failures = judge(replace(GOOD, harness_log=log), EXPECTED)

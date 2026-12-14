@@ -49,7 +49,7 @@ class PlayTest(unittest.TestCase):
         self.said: list[str] = []
 
     def play(self, system: FakeSystem, timeout: float = 600) -> FakeSystem:
-        system.got_context = session.play(self.launch, self.harness, timeout, system, self.said.append)
+        system.played = session.play(self.launch, self.harness, timeout, system, self.said.append)
         return system
 
     def system(self, ends_at: float | None, **more) -> FakeSystem:
@@ -58,18 +58,21 @@ class PlayTest(unittest.TestCase):
     def test_a_game_that_ends_after_quit_is_not_stopped(self):
         system = self.play(self.system(ends_at=40, harness_log={30: "> quit"}))
         self.assertFalse(system.stopped)
+        self.assertFalse(system.played.hung)
         self.assertEqual([], self.said)
         self.assertEqual(40, system.time)
 
     def test_a_game_that_stays_after_quit_is_stopped_after_the_exit_time(self):
         system = self.play(self.system(ends_at=None, harness_log={30: "> quit"}))
         self.assertTrue(system.stopped)
+        self.assertTrue(system.played.hung)
         self.assertEqual(["still running; stopping it"], self.said)
         self.assertEqual(30 + session.EXIT_SECONDS, system.time)
 
     def test_a_game_that_never_quits_is_stopped_at_the_timeout(self):
         system = self.play(self.system(ends_at=None), timeout=60)
         self.assertTrue(system.stopped)
+        self.assertFalse(system.played.hung)
         self.assertEqual(60, system.time)
 
     def test_a_game_that_ends_with_no_quit_is_not_waited_for(self):
@@ -82,13 +85,13 @@ class PlayTest(unittest.TestCase):
         self.assertTrue(system.stopped)
         self.assertEqual(["the loader did not start", "still running; stopping it"], self.said)
         self.assertEqual(session.POLL_SECONDS, system.time)
-        self.assertTrue(system.got_context)
+        self.assertEqual(session.Played(), system.played)
 
     def test_a_game_with_no_gl_context_is_stopped_at_once_and_can_start_again(self):
         game_log = "X Error of failed request:  BadAlloc (insufficient resources for operation)\n"
         system = self.play(self.system(ends_at=None, game_log=game_log))
         self.assertTrue(system.stopped)
-        self.assertFalse(system.got_context)
+        self.assertFalse(system.played.got_context)
         self.assertEqual(session.POLL_SECONDS, system.time)
 
 

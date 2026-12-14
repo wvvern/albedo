@@ -18,8 +18,8 @@ from tools.report import ToolError
 HARNESS_ROOT = Path(tempfile.gettempdir()) / f"albedo-harness-{os.getuid()}" / project.ROOT.name
 POLL_SECONDS = 3
 DELETE_TRIES = 15
-# World save on exit can exceed 10 s on 26.x.
-EXIT_SECONDS = 30
+# World save on exit can exceed 10 s on 26.x. A game that needs longer counts as hung, so a loaded computer gets time too.
+EXIT_SECONDS = 60
 # A loader startup crash can leave its JVM alive until killed.
 LOADER_FAILURE = 'Uncaught exception in thread "main"'
 # Concurrent runs can exhaust GPU memory and fail GL context creation, leaving the client hung.
@@ -34,6 +34,14 @@ class Finished:
     harness: Path
     launch: Launch
     images: list[Path]
+    hung: bool
+
+
+@dataclass(frozen=True)
+class Played:
+    got_context: bool = True
+    # The game got to quit, but its process did not end.
+    hung: bool = False
 
 
 class System(Protocol):
@@ -65,8 +73,8 @@ def open_harness(name: str, commands: list[str], system: System) -> Path:
     return harness
 
 
-def play(launch: Launch, harness: Path, timeout: float, system: System, say: Callable[[str], None]) -> bool:
-    """Run the game until exit, fatal startup error, or timeout. Returns False on GL BadAlloc to allow retry."""
+def play(launch: Launch, harness: Path, timeout: float, system: System, say: Callable[[str], None]) -> Played:
+    """Run the game until exit, fatal startup error, or timeout. A game with no GL context (BadAlloc) can start again."""
     pid = system.start(launch, harness)
     deadline = system.now() + timeout
     got_context = True
@@ -87,10 +95,11 @@ def play(launch: Launch, harness: Path, timeout: float, system: System, say: Cal
             while system.now() < exit_by and system.alive(pid):
                 system.sleep(1)
             break
-    if system.alive(pid):
+    running = system.alive(pid)
+    if running:
         say("still running; stopping it")
         system.stop(pid, harness)
-    return got_context
+    return Played(got_context, running and protocol.ran_quit(files.read_lines(harness / protocol.LOG)))
 
 
 def collect(harness: Path, out: Path) -> list[Path]:
@@ -121,12 +130,13 @@ def run(
         harness = open_harness(harness_name, commands, system)
         launch = launch_of(harness)
         say("launching hidden")
-        if play(launch, harness, timeout, system, say) or start == START_TRIES:
+        played = play(launch, harness, timeout, system, say)
+        if played.got_context or start == START_TRIES:
             break
         system.sleep(START_RETRY_SECONDS)
     images = collect(harness, out)
     say(f"{len(images)} screenshots -> {out}")
-    return Finished(harness, launch, images)
+    return Finished(harness, launch, images, played.hung)
 
 
 def png_size(file: Path) -> tuple[int, int] | None:
@@ -136,11 +146,12 @@ def png_size(file: Path) -> tuple[int, int] | None:
     return struct.unpack(">II", header[16:24]) if len(header) == PNG_HEADER_SIZE else None
 
 
-def read_evidence(harness: Path, game_log: Path, run_dir: Path) -> Evidence:
+def read_evidence(harness: Path, game_log: Path, run_dir: Path, hung: bool = False) -> Evidence:
     return Evidence(
         harness_log=files.read_lines(harness / protocol.LOG),
         game_log=files.read_text(game_log),
         taken_commands=files.read_lines(harness / protocol.TAKEN),
         image_sizes={image.name: png_size(image) for image in harness.glob("*.png")},
         has_config=rundir.mod_config(run_dir).is_file(),
+        hung=hung,
     )
