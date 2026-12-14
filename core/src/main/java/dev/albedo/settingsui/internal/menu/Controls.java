@@ -164,7 +164,7 @@ final class Controls {
         }
         Hit hit = ui.button(id, button.icon(), isShort ? null : button.name(), hasArrow(button), button.isMain(), x, y, w, action);
         hit.spoken = Ui.say("button", button.name().get());
-        if (isShort && ui.over(hit)) ui.tip(button.name().get(), x, y + hit.h);
+        if (isShort && ui.over(hit)) ui.tip(button.name().get(), hit);
     }
 
     private void toggle(ControlData data, String id, String says, float x, float y) {
@@ -273,14 +273,15 @@ final class Controls {
         Double now = value.get();
         float part = now == null ? 0 : (float) Math.max(0, Math.min(1, (now - data.min) / (data.max - data.min))),
             top = y + (SLIDER_HEIGHT - TRACK) / 2;
-        ui.c.fade(quiet ? Ui.OFF : 1);
-        ui.c.shapes.round(x, top, track, TRACK, TRACK / 2, ui.theme.hover);
-        if (part > 0) ui.c.shapes.round(x, top, Math.max(TRACK, track * part), TRACK, TRACK / 2, ui.theme.accent);
+        // Mixed with the row and not see-through, because the parts lie on each other.
+        int full = quiet ? between(ui.theme.card, ui.theme.accent, Ui.OFF) : ui.theme.accent;
+        ui.c.shapes.round(x, top, track, TRACK, TRACK / 2, quiet ? between(ui.theme.card, ui.theme.hover, Ui.OFF) : ui.theme.hover);
+        if (part > 0) ui.c.shapes.round(x, top, Math.max(TRACK, track * part), TRACK, TRACK / 2, full);
         float knob = x + (track - KNOB) * part, knobTop = y + (SLIDER_HEIGHT - KNOB) / 2;
         if (!quiet) ui.c.shapes.shadow(knob, knobTop, KNOB, KNOB, KNOB / 2, 1, 3, 0, 0x44000000);
-        ui.c.shapes.round(knob, knobTop, KNOB, KNOB, KNOB / 2, ui.theme.accent);
-        ui.c.shapes.round(knob + 2, knobTop + 2, KNOB - 4, KNOB - 4, KNOB / 2 - 2, ui.theme.ground);
-        ui.c.unfade();
+        ui.c.shapes.round(knob, knobTop, KNOB, KNOB, KNOB / 2, full);
+        ui.c.shapes.round(knob + 2, knobTop + 2, KNOB - 4, KNOB - 4, KNOB / 2 - 2,
+            quiet ? between(ui.theme.card, ui.theme.ground, Ui.OFF) : ui.theme.ground);
         ui.text(Writer.digits(data.words()), false, Weight.TEXT, x + w - NUMBER - Sizes.GAP, y, NUMBER + Sizes.GAP, SLIDER_HEIGHT, ui.theme.quiet, 1);
     }
 
@@ -337,6 +338,6 @@ final class Controls {
         List<String> others = key == null || waits ? java.util.Collections.emptyList() : view.host.usesOf(key, data.name == null ? null
             : data.name.get());
         ui.text(words, true, Weight.TEXT, x + 4, y, w - 8, hit.h, others.isEmpty() ? ui.theme.ink : ui.theme.bad, 0.5f);
-        if (!others.isEmpty() && over) ui.tip(Text.of("albedo.ui.also", String.join(", ", others)).get(), x, y + hit.h);
+        if (!others.isEmpty() && over) ui.tip(Text.of("albedo.ui.also", String.join(", ", others)).get(), hit);
     }
 }

@@ -121,7 +121,7 @@ final class Rows {
         Weight weight = isChosen || place == Place.MODS || place == Place.HOME ? Weight.STRONG : Weight.TEXT;
         if (!picture(row.drawn, NAME_SIZE, x, top, w, line, ink)) ui.text(row.name, weight, x, top, w, line, ink);
         if (row.sample != null) picture(row.sample, SAMPLE_SIZE, x, top + Writer.LINE, w, SAMPLE, ui.theme.ink);
-        if (row.detail != null && ui.over(x, y, w, h)) ui.tip(row.detail, x, y + h);
+        if (row.detail != null) ui.tip(row.detail, x, top + (line - Writer.LINE) / 2, w, Writer.LINE);
     }
 
     private void modIcon(Icon icon, float x, float y, float h) {

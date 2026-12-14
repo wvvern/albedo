@@ -7,7 +7,6 @@ import dev.albedo.settingsui.api.Popup;
 import dev.albedo.settingsui.api.Text;
 import dev.albedo.settingsui.api.Value;
 import dev.albedo.settingsui.internal.draw.Weight;
-import dev.albedo.settingsui.internal.draw.Writer;
 import dev.albedo.settingsui.internal.menu.State.Over;
 
 import java.util.ArrayList;
@@ -20,7 +19,8 @@ final class Popovers {
     private static final float EDGE = 1, PADDING = 4, ENTRY = 34, ENTRY_GAP = 2, ENTRY_PADDING = 10, LINE = 2, LEAST = 168, CHECK = 14;
     private static final float FORM = 270, FORM_PADDING = 12, FORM_GAP = 10, LINES = 90;
     private static final float BELOW = 6, FREE = 8, FREE_BESIDE = 10, POINTER = 2;
-    private static final float NOTE = 44, NOTE_BOTTOM = 14, NOTE_PADDING = 14, NOTE_GAP = 12, TIP = 28, TIP_PADDING = 9;
+    private static final float NOTE = 44, NOTE_BOTTOM = 14, NOTE_PADDING = 14, NOTE_GAP = 12;
+    private static final float TIP = 26.8f, TIP_PADDING = 8, TIP_TOP = 5;
     private static final float WHEEL = 36;
 
     private final MenuView view;
@@ -220,12 +220,14 @@ final class Popovers {
 
     /** A name that was cut, or a technical one, beside the mouse. */
     void tip() {
-        float words = Math.min(ui.width(ui.tip, Weight.TEXT) + 1, ui.sizes.width - 4 * FREE), w = words + 2 * TIP_PADDING;
-        float x = Math.max(FREE, Math.min(ui.sizes.width - w - FREE, ui.tipAt[0] - TIP_PADDING)), y = ui.tipAt[1] + PADDING;
-        if (y + TIP > ui.sizes.height) y = ui.tipAt[1] - 2 * TIP - Writer.LINE;
+        Hit part = ui.tipOf;
+        float w = ui.width(ui.tip, Weight.SMALL) + 2 * TIP_PADDING;
+        Sizes s = ui.sizes;
+        float x = Math.max(s.x + FREE, Math.min(s.x + s.w - w - FREE, part.x)), y = part.y + part.h + BELOW;
+        if (y + TIP > s.y + s.h - FREE) y = part.y - BELOW - TIP;
         ui.c.shapes.shadow(x, y, w, TIP, Sizes.ROUND, 1, 4, 0, 0x22000000);
         ui.raised(x, y, w, TIP, Sizes.ROUND, ui.theme.popup);
-        ui.c.writer.write(ui.tip, Weight.TEXT, x + TIP_PADDING, y + (TIP - Writer.LINE) / 2, ui.theme.ink);
+        ui.c.writer.write(ui.tip, Weight.SMALL, x + TIP_PADDING, y + TIP_TOP, ui.theme.quiet);
     }
 
     /** With Move up and Move down at the top, for a thing in a list that has an order. */

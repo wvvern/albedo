@@ -33,7 +33,8 @@ final class Ui {
     private int coverFrom = Integer.MAX_VALUE;
     /** The words that show whole, or a technical name, after the mouse stood still over them. */
     String tip;
-    float[] tipAt;
+    /** What the words belong to. */
+    Hit tipOf;
 
     Ui(Painter painter, Theme theme, Sizes sizes, State state, float mouseX, float mouseY) {
         this.c = painter;
@@ -113,7 +114,7 @@ final class Ui {
         c.writer.write(part, weight, left, top, argb);
         boolean isWhole = top + CAPITALS >= area[1] && top + Writer.LINE - CAPITALS <= area[3];
         if (isWhole) state.labels.add(new Label(part, text, isData, left, top + CAPITALS, wide));
-        if (!part.equals(text) && over(x, y, w, h)) tip(text, x, y + h);
+        if (!part.equals(text)) tip(text, x, y, w, h);
         return wide;
     }
 
@@ -129,9 +130,15 @@ final class Ui {
         return from == 0 ? "" : text.substring(0, from).trim() + ELLIPSIS;
     }
 
-    void tip(String text, float x, float y) {
+    /** Says it while the mouse rests here. */
+    void tip(String text, float x, float y, float w, float h) {
+        Hit part = new Hit("", x, y, w, h, area);
+        if (over(part)) tip(text, part);
+    }
+
+    void tip(String text, Hit of) {
         tip = text;
-        tipAt = new float[] {x, y};
+        tipOf = of;
     }
 
     void icon(Icon icon, float x, float y, float h, float size, int argb) { c.icon(icon, x, y + (h - size) / 2, size, argb); }
@@ -206,7 +213,7 @@ final class Ui {
         hit.spoken = say("button", name);
         boolean over = over(hit), lit = over && action != null;
         if (lit) c.shapes.round(x, y, hit.w, hit.h, Sizes.ROUND, theme.control);
-        if (over) tip(name, x, y + hit.h);
+        if (over) tip(name, hit);
         c.fade(action == null ? OFF : 1);
         icon(icon, x + (hit.w - Sizes.ICON) / 2, y, hit.h, Sizes.ICON, lit && argb == theme.quiet ? theme.ink : argb);
         c.unfade();

@@ -30,7 +30,7 @@ import java.util.function.Function;
  * it; frames in which nothing changed show the same.
  */
 public final class MenuView implements Game.View, Menu {
-    private static final int BLINK = 500, NOTE = 5000, TIP = 500, DARKEN = 150, SWITCH = 120, NANOS = 1_000_000, TRIES = 4, REFRESH = 5;
+    private static final int BLINK = 500, NOTE = 5000, TIP = 600, DARKEN = 150, SWITCH = 120, NANOS = 1_000_000, TRIES = 4, REFRESH = 5;
     /** Units for each step of the wheel. */
     private static final float WHEEL = 100, LINE = 46;
 
@@ -52,12 +52,13 @@ public final class MenuView implements Game.View, Menu {
     private float heldBar;
     private float homeHeight = 1;
     /** Units of the menu for each GUI unit of the game. */
-    private float zoom = 1;
+    private float zoom = 1, tipX, tipY;
     private boolean changed = true, isGone, isSaved = true;
     private Consumer<String> takesKey;
     private final long opened;
     private long moves, blink, tipSince = Long.MAX_VALUE;
     private String tip, said = "";
+    private boolean showsTip;
     private int frames, builds, ticks;
 
     /** back: to the page before this menu. Null for the first page, which closes to the game. */
@@ -118,13 +119,18 @@ public final class MenuView implements Game.View, Menu {
             state.note = null;
             changed = true;
         }
-        boolean tips = tip != null && now - tipSince >= TIP, isNew = ui == null || host.shows != this;
+        boolean isNew = ui == null || host.shows != this;
         if (sizes == null || !sizes.isFor(surface.width(), surface.height())) {
             sizes = new Sizes(surface.width(), surface.height(), isHome ? homeHeight : 0);
             changed = true;
         }
         zoom = surface.scale() / sizes.scale;
         float x = gameX * zoom, y = gameY * zoom;
+        // Words come when the mouse rests, and then stay until it leaves the part.
+        if ((x != tipX || y != tipY) && tip != null && !showsTip) tipSince = now;
+        tipX = x;
+        tipY = y;
+        boolean tips = tip != null && !showsTip && now - tipSince >= TIP;
         if (isNew || changed || phase != blink || moves > 0 || tips || host.painter.isFull() || !ui.isSameAt(x, y)) {
             blink = phase;
             if (now > moves) moves = 0;
@@ -170,7 +176,7 @@ public final class MenuView implements Game.View, Menu {
         over.draw();
         if (state.byKey) {
             Hit focus = state.hit(state.focus);
-            if (focus != null && focus.isSeen()) ui.ring(focus);
+            if (focus != null && !focus.isField && focus.isSeen()) ui.ring(focus);
         }
         tip(now);
         start();
@@ -183,12 +189,14 @@ public final class MenuView implements Game.View, Menu {
 
     /** Words beside the mouse come after it stood still for a moment. */
     private void tip(long now) {
+        showsTip = false;
         if (ui.tip == null || state.down) tip = null;
         else if (!ui.tip.equals(tip)) {
             tip = ui.tip;
             tipSince = now;
         } else if (now - tipSince >= TIP) {
             over.tip();
+            showsTip = true;
             return;
         }
         if (tip == null) tipSince = Long.MAX_VALUE;

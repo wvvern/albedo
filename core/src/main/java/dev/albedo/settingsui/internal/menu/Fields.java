@@ -24,7 +24,7 @@ final class Fields {
         Edit edit = state.edit != null && state.edit.id.equals(hit.id) ? state.edit : null;
         if (edit != null) edit.field = field;
         ui.over(hit);
-        boolean used = edit != null;
+        boolean used = edit != null || state.byKey && hit.id.equals(state.focus);
         ui.c.shapes.round(hit.x, hit.y, hit.w, hit.h, Sizes.ROUND, ui.theme.sunk);
         ui.c.shapes.border(hit.x, hit.y, hit.w, hit.h, Sizes.ROUND, ui.c.thin(), used ? ui.theme.ring : ui.theme.edge, used ? ui.theme.ring
             : ui.theme.edge);
