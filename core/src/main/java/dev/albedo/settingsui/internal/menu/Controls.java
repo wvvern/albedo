@@ -171,8 +171,9 @@ final class Controls {
             return;
         }
         Hit hit = ui.button(id, button.icon(), isShort ? null : button.name(), hasArrow(button), button.isMain(), x, y, w, action);
+        if (!isShort) return;
         hit.spoken = Ui.say("button", button.name().get());
-        if (isShort && ui.over(hit)) ui.tip(button.name().get(), hit);
+        if (ui.over(hit)) ui.tip(button.name().get(), hit);
     }
 
     void turn(ControlData toggle, String id) {
@@ -263,11 +264,11 @@ final class Controls {
         float track = w - NUMBER - Sizes.GAP;
         Hit.Point put = (px, py) -> {
             double part = Math.max(0, Math.min(1, (px - x - KNOB / 2) / (track - KNOB)));
-            value.set(data.min + Math.round(part * (data.max - data.min) / data.step) * data.step);
+            value.set(fit(data, data.min + part * (data.max - data.min)));
         };
         Hit hit = ui.hit(id, x, y, track, SLIDER_HEIGHT, put);
         hit.drag = put;
-        hit.step = steps -> value.edit(now -> Math.max(data.min, Math.min(data.max, (now == null ? data.min : now) + steps * data.step)));
+        hit.step = steps -> value.edit(now -> fit(data, (now == null ? data.min : now) + steps * data.step));
         hit.spoken = Ui.say("slider", says, data.words());
         ui.over(hit);
         Double now = value.get();
@@ -281,6 +282,11 @@ final class Controls {
         ui.c.shapes.box(knob, knobTop, size, size, Corner.KEY, ui.theme.solid.window);
         ui.c.shapes.border(knob, knobTop, size, size, Corner.KEY, line, line);
         ui.text(Writer.digits(data.words()), false, Weight.TEXT, x + w - NUMBER - Sizes.GAP, y, NUMBER + Sizes.GAP, SLIDER_HEIGHT, ui.theme.quiet, 1);
+    }
+
+    /** The nearest step between the ends. */
+    private static double fit(ControlData data, double number) {
+        return Math.max(data.min, Math.min(data.max, data.min + Math.round((number - data.min) / data.step) * data.step));
     }
 
     // A color.

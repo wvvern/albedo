@@ -21,15 +21,13 @@ final class MinecraftGame implements Game {
 
     @Override public void close() { SettingsMenu.show(null); }
 
-    @Override public String inventoryKey() { return KeyIds.of(SettingsMenu.settings().keyBindInventory.getKeyCode()); }
+    @Override public String inventoryKey() { return idOf(SettingsMenu.settings().keyBindInventory); }
 
     @Override public boolean isDown(String id) { return SettingsMenu.isDown(id); }
 
-    @Override
-    public String menuKey() {
-        KeyBinding key = SettingsMenu.keyIn(SettingsMenu.settings().keyBindings);
-        return key == null ? null : KeyIds.of(key.getKeyCode());
-    }
+    @Override public String menuKey() { return idOf(SettingsMenu.keyIn(SettingsMenu.settings().keyBindings)); }
+
+    private static String idOf(KeyBinding key) { return key == null ? null : KeyIds.of(key.getKeyCode()); }
 
     @Override
     public void setMenuKey(String id) {
@@ -45,7 +43,7 @@ final class MinecraftGame implements Game {
         KeyBinding[] keys = SettingsMenu.settings().keyBindings;
         KeyBinding ours = SettingsMenu.keyIn(keys);
         for (KeyBinding key : keys) {
-            if (key != ours && id.equals(KeyIds.of(key.getKeyCode()))) uses.add(Version.translate(key.getKeyDescription()));
+            if (key != ours && id.equals(KeyIds.of(key.getKeyCode()))) uses.add(translate(key.getKeyDescription()));
         }
         return uses;
     }

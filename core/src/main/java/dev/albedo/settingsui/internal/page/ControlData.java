@@ -84,7 +84,7 @@ public final class ControlData implements Control {
 
             @Override public void set(Double next) { value.set((int) Math.round(next)); }
 
-            @Override public void edit(UnaryOperator<Double> change) { value.edit(now -> (int) Math.round(change.apply((double) now))); }
+            @Override public void edit(UnaryOperator<Double> change) { value.edit(now -> (int) Math.round(change.apply(asDouble(now)))); }
 
             @Override public Double base() { return asDouble(value.base()); }
 

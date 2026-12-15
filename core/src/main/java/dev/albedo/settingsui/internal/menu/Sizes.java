@@ -29,20 +29,21 @@ final class Sizes {
         narrow = width <= COMPACT_WIDTH;
         tiny = width <= TINY_WIDTH;
         compact = narrow || height <= COMPACT_HEIGHT;
+        boolean isHome = home > 0;
         float margin = tiny ? 8 : compact ? 10 : 16;
-        w = Math.min(home > 0 ? 560 : 900, width - 2 * margin);
+        w = Math.min(isHome ? 560 : 900, width - 2 * margin);
         bar = compact ? 46 : 52;
-        foot = home > 0 ? bar : 0;
-        h = Math.min(home > 0 ? home + bar + foot + 2 : 620, height - 2 * margin);
+        foot = isHome ? bar : 0;
+        h = Math.min(isHome ? home + bar + foot + 2 : 620, height - 2 * margin);
         x = (width - w) / 2;
         y = (height - h) / 2;
-        side = home > 0 || tiny ? 0 : compact ? 150 : 188;
+        side = isHome || tiny ? 0 : compact ? 150 : 188;
         place = compact ? 32 : 34;
         placeGap = compact ? 3 : 4;
         row = compact ? 42 : 46;
-        padding = home > 0 ? (compact ? 14 : 16) : compact ? 14 : 20;
-        top = home > 0 ? padding : 12;
-        bottom = home > 0 ? padding : compact ? 14 : 20;
+        padding = isHome ? (compact ? 14 : 16) : compact ? 14 : 20;
+        top = isHome ? padding : 12;
+        bottom = isHome ? padding : compact ? 14 : 20;
         left = compact ? 180 : 210;
     }
 

@@ -14,7 +14,8 @@ final class Hit {
     /** The part of it that shows, from left to right and from top to bottom. */
     private final float left, top, right, bottom;
     /** Null for one that does nothing. */
-    Point click, drag, release;
+    Point click, drag;
+    Runnable release;
     /** A click that counts when the button is free again, if the mouse stayed in place and nothing scrolled. */
     Runnable tap;
     /** A step with the arrow keys, 1 or -1. */

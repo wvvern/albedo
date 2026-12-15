@@ -56,10 +56,10 @@ final class Frame {
             x = left + Sizes.SMALL_BUTTON + BUTTON_GAP;
         }
         float undo = end - BUTTON_GAP - Sizes.SMALL_BUTTON, theme = undo - BUTTON_GAP - Sizes.SMALL_BUTTON;
-        float room = (view.isHome() ? theme : undo) - BUTTON_GAP - x;
+        float last = view.isHome() ? theme : undo, room = last - BUTTON_GAP - x;
         float trail = view.isHome() ? part("trail", Text.of("albedo.ui.mods"), true, null, x, y, room, inside)
             : s.tiny ? places(x, y, inside, room) : trail(x, y, room, inside);
-        note(trail, (view.isHome() ? theme : undo) - Sizes.NEAR, y, inside);
+        note(trail, last - Sizes.NEAR, y, inside);
         if (view.isHome()) {
             over.offer("theme", () -> over.popup(view.host.home.themes()));
             ui.iconButton("theme", Icon.PALETTE, Text.of("albedo.ui.theme").get(), theme, top, ui.theme.quiet, () -> view.toggleOver("theme"));
@@ -79,14 +79,21 @@ final class Frame {
     private float trail(float left, float y, float room, float h) {
         PlaceData place = view.openPlace();
         Text title = view.page.title;
+        float end = left + room;
         float x = part("mods", Text.of("albedo.ui.mods"), false, view::home, left, y, room, h);
-        x = part("trail", view.host.name(), false, null, arrow(x, y, h), y, left + room - x, h);
-        if (place == null) return x;
+        if (!fits(x, end)) return x;
         x = arrow(x, y, h);
-        x = part("trail/place", place.name, title == null, title == null ? null : () -> view.go(place.path), x, y, left + room - x, h);
-        if (title == null) return x;
-        return part("trail/title", title, true, null, arrow(x, y, h), y, left + room - x - ARROW - 2 * PART_GAP, h);
+        x = part("trail", view.host.name(), false, null, x, y, end - x, h);
+        if (place == null || !fits(x, end)) return x;
+        x = arrow(x, y, h);
+        x = part("trail/place", place.name, title == null, title == null ? null : () -> view.go(place.path), x, y, end - x, h);
+        if (title == null || !fits(x, end)) return x;
+        x = arrow(x, y, h);
+        return part("trail/title", title, true, null, x, y, end - x - PART_GAP, h);
     }
+
+    /** Whether an arrow and a part after it still have room before end. */
+    private static boolean fits(float x, float end) { return end - x >= ARROW + PART_GAP + 2 * PART_X; }
 
     private float arrow(float x, float y, float h) {
         ui.icon(Icon.RIGHT, x, y, h, ARROW, ui.theme.faint);
@@ -131,7 +138,7 @@ final class Frame {
         ui.c.upright(right - ui.c.pixel(), y, h, ui.theme.line);
         float content = 2 * SIDE_PADDING - s.placeGap;
         for (PlaceData place : view.places) content += (hasLine(place) ? 2 * BUTTON_GAP + 1 + s.placeGap : 0) + s.place + s.placeGap;
-        float at = y + SIDE_PADDING - view.sideScroll(h, Math.max(0, content - h));
+        float at = y + SIDE_PADDING - view.sideScroll(Math.max(0, content - h));
         PlaceData open = view.openPlace();
         for (PlaceData place : view.places) {
             if (hasLine(place)) {

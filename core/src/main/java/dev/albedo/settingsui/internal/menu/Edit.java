@@ -47,7 +47,9 @@ final class Edit {
     void insert(String typed) {
         StringBuilder clean = new StringBuilder();
         for (char c : typed.toCharArray()) if (c >= ' ' && c != DELETE && c != SECTION) clean.append(c);
-        String before = all ? "" : text.substring(0, at), after = all ? "" : text.substring(at);
+        // A whole color code takes the place of the one that is there.
+        boolean replaces = all || field.isCode && Hsv.read(clean.toString()) != null;
+        String before = replaces ? "" : text.substring(0, at), after = replaces ? "" : text.substring(at);
         if (clean.length() == 0 || before.length() + after.length() + clean.length() > field.most) return;
         change(before + clean + after, before.length() + clean.length());
     }

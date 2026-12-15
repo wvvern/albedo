@@ -44,12 +44,13 @@ final class Fields {
         else if (edit == null) ui.text(all, true, Weight.TEXT, left, y, room, hit.h, ui.theme.ink, 0);
         if (edit == null) return;
         // The text moves so that the cursor is always in the field.
-        edit.scroll = Math.max(Math.min(edit.scroll, width(all.substring(0, edit.at))), width(all.substring(0, edit.at)) - room);
+        float caret = width(all.substring(0, edit.at));
+        edit.scroll = Math.max(Math.min(edit.scroll, caret), caret - room);
         float[] before = ui.area(left - CURSOR, y, room + 2 * CURSOR, hit.h);
         float start = left - edit.scroll, top = y + (hit.h - Writer.LINE) / 2;
         if (edit.all) ui.c.fill(start, top, width(all), Writer.LINE, ui.theme.ring);
         if (!all.isEmpty()) ui.c.writer.write(all, Weight.TEXT, start, top, ui.theme.ink);
-        if (cursor) ui.c.cursor(start + width(all.substring(0, edit.at)), top + 1, Writer.LINE - 2, ui.theme.ink);
+        if (cursor) ui.c.cursor(start + caret, top + 1, Writer.LINE - 2, ui.theme.ink);
         ui.leave(before);
     }
 

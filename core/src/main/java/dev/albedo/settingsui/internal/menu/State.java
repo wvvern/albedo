@@ -4,7 +4,9 @@ package dev.albedo.settingsui.internal.menu;
 import dev.albedo.settingsui.internal.page.RowData;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** What an open menu knows between two builds, besides the settings. */
 final class State {
@@ -100,7 +102,7 @@ final class State {
     /** The row or field that starts in the next build, see Menu.edit. */
     String start;
     /** The rows of the open list. Null before its first build. */
-    private List<String> rows;
+    private Set<String> rows;
     /** The part that comes into view after the next build. */
     String reveal;
     /** Where the keyboard comes into the page in the next build: 1 at its first part, -1 at its last one, else 0. */
@@ -136,7 +138,7 @@ final class State {
 
     /** The chosen row of a list comes into view with the page, and later one that is new, but not those that a search finds. */
     void follow(List<RowData> now) {
-        List<String> ids = new ArrayList<>();
+        Set<String> ids = new HashSet<>();
         List<String> found = new ArrayList<>();
         for (RowData row : now) {
             ids.add(row.id);

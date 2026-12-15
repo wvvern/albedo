@@ -74,8 +74,10 @@ final class Rows {
             controls.draw(order == null ? control : ordered(control, order), row.id + "/" + i, row.name, row.quiet, place == Place.BAR, x + plan.x[i],
                 controlTop(row, plan, place, i, top, high), plan.w[i]);
         }
-        if (toggle >= 0) whole.spoken = ui.state.hit(row.id + "/" + toggle).spoken;
-        more(row, whole, ui.state.hits.subList(first, ui.state.hits.size()));
+        List<Hit> made = ui.state.hits.subList(first, ui.state.hits.size());
+        // The switch was made just now.
+        if (toggle >= 0) for (Hit hit : made) if (hit.id.equals(row.id + "/" + toggle)) whole.spoken = hit.spoken;
+        more(row, whole, made);
     }
 
     /** The only switch of a row, or -1. */
@@ -114,7 +116,9 @@ final class Rows {
     }
 
     private static boolean isMore(Control control) {
-        return control instanceof Button && ((Button) control).isSmall() && ((Button) control).icon() == Icon.MORE;
+        if (!(control instanceof Button)) return false;
+        Button button = (Button) control;
+        return button.isSmall() && button.icon() == Icon.MORE && button.popup() != null;
     }
 
     /** The menu of a thing in an ordered list begins with Move up and Move down. */

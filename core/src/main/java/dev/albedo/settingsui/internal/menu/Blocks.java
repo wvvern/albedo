@@ -43,7 +43,7 @@ final class Blocks {
         return Math.max(0, high - Sizes.GAP);
     }
 
-    /** id: of the first one. Returns the end of the last one. */
+    /** id: of the first one. */
     void draw(List<BlockData> blocks, String id, float x, float y, float w) {
         float at = y;
         for (int i = 0; i < blocks.size(); i++) {
@@ -205,7 +205,7 @@ final class Blocks {
             for (int i = 0; i < count; i++) if (i != index && py > (tops[i] + tops[i + 1]) / 2) to++;
             if (ui.state.carried != null) ui.state.carried.to = to;
         };
-        hit.release = (px, py) -> {
+        hit.release = () -> {
             Carried carried = ui.state.carried;
             ui.state.carried = null;
             if (carried != null && carried.to != index) block.move.move(index, carried.to);
@@ -253,9 +253,9 @@ final class Blocks {
         Hit hit = ui.hit(id, x, y, w, Sizes.TILE, tile.press());
         hit.spoken = Ui.say(tile.isChosen() ? "chosen" : "button", tile.name().get());
         boolean over = ui.over(hit), chosen = tile.isChosen();
-        ui.c.shapes.box(x, y, w, hit.h, Corner.KEY, chosen || over ? ui.theme.control : ui.theme.sunk);
+        if (over && !chosen) ui.raised(x, y, w, hit.h, Corner.KEY, ui.theme.control);
+        else ui.c.shapes.box(x, y, w, hit.h, Corner.KEY, chosen ? ui.theme.control : ui.theme.sunk);
         if (chosen) ui.c.shapes.border(x, y, w, hit.h, Corner.KEY, ui.theme.ring, ui.theme.ring);
-        else if (over) ui.c.shapes.border(x, y, w, hit.h, Corner.KEY, ui.theme.edge, ui.theme.top);
         float at = x + EDGE + TILE_PADDING, end = x + w - EDGE - TILE_PADDING;
         Image picture = tile.picture();
         if (picture != null) {

@@ -157,6 +157,7 @@ public final class MenuView implements Game.View, Menu {
             blink = phase;
             if (now >= moves) moves = 0;
             for (int i = 0; i < TRIES && (i == 0 || changed); i++) build(surface, x, y, now);
+            if (isGone) return;
             changed = false;
             host.shows = this;
             narrate(x, y);
@@ -181,6 +182,8 @@ public final class MenuView implements Game.View, Menu {
     }
 
     private void build(Surface surface, float mouseX, float mouseY, long now) {
+        // Closed by a build before it in the same frame.
+        if (isGone) return;
         builds++;
         changed = false;
         ask();
@@ -188,7 +191,14 @@ public final class MenuView implements Game.View, Menu {
             record(surface, mouseX, mouseY, now);
         } catch (Exception | LinkageError failed) {
             pageFailed(failed);
-            record(surface, mouseX, mouseY, now);
+            try {
+                record(surface, mouseX, mouseY, now);
+            } catch (Exception | LinkageError again) {
+                // What fails is not the page, such as the settings that the bar asks whether Undo can go back. Closing saves what it can.
+                host.failed("The settings menu failed", again);
+                close();
+                return;
+            }
         }
         typing();
     }
@@ -347,7 +357,7 @@ public final class MenuView implements Game.View, Menu {
         return memory.scroll = Math.max(0, Math.min(most, memory.scroll));
     }
 
-    float sideScroll(float height, float most) { return memory.side = Math.max(0, Math.min(most, memory.side)); }
+    float sideScroll(float most) { return memory.side = Math.max(0, Math.min(most, memory.side)); }
 
     void scrollTo(float y) {
         memory.scroll = Math.max(0, Math.min(mostScroll, y));
@@ -444,8 +454,7 @@ public final class MenuView implements Game.View, Menu {
         }
         for (int i = state.hits.size() - 1; i >= 0; i--) {
             Hit hit = state.hits.get(i);
-            if (!hit.has(x, y) || hit.isField) continue;
-            if (hit.more == null) continue;
+            if (!hit.has(x, y) || hit.isField || hit.more == null) continue;
             run(hit.more);
             if (state.over != null) state.over = new Over(state.over.owner, state.focus, new float[] {x, y});
             return;
@@ -467,7 +476,7 @@ public final class MenuView implements Game.View, Menu {
         Hit hit = state.pressed;
         state.down = false;
         state.pressed = null;
-        if (hit != null && hit.release != null) run(() -> hit.release.at(hit.x, hit.y));
+        if (hit != null && hit.release != null) run(hit.release);
         if (hit != null && hit.tap != null && state.tap != null) run(hit.tap);
         end();
     }

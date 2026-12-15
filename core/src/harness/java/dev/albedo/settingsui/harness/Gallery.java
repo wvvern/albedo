@@ -52,11 +52,15 @@ public final class Gallery implements InstalledMod {
     private Map<String, Object> state = new HashMap<>();
     private boolean on = true;
     /** For tests. */
-    public boolean canSave = true, failsToTurn;
+    public boolean canSave = true, failsToTurn, failsToRead;
     public int kept, left, asked;
 
     private final Store<Map<String, Object>> store = Store.of(new Settings<Map<String, Object>>() {
-        @Override public Map<String, Object> now() { return state; }
+        @Override
+        public Map<String, Object> now() {
+            if (failsToRead) throw new IllegalStateException("The settings cannot be read");
+            return state;
+        }
 
         @Override public void show(Map<String, Object> next) { state = next; }
 

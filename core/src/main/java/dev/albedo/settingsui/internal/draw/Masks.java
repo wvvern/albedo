@@ -11,7 +11,7 @@ final class Masks {
 
     private Masks() {}
 
-    static int white(float cover) { return Math.round(255 * Math.max(0, Math.min(1, cover))) << 24 | WHITE; }
+    static int white(float cover) { return Math.round(255 * clamp(cover)) << 24 | WHITE; }
 
     static int[] of(int width, int height, Cover cover) {
         int[] mask = new int[width * height];

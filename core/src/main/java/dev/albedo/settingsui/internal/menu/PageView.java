@@ -123,7 +123,9 @@ final class PageView {
 
     /** left: of what is drawn. */
     private void bar(float x, float left, float y, float h, float content, float scroll, float most) {
-        float thumb = Math.max(LEAST_THUMB, h * h / content), way = h - thumb, top = y + way * scroll / most;
+        // In a short box the thumb is at most half of it, so that it can move.
+        float thumb = Math.max(Math.min(LEAST_THUMB, h / 2), h * h / content), way = h - thumb, top = y + way * scroll / most;
+        if (way <= 0) return;
         Hit hit = ui.hit("scroll", x, y, Sizes.SCROLL_BAR, h, (px, py) -> {
             boolean isOnThumb = py >= top && py < top + thumb;
             view.holdBar(isOnThumb ? py - top : thumb / 2);

@@ -48,8 +48,6 @@ final class Popovers {
             ui.tip = null;
             // A press beside it only closes it.
             ui.hit("outside", 0, 0, ui.sizes.width, ui.sizes.height, view::closeOver).hasFocus = false;
-        }
-        if (state.over != null) {
             open.run();
             state.over.isNew = false;
         }
@@ -141,14 +139,15 @@ final class Popovers {
             if (entry.isChosen()) first = i;
         }
         float most = (view.isHome() ? ui.sizes.height : ui.sizes.h) - 2 * FREE, shown = Math.min(high, most);
-        float[] at = place(Math.min(wide, ui.sizes.w - 2 * FREE), shown, false);
+        float w = Math.min(wide, ui.sizes.w - 2 * FREE);
+        float[] at = place(w, shown, false);
         Over over = state.over;
         if (over.isNew) {
             state.focus = state.reveal = "menu/" + first;
             over.scroll = 0;
         }
         over.scroll = Math.max(0, Math.min(high - shown, over.scroll));
-        float w = Math.min(wide, ui.sizes.w - 2 * FREE), x = at[0] + EDGE + PADDING, y = at[1] + EDGE + PADDING - over.scroll;
+        float x = at[0] + EDGE + PADDING, y = at[1] + EDGE + PADDING - over.scroll;
         float[] before = ui.area(at[0] + EDGE, at[1] + EDGE, w - 2 * EDGE, shown - 2 * EDGE);
         for (int i = 0; i < entries.size(); i++) {
             if (hasLine(entries, i)) {
