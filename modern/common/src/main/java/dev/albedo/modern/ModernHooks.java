@@ -92,8 +92,9 @@ public final class ModernHooks {
     /** Whether a part of an item icon must draw again in each frame, as an animated item does, because its Chroma colors move. */
     public static boolean itemIconMoves(ItemLayerAccessor layer) {
         DevMode.hookRan(ITEM_ICON);
+        if (!ChromaAtlases.moving()) return false;
         // A special model, such as a chest, draws from sprites that only its code knows.
-        if (layer.albedo$specialRenderer() != null) return ChromaAtlases.moving();
+        if (layer.albedo$specialRenderer() != null) return true;
         TextureAtlasSprite last = null;
         //? if renderpearl {
         var quads = layer.albedo$quads().all();
@@ -101,7 +102,7 @@ public final class ModernHooks {
         /*var quads = layer.albedo$quads();
         *///?}
         // A layer with no quads can have a mesh of another mod.
-        if (quads.isEmpty()) return ChromaAtlases.moving();
+        if (quads.isEmpty()) return true;
         for (var quad : quads) {
             //? if >=26.1 {
             TextureAtlasSprite sprite = quad.materialInfo().sprite();
