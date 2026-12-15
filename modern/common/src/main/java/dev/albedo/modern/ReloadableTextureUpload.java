@@ -13,6 +13,10 @@ final class ReloadableTextureUpload {
     private ReloadableTextureUpload() {}
 
     static TextureStore.Upload texture(Object location) {
+        //? if <1.21.5 {
+        /^// Read at the first upload, because a crack with moving colors uploads in each frame.
+        TextureFilters[] read = new TextureFilters[1];
+        ^///?}
         return pixels -> {
             AbstractTexture registered = TextureUploads.registered(location);
             if (!(registered instanceof ReloadableTexture) || !((ReloadableTexture) registered).resourceId().equals(location)) return false;
@@ -25,8 +29,8 @@ final class ReloadableTextureUpload {
                 com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder().writeToTexture(gpu, image);
                 //?} else {
                 /^// Loads again with the blur and clamp of the metadata file, as TextureContents.load reads them.
-                TextureFilters filters = filters(location);
-                ((TextureUploadInvoker) registered).albedo$doLoad(image, filters.blur, filters.clamp);
+                if (read[0] == null) read[0] = filters(location);
+                ((TextureUploadInvoker) registered).albedo$doLoad(image, read[0].blur, read[0].clamp);
                 ^///?}
             }
             return true;
