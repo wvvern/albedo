@@ -1,6 +1,7 @@
 package dev.albedo.modern;
 
 import dev.albedo.core.Albedo;
+import dev.albedo.core.FrameMemo;
 import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.config.TeamColor;
 import dev.albedo.core.config.Teams;
@@ -20,12 +21,15 @@ final class TeamLooks {
     /** The team look of the player whose armor or elytra draws now, or null. */
     private static TeamColor wearer;
     private static final TeamDyes<Object> DYES = new TeamDyes<>();
+    /** The skin, each armor piece and the wings ask for the team of the same player in each frame. */
+    private static final FrameMemo<Player, TeamColor> COLORS = new FrameMemo<>(TeamLooks::teamColor);
 
     private TeamLooks() {}
 
     /** The only place that makes and frees copies: no render state of this frame draws after it, and those of the next frame do not exist. */
     static void frameEnd() {
         wear(null);
+        COLORS.clear();
         Albedo.updateTeams(COPIES);
     }
 
@@ -35,7 +39,7 @@ final class TeamLooks {
         Minecraft mc = Minecraft.getInstance();
         // Other mods can ask for a skin on other threads.
         if (!teams.isOn() || !mc.isSameThread()) return null;
-        return teams.shown(teamColor(player), mc.player == null ? null : teamColor(mc.player), player == mc.player);
+        return teams.shown(COLORS.get(player), mc.player == null ? null : COLORS.get(mc.player), player == mc.player);
     }
 
     private static TeamColor teamColor(Player player) {
