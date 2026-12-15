@@ -120,6 +120,19 @@ class AlbedoHeldTest {
     }
 
     @Test
+    void aSwitchOnAScreenSavesAtOnceAndReloadsWhenNoScreenIsOpen() throws IOException {
+        p.flushFails = true;
+        albedo.clientTick(true);
+        albedo.turn(false);
+        assertFalse(CoreFixture.saved().enabled());
+        rest();
+        assertSame(Policy.DISABLED, Albedo.currentPolicy());
+        assertEquals(0, p.reloads, "a reload takes the mouse from the menu");
+        albedo.clientTick(false);
+        assertEquals(1, p.reloads);
+    }
+
+    @Test
     void aMenuThatChangesNothingInTheEndPaintsNothing() {
         Config before = albedo.config();
         albedo.show(blocks(before, 0xFFFF0000));

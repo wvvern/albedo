@@ -61,6 +61,10 @@ public final class Albedo {
     private boolean reloadDue;
     /** Whether the menu showed something that the file does not have. */
     private boolean unkept;
+    /** Whether a screen was open at the last tick. */
+    private boolean screenOpen;
+    /** Whether a switch on a screen changed the settings, which the world then takes as from a menu until no screen is open. */
+    private boolean heldByScreen;
     private final Store<Config> settings = Store.of(new Settings<Config>() {
         @Override public Config now() { return effective; }
 
@@ -280,6 +284,11 @@ public final class Albedo {
     }
 
     public void clientTick(boolean screenOpen) {
+        this.screenOpen = screenOpen;
+        if (heldByScreen && !screenOpen) {
+            heldByScreen = false;
+            left();
+        }
         watchServer();
         if (!held && config.keys().hasOwnMenuKey()) moveMenuKey();
         for (Config.KeyBinds.Action a : hotKeys.pressed(config.keys(), key -> !screenOpen && platform.isKeyDown(key))) {
@@ -348,7 +357,14 @@ public final class Albedo {
         settings.edit(now -> now.withState(next));
         if (unsaved) showMessage("settings not saved (see the log)");
         else if (!effective.state().equals(before)) showMessage(effective.state().toString());
-        if (!open) left();
+        if (open) return;
+        // A switch in a menu of another mod does not tell when its menu is gone, and a reload now would take the mouse from it.
+        if (screenOpen && held) {
+            keep();
+            heldByScreen = true;
+        } else {
+            left();
+        }
     }
 
     public RefreshResult apply(Config next) {
