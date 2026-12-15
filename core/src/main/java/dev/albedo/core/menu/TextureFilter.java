@@ -107,7 +107,7 @@ public final class TextureFilter {
         if (c == Category.PARTICLES && !typedPattern) {
             ParticleNames.find(q).forEach((pattern, name) -> {
                 Found f = covered(c, textures, pattern, name, still);
-                if (f.count > 0) (name.equals(q) || name.endsWith("_" + q) ? all : rest).add(f);
+                if (f.count > 0) (ParticleNames.fit(name, q) > 0 ? all : rest).add(f);
             });
         }
         Glob glob = typedPattern ? Glob.compile(q) : null;

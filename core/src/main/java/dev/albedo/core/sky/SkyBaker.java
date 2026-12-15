@@ -62,7 +62,7 @@ public final class SkyBaker {
         orchestrator.execute(() -> {
             if (stale.getAsBoolean()) return;
             try {
-                SkyImage done = SkyGenerator.bake(design, width, height, parallel(stale));
+                SkyImage done = bake(design, width, height, stale);
                 if (done != null) publish(mine, done);
             } catch (RuntimeException | OutOfMemoryError e) {
                 errors.accept(e);

@@ -379,7 +379,7 @@ public final class Albedo {
         if (saved.equals(previous)) saved = previous;
         Policy old = policy;
         setConfig(saved);
-        if (!unsaved && !unkept && effective.equals(before) && saved.equals(previous)) return RefreshResult.painted(0, false, 0);
+        if (!unsaved && !unkept && effective.equals(before) && saved.equals(previous)) return RefreshResult.NOTHING;
         if (!save()) showMessage("settings not saved (see the log)");
         else if (!effective.state().equals(before.state())) showMessage(effective.state().toString());
         return refresh(old);
@@ -423,9 +423,9 @@ public final class Albedo {
     /** The menu is gone, for whatever reason: the world takes what it does not have yet. */
     public RefreshResult left() {
         if (unkept) save();
-        if (!held) return RefreshResult.painted(0, false, 0);
+        if (!held) return RefreshResult.NOTHING;
         held = false;
-        RefreshResult result = settling > 0 ? settle() : RefreshResult.painted(0, false, 0);
+        RefreshResult result = settling > 0 ? settle() : RefreshResult.NOTHING;
         if (reloadDue && result.outcome != RefreshResult.Outcome.RELOADED) platform.reloadResources();
         reloadDue = false;
         return result;
@@ -462,7 +462,7 @@ public final class Albedo {
     }
 
     private RefreshResult refresh(Policy old) {
-        if (old == policy && !stale) return RefreshResult.painted(0, false, 0);
+        if (old == policy && !stale) return RefreshResult.NOTHING;
         // Clear before reading policy so any texture recorded concurrently sets stale again.
         stale = false;
         Policy now = policy;

@@ -27,6 +27,9 @@ public final class RefreshResult {
         this.reason = reason;
     }
 
+    /** Nothing changed in the world. */
+    static final RefreshResult NOTHING = painted(0, false, 0);
+
     static RefreshResult painted(int repainted, boolean rebuiltChunks, long millis) {
         Outcome o = rebuiltChunks ? Outcome.REBUILT_CHUNKS : repainted > 0 ? Outcome.REPAINTED : Outcome.UNCHANGED;
         return new RefreshResult(o, repainted, millis, null);

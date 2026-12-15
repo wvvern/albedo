@@ -153,9 +153,9 @@ public final class ConfigCodec {
             report.accept(newer(FORMAT_KEY, (int) ((Number) number).doubleValue()));
         }
         Fields keys = root.object("keys");
-        if (keys != null) keys.only(KEY_KEYS);
         Config.KeyBinds binds = Config.KeyBinds.DEFAULT;
         if (keys != null) {
+            keys.only(KEY_KEYS);
             binds = new Config.KeyBinds(keys.string(TOGGLE_KEY, binds.toggle), keys.string(CYCLE_KEY, binds.cycleProfile),
                     keys.string(MENU_KEY, binds.settings));
         }
@@ -303,8 +303,10 @@ public final class ConfigCodec {
     private static Chroma decodeChroma(Fields f, Chroma parent) {
         Chroma out = parent.withStrength(percent(f, "chroma", parent.strength()));
         // Options of a strength that is not understood can mean something else.
-        if (f.refused("chroma")) for (String key : CHROMA_KEYS) f.keepWith("chroma", key, null);
-        if (f.refused("chroma")) return out;
+        if (f.refused("chroma")) {
+            for (String key : CHROMA_KEYS) f.keepWith("chroma", key, null);
+            return out;
+        }
         return out.withOptions(percent(f, "chromaSpeed", parent.speed()), percent(f, "chromaSaturation", parent.saturation()),
                 percent(f, "chromaBrightness", parent.brightness())).withEdge(f.bool("chromaEdge", parent.edge()));
     }

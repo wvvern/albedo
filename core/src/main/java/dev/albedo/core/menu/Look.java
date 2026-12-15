@@ -10,6 +10,7 @@ import dev.albedo.settingsui.api.Value;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
@@ -107,7 +108,8 @@ abstract class Look {
             }
 
             /** @param reset brings the base back in another way than setting it, or null */
-            private <T> Value<T> part(Function<CategorySettings, T> get, With<T> with, T before, Function<CategorySettings, Rule> reset) {
+            private <T> Value<T> part(Function<CategorySettings, T> get, BiFunction<CategorySettings, T, Rule> with, T before,
+                    Function<CategorySettings, Rule> reset) {
                 return new Value<T>() {
                     private void change(Function<CategorySettings, Rule> change) {
                         session.edit(p -> p.with(c, p.get(c).withRule(index, change.apply(p.get(c)))));
@@ -115,7 +117,7 @@ abstract class Look {
 
                     @Override public T get() { return get.apply(session.now().get(c)); }
 
-                    @Override public void set(T next) { change(cs -> with.with(cs, next)); }
+                    @Override public void set(T next) { change(cs -> with.apply(cs, next)); }
 
                     @Override public void edit(UnaryOperator<T> change) { set(change.apply(get())); }
 
@@ -129,9 +131,5 @@ abstract class Look {
                 };
             }
         };
-    }
-
-    private interface With<T> {
-        Rule with(CategorySettings place, T value);
     }
 }

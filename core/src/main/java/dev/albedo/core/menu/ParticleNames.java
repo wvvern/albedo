@@ -64,7 +64,7 @@ public final class ParticleNames {
     }
 
     /** How well a text names a particle: as its whole name, as its last word, or as another part. */
-    private static int fit(String name, String text) {
+    static int fit(String name, String text) {
         return name.equals(text) ? 2 : name.endsWith("_" + text) ? 1 : 0;
     }
 }
