@@ -25,7 +25,7 @@ public final class AlbedoMenu implements InstalledMod {
 
     public AlbedoMenu(Albedo mod) {
         this.mod = mod;
-        previews = new Previews(mod.thumbnails(), () -> mod.settings().get().activeProfile(),
+        previews = new Previews(mod.thumbnails(), () -> mod.config().activeProfile(),
                 e -> mod.platform().warn("Cannot make a picture of the menu", e));
         filter = new TextureFilter(mod::catalog, p -> mod.idle(Category.PARTICLES, p.get(Category.PARTICLES)));
         owners = new Owners(mod);
