@@ -22,13 +22,14 @@ Press `F9` in a game and choose Albedo, or open it from Mod Menu or the mods lis
 - Each kind of texture has its own page, and single textures can be exceptions.
 - The sky is built from layers, such as stars, clouds and auroras.
 - Players can wear the color of their team.
+- The World page can hide titles, boss bars, the scoreboard, name tags and armor.
 - A server can have its own profile, or none.
 
 `F6` turns Albedo on and off, and `F7` goes to the next profile. Settings are in `config/albedo/config.json`; an edit of the file loads within a second.
 
 ## Limits
 
-- Some servers forbid Fullbright or team colors. Check their rules; you can turn Albedo off for a server.
+- Some servers forbid full brightness (Always bright) or team colors. Check their rules; you can turn Albedo off for a server.
 - With a shader pack, the pack usually decides the sky and the light.
 - OptiFine works on 1.8.9 only. Custom skies need its Sky option on.
 - From 1.21.2 on, clouds can be hidden but not recolored.
