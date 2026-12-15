@@ -5,11 +5,13 @@ import dev.albedo.settingsui.api.InstalledMod;
 import dev.albedo.settingsui.internal.meet.Family;
 import dev.albedo.settingsui.internal.meet.KeyPress;
 import dev.albedo.settingsui.internal.menu.Host;
+import dev.albedo.settingsui.internal.port.MouseButtons;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.settings.KeyBinding;
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 
 import java.util.Arrays;
 import java.util.function.BiConsumer;
@@ -96,7 +98,11 @@ public final class SettingsMenu {
     public static boolean isDown(String id) { return isDown(KeyIds.code(id)); }
 
     /** The code of a mouse button is below 0. */
-    static boolean isDown(int code) { return code > 0 && code < Keyboard.KEYBOARD_SIZE && Keyboard.isKeyDown(code); }
+    static boolean isDown(int code) {
+        if (code > 0) return code < Keyboard.KEYBOARD_SIZE && Keyboard.isKeyDown(code);
+        int button = MouseButtons.of(KeyIds.of(code));
+        return button >= 0 && Mouse.isCreated() && button < Mouse.getButtonCount() && Mouse.isButtonDown(button);
+    }
 
     static void set(KeyBinding key, String id) {
         settings().setOptionKeyBinding(key, KeyIds.code(id));

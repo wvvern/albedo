@@ -6,6 +6,7 @@ import dev.albedo.settingsui.api.InstalledMod;
 import dev.albedo.settingsui.internal.meet.Family;
 import dev.albedo.settingsui.internal.meet.KeyPress;
 import dev.albedo.settingsui.internal.menu.Host;
+import dev.albedo.settingsui.internal.port.MouseButtons;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
@@ -103,6 +104,8 @@ public final class SettingsMenu {
 
     /** For the keys of a mod, such as "key.keyboard.f6". False for null. */
     public static boolean isDown(String id) {
+        int button = MouseButtons.of(id);
+        if (button >= 0) return button < MouseButtons.GLFW_MOST && isButtonDown(button);
         InputConstants.Key key = id == null ? InputConstants.UNKNOWN : keyOf(id);
         if (key.getType() == InputConstants.Type.MOUSE || key.getValue() <= 0) return false;
         //? if >=26.3 {
@@ -111,6 +114,17 @@ public final class SettingsMenu {
         /*return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), key.getValue());
         *///?} else {
         /*return InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), key.getValue());
+        *///?}
+    }
+
+    /** button: as GLFW counts. */
+    private static boolean isButtonDown(int button) {
+        //? if >=26.3 {
+        return MouseButtons.isDownIn(org.lwjgl.sdl.SDLMouse.SDL_GetMouseState((java.nio.FloatBuffer) null, (java.nio.FloatBuffer) null), button);
+        //?} elif >=1.21.9 {
+        /*return org.lwjgl.glfw.GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().handle(), button) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+        *///?} else {
+        /*return org.lwjgl.glfw.GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().getWindow(), button) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
         *///?}
     }
 

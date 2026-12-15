@@ -52,7 +52,7 @@ public interface Game {
     /** The one that opens and closes the inventory. Null when the player took it away. */
     String inventoryKey();
 
-    /** Always false for a button of the mouse. */
+    /** Also for a button of the mouse. */
     boolean isDown(String key);
 
     /** Null when the player took the key away. */
