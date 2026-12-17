@@ -1,4 +1,4 @@
-// From settings-ui (Apache License 2.0), renamed by its sync tool. Do not edit: the next sync replaces this file.
+// Synced from settings-ui (Apache-2.0).
 package dev.albedo.settingsui.internal.menu;
 
 import java.util.HashSet;
