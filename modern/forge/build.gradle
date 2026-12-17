@@ -1,0 +1,44 @@
+apply from: rootProject.file('gradle/node.gradle')
+apply from: rootProject.file('gradle/platform.gradle')
+
+architectury {
+    platformSetupLoomIde()
+    forge()
+}
+
+// Forge <1.19 uses a separate lighting pipeline requiring its own mixin config.
+def lightPipeline = stonecutter.eval(stonecutter.current.version, '<1.19')
+
+loom {
+    forge {
+        mixinConfig "${rootProject.mod_id}.mixins.json"
+        if (lightPipeline) mixinConfig 'albedo.forge.mixins.json'
+    }
+}
+
+// Only add forge/dev-1.16.5 when running runClient directly with -Pharness so it never enters release jars.
+def harnessRun = project.hasProperty('harness') && !gradle.startParameter.taskNames.isEmpty() && gradle.startParameter.taskNames.every { it.endsWith('runClient') }
+if (project.minecraft_version == '1.16.5' && harnessRun) {
+    sourceSets.main.java.srcDir rootProject.file('forge/dev-1.16.5/java')
+    sourceSets.main.resources.srcDir rootProject.file('forge/dev-1.16.5/resources')
+    loom { forge { mixinConfig "${rootProject.mod_id}.dev.mixins.json" } }
+}
+
+// Forge 1.20.4+ creates a JPMS module per classpath jar; drop raw common so only the transformed jar remains.
+if (stonecutter.eval(stonecutter.current.version, '>=1.20.4')) {
+    tasks.named('runClient') { classpath = files(classpath.from.toList()).minus(configurations.common) }
+}
+
+dependencies {
+    forge "net.minecraftforge:forge:$project.minecraft_version-$project.forge_version"
+}
+
+project.expandMetadata([
+        minecraft_range    : project.minecraft_range_forge,
+        forge_range        : project.forge_range,
+        pack_format        : project.pack_format,
+        compatibility_level: project.mixinCompatibilityLevel,
+], ['META-INF/mods.toml', 'pack.mcmeta', 'albedo.forge.mixins.json'])
+processResources {
+    if (!lightPipeline) exclude 'albedo.forge.mixins.json'
+}

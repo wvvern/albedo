@@ -1,0 +1,57 @@
+// Shared setup for every Minecraft version node (common, fabric, forge, neoforge).
+// Applied scripts cannot see local defs, so shared values are exposed via ext.
+def loader = project.parent.name
+def node = stonecutter.current.project
+
+def versionProperties = new Properties()
+rootProject.file("versions/${node}/gradle.properties").withInputStream { versionProperties.load(it) }
+versionProperties.each { key, value -> project.ext.set(key, value) }
+// -Pmc_override=<version> compiles this node against another Minecraft version in its range.
+if (project.hasProperty('mc_override')) project.ext.set('minecraft_version', project.property('mc_override'))
+
+// Minecraft is obfuscated through 1.21.11 and unobfuscated from 26.1 onward.
+def unobfuscated = stonecutter.eval(stonecutter.current.version, '>=26.1')
+def javaVersion = (project.java_version as String).toInteger()
+ext.loader = loader
+ext.node = node
+ext.unobfuscated = unobfuscated
+ext.javaVersion = javaVersion
+ext.modImplementation = unobfuscated ? 'implementation' : 'modImplementation'
+// Mixin 0.8 caps compatibilityLevel at JAVA_21; configs may declare a lower level than their classes.
+ext.mixinCompatibilityLevel = "JAVA_${Math.min(javaVersion, 21)}".toString()
+
+group = "${rootProject.maven_group}.${loader}"
+version = "${rootProject.mod_version}+${project.minecraft_version}"
+
+apply plugin: unobfuscated ? 'dev.architectury.loom-no-remap' : 'dev.architectury.loom'
+apply plugin: 'architectury-plugin'
+
+if (!project.includeHarness) {
+    def harnessSources = rootProject.file('../harness-sources.txt').readLines().findAll { it && !it.startsWith('#') }
+    sourceSets.main.java.exclude(harnessSources)
+    sourceSets.main.resources.exclude(harnessSources)
+}
+
+architectury {
+    minecraft = project.minecraft_version
+}
+
+base {
+    archivesName = "$rootProject.archives_name-$loader"
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:$project.minecraft_version"
+    if (!unobfuscated) {
+        mappings loom.officialMojangMappings()
+    }
+}
+
+// Rely on the toolchain alone for Java level since javac 8 lacks --release.
+java { toolchain { languageVersion = JavaLanguageVersion.of(javaVersion) } }
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    zip64 = true
+}

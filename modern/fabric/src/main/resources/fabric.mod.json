@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": ["${mod_author}"],
+  "contact": {
+    "homepage": "${mod_homepage}",
+    "sources": "${mod_sources}",
+    "issues": "${mod_sources}/issues"
+  },
+  "license": "Apache-2.0",
+  "icon": "albedo-icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.albedo.fabric.AlbedoFabric"],
+    "modmenu": ["dev.albedo.fabric.ModMenuIntegration"]
+  },
+  "mixins": ["albedo.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${fabric_loader_min}",
+    "minecraft": "${minecraft_range}",
+    "java": ">=${java_version}"
+  }
+}

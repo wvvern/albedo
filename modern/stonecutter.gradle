@@ -1,0 +1,33 @@
+plugins {
+    id 'dev.kikugie.stonecutter'
+    id 'dev.architectury.loom' apply false
+    id 'dev.architectury.loom-no-remap' apply false
+    id 'architectury-plugin' apply false
+    id 'com.gradleup.shadow' apply false
+}
+
+// Active (uncommented) version in src/, rewritten by Stonecutter's "Set active project" tasks.
+stonecutter.active '26.3'
+
+stonecutter.parameters {
+    // Substitutes `/*$ minecraft*/ "26.3";` with the node's minecraft_version (which may differ from the node name).
+    def node = new Properties()
+    file("versions/${current.project}/gradle.properties").withInputStream { node.load(it) }
+    swaps.put('minecraft', "\"${node.minecraft_version}\";")
+
+    // Rendering families for `//? if <family> {`; reserve version predicates for single API renames.
+    def family = { String range -> eval(current.version, range) }
+    constants.put('gl_fixed', family('<1.17'))
+    constants.put('gl_core', family('>=1.17 <1.21.2'))
+    constants.put('frame_graph', family('>=1.21.2 <1.21.5'))
+    constants.put('gpu_device', family('>=1.21.5 <26.3'))
+    constants.put('renderpearl', family('>=26.3'))
+    // Raw GL classes outlive their families: sky through 1.21.5, chroma and atlas through 1.21.10.
+    constants.put('gl_sky', family('>=1.17 <1.21.6'))
+    constants.put('gl_chroma', family('>=1.17 <1.21.11'))
+    // Shared GL program/state helpers used by both fixed-function and raw GL paths.
+    constants.put('gl_program', family('<1.21.11'))
+    // GpuDevice classes start where raw GL stops; device_sky also holds precompiled pipelines for device_chroma.
+    constants.put('device_sky', family('>=1.21.6 <26.3'))
+    constants.put('device_chroma', family('>=1.21.11'))
+}

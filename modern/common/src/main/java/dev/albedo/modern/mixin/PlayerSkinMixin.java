@@ -1,0 +1,29 @@
+package dev.albedo.modern.mixin;
+
+import dev.albedo.modern.ModernHooks;
+import net.minecraft.client.player.AbstractClientPlayer;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(AbstractClientPlayer.class)
+public abstract class PlayerSkinMixin {
+    //? if >=1.21.9 {
+    @Inject(method = "getSkin", at = @At("RETURN"), cancellable = true, require = 0)
+    private void albedo$skin(CallbackInfoReturnable<net.minecraft.world.entity.player.PlayerSkin> cir) {
+        cir.setReturnValue(ModernHooks.teamSkin((AbstractClientPlayer) (Object) this, cir.getReturnValue()));
+    }
+    //?} elif >=1.20.2 {
+    /*@Inject(method = "getSkin", at = @At("RETURN"), cancellable = true, require = 0)
+    private void albedo$skin(CallbackInfoReturnable<net.minecraft.client.resources.PlayerSkin> cir) {
+        cir.setReturnValue(ModernHooks.teamSkin((AbstractClientPlayer) (Object) this, cir.getReturnValue()));
+    }
+    *///?} else {
+    /*@Inject(method = {"getSkinTextureLocation", "getCloakTextureLocation", "getElytraTextureLocation"}, at = @At("RETURN"), cancellable = true,
+            require = 0)
+    private void albedo$skin(CallbackInfoReturnable<net.minecraft.resources.ResourceLocation> cir) {
+        cir.setReturnValue(ModernHooks.teamSkin((AbstractClientPlayer) (Object) this, cir.getReturnValue()));
+    }
+    *///?}
+}
