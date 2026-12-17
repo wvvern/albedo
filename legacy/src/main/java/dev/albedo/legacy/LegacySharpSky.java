@@ -1,0 +1,164 @@
+package dev.albedo.legacy;
+
+import dev.albedo.core.Albedo;
+import dev.albedo.core.shader.ShaderSource;
+import dev.albedo.core.sky.SkyClock;
+import dev.albedo.core.sky.SkyImage;
+import dev.albedo.core.sky.SkyLayerSteps;
+import dev.albedo.core.sky.SkyProgram;
+import dev.albedo.core.sky.SkyShaderCache;
+import dev.albedo.core.sky.SkyTurn;
+import net.minecraft.client.renderer.GlStateManager;
+import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.ContextCapabilities;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL20;
+import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GLContext;
+
+import java.nio.ByteBuffer;
+import java.nio.FloatBuffer;
+
+final class LegacySharpSky {
+    private static final SkyProgram.Uniform[] UNIFORMS = SkyProgram.Uniform.values();
+
+    static final class Block {
+        final FloatBuffer[] parts = new FloatBuffer[UNIFORMS.length];
+
+        Block() {
+            for (SkyProgram.Uniform u : UNIFORMS) parts[u.ordinal()] = BufferUtils.createFloatBuffer(u.length());
+        }
+
+        Block set(float[] b) {
+            for (SkyProgram.Uniform u : UNIFORMS) {
+                FloatBuffer part = parts[u.ordinal()];
+                part.clear();
+                part.put(b, u.from(), u.length()).flip();
+            }
+            return this;
+        }
+    }
+
+    static final class Program extends LegacyGlProgram {
+        final int[] parts = new int[UNIFORMS.length];
+        int terms;
+        int color;
+
+        Program(String name, String steps) {
+            super(name, steps, dialect(), "sharp sky shader", "The sky draws from the baked image.");
+        }
+
+        @Override
+        void linked() {
+            for (SkyProgram.Uniform u : UNIFORMS) parts[u.ordinal()] = uniform(u.glslName());
+            terms = uniform("AlbedoTerms");
+            color = uniform("ColorModulator");
+        }
+
+        void use(Block block, int termTexture, float brightness) {
+            GL20.glUseProgram(id());
+            for (int i = 0; i < parts.length; i++) GL20.glUniform4(parts[i], block.parts[i]);
+            // GlStateManager.color has no effect on a program, so the brightness is a uniform.
+            GL20.glUniform4f(color, brightness, brightness, brightness, 1f);
+            GL20.glUniform1i(terms, 0);
+            // Unit 1 holds the lightmap, so the terms go on unit 0.
+            GlStateManager.setActiveTexture(GL13.GL_TEXTURE0);
+            GlStateManager.bindTexture(termTexture);
+        }
+    }
+
+    private static final SkyShaderCache<Program> SHARP = new SkyShaderCache<Program>(SkyShaderCache.SIZE,
+            steps -> new Program(SkyLayerSteps.SHARP, steps), Program::close);
+
+    private static final int HALF_RGBA_BYTES = 8;
+    private static final class TermTexture {
+        private long serial = -1;
+        private int id;
+
+        int ensure(SkyImage img) {
+            if (serial != img.serial()) {
+                close();
+                id = uploadTerms(img);
+                serial = img.serial();
+            }
+            return id;
+        }
+
+        void close() {
+            if (id != 0) GlStateManager.deleteTexture(id);
+            id = 0;
+            serial = -1;
+        }
+    }
+
+    static final class Prepared {
+        private final Program program;
+        private final int terms;
+        private final float[] block;
+
+        private Prepared(Program program, int terms, float[] block) {
+            this.program = program;
+            this.terms = terms;
+            this.block = block;
+        }
+    }
+
+    private static final Block BLOCK = new Block();
+    private static final TermTexture TERMS = new TermTexture();
+
+    private LegacySharpSky() {}
+
+    private static ShaderSource.Dialect dialect() {
+        ContextCapabilities caps = GLContext.getCapabilities();
+        ShaderSource.Dialect dialect = ShaderSource.Dialect.sharp(caps.OpenGL30, caps.GL_EXT_gpu_shader4, caps.GL_ARB_texture_float,
+                caps.GL_ARB_half_float_pixel);
+        if (dialect == null) Albedo.get().platform().info(ShaderSource.Dialect.NO_SHARP_DIALECT);
+        return dialect;
+    }
+
+    static Prepared prepare(SkyImage img, SkyTurn turn) {
+        Program sharp = img.drawsSharp() ? SHARP.get(img.sharpSteps()) : null;
+        if (sharp == null || !sharp.ready()) return null;
+        int terms = TERMS.ensure(img);
+        return new Prepared(sharp, terms, img.program().at(SkyClock.longSeconds(), turn).clone());
+    }
+
+    static void draw(Prepared sky, int sphere, float brightness) {
+        sky.program.use(BLOCK.set(sky.block), sky.terms, brightness);
+        GlStateManager.enableDepth();
+        GlStateManager.depthFunc(GL11.GL_LEQUAL);
+        GlStateManager.depthMask(false);
+        GlStateManager.enableBlend();
+        GlStateManager.blendFunc(GL11.GL_ONE, GL11.GL_ONE);
+        GlStateManager.disableCull();
+        GlStateManager.callList(sphere);
+        GlStateManager.enableCull();
+        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlStateManager.disableBlend();
+        GL20.glUseProgram(0);
+    }
+
+    static int uploadTerms(SkyImage img) {
+        int width = img.termTextureWidth();
+        int height = img.termTextureHeight();
+        ByteBuffer bytes = BufferUtils.createByteBuffer(width * height * HALF_RGBA_BYTES);
+        bytes.asShortBuffer().put(img.terms());
+        int texture = GlStateManager.generateTexture();
+        // Unit 1 holds the lightmap, so the terms go on unit 0.
+        GlStateManager.setActiveTexture(GL13.GL_TEXTURE0);
+        GlStateManager.bindTexture(texture);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+        GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
+        // GL30 has the same numbers as ARB_texture_float and ARB_half_float_pixel.
+        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA16F, width, height, 0, GL11.GL_RGBA, GL30.GL_HALF_FLOAT, bytes);
+        return texture;
+    }
+}

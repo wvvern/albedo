@@ -1,0 +1,75 @@
+package dev.albedo.legacy;
+
+import dev.albedo.core.PixelBuffer;
+import dev.albedo.core.texture.TextureStore;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.client.renderer.texture.TextureUtil;
+import net.minecraft.client.resources.data.AnimationMetadataSection;
+
+import java.awt.image.BufferedImage;
+
+public final class SpriteUpload implements TextureStore.Upload {
+    public interface Animation extends SpriteAnimation {
+        int albedo$tickCounter();
+
+        void albedo$setCounters(int frameCounter, int tickCounter);
+    }
+
+    private final TextureAtlasSprite sprite;
+    private final BufferedImage[] images;
+    private final AnimationMetadataSection meta;
+
+    private SpriteUpload(TextureAtlasSprite sprite, BufferedImage[] images, AnimationMetadataSection meta) {
+        this.sprite = sprite;
+        this.images = images.clone();
+        this.images[0] = null;
+        this.meta = meta;
+    }
+
+    public static void process(TextureAtlasSprite sprite, BufferedImage[] images, AnimationMetadataSection meta) {
+        if (images == null || images.length == 0) return;
+        images[0] = LegacyHooks.processSprite(sprite.getIconName(), images[0], new SpriteUpload(sprite, images, meta));
+    }
+
+    @Override
+    public boolean gpuHue() {
+        return LegacyChroma.gpuHue();
+    }
+
+    @Override
+    public boolean upload(PixelBuffer pixels) throws Exception {
+        TextureMap atlas = SpriteFrames.atlas(sprite);
+        if (atlas == null) return false; // a reload replaced it
+        if (OptiFine.shaders()) throw new IllegalStateException("OptiFine shaders use their own atlas upload");
+        int mipLevels = SpriteFrames.mipLevels(sprite);
+        TextureAtlasSprite single = OptiFine.spriteSingle(sprite);
+        int[] counters = counters(sprite);
+        int[] singleCounters = single == null ? null : counters(single);
+
+        BufferedImage[] next = images.clone();
+        next[0] = BufferedImagePixels.toImage(pixels);
+        sprite.loadSprite(next, meta); // with OptiFine, this also loads the single copy
+        sprite.generateMipmaps(mipLevels);
+        restore(sprite, counters);
+        if (single != null) restore(single, singleCounters);
+
+        SpriteFrames.uploadCurrentFrame(atlas, sprite);
+        if (single != null && OptiFine.bindSpriteTexture(sprite)) {
+            TextureUtil.uploadTextureMipmap(SpriteFrames.currentFrame(single), single.getIconWidth(), single.getIconHeight(),
+                    single.getOriginX(), single.getOriginY(), false, true);
+            GlStateManager.bindTexture(atlas.getGlTextureId());
+        }
+        return true;
+    }
+
+    private static int[] counters(TextureAtlasSprite sprite) {
+        Animation a = (Animation) sprite;
+        return new int[]{a.albedo$frameCounter(), a.albedo$tickCounter()};
+    }
+
+    private static void restore(TextureAtlasSprite sprite, int[] counters) {
+        ((Animation) sprite).albedo$setCounters(counters[0], counters[1]);
+    }
+}
