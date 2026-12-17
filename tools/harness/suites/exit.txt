@@ -1,0 +1,11 @@
+# A game whose textures loaded again while the rainbow moved must end without a GL error. The harness checks both in each suite.
+# python -m tools harness all --suite exit --out build/exit
+profile pastel
+effects blocks chroma 100 speed 100
+effects decorations chroma 100 speed 100
+wait 60
+screenshot x01-rainbow
+reload
+wait 200
+screenshot x02-after-reload
+quit

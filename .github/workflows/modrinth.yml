@@ -1,0 +1,85 @@
+name: Modrinth upload
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      loader:
+        type: string
+        required: true
+      mc:
+        type: string
+        required: true
+      modrinth_loaders:
+        type: string
+        required: true
+      game_versions:
+        type: string
+        required: true
+    secrets:
+      MODRINTH_TOKEN:
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (e.g. v1.0.0)
+        required: true
+      loader:
+        description: Loader (fabric, neoforge, or forge)
+        required: true
+      mc:
+        description: Minecraft version in jar name (e.g. 1.21.1)
+        required: true
+      modrinth_loaders:
+        description: Space-separated Modrinth loaders (defaults to loader)
+        required: false
+      game_versions:
+        description: Space-separated Minecraft versions
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  modrinth:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag }}
+      LOADER: ${{ inputs.loader }}
+      MC: ${{ inputs.mc }}
+      MODRINTH_LOADERS: ${{ inputs.modrinth_loaders || inputs.loader }}
+      GAME_VERSIONS: ${{ inputs.game_versions }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # workflow_call checks out the tag; workflow_dispatch checks out default branch so CHANGELOG.md covers older tags.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download release jar
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "albedo-$LOADER-*+$MC.jar" --dir dist
+      - name: Prepare metadata
+        id: meta
+        run: |
+          {
+            echo "loaders<<EOF_META"
+            tr -s ' ' '\n' <<< "$MODRINTH_LOADERS"
+            echo "EOF_META"
+            echo "versions<<EOF_META"
+            tr -s ' ' '\n' <<< "$GAME_VERSIONS"
+            echo "EOF_META"
+            echo "notes<<EOF_META"
+            python3 -m tools release-notes "$TAG"
+            echo "EOF_META"
+          } >> "$GITHUB_OUTPUT"
+      - uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
+        with:
+          modrinth-id: ${{ vars.MODRINTH_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          files: dist/*.jar
+          name: Albedo ${{ inputs.tag }} for ${{ inputs.loader }} ${{ inputs.mc }}
+          version: ${{ inputs.tag }}+${{ inputs.loader }}-${{ inputs.mc }}
+          loaders: ${{ steps.meta.outputs.loaders }}
+          game-versions: ${{ steps.meta.outputs.versions }}
+          changelog: ${{ steps.meta.outputs.notes }}
