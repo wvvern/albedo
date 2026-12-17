@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "minVersion": "0.7",
+  "package": "${baseGroup}.legacy.mixin",
+  "refmap": "mixins.${modid}.refmap.json",
+  "plugin": "${baseGroup}.legacy.MixinPlugin",
+  "compatibilityLevel": "JAVA_8",
+  "client": [
+    ${mixins}
+  ]
+}

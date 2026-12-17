@@ -1,0 +1,32 @@
+package dev.albedo.legacy.mixin;
+
+import dev.albedo.legacy.LegacyHooks;
+import dev.albedo.legacy.LegacySky;
+import net.minecraft.client.renderer.RenderGlobal;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.BlockRenderLayer;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(RenderGlobal.class)
+public abstract class RenderGlobalMixin {
+    @Inject(method = "renderSky(FI)V", at = @At("HEAD"), cancellable = true)
+    private void albedo$flatSky(float partialTicks, int pass, CallbackInfo ci) {
+        if (LegacyHooks.overridesSky()) ci.cancel();
+    }
+
+    // The cutout layer is the last solid layer of the world.
+    @Inject(method = "renderBlockLayer(Lnet/minecraft/util/BlockRenderLayer;DILnet/minecraft/entity/Entity;)I", at = @At("RETURN"), require = 0)
+    private void albedo$skyAfterSolid(BlockRenderLayer layer, double partialTicks, int pass, Entity entity, CallbackInfoReturnable<Integer> cir) {
+        if (layer == BlockRenderLayer.CUTOUT) LegacySky.afterSolid();
+    }
+
+    // Below the cloud height the clouds draw before the world and blend with the sky, so the sky cannot wait longer.
+    @Inject(method = "renderClouds(FIDDD)V", at = @At("HEAD"), require = 0)
+    private void albedo$skyBeforeClouds(float partialTicks, int pass, double x, double y, double z, CallbackInfo ci) {
+        LegacySky.beforeClouds();
+    }
+}

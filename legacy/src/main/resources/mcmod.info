@@ -1,0 +1,13 @@
+[
+  {
+    "modid": "${modid}",
+    "name": "Albedo",
+    "description": "${mod_description}",
+    "version": "${version}",
+    "mcversion": "${mcversion}",
+    "url": "${mod_homepage}",
+    "authorList": ["${mod_author}"],
+    "logoFile": "albedo-icon.png",
+    "credits": ""
+  }
+]
