@@ -1,0 +1,12 @@
+# Adapter harness files excluded from release builds.
+# Core harness code lives separately in core/src/harness/.
+dev/albedo/modern/harness/**
+dev/albedo/modern/ModernHarnessHost.java
+dev/albedo/modern/mixin/KeyboardHandlerInvoker.java
+dev/albedo/modern/mixin/MouseGrabMixin.java
+dev/albedo/modern/mixin/MouseHandlerInvoker.java
+dev/albedo/legacy/LegacyHarnessHost.java
+dev/albedo/legacy/harness/**
+dev/albedo/legacy/mixin/MouseGrabMixin.java
+**/Harness*.java
+dev/albedo/settingsui/harness/**

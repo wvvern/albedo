@@ -1,0 +1,14 @@
+.gradle/
+build/
+out/
+run/
+runs/
+.idea/
+*.iml
+.vscode/
+.kotlin/
+mise.local.toml
+.venv/
+__pycache__/
+build-harness/
+.gradle-harness/
