@@ -1,0 +1,113 @@
+// From settings-ui (Apache License 2.0), renamed by its sync tool. Do not edit: the next sync replaces this file.
+package dev.albedo.settingsui.harness;
+
+import dev.albedo.settingsui.internal.menu.MenuView;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Consumer;
+
+public final class MenuWalk {
+    private static final int[][] SIZES = {{640, 480, 2}, {854, 480, 2}, {1280, 720, 3}, {1600, 900, 1}};
+    private static final int FRAMES = 3, ROWS = 3, MOST_SCROLLS = 40;
+
+    private final MenuGame game;
+    private final Consumer<String> picture;
+    private final List<List<String>> more;
+    private final Set<String> problems = new TreeSet<>();
+    private final Deque<List<String>> open = new ArrayDeque<>();
+    private final Set<List<String>> seen = new HashSet<>();
+    private MenuView view;
+    private int size = -1, frame, scrolls;
+    private boolean atHome, isNew;
+    private List<String> before;
+
+    public MenuWalk(MenuGame game, Consumer<String> picture, List<List<String>> more) {
+        this.game = game;
+        this.picture = picture;
+        this.more = more;
+    }
+
+    public boolean step() {
+        if (view != null && view.frames() < frame) return true;
+        if (isNew) return find();
+        if (view == null || open.isEmpty()) return next();
+        List<String> path = open.peek();
+        measure(path);
+        if (scrolls == 0) picture.accept(name(path));
+        List<String> now = new ArrayList<>(view.parts().keySet());
+        if (scrolls++ < MOST_SCROLLS && !now.equals(before)) {
+            before = now;
+            view.wheel(ROWS);
+        } else {
+            view.wheel(-MOST_SCROLLS * ROWS * 100);
+            if (!atHome) for (List<String> found : view.paths()) add(found);
+            open.remove(path);
+            go();
+        }
+        await();
+        return true;
+    }
+
+    public Set<String> problems() { return problems; }
+
+    private boolean next() {
+        if (atHome) {
+            game.open();
+            atHome = false;
+        } else {
+            if (++size == SIZES.length) {
+                game.size(0, 0, 0);
+                return false;
+            }
+            game.size(SIZES[size][0], SIZES[size][1], SIZES[size][2]);
+            game.home();
+            atHome = true;
+        }
+        view = (MenuView) game.view();
+        isNew = true;
+        await();
+        return true;
+    }
+
+    private boolean find() {
+        isNew = false;
+        seen.clear();
+        if (atHome) {
+            add(Collections.emptyList());
+        } else {
+            for (List<String> path : view.paths()) add(path);
+            if (open.isEmpty()) problems.add("no page of the mod was found");
+            for (List<String> path : more) add(path);
+        }
+        go();
+        await();
+        return true;
+    }
+
+    private void add(List<String> path) { if (seen.add(path)) open.add(path); }
+
+    private void go() {
+        scrolls = 0;
+        before = null;
+        if (!open.isEmpty()) view.open(open.peek());
+    }
+
+    private void await() { frame = view.frames() + FRAMES; }
+
+    private String name(List<String> path) {
+        return "menu-" + SIZES[size][0] + "-" + (atHome ? "home" : "mod") + (path.isEmpty() ? "" : "-" + String.join("-", path));
+    }
+
+    private void measure(List<String> path) {
+        if (!view.path().equals(path)) problems.add(name(path) + ": the page " + view.path() + " is open");
+        for (String overlap : view.overlaps()) problems.add(name(path) + ": " + overlap);
+        for (String cut : view.cuts()) problems.add(name(path) + ": cut: " + cut);
+    }
+}

@@ -1,0 +1,313 @@
+package dev.albedo.core.sky;
+
+import dev.albedo.core.config.SkyDesign;
+import dev.albedo.core.config.SkyLayer;
+import dev.albedo.core.config.SkyMask;
+import dev.albedo.core.config.SkyTurning;
+import dev.albedo.core.config.Transform;
+import org.junit.jupiter.api.Test;
+
+import java.util.Arrays;
+import java.util.Collections;
+
+import static dev.albedo.core.sky.SkyFixtures.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+class SkyGeneratorTest {
+    private static final int W = 128, H = 32;
+
+    @Test
+    void theSameDesignGivesTheSamePixelsAndASeedChangesThem() {
+        SkyDesign a = horizon(SkyLayer.of(1, SkyLayer.Kind.NOISE));
+        SkyDesign b = horizon(SkyLayer.of(1, SkyLayer.Kind.NOISE).withParam(SkyLayer.Param.SEED, 2));
+        assertArrayEquals(SkyGenerator.bake(a, W, H).argb(), SkyGenerator.bake(a, W, H).argb());
+        assertFalse(Arrays.equals(SkyGenerator.bake(a, W, H).argb(), SkyGenerator.bake(b, W, H).argb()));
+    }
+
+    @Test
+    void theCloudsPulseSmoothlyInMostRegions() {
+        int still = 0, strong = 0;
+        for (int i = 0; i < 400; i++) {
+            float[] p = direction(i * 0.7, (i % 17) * 0.09 - 0.7);
+            assertEquals(1f, SkyGenerator.pulse(0, 1, 7, p, 1, 5), "a pulse of 0 keeps the clouds still");
+            float min = Float.MAX_VALUE, max = 0, step = 0, last = SkyGenerator.pulse(0.5f, 1, 7, p, 1, 0);
+            for (int t = 0; t <= 60 * 30; t++) {
+                float k = SkyGenerator.pulse(0.5f, 1, 7, p, 1, t / 60f);
+                min = Math.min(min, k);
+                max = Math.max(max, k);
+                step = Math.max(step, Math.abs(k - last));
+                last = k;
+            }
+            assertTrue(min >= 0.5f && max <= 2f, "a pulse of 50 percent from " + min + " to " + max);
+            assertTrue(step < 0.03f, "a smooth pulse, with a step of " + step + " in a frame");
+            float full = SkyGenerator.pulse(1, 1, 7, p, 1, 2);
+            assertTrue(full > 0.09f && full < 11.1f, "a pulse of 100 percent of " + full);
+            assertEquals(SkyGenerator.pulse(1, 1, 7, p, 1, 3), SkyGenerator.pulse(1, 1, 7, p, 1, 183), 1e-3f, "the waves repeat in 180 s");
+            assertEquals(SkyGenerator.pulse(1, 1, 7, p, 1, 0), SkyGenerator.pulse(1, 1, 7, p, 1, 3600), 1e-3f, "no jump at the hour");
+            if (max - min < 1e-6f) still++;
+            else if (max / min > 1.5f) strong++;
+        }
+        assertTrue(still > 10 && strong > 120, still + " still and " + strong + " strong places");
+    }
+
+    @Test
+    void aBrighterCloudKeepsItsHueAndStopsSmoothlyAtThePeak() {
+        float[] pink = {1f, 0.16f, 0.43f};
+        SkyGenerator.brighten(5, pink);
+        assertArrayEquals(new float[] {1f, 0.16f, 0.43f}, pink, 2e-4f, "a peak of 1 cannot get brighter");
+        float[] dim = {0.4f, 0.1f, 0.2f};
+        SkyGenerator.brighten(5, dim);
+        assertTrue(dim[0] < 1 && dim[0] > 0.9f, "the peak goes up to 1 but not over it: " + dim[0]);
+        assertEquals(0.25f, dim[1] / dim[0], 1e-4f, "the hue stays");
+        float[] small = {0.4f, 0.1f, 0.2f}, smaller = {0.4f, 0.1f, 0.2f};
+        SkyGenerator.brighten(1.001f, small);
+        SkyGenerator.brighten(0.999f, smaller);
+        assertEquals(small[0] - 0.4f, 0.4f - smaller[0], 1e-5f, "the curve has no corner at a factor of 1");
+        SkyGenerator.brighten(0.1f, smaller);
+        assertTrue(smaller[0] > 0, "a darker cloud stays above black");
+    }
+
+    @Test
+    void thePresetsKeepTheirPixels() {
+        assertEquals(-1169950348, Arrays.hashCode(SkyGenerator.bake(SkyPresets.DUSK, 256, 128).argb()), "dusk");
+        assertEquals(164357884, Arrays.hashCode(SkyGenerator.bake(SkyPresets.NEBULA, 256, 128).argb()), "nebula");
+        assertEquals(-1905343912, Arrays.hashCode(SkyGenerator.bake(SkyPresets.GALAXY, 256, 128).argb()), "galaxy");
+        assertEquals(1234912268, Arrays.hashCode(SkyGenerator.bake(SkyPresets.METEORS, 256, 128).argb()), "meteors");
+        assertEquals(-1569267886, Arrays.hashCode(SkyGenerator.bake(SkyPresets.AURORA, 256, 128).argb()), "aurora");
+        assertEquals(-1690656870, Arrays.hashCode(SkyGenerator.bake(SkyPresets.TRAILS, 256, 128).argb()), "trails");
+    }
+
+    @Test
+    void everyPresetGoesAroundTheFullSphere() {
+        for (SkyPresets.Preset p : SkyPresets.all()) {
+            assertEquals(SkyDesign.Extent.SPHERE, p.design().withTurning(SkyTurning.STILL).drawnExtent(), p.key());
+        }
+    }
+
+    @Test
+    void noSeamWhereTheImageWrapsAndNoPinchAtTheZenith() {
+        int[] px = SkyGenerator.bake(horizon(SkyLayer.of(1, SkyLayer.Kind.NOISE).withTransform(new Transform(0, 0, 0, 400))), W, H).argb();
+        for (int y = 0; y < H; y++) {
+            assertTrue(Math.abs(red(px[y * W]) - red(px[y * W + W - 1])) < 24, "row " + y);
+        }
+        int min = 255, max = 0;
+        for (int x = 0; x < W; x++) {
+            min = Math.min(min, red(px[x]));
+            max = Math.max(max, red(px[x]));
+        }
+        assertTrue(max - min < 24, "the top row is one point of the sky");
+    }
+
+    @Test
+    void theGradientRunsFromTheLowColorAtTheHorizonToTheHighColorAtTheZenith() {
+        SkyImage img = SkyGenerator.bake(horizon(SkyLayer.of(1, SkyLayer.Kind.GRADIENT)), W, H);
+        int top = img.argb()[W / 2], bottom = img.argb()[(H - 1) * W + W / 2];
+        assertTrue(Math.abs(red(top) - 0x0B) <= 3, Integer.toHexString(top));
+        assertTrue(red(bottom) > 0xB0, Integer.toHexString(bottom));
+        float[] fog = img.fogRgb(SkyTurn.STILL, 0, 1);
+        assertTrue(fog[0] > 0.7f && fog[2] < 0.5f, "the fog takes the horizon color: " + Arrays.toString(fog));
+        assertEquals(0f, img.fogRgb(SkyTurn.STILL, 0, 0)[0], 0.02f, "a dark night darkens the fog");
+    }
+
+    @Test
+    void theSkyFromThreeDegreesBelowTheHorizonHasTheFogColorOfItsDirection() {
+        SkyLayer noise = SkyLayer.of(1, SkyLayer.Kind.NOISE).withParam(SkyLayer.Param.AMOUNT, 100).withTransform(new Transform(0, 0, 0, 40));
+        int w = 256, h = 64;
+        SkyImage img = SkyGenerator.bake(horizon(noise), w, h);
+        for (int y = row(-3, h) + 1; y < h; y++) {
+            for (int x = 0; x < w; x += 7) {
+                float[] fog = img.fogRgb(SkyTurn.STILL, (float) ((x + 0.5) / w * 360 - 180), 1);
+                assertEquals(Math.round(fog[0] * 255), red(img.argb()[y * w + x]), 2, "row " + y + ", column " + x);
+            }
+        }
+    }
+
+    @Test
+    void aStarHasTheSameSizeAtEachCount() {
+        int w = 1024, h = 512;
+        int few = lit(SkyGenerator.bake(horizon(SkyLayer.of(1, SkyLayer.Kind.STARS).withParam(SkyLayer.Param.AMOUNT, 20)), w, h));
+        int many = lit(SkyGenerator.bake(horizon(SkyLayer.of(1, SkyLayer.Kind.STARS).withParam(SkyLayer.Param.AMOUNT, 80)), w, h));
+        float ratio = many / (float) few;
+        assertTrue(ratio > 3.5f && ratio < 8f, "lit pixels " + few + " and " + many);
+    }
+
+    private static int lit(SkyImage img) {
+        int n = 0;
+        for (int i = 0; i < img.argb().length / 2; i++) if (red(img.argb()[i]) > 60) n++;
+        return n;
+    }
+
+    @Test
+    void duskShowsNoStarsLowInTheSky() {
+        SkyDesign noStars = SkyPresets.DUSK.withoutLayer(SkyPresets.DUSK.layers().size() - 1);
+        int[] with = SkyGenerator.bake(SkyPresets.DUSK, W * 4, H * 4).argb(), without = SkyGenerator.bake(noStars, W * 4, H * 4).argb();
+        int low = (int) ((SkyImage.TOP - 25) / (SkyImage.TOP - SkyImage.BOTTOM) * H * 4), more = 0;
+        for (int i = low * W * 4; i < with.length; i++) assertTrue(Math.abs(red(with[i]) - red(without[i])) <= 3, "pixel " + i);
+        for (int i = 0; i < low * W * 4; i++) if (red(with[i]) - red(without[i]) > 20) more++;
+        assertTrue(more > 0, "stars show high in the sky");
+    }
+
+    @Test
+    void aBlurOfOneColorChangesNothing() {
+        SkyLayer flat = SkyLayer.of(1, SkyLayer.Kind.GRADIENT).withParam(SkyLayer.Param.COLOR_2, 0xFFF08A4B);
+        SkyLayer blur = SkyLayer.of(2, SkyLayer.Kind.BLUR).withParam(SkyLayer.Param.AMOUNT, 100);
+        for (SkyDesign.Extent e : SkyDesign.Extent.values()) {
+            int[] plain = SkyGenerator.bake(horizon(flat).withExtent(e), W, H).argb();
+            int[] blurred = SkyGenerator.bake(horizon(flat, blur).withExtent(e), W, H).argb();
+            for (int i = 0; i < plain.length; i++) assertTrue(Math.abs(red(plain[i]) - red(blurred[i])) <= 1, e + " pixel " + i);
+        }
+    }
+
+    @Test
+    void filtersAtTheHorizonDoNotReadTheRowsThatTheLayersLeaveEmpty() {
+        SkyLayer flat = SkyLayer.of(1, SkyLayer.Kind.GRADIENT).withParam(SkyLayer.Param.COLOR_2, 0xFFF08A4B);
+        SkyDesign d = horizon(flat, SkyLayer.of(2, SkyLayer.Kind.BLUR).withParam(SkyLayer.Param.AMOUNT, 100), SkyLayer.of(3, SkyLayer.Kind.BLOOM));
+        int w = 64, h = 512;
+        int[] px = SkyGenerator.bake(d, w, h).argb();
+        int high = row(45, h);
+        for (int y = row(15, h); y < row(3, h); y++) {
+            for (int x = 0; x < w; x++) assertEquals(red(px[high * w + x]), red(px[y * w + x]), 1, "row " + y + ", column " + x);
+        }
+    }
+
+    @Test
+    void aFullSphereHasTheLayersAtAndBelowTheHorizon() {
+        SkyLayer noise = SkyLayer.of(1, SkyLayer.Kind.NOISE).withParam(SkyLayer.Param.AMOUNT, 100).withTransform(new Transform(0, 0, 0, 40));
+        int w = 256, h = 1024;
+        SkyImage horizon = SkyGenerator.bake(horizon(noise), w, h);
+        SkyImage sphere = SkyGenerator.bake(horizon(noise).withExtent(SkyDesign.Extent.SPHERE), w, h);
+        int low = row(-45, h);
+        for (int x = 0; x < w; x++) {
+            float[] fog = horizon.fogRgb(SkyTurn.STILL, (float) ((x + 0.5) / w * 360 - 180), 1);
+            assertEquals(Math.round(fog[0] * 255), red(horizon.argb()[low * w + x]), 2, "the horizon sky is the fog color at -45");
+        }
+        assertTrue(spread(sphere, low) > 40, "the layers continue below the horizon");
+        assertTrue(spread(sphere, h / 2) > 40, "the layers continue just below the horizon");
+        int above = spread(horizon, h / 2 - 1), fading = spread(horizon, row(-1.5, h));
+        assertTrue(above > 40, "the layers go down to the horizon when the sky stops there");
+        assertTrue(fading > 2 && fading < above, "the layers go into the horizon color below it: " + fading);
+        for (int i = 0; i < h / 2 * w; i++) assertEquals(horizon.argb()[i], sphere.argb()[i], "the sky above the horizon is the same");
+    }
+
+    private static int spread(SkyImage img, int y) {
+        int min = 255, max = 0;
+        for (int x = 0; x < img.width(); x++) {
+            min = Math.min(min, red(img.argb()[y * img.width() + x]));
+            max = Math.max(max, red(img.argb()[y * img.width() + x]));
+        }
+        return max - min;
+    }
+
+    @Test
+    void aMaskShowsALayerOnlyWhereTheMaskLayerIsLight() {
+        SkyLayer black = SkyLayer.of(1, SkyLayer.Kind.GRADIENT).withParam(SkyLayer.Param.COLOR_1, 0xFF000000)
+                .withParam(SkyLayer.Param.COLOR_2, 0xFF000000);
+        SkyLayer mask = SkyLayer.of(2, SkyLayer.Kind.NOISE).withParam(SkyLayer.Param.COLOR_1, 0xFF000000)
+                .withParam(SkyLayer.Param.COLOR_2, 0xFFFFFFFF).withParam(SkyLayer.Param.AMOUNT, 100).withOutput(SkyLayer.Output.MASK_ONLY);
+        SkyLayer white = SkyLayer.of(3, SkyLayer.Kind.GRADIENT).withParam(SkyLayer.Param.COLOR_1, 0xFFFFFFFF)
+                .withParam(SkyLayer.Param.COLOR_2, 0xFFFFFFFF);
+        int[] none = SkyGenerator.bake(horizon(black, mask), W, H).argb();
+        for (int p : none) assertEquals(0, red(p), "a mask layer does not show");
+        int[] light = SkyGenerator.bake(horizon(black, mask, white.withMask(SkyMask.of(2, SkyMask.Mode.LIGHT))), W, H).argb();
+        int[] dark = SkyGenerator.bake(horizon(black, mask, white.withMask(SkyMask.of(2, SkyMask.Mode.DARK))), W, H).argb();
+        int[] all = SkyGenerator.bake(horizon(black, mask, white), W, H).argb();
+        int varied = 0;
+        for (int i = 0; i < light.length; i++) {
+            assertEquals(255, red(all[i]));
+            float sum = Oklab.toLinear(red(light[i])) + Oklab.toLinear(red(dark[i]));
+            assertEquals(1f, sum, 0.03f, "light and dark split the layer");
+            if (red(light[i]) > 160 || red(light[i]) < 90) varied++;
+        }
+        assertTrue(varied > light.length / 10, "the mask changes across the sky");
+    }
+
+    @Test
+    void everyKindBakesAndAnEmptySkyIsBlack() {
+        for (SkyLayer.Kind k : SkyLayer.Kind.values()) {
+            SkyImage img = SkyGenerator.bake(horizon(SkyLayer.of(1, SkyLayer.Kind.GRADIENT), SkyLayer.of(2, k)), 64, 16);
+            assertEquals(64 * 16, img.argb().length, k.key());
+        }
+        for (int p : SkyGenerator.bake(new SkyDesign(Collections.<SkyLayer>emptyList(), SkyDesign.Celestial.SHOW,
+                SkyDesign.Light.FIXED, SkyDesign.Extent.SPHERE), 16, 4).argb()) {
+            assertEquals(0xFF000000, p);
+        }
+    }
+
+    @Test
+    void aRotatedLayerEqualsTheLayerSampledAtTheRotatedDirection() {
+        SkyLayer noise = SkyLayer.of(1, SkyLayer.Kind.NOISE).withParam(SkyLayer.Param.AMOUNT, 100);
+        int[] plain = SkyGenerator.bake(horizon(noise), 360, 32).argb();
+        int[] turned = SkyGenerator.bake(horizon(noise.withTransform(new Transform(90, 0, 0, 100))), 360, 32).argb();
+        for (int y = 0; y < 32; y++) {
+            for (int x = 0; x < 360; x++) assertEquals(red(plain[y * 360 + x]), red(turned[y * 360 + (x + 90) % 360]), 2);
+        }
+    }
+
+    @Test
+    void aFullSkyBakesFastEnough() {
+        long start = System.nanoTime();
+        SkyGenerator.bake(SkyPresets.NEBULA, 512, 128);
+        assertTrue((System.nanoTime() - start) / 1000000 < 3000, "512x128 on one thread");
+    }
+
+    @Test
+    void theBloomTermHoldsOnlyTheGlowThatTheBloomAdds() {
+        int w = 128, h = 64;
+        SkyImage full = SkyGenerator.bake(SkyPresets.GALAXY, w, h);
+        int bloom = SkyPresets.GALAXY.layers().size() - 1;
+        SkyImage below = SkyGenerator.bake(SkyPresets.GALAXY.withLayers(SkyPresets.GALAXY.layers().subList(0, bloom)), w, h);
+        assertEquals(w / 2 * h / 2 * 4 * 2, below.terms().length, "the field images of the noise and the fractal");
+        assertEquals(w / 2, full.termTextureWidth());
+        assertEquals(h / 2 * 3, full.termTextureHeight(), "the bloom term over the field images of the noise and the fractal");
+        assertEquals(w / 2, full.termWidth());
+        assertEquals(h / 2, full.termHeight());
+        assertEquals(w / 2 * h / 2 * 4 * 3, full.terms().length, "three images of half float RGBA");
+        double error = 0, glow = 0;
+        int count = 0;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                for (int c = 0; c < 3; c++) {
+                    int shift = 16 - 8 * c;
+                    float added = Oklab.toLinear(full.argb()[y * w + x] >> shift) - Oklab.toLinear(below.argb()[y * w + x] >> shift);
+                    float term = HalfFloat.decode(full.terms()[((y / 2) * (w / 2) + x / 2) * 4 + c]);
+                    error += Math.abs(added - term);
+                    glow = Math.max(glow, term);
+                    count++;
+                }
+            }
+        }
+        assertTrue(glow > 0.005, "the galaxy glows: " + glow);
+        assertTrue(error / count < 0.004, "the term is the added glow: " + error / count);
+    }
+
+    @Test
+    void theFieldImagesHoldTheSmoothNoiseAtTheTexelCenters() {
+        int w = 64, h = 32;
+        SkyLayer clouds = SkyLayer.of(1, SkyLayer.Kind.NOISE).withParam(SkyLayer.Param.PULSE, 50);
+        SkyLayer fractal = SkyLayer.of(2, SkyLayer.Kind.FRACTAL);
+        SkyImage img = SkyGenerator.bake(horizon(clouds, fractal), w, h);
+        assertEquals(0, img.program().termSlot(0));
+        assertEquals(1, img.program().termSlot(1));
+        int tw = img.termWidth(), th = img.termHeight();
+        boolean negative = false;
+        for (int ty = 0; ty < th; ty += 5) {
+            for (int tx = 0; tx < tw; tx += 7) {
+                double el = Math.toRadians(90 - (ty + 0.5) * 180 / th), lon = (tx + 0.5) / tw * 2 * Math.PI;
+                float[] dir = direction(lon, el);
+                float x = dir[0], y = dir[1], z = dir[2];
+                int noise = (ty * tw + tx) * 4, bend = ((th + ty) * tw + tx) * 4;
+                float coarse = Noise.fbmPart(x * 2.5f, y * 2.5f, z * 2.5f, 1, 0, SkyGenerator.CLOUD_FIELD_OCTAVES, SkyGenerator.CLOUD_OCTAVES);
+                assertEquals(coarse * 0.5f + 0.5f, HalfFloat.decode(img.terms()[noise]), 1e-3f, "the coarse octaves of the clouds");
+                float fine = Noise.fbmPart(x * 2.5f, y * 2.5f, z * 2.5f, 1, SkyGenerator.CLOUD_FIELD_OCTAVES, SkyGenerator.CLOUD_OCTAVES,
+                        SkyGenerator.CLOUD_OCTAVES);
+                assertEquals(Noise.fbm(x * 2.5f, y * 2.5f, z * 2.5f, 1, SkyGenerator.CLOUD_OCTAVES), coarse + fine, 1e-5f, "the parts add up");
+                assertEquals(Noise.noise(x * 2.2f, y * 2.2f, z * 2.2f, 1 + 71), HalfFloat.decode(img.terms()[noise + 1]), 1e-3f, "the pulse noise");
+                float bendX = Noise.fbm(x * 1.6f + 5.2f, y * 1.6f + 1.3f, z * 1.6f + 2.8f, 1 + 11, 4);
+                assertEquals(bendX, HalfFloat.decode(img.terms()[bend]), 2e-3f, "the bend of the fractal");
+                assertEquals(0f, HalfFloat.decode(img.terms()[bend + 3]), "a fractal with no pulse");
+                negative |= bendX < -0.01f;
+            }
+        }
+        assertTrue(negative, "a bend can be negative");
+    }
+}

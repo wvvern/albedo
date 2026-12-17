@@ -1,0 +1,37 @@
+plugins {
+    id 'java-library'
+    id 'checkstyle'
+}
+
+repositories { mavenCentral() }
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(21) }
+}
+
+sourceSets {
+    main {
+        java.srcDir 'src/harness/java'
+        resources.srcDir 'src/harness/resources'
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 8
+    options.compilerArgs += ['-Xlint:-options']
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test { useJUnitPlatform() }
+
+checkstyle {
+    toolVersion = '10.21.4'
+    configDirectory = layout.projectDirectory.dir('config/checkstyle')
+    maxWarnings = 0
+}
