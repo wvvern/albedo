@@ -1,0 +1,149 @@
+package dev.albedo.core.config;
+
+import java.util.EnumSet;
+import java.util.Objects;
+import java.util.Set;
+
+public final class Appearance {
+    public enum Mode implements FileKey {
+        ORIGINAL,
+        SOLID,
+        RECOLOR,
+        AVERAGE,
+        GRAYSCALE,
+        HIDDEN,
+        LAYERS
+    }
+
+    public enum Alpha implements FileKey {
+        KEEP,
+        BINARY,
+        OPAQUE
+    }
+
+    public enum Field {
+        MODE("mode"), COLOR("color"), ALPHA("alpha"), DETAIL("detail"), KEEP_COLORS("keepColors"), KEEP_LIGHT("keepLight"),
+        BEVEL("bevel"), OUTLINE("outline"), CHROMA("chroma");
+
+        public final String key;
+
+        Field(String key) {
+            this.key = key;
+        }
+    }
+
+    public static final int DEFAULT_DETAIL = 100, DEFAULT_KEEP_COLORS = 0, DEFAULT_KEEP_LIGHT = 0;
+    public static final Appearance ORIGINAL = new Appearance(Mode.ORIGINAL, 0xFFFFFFFF, Alpha.KEEP);
+
+    private final Mode mode;
+    private final int color;
+    private final Alpha alpha;
+    private final int detail, keepColors, keepLight;
+    private final int bevel, outline;
+    private final Chroma chroma;
+
+    public Appearance(Mode mode, int color, Alpha alpha) {
+        this(mode, color, alpha, DEFAULT_DETAIL, DEFAULT_KEEP_COLORS, DEFAULT_KEEP_LIGHT);
+    }
+
+    public Appearance(Mode mode, int color, Alpha alpha, int detail, int keepColors, int keepLight) {
+        this(mode, color, alpha, detail, keepColors, keepLight, 0, 0, Chroma.OFF);
+    }
+
+    public Appearance(Mode mode, int color, Alpha alpha, int detail, int keepColors, int keepLight,
+                      int bevel, int outline, Chroma chroma) {
+        this.mode = mode;
+        this.color = color;
+        this.alpha = alpha;
+        this.detail = detail;
+        this.keepColors = keepColors;
+        this.keepLight = keepLight;
+        this.bevel = bevel;
+        this.outline = outline;
+        this.chroma = chroma;
+    }
+
+    public static Appearance solid(int argb) {
+        return new Appearance(Mode.SOLID, argb, Alpha.KEEP);
+    }
+
+    public static Appearance of(Mode mode) {
+        return new Appearance(mode, 0xFFFFFFFF, Alpha.KEEP);
+    }
+
+    public Mode mode() { return mode; }
+    public int color() { return color; }
+    public Alpha alpha() { return alpha; }
+    public int detail() { return detail; }
+    public int keepColors() { return keepColors; }
+    public int keepLight() { return keepLight; }
+    public int bevel() { return bevel; }
+    public int outline() { return outline; }
+    public Chroma chroma() { return chroma; }
+
+    public boolean isOriginal() { return mode == Mode.ORIGINAL; }
+
+    public boolean changesPixels() { return mode != Mode.ORIGINAL && mode != Mode.HIDDEN && mode != Mode.LAYERS; }
+
+    public boolean changesAlpha() {
+        if (mode == Mode.HIDDEN) return true;
+        return changesPixels() && (alpha == Alpha.BINARY || (mode == Mode.SOLID || mode == Mode.RECOLOR) && color >>> 24 < 255);
+    }
+
+    public boolean hasEffects() { return changesPixels() && (bevel > 0 || outline > 0 || chroma.isOn()); }
+
+    public boolean chromaMoves() { return changesPixels() && chroma.moves(); }
+
+    public Appearance with(Set<Field> fields, Appearance from) {
+        return new Appearance(
+                fields.contains(Field.MODE) ? from.mode : mode,
+                fields.contains(Field.COLOR) ? from.color : color,
+                fields.contains(Field.ALPHA) ? from.alpha : alpha,
+                fields.contains(Field.DETAIL) ? from.detail : detail,
+                fields.contains(Field.KEEP_COLORS) ? from.keepColors : keepColors,
+                fields.contains(Field.KEEP_LIGHT) ? from.keepLight : keepLight,
+                fields.contains(Field.BEVEL) ? from.bevel : bevel,
+                fields.contains(Field.OUTLINE) ? from.outline : outline,
+                fields.contains(Field.CHROMA) ? from.chroma : chroma);
+    }
+
+    public EnumSet<Field> differences(Appearance other) {
+        EnumSet<Field> out = EnumSet.noneOf(Field.class);
+        if (mode != other.mode) out.add(Field.MODE);
+        if (color != other.color) out.add(Field.COLOR);
+        if (alpha != other.alpha) out.add(Field.ALPHA);
+        if (detail != other.detail) out.add(Field.DETAIL);
+        if (keepColors != other.keepColors) out.add(Field.KEEP_COLORS);
+        if (keepLight != other.keepLight) out.add(Field.KEEP_LIGHT);
+        if (bevel != other.bevel) out.add(Field.BEVEL);
+        if (outline != other.outline) out.add(Field.OUTLINE);
+        if (!chroma.equals(other.chroma)) out.add(Field.CHROMA);
+        return out;
+    }
+
+    public Appearance withMode(Mode m) { return new Appearance(m, color, alpha, detail, keepColors, keepLight, bevel, outline, chroma); }
+    public Appearance withColor(int c) { return new Appearance(mode, c, alpha, detail, keepColors, keepLight, bevel, outline, chroma); }
+    public Appearance withAlpha(Alpha a) { return new Appearance(mode, color, a, detail, keepColors, keepLight, bevel, outline, chroma); }
+
+    public Appearance withRecolor(int newDetail, int newKeepColors, int newKeepLight) {
+        return new Appearance(mode, color, alpha, newDetail, newKeepColors, newKeepLight, bevel, outline, chroma);
+    }
+
+    public Appearance withEffects(int newBevel, int newOutline, Chroma newChroma) {
+        return new Appearance(mode, color, alpha, detail, keepColors, keepLight, newBevel, newOutline, newChroma);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (!(o instanceof Appearance)) return false;
+        Appearance a = (Appearance) o;
+        return mode == a.mode && color == a.color && alpha == a.alpha
+                && detail == a.detail && keepColors == a.keepColors && keepLight == a.keepLight
+                && bevel == a.bevel && outline == a.outline && chroma.equals(a.chroma);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(mode, color, alpha, detail, keepColors, keepLight, bevel, outline, chroma);
+    }
+}

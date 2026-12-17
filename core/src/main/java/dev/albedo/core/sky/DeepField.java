@@ -1,0 +1,115 @@
+package dev.albedo.core.sky;
+
+final class DeepField {
+    static final float CELLS = 7f, CLOUD_CELLS = 190f;
+    static final float CLOUD_WIDTH = 0.22f, CLOUD_LENGTH = 1.1f;
+    static final float[] CLOUD_GLOW = {0.07f, 0.063f, 0.06f};
+    private static final float[] NO_LIGHT = {0, 0, 0};
+
+    private DeepField() {}
+
+    static void sample(float[] block, int index, float[] p, float footprint, float[] out) {
+        float scale = block[SkyProgram.index(index, SkyProgram.SCALE)];
+        int seed = (int) block[SkyProgram.index(index, SkyProgram.SEED)] * 31 + 5;
+        float[] light = new float[3];
+        galaxies(block, index, p, footprint, scale, seed, light);
+        float cloud = block[SkyProgram.index(index, SkyProgram.HEIGHT)];
+        if (cloud > 0) cloud(p, footprint, scale, seed, cloud, light);
+        SkyGenerator.lightAlpha(light, NO_LIGHT,
+                Math.max(block[SkyProgram.index(index, SkyProgram.ALPHA_1)], block[SkyProgram.index(index, SkyProgram.ALPHA_2)]), out);
+    }
+
+    private static void galaxies(float[] block, int index, float[] p, float footprint, float scale, int seed, float[] light) {
+        float chance = 0.15f + 0.85f * block[SkyProgram.index(index, SkyProgram.AMOUNT)];
+        float n = CELLS / scale, reach = 0.5f * scale / CELLS;
+        int bx = (int) Math.floor(p[0] * n - 0.5f), by = (int) Math.floor(p[1] * n - 0.5f), bz = (int) Math.floor(p[2] * n - 0.5f);
+        float[] s = new float[3];
+        for (int i = 0; i <= 1; i++) {
+            for (int j = 0; j <= 1; j++) {
+                for (int k = 0; k <= 1; k++) {
+                    int hx = bx + i, hy = by + j, hz = bz + k;
+                    if (Noise.unit(Noise.hash(hx, hy, hz, seed)) >= chance) continue;
+                    if (!Noise.cellPoint(hx, hy, hz, Noise.hash(hx, hy, hz, seed + 1), n, s)) continue;
+                    float sx = s[0], sy = s[1], sz = s[2];
+                    float dx = p[0] - sx, dy = p[1] - sy, dz = p[2] - sz;
+                    float d2 = dx * dx + dy * dy + dz * dz;
+                    if (d2 >= reach * reach) continue;
+                    int hs = Noise.hash(hx, hy, hz, seed + 2), hc = Noise.hash(hx, hy, hz, seed + 3);
+                    // Few galaxies are large: the length over which the light of a disc falls is at most a fifth of the reach.
+                    float big = (hs >>> 22) / 1024f;
+                    float size = reach * (0.035f + 0.165f * big * big);
+                    float ratio = 0.2f + 0.8f * ((hs >>> 12) & 1023) / 1024f;
+                    float angle = (float) Math.PI * ((hs >>> 2) & 1023) / 1024f;
+                    float young = (hc >>> 22) / 1024f;
+                    float lum = 0.05f + 0.2f * ((hc >>> 12) & 1023) / 1024f;
+                    // The tangent frame of the galaxy: east along the layer horizon and north toward the layer zenith.
+                    float ex = sz, ez = -sx, el = (float) Math.sqrt(ex * ex + ez * ez);
+                    if (el < 1e-4f) {
+                        ex = 1;
+                        ez = 0;
+                    } else {
+                        ex /= el;
+                        ez /= el;
+                    }
+                    float east = dx * ex + dz * ez, north = dx * sy * ez + dy * (sz * ex - sx * ez) - dz * sy * ex;
+                    float cos = (float) Math.cos(angle), sin = (float) Math.sin(angle);
+                    // A disc seen from its edge is not thinner than a pixel, and darker by the same ratio.
+                    float thin = Math.max(ratio, 0.7f * footprint / size);
+                    float u = east * cos + north * sin, v = (north * cos - east * sin) / thin;
+                    float r = (float) Math.sqrt(u * u + v * v + 0.25f * footprint * footprint);
+                    float prof = (float) Math.exp(-r / size) * lum * ratio / thin;
+                    // The arms of a young galaxy show only when the pixels are small enough for them.
+                    float wave = 0.5f + 0.5f * (float) Math.cos(2 * ((float) Math.atan2(v, u) - 2.6f * (float) Math.log(r / size + 0.25f)));
+                    float arms = SkyMath.smooth(0.5f, 0.6f, young) * SkyMath.smooth(3 * footprint, 6 * footprint, size);
+                    prof *= 1 + arms * (0.9f * wave * wave - 0.45f);
+                    prof *= 1 - SkyMath.smooth(0.8f * reach, reach, (float) Math.sqrt(d2));
+                    for (int c = 0; c < 3; c++) {
+                        float warm = block[SkyProgram.index(index, SkyProgram.COLOR_1) + c];
+                        float blue = block[SkyProgram.index(index, SkyProgram.COLOR_2) + c];
+                        light[c] += (warm + (blue - warm) * young) * prof;
+                    }
+                }
+            }
+        }
+    }
+
+    private static void cloud(float[] p, float footprint, float scale, int seed, float cloud, float[] light) {
+        float lat = (float) Math.asin(Math.max(-1f, Math.min(1f, p[1]))) / CLOUD_WIDTH;
+        float band = (float) Math.exp(-lat * lat);
+        if (band < 0.003f) return;
+        float az = (float) Math.atan2(p[0], -p[2]) / CLOUD_LENGTH;
+        float shape = Noise.fbm(p[0] * 3.2f, p[1] * 3.2f, p[2] * 3.2f, seed + 11, 5);
+        float body = band * (0.3f + 0.7f * (float) Math.exp(-az * az)) * SkyMath.smooth(-0.45f, 0.35f, shape + 0.15f);
+        float bend = 0.3f * shape;
+        float rift = SkyMath.smooth(0.35f, 0.8f, Noise.ridged(p[0] * 3.6f + bend, p[1] * 3.6f + bend, p[2] * 3.6f + bend, seed + 12, 4));
+        body *= 1 - 0.8f * rift;
+        float glow = cloud * body * (0.7f + 0.5f * Noise.fbmSoft(p[0] * 14f, p[1] * 14f, p[2] * 14f, seed + 13, 4, footprint * 14f));
+        for (int c = 0; c < 3; c++) light[c] += glow * CLOUD_GLOW[c];
+        stars(p, footprint, scale, seed + 14, 0.95f * body, cloud, light);
+    }
+
+    private static void stars(float[] p, float footprint, float scale, int seed, float density, float cloud, float[] light) {
+        float n = CLOUD_CELLS / scale, reach = 0.5f * scale / CLOUD_CELLS;
+        float blur = SkyStars.PIXEL * footprint, core = SkyStars.CORE * scale, core2 = core * core + blur * blur;
+        float[] color = new float[3], s = new float[3];
+        int bx = (int) Math.floor(p[0] * n - 0.5f), by = (int) Math.floor(p[1] * n - 0.5f), bz = (int) Math.floor(p[2] * n - 0.5f);
+        for (int i = 0; i <= 1; i++) {
+            for (int j = 0; j <= 1; j++) {
+                for (int k = 0; k <= 1; k++) {
+                    int hx = bx + i, hy = by + j, hz = bz + k;
+                    int h = Noise.hash(hx, hy, hz, seed);
+                    if ((h >>> 24) / 256f >= density) continue;
+                    if (!Noise.cellPoint(hx, hy, hz, Noise.hash(hx, hy, hz, seed + 1), n, s)) continue;
+                    float dx = p[0] - s[0], dy = p[1] - s[1], dz = p[2] - s[2];
+                    float d2 = dx * dx + dy * dy + dz * dz;
+                    if (d2 >= reach * reach) continue;
+                    float flux = Math.min(0.7f, 0.03f * (float) Math.pow((((h >>> 12) & 4095) + 0.5f) / 4096f, -1 / 1.3f));
+                    float glow = cloud * 2 * flux * core / (float) Math.sqrt(core2) * (float) Math.exp(-d2 / (2 * core2))
+                            * (1 - SkyMath.smooth(0.8f * reach, reach, (float) Math.sqrt(d2)));
+                    SkyStars.color(((h & 4095) + 0.5f) / 4096f, color, 0);
+                    for (int c = 0; c < 3; c++) light[c] += color[c] * glow;
+                }
+            }
+        }
+    }
+}

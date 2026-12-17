@@ -1,0 +1,212 @@
+package dev.albedo.core.texture;
+
+import dev.albedo.core.Colors;
+import dev.albedo.core.PixelBuffer;
+import dev.albedo.core.config.Appearance;
+import dev.albedo.core.config.Chroma;
+
+import java.util.function.DoubleUnaryOperator;
+
+final class Effects {
+    static final double MAX_CHROMA = 0.26;
+    private static final double CHROMA_TOP = 0.78, CHROMA_BOTTOM = 0.3;
+    private static final double BRIGHTNESS_RANGE = 0.2;
+    private static final double BEVEL_DEPTH = 0.22, OUTLINE_CONTRAST = 0.35;
+    private static final double OUTLINE_CHROMA_LOSS = 0.5;
+    static final double MUDDY_FROM = 70, MUDDY_TO = 125;
+    private static final double EDGE_RUSH = 4, EDGE_RAMP = 0.08;
+    private static final double EDGE_SPEED = 360 / (1 + (EDGE_RUSH - 1) * EDGE_RAMP);
+    static final int MIN_LINE_FRAME = 4;
+    private static final float BEVEL_WIDTH = 3 / 16f;
+    private static final int SAMPLE_CELLS = 16;
+    private static final double DARK_TILE = 0.45;
+    private static final double TAU = 2 * Math.PI;
+
+    private static final class ChromaTarget {
+        final double chroma, strength, top, bottom;
+
+        ChromaTarget(Chroma c, boolean withHue) {
+            chroma = withHue ? MAX_CHROMA * c.saturation() / 100.0 : 0;
+            strength = c.strength() / 100.0;
+            double shift = (c.brightness() - Chroma.DEFAULT_BRIGHTNESS) / 50.0 * BRIGHTNESS_RANGE;
+            top = Recolor.clamp(CHROMA_TOP + shift, 0, 1);
+            bottom = Recolor.clamp(CHROMA_BOTTOM + shift, 0, 1);
+        }
+
+        int color(int rgb, double hue) {
+            double[] lab = Recolor.lab(rgb);
+            double l = lab[0];
+            if (l > top) l -= (l - top) * strength;
+            else if (l < bottom) l += (bottom - l) * strength;
+            double ta = chroma * Math.cos(hue), tb = chroma * Math.sin(hue);
+            return Recolor.srgb(l, lab[1] + (ta - lab[1]) * strength, lab[2] + (tb - lab[2]) * strength);
+        }
+    }
+
+    private Effects() {}
+
+    static boolean apply(Appearance a, PixelBuffer img, String id, boolean tile, Faces faces, boolean gpuHue) {
+        Chroma c = a.chroma();
+        boolean chroma = c.isOn() && gpuHue;
+        if (!a.changesPixels() || a.bevel() == 0 && a.outline() == 0 && !chroma || img.width() == 0 || img.height() == 0) return false;
+        int w = img.width(), frameH = faces == null ? img.height() : faces.frameHeight(img);
+        int frames = img.height() / frameH;
+        ChromaTarget target = chroma ? new ChromaTarget(c, !a.chromaMoves()) : null;
+        boolean edgeOn = chroma && c.edge();
+        boolean lined = w >= MIN_LINE_FRAME && frameH >= MIN_LINE_FRAME;
+        boolean[] line = faces != null && lined && (edgeOn || a.outline() > 0) ? edgeMask(img, faces, frameH) : null;
+        boolean[] edge = edgeOn ? line : null;
+        for (int f = 0; f < frames; f++) {
+            int y0 = f * frameH;
+            if (chroma) chroma(img, y0, frameH, HueKey.turns(id), tile ? TAU * f / frames : 0, edge, faces, target);
+            if (faces == null || !lined) continue;
+            double tileL = meanLightness(img, y0, frameH);
+            if (tile && a.bevel() > 0) bevel(img, y0, frameH, tileL, a.bevel() / 100.0);
+            if (a.outline() > 0) outline(img, line, y0, tileL, a.outline() / 100.0);
+        }
+        return true;
+    }
+
+    static boolean texels(Appearance a, String id, Faces faces, boolean[] line, int w, int h, int[] out) {
+        if (!a.chromaMoves()) return false;
+        Chroma c = a.chroma();
+        double amount = MAX_CHROMA * c.saturation() / 100.0 * c.strength() / 100.0;
+        double onLine = amount * (1 - OUTLINE_CHROMA_LOSS * a.outline() / 100.0);
+        double turns = HueKey.turns(id), hueTurn = hueAt(turns) / TAU;
+        int inner = ChromaTexels.pack(c.speed(), hueTurn, amount);
+        int edge = ChromaTexels.pack(c.speed(), hueTurn, onLine);
+        boolean edgeOnly = c.edge() && line != null;
+        for (int i = 0; i < w * h; i++) {
+            if (edgeOnly) out[i] = line[i] ? ChromaTexels.pack(c.speed(), edgeHueAt(turns + faces.turns(i % w, i / w, w, h)) / TAU, onLine) : 0;
+            else out[i] = line != null && line[i] ? edge : inner;
+        }
+        return true;
+    }
+
+    static int frameHeight(PixelBuffer img) {
+        int w = img.width(), h = img.height();
+        return h > w && h % w == 0 ? w : h;
+    }
+
+    static double hue(String id) {
+        return hueAt(HueKey.turns(id));
+    }
+
+    private static double hueAt(double turns) {
+        return Math.toRadians(MUDDY_TO + (turns - Math.floor(turns)) * (360 - (MUDDY_TO - MUDDY_FROM)));
+    }
+
+    private static double edgeHueAt(double turns) {
+        double u = turns - Math.floor(turns) - 0.5;
+        double rush = Math.abs(u) < EDGE_RAMP ? u / 2 + EDGE_RAMP / TAU * Math.sin(Math.PI * u / EDGE_RAMP) : Math.signum(u) * EDGE_RAMP / 2;
+        return Math.toRadians((MUDDY_FROM + MUDDY_TO) / 2 + EDGE_SPEED * (u + (EDGE_RUSH - 1) * rush));
+    }
+
+    private static void chroma(PixelBuffer img, int y0, int frameH, double turns, double offset, boolean[] edge, Faces faces,
+                               ChromaTarget target) {
+        double hue = hueAt(turns) + offset;
+        ColorCache cache = new ColorCache(img.width() * frameH);
+        int w = img.width();
+        for (int y = y0; y < y0 + frameH; y++) {
+            for (int x = 0; x < w; x++) {
+                int p = img.getArgb(x, y);
+                if (Colors.alpha(p) == 0) continue;
+                int rgb = p | 0xFF000000, out;
+                if (edge != null) {
+                    if (!edge[(y - y0) * w + x]) continue;
+                    out = target.color(rgb, edgeHueAt(turns + faces.turns(x, y - y0, w, frameH)) + offset);
+                } else {
+                    int slot = cache.slot(rgb);
+                    if (!cache.has(slot)) cache.store(slot, rgb, target.color(rgb, hue));
+                    out = cache.value(slot, rgb);
+                }
+                img.setArgb(x, y, Colors.withAlpha(out, Colors.alpha(p)));
+            }
+        }
+    }
+
+    private static void bevel(PixelBuffer img, int y0, int frameH, double tileL, double s) {
+        int depth = Math.max(1, Math.round(img.width() * BEVEL_WIDTH));
+        double sign = tileL > 0.5 ? -1 : 1;
+        for (int y = y0; y < y0 + frameH; y++) {
+            for (int x = 0; x < img.width(); x++) {
+                int e = edgeDistance(x, y - y0, img.width(), frameH);
+                if (e >= depth) continue;
+                double t = (double) (depth - e) / depth, dl = sign * BEVEL_DEPTH * s * t;
+                relight(img, x, y, l -> Recolor.clamp(l + dl, 0, 1), 1);
+            }
+        }
+    }
+
+    private static void outline(PixelBuffer img, boolean[] line, int y0, double tileL, double s) {
+        double target = tileL < DARK_TILE ? Math.min(1, tileL + OUTLINE_CONTRAST) : Math.max(0, tileL - OUTLINE_CONTRAST);
+        DoubleUnaryOperator toward = l -> l + (target - l) * s;
+        double chromaScale = 1 - OUTLINE_CHROMA_LOSS * s;
+        for (int i = 0; i < line.length; i++) {
+            if (line[i]) relight(img, i % img.width(), y0 + i / img.width(), toward, chromaScale);
+        }
+    }
+
+    static boolean[] edgeMask(PixelBuffer img, Faces faces, int frameH) {
+        boolean[] out = new boolean[img.width() * frameH];
+        for (int y0 = 0; y0 + frameH <= img.height(); y0 += frameH) {
+            boolean[] line = line(img, faces, y0, frameH);
+            for (int i = 0; i < out.length; i++) out[i] |= line[i];
+        }
+        return out;
+    }
+
+    private static boolean[] line(PixelBuffer img, Faces faces, int y0, int frameH) {
+        int w = img.width(), n = w * frameH, width = faces.lineWidth(w);
+        boolean[] edge = new boolean[n], nearInRow = new boolean[n], out = new boolean[n];
+        if (faces.cutout) for (int i = 0; i < n; i++) edge[i] = Colors.alpha(img.getArgb(i % w, y0 + i / w)) == 0;
+        for (int[] f : faces.in(w, frameH)) {
+            int first = f[1] * w + f[0];
+            for (int y = 0; y < f[3]; y++) {
+                spread(edge, nearInRow, first + y * w, 1, f[2], width);
+                spread(edge, nearInRow, first + y * w + f[2] - 1, -1, f[2], width);
+            }
+            for (int x = 0; x < f[2]; x++) {
+                spread(nearInRow, out, first + x, w, f[3], width);
+                spread(nearInRow, out, first + (f[3] - 1) * w + x, -w, f[3], width);
+            }
+        }
+        return out;
+    }
+
+    private static void spread(boolean[] from, boolean[] out, int start, int step, int count, int width) {
+        int since = 0;
+        for (int n = 0; n < count; n++) {
+            int i = start + n * step;
+            since = from[i] ? 0 : since + 1;
+            if (since <= width) out[i] = true;
+        }
+    }
+
+    private static int edgeDistance(int x, int y, int w, int h) {
+        return Math.min(Math.min(x, w - 1 - x), Math.min(y, h - 1 - y));
+    }
+
+    private static void relight(PixelBuffer img, int x, int y, DoubleUnaryOperator lightness, double chromaScale) {
+        int p = img.getArgb(x, y);
+        if (Colors.alpha(p) == 0) return;
+        double[] lab = Recolor.lab(p);
+        int rgb = Recolor.srgb(lightness.applyAsDouble(lab[0]), lab[1] * chromaScale, lab[2] * chromaScale);
+        img.setArgb(x, y, Colors.withAlpha(rgb, Colors.alpha(p)));
+    }
+
+    private static double meanLightness(PixelBuffer img, int y0, int frameH) {
+        double sum = 0, weight = 0;
+        int step = Math.max(1, img.width() / SAMPLE_CELLS);
+        for (int y = y0; y < y0 + frameH; y += step) {
+            for (int x = 0; x < img.width(); x += step) {
+                int p = img.getArgb(x, y);
+                int alpha = Colors.alpha(p);
+                if (alpha == 0) continue;
+                sum += Recolor.lab(p)[0] * alpha;
+                weight += alpha;
+            }
+        }
+        return weight == 0 ? 0.5 : sum / weight;
+    }
+}

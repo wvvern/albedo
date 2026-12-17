@@ -1,0 +1,36 @@
+package dev.albedo.core.menu;
+
+import dev.albedo.core.config.Profile;
+
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.function.Predicate;
+
+public final class Setting<T> {
+    private final String id;
+    private final String text;
+    private final Function<Profile, T> get;
+    private final BiFunction<Profile, T, Profile> with;
+    private final Predicate<Profile> works;
+
+    Setting(String id, String text, Function<Profile, T> get, BiFunction<Profile, T, Profile> with, Predicate<Profile> works) {
+        this.id = id;
+        this.text = text;
+        this.get = get;
+        this.with = with;
+        this.works = works;
+    }
+
+    public String id() { return id; }
+
+    public String text() { return text; }
+
+    public T get(Profile p) { return get.apply(p); }
+
+    public Profile with(Profile p, T value) { return with.apply(p, value); }
+
+    public boolean works(Profile p) { return works.test(p); }
+
+    @Override
+    public String toString() { return id; }
+}

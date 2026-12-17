@@ -1,0 +1,149 @@
+{
+  "enabled": false,
+  "activeProfile": "Mine",
+  "keys": {
+    "toggle": "F8",
+    "cycleProfile": "NONE"
+  },
+  "servers": {
+    "hypixel.net": "quake-black",
+    "example.org": false,
+    "mc.test": "Mine"
+  },
+  "profiles": {
+    "Mine": {
+      "fullbright": true,
+      "shading": false,
+      "foliage": false,
+      "shadows": false,
+      "armor": false,
+      "cape": false,
+      "blocks": {
+        "mode": "recolor",
+        "color": "#7A5C3A",
+        "alpha": "binary",
+        "detail": 60,
+        "keepColors": 20,
+        "keepLight": 30,
+        "bevel": 40,
+        "outline": 10,
+        "chroma": 50,
+        "chromaSpeed": 80,
+        "chromaSaturation": 70,
+        "chromaBrightness": 20,
+        "chromaEdge": true,
+        "removeTint": true,
+        "groups": [
+          {
+            "name": "Ground",
+            "match": ["dirt", "grass_block*"],
+            "mode": "solid",
+            "color": "#FF0000",
+            "bevel": 0
+          },
+          {
+            "match": "*_ore",
+            "mode": "original"
+          },
+          {
+            "name": "Glass",
+            "match": "*glass*",
+            "chroma": 0
+          }
+        ]
+      },
+      "items": {
+        "mode": "average",
+        "onlyGroups": true,
+        "groups": [
+          {
+            "name": "Tools",
+            "match": "*_axe"
+          },
+          {
+            "name": "None",
+            "match": [],
+            "mode": "hidden"
+          }
+        ]
+      },
+      "entities": {
+        "mode": "grayscale"
+      },
+      "sky": {
+        "mode": "layers",
+        "celestial": "hide",
+        "light": "day_night",
+        "extent": "sphere",
+        "render": "fast",
+        "spikes": "sky",
+        "turning": {
+          "amount": 40,
+          "speed": 3,
+          "clock": "real",
+          "height": 60,
+          "direction": "reverse",
+          "pole": 270,
+          "trails": 45,
+          "trailLight": 70
+        },
+        "layers": [
+          {
+            "id": 7,
+            "kind": "noise",
+            "output": "mask_only",
+            "color1": "#1B1F3A",
+            "color2": "#B0C4FF",
+            "amount": 55,
+            "seed": 12
+          },
+          {
+            "id": 2,
+            "kind": "galaxy",
+            "blend": "add",
+            "opacity": 80,
+            "mask": {
+              "layer": 7,
+              "mode": "dark"
+            },
+            "color1": "#9FB4FF",
+            "color2": "#FFE7B0",
+            "color3": "#7CC8FF",
+            "amount": 50,
+            "tilt": 60,
+            "dust": 60,
+            "jets": 70,
+            "detail": 70,
+            "seed": 1,
+            "transform": {
+              "yaw": 90,
+              "pitch": -20,
+              "roll": 30,
+              "scale": 150
+            }
+          },
+          {
+            "id": 9,
+            "kind": "blur",
+            "amount": 25
+          }
+        ]
+      },
+      "clouds": {
+        "mode": "hidden"
+      },
+      "weather": {
+        "mode": "solid",
+        "color": "#80102030"
+      }
+    },
+    "plain": {},
+    "still": {
+      "sky": {
+        "mode": "layers",
+        "turning": {},
+        "layers": []
+      }
+    }
+  }
+}

@@ -1,0 +1,70 @@
+package dev.albedo.core.menu;
+
+import dev.albedo.core.Albedo;
+import dev.albedo.core.Category;
+import dev.albedo.core.config.Profile;
+import dev.albedo.core.config.Rule;
+import dev.albedo.core.texture.Thumbnails;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+final class Owners {
+    private static final class Found {
+        final Map<String, Integer> textures;
+        final List<Rule> rules;
+        final int stamp;
+        final List<List<String>> ids = new ArrayList<List<String>>();
+        final List<Boolean> seeThrough = new ArrayList<Boolean>();
+
+        Found(Thumbnails pictures, Category c, Map<String, Integer> textures, List<Rule> rules, int stamp) {
+            this.textures = textures;
+            this.rules = rules;
+            this.stamp = stamp;
+            for (int i = 0; i <= rules.size(); i++) ids.add(new ArrayList<String>());
+            for (String id : textures.keySet()) {
+                int owner = 0;
+                while (owner < rules.size() && !rules.get(owner).matches(id)) owner++;
+                ids.get(owner).add(id);
+            }
+            for (List<String> some : ids) seeThrough.add(pictures.seeThrough(c, some));
+        }
+    }
+
+    private final Albedo mod;
+    private final Thumbnails pictures;
+    private final Map<Category, Found> found = new EnumMap<Category, Found>(Category.class);
+
+    Owners(Albedo mod) {
+        this.mod = mod;
+        pictures = mod.thumbnails();
+    }
+
+    private Found of(Profile p, Category c) {
+        Found f = found.get(c);
+        Map<String, Integer> textures = mod.catalog(c);
+        List<Rule> rules = p.get(c).rules();
+        if (f != null && f.textures == textures && f.stamp == pictures.stamp() && (f.rules == rules || samePatterns(f.rules, rules))) return f;
+        f = new Found(pictures, c, textures, rules, pictures.stamp());
+        found.put(c, f);
+        return f;
+    }
+
+    private static boolean samePatterns(List<Rule> a, List<Rule> b) {
+        if (a.size() != b.size()) return false;
+        for (int i = 0; i < a.size(); i++) if (!a.get(i).patterns().equals(b.get(i).patterns())) return false;
+        return true;
+    }
+
+    List<String> textures(Profile p, Category c, int exception) {
+        Found f = of(p, c);
+        return f.ids.get(exception < 0 ? f.ids.size() - 1 : exception);
+    }
+
+    boolean seeThrough(Profile p, Category c, int exception) {
+        Found f = of(p, c);
+        return f.seeThrough.get(exception < 0 ? f.ids.size() - 1 : exception);
+    }
+}

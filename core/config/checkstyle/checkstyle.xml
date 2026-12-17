@@ -1,0 +1,165 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+    "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+    "https://checkstyle.org/dtds/configuration_1_3.dtd">
+
+<!--
+    Checkstyle rules for core/ (Java 8). See RULES.md.
+    Run: cd modern && ./gradlew :core:check
+
+    Intentionally omitted:
+    - LeftCurly: eol rejects single-line bodies such as { return name; }.
+    - NeedBraces: rejects single-line guard statements used throughout core.
+    - Indentation: false positives on single-line switch cases and method bodies.
+-->
+<module name="Checker">
+    <property name="charset" value="UTF-8"/>
+    <property name="severity" value="error"/>
+    <property name="fileExtensions" value="java"/>
+
+    <module name="SuppressWarningsFilter"/>
+    <!-- The copy of settings-ui follows the rules of its own repository. -->
+    <module name="BeforeExecutionExclusionFileFilter">
+        <property name="fileNamePattern" value="[\\/]dev[\\/]albedo[\\/]settingsui[\\/]"/>
+    </module>
+
+    <!-- Text hygiene -->
+    <module name="FileTabCharacter"/>
+    <module name="NewlineAtEndOfFile">
+        <property name="lineSeparator" value="lf_cr_crlf"/>
+    </module>
+    <module name="RegexpSingleline">
+        <property name="id" value="trailingSpace"/>
+        <property name="format" value="\s+$"/>
+        <property name="message" value="Remove the spaces at the end of the line."/>
+    </module>
+    <module name="RegexpSingleline">
+        <property name="id" value="asciiOnly"/>
+        <property name="format" value="[^\x00-\x7F]"/>
+        <property name="message" value="Use only ASCII characters."/>
+    </module>
+    <module name="RegexpSingleline">
+        <property name="id" value="noStonecutter"/>
+        <property name="format" value="//\?"/>
+        <property name="message" value="Do not use Stonecutter comments in core. Put version differences in a modern/ adapter."/>
+    </module>
+    <module name="LineLength">
+        <property name="max" value="150"/>
+        <property name="ignorePattern" value="^(package|import) |https?://"/>
+    </module>
+
+    <!-- Size limits -->
+    <module name="FileLength">
+        <property name="max" value="794"/>
+    </module>
+
+    <module name="TreeWalker">
+        <module name="SuppressWarningsHolder"/>
+
+        <!-- Complexity and size (MagicNumber omitted for pixel math and sky constants) -->
+        <module name="MethodLength">
+            <property name="max" value="105"/>
+        </module>
+        <module name="ParameterNumber">
+            <property name="max" value="11"/>
+            <property name="ignoreOverriddenMethods" value="true"/>
+        </module>
+        <module name="CyclomaticComplexity">
+            <property name="max" value="29"/>
+        </module>
+
+        <!-- Files and imports -->
+        <module name="OuterTypeFilename"/>
+        <module name="OneTopLevelClass"/>
+        <module name="AvoidStarImport">
+            <property name="allowStaticMemberImports" value="true"/>
+        </module>
+        <module name="RedundantImport"/>
+        <module name="UnusedImports"/>
+        <module name="IllegalImport">
+            <!-- Keep core isolated from Minecraft, loader, desktop, and adapter packages. -->
+            <property name="illegalPkgs" value="sun, com.sun, java.awt, javax.imageio, javax.swing, net.minecraft, com.mojang, net.fabricmc, net.neoforged, net.minecraftforge, cpw.mods, org.spongepowered, com.llamalad7, org.lwjgl, dev.albedo.modern, dev.albedo.legacy, dev.albedo.fabric, dev.albedo.neoforge"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <!-- Catch fully qualified references that IllegalImport does not inspect. -->
+            <property name="id" value="noGameOrDesktopTypes"/>
+            <property name="format" value="\b(java\.awt|javax\.swing|javax\.imageio|net\.minecraft|com\.mojang|org\.lwjgl|org\.spongepowered)\."/>
+            <property name="ignoreComments" value="true"/>
+            <property name="message" value="Do not use game, LWJGL or desktop UI types in core. Use the Platform and Canvas ports."/>
+        </module>
+        <module name="CustomImportOrder">
+            <property name="customImportOrderRules" value="THIRD_PARTY_PACKAGE###STANDARD_JAVA_PACKAGE###STATIC"/>
+            <property name="standardPackageRegExp" value="^(java|javax)\."/>
+            <property name="sortImportsInGroupAlphabetically" value="true"/>
+            <property name="separateLineBetweenGroups" value="true"/>
+        </module>
+
+        <!-- Naming -->
+        <module name="PackageName">
+            <property name="format" value="^[a-z]+(\.[a-z][a-z0-9]*)*$"/>
+        </module>
+        <module name="TypeName"/>
+        <module name="MethodName"/>
+        <module name="MemberName"/>
+        <module name="StaticVariableName"/>
+        <module name="ConstantName"/>
+        <module name="ParameterName"/>
+        <module name="LambdaParameterName"/>
+        <module name="LocalVariableName"/>
+        <module name="LocalFinalVariableName"/>
+        <module name="ClassTypeParameterName"/>
+        <module name="MethodTypeParameterName"/>
+        <module name="InterfaceTypeParameterName"/>
+
+        <!-- Braces -->
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="braceOnOwnLine"/>
+            <property name="format" value="^\s*\{\s*$"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="message" value="Put { at the end of the previous line."/>
+        </module>
+
+        <!-- Whitespace -->
+        <module name="WhitespaceAround">
+            <property name="allowEmptyConstructors" value="true"/>
+            <property name="allowEmptyMethods" value="true"/>
+            <property name="allowEmptyTypes" value="true"/>
+            <property name="allowEmptyLoops" value="true"/>
+            <property name="allowEmptyLambdas" value="true"/>
+        </module>
+        <module name="WhitespaceAfter"/>
+        <module name="NoWhitespaceBefore"/>
+        <module name="NoWhitespaceAfter"/>
+        <module name="GenericWhitespace"/>
+        <module name="MethodParamPad"/>
+        <module name="ParenPad"/>
+        <module name="TypecastParenPad"/>
+
+        <!-- Modifiers and class design -->
+        <module name="ModifierOrder"/>
+        <module name="RedundantModifier"/>
+        <module name="FinalClass"/>
+        <module name="HideUtilityClassConstructor"/>
+        <module name="ArrayTypeStyle"/>
+        <module name="UpperEll"/>
+
+        <!-- Coding problems -->
+        <module name="EmptyStatement"/>
+        <module name="EqualsHashCode"/>
+        <module name="StringLiteralEquality"/>
+        <module name="MissingSwitchDefault"/>
+        <module name="FallThrough"/>
+        <module name="EmptyCatchBlock">
+            <property name="exceptionVariableName" value="^ignored$"/>
+        </module>
+        <module name="TodoComment">
+            <property name="format" value="\b(TODO|FIXME)\b"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="noConsole"/>
+            <property name="format" value="System\.(out|err)\b|\.printStackTrace\("/>
+            <property name="ignoreComments" value="true"/>
+            <property name="message" value="Do not write to the console. Use Platform.info or Platform.warn."/>
+        </module>
+    </module>
+</module>
