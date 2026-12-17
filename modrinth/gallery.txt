@@ -1,0 +1,8 @@
+# Modrinth gallery order: <file in gallery/> = <caption>. First entry is featured.
+01-split.png = Alien planet scene, minimal profile with Galaxy sky, and quake-black
+02-trails.png = Star trails at night
+03-galaxy.png = Galaxy preset rising in the east
+04-nebula.png = Nebula sky over a cottage
+05-sky-editor.png = Layered sky editor
+06-bevel-outline.png = quake-black with bevel and outline effects
+07-quake-white.png = quake-white with red entities and blue particles
