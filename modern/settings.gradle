@@ -1,0 +1,62 @@
+pluginManagement {
+    repositories {
+        maven { url "https://maven.fabricmc.net/" }
+        maven { url "https://maven.architectury.dev/" }
+        maven { url "https://maven.minecraftforge.net/" }
+        maven { url "https://maven.neoforged.net/releases" }
+        maven { url "https://maven.kikugie.dev/releases" }
+        gradlePluginPortal()
+    }
+    // Obfuscated versions (<= 1.21.11) use the remapping Loom; unobfuscated ones (26.1+) the no-remap variant.
+    plugins {
+        id 'dev.architectury.loom' version '1.17-SNAPSHOT'
+        id 'dev.architectury.loom-no-remap' version '1.17-SNAPSHOT'
+        id 'architectury-plugin' version '3.5-SNAPSHOT'
+        id 'com.gradleup.shadow' version '9.6.1'
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+    id 'dev.kikugie.stonecutter' version '0.9.8'
+}
+
+rootProject.name = 'albedo-modern'
+
+// Core lives outside this build so legacy/ can share it; this build runs its checks and tests.
+// Harness runs (-Pharness) and jars (-PharnessJar) compile harness-sources.txt into build-harness/
+// alongside release outputs in build/, avoiding recompiles when switching modes.
+def includeHarness = ['harness', 'harnessJar'].any { gradle.startParameter.projectProperties.containsKey(it) }
+// With one cache for both, Gradle forgets which files in build/ are its own, and deleted classes stay there and ship.
+if (includeHarness != (gradle.startParameter.projectCacheDir?.name == '.gradle-harness')) {
+    throw new GradleException('--project-cache-dir .gradle-harness goes with -Pharness or -PharnessJar, and only with them')
+}
+gradle.beforeProject { p ->
+    p.ext.includeHarness = includeHarness
+    if (includeHarness && p.parent != null && p.parent != p.rootProject) p.layout.buildDirectory = p.file('build-harness')
+}
+
+include 'core'
+project(':core').projectDir = file('../core')
+
+// Each node needs versions/<node>/gradle.properties; Forge/NeoForge also need <loader>/versions/<node>/gradle.properties with loom.platform.
+// Keep each list on one line (parsed by tools/project.py); common and fabric build all nodes.
+def nodes = ['1.16.5', '1.17.1', '1.18.2', '1.19.2', '1.19.4', '1.20.1', '1.20.4', '1.20.6', '1.21.1', '1.21.3', '1.21.4', '1.21.5', '1.21.8', '1.21.10', '1.21.11', '26.1', '26.2', '26.3']
+def forgeNodes = ['1.16.5', '1.17.1', '1.18.2', '1.19.2', '1.19.4', '1.20.1', '1.20.4']
+def neoforgeNodes = ['1.20.4', '1.20.6', '1.21.1', '1.21.3', '1.21.4', '1.21.5', '1.21.8', '1.21.10', '1.21.11', '26.1', '26.2', '26.3']
+
+stonecutter {
+    kotlinController = false
+    centralScript = 'build.gradle'
+
+    create(getRootProject()) {
+        versions(nodes as String[])
+        vcsVersion = '26.3'
+
+        branch 'common'
+        branch 'fabric'
+        // Stonecutter rejects empty branches.
+        if (forgeNodes) branch('forge') { versions(forgeNodes as String[]) }
+        branch('neoforge') { versions(neoforgeNodes as String[]) }
+    }
+}

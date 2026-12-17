@@ -1,0 +1,90 @@
+// Loader-specific setup (fabric, forge, neoforge), applied after node.gradle.
+apply plugin: 'com.gradleup.shadow'
+
+ext.platformName = [fabric: 'Fabric', forge: 'Forge', neoforge: 'NeoForge'][project.loader]
+ext.modCompileOnly = project.unobfuscated ? 'compileOnly' : 'modCompileOnly'
+
+// Common metadata keys shared across loaders; expandMetadata merges loader-specific keys.
+ext.metadataProperties = [
+        mod_id         : rootProject.mod_id,
+        mod_name       : rootProject.mod_name,
+        version        : project.version,
+        mod_description: rootProject.mod_description,
+        mod_author     : rootProject.mod_author,
+        mod_homepage   : rootProject.mod_homepage,
+        mod_sources    : rootProject.mod_sources,
+]
+ext.expandMetadata = { Map extra, files ->
+    def props = project.metadataProperties + extra
+    tasks.named('processResources') {
+        inputs.properties props
+        filesMatching(files) { expand props }
+    }
+}
+
+loom.runs {
+    configureEach {
+        generateRunConfig.set(true)
+        appendProjectPathToDisplayName.set(false)
+        ideConfigFolder.set(project.platformName)
+    }
+    getByName('client') {
+        displayName.set("Client:${project.loader}:${stonecutter.current.version}")
+        // -Pharness=<dir> enables the file-driven test harness (see core Harness); -Pharness_window=<w>x<h> sets window size.
+        if (project.hasProperty('harness')) {
+            property('albedo.harness', new File(project.property('harness') as String).absolutePath)
+            def (width, height) = (project.findProperty('harness_window') ?: '1600x900').toString().split('x')
+            programArgs('--width', width, '--height', height)
+        }
+        // -Pbackend=vulkan|opengl selects the 26.2+ graphics backend; -PvulkanValidation enables Vulkan validation layers.
+        if (project.hasProperty('backend')) programArgs('--graphicsBackend', project.property('backend') as String)
+        if (project.hasProperty('vulkanValidation')) programArgs('--vulkanValidation')
+    }
+    named('server') { displayName.set("Server:${project.loader}:${stonecutter.current.version}") }
+}
+
+ext.runTaskName = 'runClient'
+if (project.hasProperty('harnessLaunch')) apply from: rootProject.file('../tools/harness/launch-spec.gradle')
+
+if (project.hasProperty('compat')) apply from: rootProject.file('gradle/compat.gradle')
+
+configurations {
+    common { canBeResolved = true; canBeConsumed = false }
+    compileClasspath.extendsFrom common
+    runtimeClasspath.extendsFrom common
+    shadowBundle { canBeResolved = true; canBeConsumed = false }
+}
+// Created later by the Architectury plugin when the loader script selects its platform.
+configurations.matching { it.name == "development${project.platformName}" }.configureEach { extendsFrom configurations.common }
+
+def commonNode = ":common:${project.node}"
+dependencies {
+    common(project.unobfuscated ? project(commonNode) : project(path: commonNode, configuration: 'namedElements')) { transitive false }
+    shadowBundle project(path: commonNode, configuration: "transformProduction${project.platformName}")
+}
+
+processResources { from(rootProject.file('../LICENSE')) }
+
+jar { archiveClassifier = 'raw' }
+
+tasks.named('shadowJar') {
+    configurations = [project.configurations.shadowBundle]
+    mergeServiceFiles()
+    // A class of the Architectury plugin that nothing here uses; its name has a hash of the build folder.
+    exclude 'architectury_inject_*/**'
+    archiveClassifier = project.unobfuscated ? '' : 'dev-shadow'
+}
+if (!project.unobfuscated) {
+    tasks.named('remapJar') {
+        inputFile.set(tasks.named('shadowJar').flatMap { it.archiveFile })
+        dependsOn 'shadowJar'
+        archiveClassifier = ''
+    }
+}
+ext.releaseJarTask = tasks.named(project.unobfuscated ? 'shadowJar' : 'remapJar')
+tasks.register('releaseJar') {
+    group = 'build'
+    description = 'Builds the jar to install for this loader and Minecraft version.'
+    dependsOn project.releaseJarTask
+}
+tasks.named('assemble') { dependsOn 'releaseJar' }

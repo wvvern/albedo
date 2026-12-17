@@ -1,0 +1,36 @@
+// Runs a Fabric node's dev client on Quilt Loader (-Pquilt), applied by fabric/build.gradle.
+repositories { maven { name = 'Quilt'; url = 'https://maven.quiltmc.org/repository/release/' } }
+
+dependencies {
+    runtimeOnly "org.quiltmc:quilt-loader:$rootProject.quilt_loader_version"
+    // Quilt Loader's POM omits dependencies; add the two from quilt_installer.json missing from Fabric Loader (Loom adds the rest).
+    runtimeOnly 'org.quiltmc:quilt-json5:1.0.4+final'
+    runtimeOnly 'org.quiltmc:quilt-config:1.3.3'
+    runtimeOnly 'io.github.llamalad7:mixinextras-fabric:0.5.5'
+}
+
+loom.runs.named('client') { property 'fabric.dli.main', 'org.quiltmc.loader.impl.launch.knot.KnotClient' }
+// Group this node and common outputs so Quilt Loader treats them as a single mod.
+def ownBuild = project.layout.buildDirectory.get().asFile.toPath()
+// Common builds into the matching output directory (build or build-harness; see settings.gradle).
+def commonBuild = rootProject.file("common/versions/${project.node}").toPath().resolve(ownBuild.fileName)
+if (project.hasProperty('quiltJar')) {
+    // -PquiltJar runs the built release jar from mods/ instead of raw class directories on the classpath.
+    def jarRun = sourceSets.create('quiltJar')
+    jarRun.runtimeClasspath = sourceSets.main.runtimeClasspath.filter { !it.toPath().startsWith(ownBuild) && !it.toPath().startsWith(commonBuild) }
+    loom.runs.named('client') { source(jarRun) }
+    tasks.matching { it.name == 'runClient' }.configureEach { dependsOn project.releaseJarTask }
+} else {
+    // Quilt Loader expects directories in loader.classPathGroups, so add both nodes' class/resource outputs.
+    def own = [ownBuild, commonBuild].collectMany { [it.resolve('classes/java/main'), it.resolve('resources/main')] }.collect { it.toFile() }
+    dependencies { runtimeOnly files(own) }
+    loom.runs.named('client') { property 'loader.classPathGroups', own.collect { it.absolutePath }.join(File.pathSeparator) }
+}
+// Mirror fabric.* DLI properties as loader.* for Quilt Loader.
+tasks.matching { it.name == 'generateDLIConfig' }.configureEach {
+    doLast {
+        def file = outputs.files.singleFile
+        def renamed = ~/^(\s*)fabric\.(development|defaultMixinRemapType|remapClasspathFile|classPathGroups)=/
+        file.text = file.readLines().collectMany { line -> line =~ renamed ? [line, line.replaceFirst(renamed, '$1loader.$2=')] : [line] }.join('\n') + '\n'
+    }
+}

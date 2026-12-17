@@ -1,0 +1,33 @@
+apply from: rootProject.file('gradle/node.gradle')
+apply from: rootProject.file('gradle/platform.gradle')
+
+architectury {
+    platformSetupLoomIde()
+    fabric()
+}
+
+repositories {
+    // Mod Menu is only hosted here; avoid querying Maven Central first since Central can return 429 in CI.
+    exclusiveContent {
+        forRepository { maven { name = 'TerraformersMC'; url = 'https://maven.terraformersmc.com/releases' } }
+        filter { includeGroup 'com.terraformersmc' }
+    }
+}
+
+// -Pquilt launches the dev client on Quilt Loader instead of Fabric Loader (python -m tools harness --loader quilt).
+def quilt = project.hasProperty('quilt')
+
+dependencies {
+    // Loom reads the main class and loader libraries from Fabric Loader, so keep it on compile classpath under Quilt.
+    add(quilt ? project.modCompileOnly : project.modImplementation, "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version")
+    // Optional compile-time dependency for the Mod Menu config screen button.
+    add(project.modCompileOnly, "com.terraformersmc:modmenu:$project.modmenu_version") { transitive = false }
+}
+
+if (quilt) apply from: rootProject.file('fabric/quilt.gradle')
+
+project.expandMetadata([
+        minecraft_range  : project.minecraft_range_fabric,
+        java_version     : project.java_version,
+        fabric_loader_min: rootProject.fabric_loader_min,
+], 'fabric.mod.json')
