@@ -1,4 +1,4 @@
-"""Repository checks beyond Checkstyle (see RULES.md).
+"""Repository checks beyond Checkstyle.
 
 Each entry in CHECKS takes a Tree of tracked files and yields Problem instances.
 """

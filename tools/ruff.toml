@@ -1,4 +1,4 @@
-# The style of the Python tools (RULES.md).
+# Ruff configuration for Python tools.
 line-length = 150
 target-version = "py312"
 
