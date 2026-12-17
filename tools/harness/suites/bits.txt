@@ -1,0 +1,86 @@
+# Item and block bits: the bits of a snowball and of a stone block take the look of the particles only with the switch on, and
+# the snowball in the hotbar never does. Smoke and the bits of a block show the picked color, not the dark color of the game.
+# python -m tools harness fabric-26.3 forge-1.8.9 --suite bits --out build/bits
+wait 60
+# The flame of the torch and the pops of the lava are particles too.
+modern: run setblock 0 -59 -6 air
+modern: run fill 4 -61 -4 6 -61 -3 stone
+legacy: run setblock 0 5 -6 minecraft:air
+legacy: run fill 4 3 -4 6 3 -3 minecraft:stone
+run clear @p
+modern: run item replace entity @p hotbar.0 with minecraft:snowball
+legacy: run replaceitem entity @p slot.hotbar.0 minecraft:snowball
+look particles solid #FF00FF
+hud on
+wait 20
+modern: run particle smoke 0.5 -59 1.5 0.3 0.3 0.3 0 400
+legacy: run particle smoke 0.5 5 1.5 0.3 0.3 0.3 0 400
+wait 5
+color shown #FF00FF
+screenshot b00-smoke
+wait 60
+# Off: the bits keep the look of their item or block.
+modern: run particle item{item:"minecraft:snowball"} 0.5 -59 1.5 0.3 0.3 0.3 0 400
+legacy: run particle iconcrack_332 0.5 5 1.5 0.3 0.3 0.3 0 400
+wait 5
+color hidden #FF00FF
+screenshot b01-off-snowball
+wait 60
+itembits on
+wait 10
+# On, with no particle: the item in the hotbar and in the hand keeps its look.
+color hidden #FF00FF
+modern: run particle item{item:"minecraft:snowball"} 0.5 -59 1.5 0.3 0.3 0.3 0 400
+legacy: run particle iconcrack_332 0.5 5 1.5 0.3 0.3 0.3 0 400
+wait 5
+color shown #FF00FF
+screenshot b02-on-snowball
+wait 60
+modern: run particle block{block_state:"minecraft:stone"} 0.5 -59 1.5 0.3 0.3 0.3 0 400
+legacy: run particle blockcrack_1 0.5 5 1.5 0.3 0.3 0.3 0 400
+wait 5
+color shown #FF00FF
+screenshot b03-on-stone
+wait 60
+# Another color goes into the copy of the atlas.
+look particles solid #00FFFF
+wait 10
+modern: run particle item{item:"minecraft:snowball"} 0.5 -59 1.5 0.3 0.3 0.3 0 400
+legacy: run particle iconcrack_332 0.5 5 1.5 0.3 0.3 0.3 0 400
+wait 5
+color shown #00FFFF
+screenshot b04-cyan-snowball
+wait 60
+# A resource reload makes a new atlas.
+reload
+wait 200
+modern: run particle item{item:"minecraft:snowball"} 0.5 -59 1.5 0.3 0.3 0.3 0 400
+legacy: run particle iconcrack_332 0.5 5 1.5 0.3 0.3 0.3 0 400
+wait 5
+color shown #00FFFF
+screenshot b05-reloaded
+wait 60
+# Off again, and on after that.
+mod off
+wait 10
+modern: run particle item{item:"minecraft:snowball"} 0.5 -59 1.5 0.3 0.3 0.3 0 400
+legacy: run particle iconcrack_332 0.5 5 1.5 0.3 0.3 0.3 0 400
+wait 5
+color hidden #00FFFF
+wait 60
+mod on
+wait 10
+modern: run particle item{item:"minecraft:snowball"} 0.5 -59 1.5 0.3 0.3 0.3 0 400
+legacy: run particle iconcrack_332 0.5 5 1.5 0.3 0.3 0.3 0 400
+wait 5
+color shown #00FFFF
+wait 60
+# The switch on the Particles page.
+settings open
+wait 20
+menu open particles
+wait 10
+screenshot b06-settings
+settings close
+wait 10
+quit

@@ -1,0 +1,57 @@
+# Test scene for 1.8.9 (superflat: grass at y=3, player stands at y=4). The harness command runs this file first.
+wait 200
+world AlbedoTest
+waitworld
+wait 100
+hud off
+# The answers to commands would cover the text above the hotbar.
+run gamerule sendCommandFeedback false
+run time set 6000
+run weather clear
+run gamerule doMobSpawning false
+run achievement give achievement.openInventory
+run kill @e[type=!Player]
+# A new world can spawn the player far from 0,0. Move there first so that the scene chunks are loaded.
+run tp @p 0.5 4 4.5 180 12
+wait 60
+run fill -9 4 -12 9 14 3 air
+run fill -9 3 -12 9 3 3 grass
+run setblock -6 4 -6 minecraft:stone
+run setblock -5 4 -6 minecraft:planks
+run setblock -4 4 -6 minecraft:brick_block
+run setblock -3 4 -6 minecraft:diamond_ore
+run setblock -2 4 -6 minecraft:gold_block
+run setblock -1 4 -6 minecraft:bookshelf
+run setblock 0 4 -6 minecraft:glowstone
+run setblock 1 4 -6 minecraft:wool 14
+run setblock 2 4 -6 minecraft:sand
+run setblock 3 4 -6 minecraft:crafting_table
+run setblock 4 4 -6 minecraft:packed_ice
+run setblock 5 4 -6 minecraft:glass
+run setblock 6 4 -6 minecraft:chest
+run setblock -6 5 -6 minecraft:leaves 4
+run setblock -5 5 -6 minecraft:leaves 6
+run setblock -4 5 -6 minecraft:leaves 5
+run setblock -3 5 -6 minecraft:grass
+run setblock -2 5 -6 minecraft:log
+run setblock -1 5 -6 minecraft:cobblestone
+run setblock 1 5 -6 minecraft:tnt
+run setblock 2 5 -6 minecraft:pumpkin
+run setblock 3 5 -6 minecraft:melon_block
+run setblock 4 5 -6 minecraft:emerald_block
+run setblock 5 5 -6 minecraft:lapis_block
+run setblock 6 5 -6 minecraft:mossy_cobblestone
+run setblock 0 5 -6 minecraft:torch
+run fill -6 3 -4 -4 3 -3 minecraft:water
+run fill 4 3 -4 6 3 -3 minecraft:lava
+run setblock -2 4 -2 minecraft:tallgrass 1
+run setblock 2 4 -2 minecraft:red_flower
+# A wall of glass and leaves behind the camera: it is in front of the sky when the camera looks south, and not in the views of shots.txt.
+run fill -4 4 9 4 14 11 air
+run fill -3 4 10 -1 8 10 minecraft:glass
+run fill 1 4 10 3 8 10 minecraft:leaves 4
+run summon Pig -3 4 -1 {NoAI:1,Rotation:[0f,0f]}
+run summon Sheep -1 4 -1 {NoAI:1,Color:14,Rotation:[0f,0f]}
+run summon Villager 1 4 -1 {NoAI:1,Rotation:[0f,0f]}
+run summon Cow 3 4 -1 {NoAI:1,Rotation:[0f,0f]}
+run tp @p 0.5 4 4.5 180 12

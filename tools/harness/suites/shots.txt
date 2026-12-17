@@ -1,0 +1,66 @@
+# One screenshot for each feature on the scene of each version, to find a version where a feature does not work.
+# The harness command adds this file after the scene and writes build/screenshots/<target>/.
+wait 60
+mod off
+wait 160
+screenshot 01-vanilla
+clouds shown
+profile quake-white
+wait 200
+screenshot 02-quake-white
+clouds hidden
+shading off
+shadows off
+wait 200
+screenshot 03-no-shading-no-shadows
+shading on
+shadows on
+profile minimal
+sky nebula
+waitsky
+wait 200
+screenshot 04-minimal-nebula-sky
+run time set 18000
+profile quake-black
+wait 200
+screenshot 05-night-quake-black-fullbright
+run time set 6000
+profile quake-white
+wait 200
+settings open
+menu open blocks
+wait 40
+screenshot 06-settings
+settings close
+wait 10
+# Player armor off hides the armor that the player wears: the third-person view from behind has the player in the middle.
+modern: run item replace entity @p armor.head with minecraft:diamond_helmet
+modern: run item replace entity @p armor.chest with minecraft:diamond_chestplate
+legacy: run replaceitem entity @p slot.armor.head minecraft:diamond_helmet
+legacy: run replaceitem entity @p slot.armor.chest minecraft:diamond_chestplate
+key F5
+wait 40
+screenshot 07-player-armor
+keepframe
+armor off
+wait 10
+framechanged armor
+screenshot 08-player-armor-hidden
+armor on
+key F5
+key F5
+wait 10
+# Pastel water must hide the floor under it: the middle of the frame changes when the water goes, with the Chroma colors held.
+profile pastel
+skyclock 0
+# The water pit of the scene; the height of ~ is the player on 1.8.9 and the world spawn on modern versions, both on the grass.
+run tp @p -4.5 ~ 0.5 180 28
+wait 100
+keepframe
+wait 10
+run fill -6 ~-1 -4 -4 ~-1 -3 minecraft:air
+wait 60
+framechanged water
+skyclock run
+wait 10
+quit

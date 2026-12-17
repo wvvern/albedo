@@ -1,0 +1,2 @@
+# Needed only for local harness/optifine runs; CI tools use stdlib only.
+psutil>=5.9
