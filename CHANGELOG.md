@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+
+- feat: Refresh the in-game settings menu with Frosted Studio Glass styling across all six themes, brighter top borders, and proportional slider knobs
+- feat: Rename texture exceptions to Groups, separate the Groups tab with live counts from block/player sub-tabs, pin the Add + Find toolbar at the top with a quiet precedence help button, and add always-visible Move up / Move down controls
+- feat: Show per-group texture counts, shadowing warnings with one-click Move to top, reverse-lookup search by texture name, live match counts on Add all, and clearer pattern syntax errors
+- feat: Support named custom skies with auto-naming when customizing presets, inline Rename / Save copy controls, and a dedicated sky design picker
+- fix: Label built-in solid-leaves groups by theme, add an empty state to Servers, show inline validation errors in Profile rename/import popups, and harden keyboard navigation and text editing
+
 ## 1.0.0
 
 Initial release.
