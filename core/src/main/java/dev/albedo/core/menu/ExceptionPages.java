@@ -1,8 +1,11 @@
 package dev.albedo.core.menu;
 
 import dev.albedo.core.Category;
+import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.CategorySettings;
+import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.Rule;
+import dev.albedo.core.config.Teams;
 import dev.albedo.settingsui.api.Block;
 import dev.albedo.settingsui.api.Button;
 import dev.albedo.settingsui.api.Control;
@@ -15,8 +18,10 @@ import dev.albedo.settingsui.api.Value;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import static dev.albedo.core.menu.AlbedoMenu.word;
@@ -29,6 +34,8 @@ final class ExceptionPages {
     private final Session session;
     private final LookPages looks;
     private final ExceptionTextures textures;
+    private final Value<String> filter = Value.of("");
+    private Category filterPlace;
     private String open = "";
     private boolean showsTextures;
 
@@ -48,33 +55,144 @@ final class ExceptionPages {
 
     Page list(Category place) {
         open = "";
-        List<Block> blocks = new ArrayList<Block>();
-        for (Category c : Places.together(place)) {
-            List<Row> rows = rows(c);
-            if (!rows.isEmpty()) blocks.add(Block.ordered(rows, (from, to) -> session.edit(p -> new Exceptions.At(p, c, from).movedTo(to))));
+        if (filterPlace != place) {
+            filterPlace = place;
+            filter.set("");
+        }
+        List<Category> together = Places.together(place);
+        int totalRules = 0;
+        boolean hasOtherCategory = false;
+        for (Category c : together) {
+            int size = session.now().get(c).rules().size();
+            totalRules += size;
+            if (size > 0 && c != place) hasOtherCategory = true;
         }
         Button add = Button.of(word("exception.add"), () -> add(place)).icon(Icon.PLUS);
-        if (blocks.isEmpty()) return Page.of(Block.empty(word("exception.none"), add.main()));
-        return Page.of(blocks).bottom(Block.bar(add));
+        Button help = Button.of(word("exception.order_help"), () -> session.menu.say(word("exception.order_help"))).small(Icon.INFO);
+        Block teams = teamsNotice(session, place);
+        if (totalRules == 0) {
+            filter.set("");
+            Page empty = teams != null ? Page.of(teams, Block.empty(word("exception.none"), add.main()))
+                    : Page.of(Block.empty(word("exception.none"), add.main()));
+            return empty.tabAction(help);
+        }
+        String query = filter.get().trim().toLowerCase(Locale.ROOT);
+        Block toolbar = Block.bar(add, Control.search(word("exception.find"), filter));
+        List<Block> blocks = new ArrayList<Block>();
+        if (teams != null) blocks.add(teams);
+        boolean anyRows = false;
+        for (Category c : together) {
+            List<Row> rows = rows(c, query, hasOtherCategory);
+            if (rows.isEmpty()) continue;
+            anyRows = true;
+            if (query.isEmpty()) {
+                blocks.add(Block.ordered(rows, (from, to) -> session.edit(p -> new Exceptions.At(p, c, from).movedTo(to))));
+            } else {
+                blocks.add(Block.card(rows));
+            }
+        }
+        if (!anyRows && !query.isEmpty()) {
+            blocks.add(Block.empty(word("exception.find_none"), Button.of(word("exception.clear_find"), () -> filter.set(""))));
+        }
+        return Page.of(blocks).top(toolbar).tabAction(help);
     }
 
-    private List<Row> rows(Category c) {
+    private List<Row> rows(Category c, String query, boolean labelPlace) {
         CategorySettings cs = session.now().get(c);
         List<Row> rows = new ArrayList<Row>();
         Set<String> ids = new HashSet<String>();
-        for (int i = 0; i < cs.rules().size(); i++) {
+        int count = cs.rules().size();
+        boolean showOrder = query.isEmpty() && count > 1;
+        for (int i = 0; i < count; i++) {
             int index = i;
             Rule rule = cs.rules().get(i);
             String id = Places.id(c) + "/" + rule.displayName();
             while (!ids.add(id)) id += "+";
+            if (!query.isEmpty() && !matchesQuery(c, i, rule, query)) continue;
             Runnable edit = () -> open(c, index);
             Style style = Style.of(cs, rule);
-            Button copy = Button.of(word("copy"), () -> session.edit(p -> new Exceptions.At(p, c, index).copied())).icon(Icon.COPY);
-            Button delete = Button.of(word("delete"), () -> delete(c, index)).icon(Icon.TRASH).red().gap();
-            rows.add(Row.of(name(rule), Control.pictures(pictures(c, i)), Control.word(Look.of(session, c, i).name(style)),
-                    Button.of(word("edit"), edit).icon(Icon.PENCIL), Button.more(copy, delete)).id(id).opens(edit));
+            List<Button> more = new ArrayList<Button>();
+            if (index > (query.isEmpty() ? 1 : 0)) {
+                more.add(Button.of(word("exception.to_top"), () -> session.edit(p -> new Exceptions.At(p, c, index).movedTo(0))).icon(Icon.UP));
+            }
+            more.add(Button.of(word("copy"), () -> session.edit(p -> new Exceptions.At(p, c, index).copied())).icon(Icon.COPY));
+            more.add(Button.of(word("delete"), () -> delete(c, index)).icon(Icon.TRASH).red().gap());
+            int owned = session.owners.textures(session.now(), c, i).size();
+            int shadowed = session.owners.shadowed(session.now(), c, i);
+            Text blocker = blockerOf(session, c, i);
+            Text status = statusOf(rule, owned, shadowed, blocker);
+            Text sub = labelPlace ? word("exception.in_place", Text.of(Places.text(c)), status) : status;
+            List<Control> controls = new ArrayList<Control>();
+            controls.add(Control.pictures(pictures(c, i)));
+            controls.add(Control.word(Look.of(session, c, i).name(style)));
+            if (showOrder) {
+                controls.add(Button.of(word("exception.move_up"),
+                        index > 0 ? () -> session.edit(p -> new Exceptions.At(p, c, index).movedTo(index - 1)) : null).small(Icon.UP));
+                controls.add(Button.of(word("exception.move_down"),
+                        index + 1 < count ? () -> session.edit(p -> new Exceptions.At(p, c, index).movedTo(index + 1)) : null).small(Icon.DOWN));
+            }
+            controls.add(Button.of(word("edit"), edit).small(Icon.PENCIL));
+            controls.add(Button.more(more.toArray(new Button[0])));
+            Row row = Row.of(shownName(rule), controls.toArray(new Control[0])).id(id).opens(edit).subtitle(sub);
+            Text tip = tipOf(rule, owned, shadowed, blocker);
+            if (tip != null) row.tip(tip);
+            if (rule.patterns().isEmpty() || owned == 0 && shadowed > 0) row.quiet();
+            rows.add(row);
         }
         return rows;
+    }
+
+    private boolean matchesQuery(Category c, int index, Rule rule, String query) {
+        if (name(rule).get().toLowerCase(Locale.ROOT).contains(query)) return true;
+        for (String pattern : rule.patterns()) if (pattern.toLowerCase(Locale.ROOT).contains(query)) return true;
+        return session.owners.matchesTexture(session.now(), c, index, query);
+    }
+
+    private static Text blockerOf(Session session, Category c, int index) {
+        int blocker = session.owners.shadowedBy(session.now(), c, index);
+        if (blocker < 0) return null;
+        Text first = name(session.now().get(c).rules().get(blocker));
+        return session.owners.hasMultipleBlockers(session.now(), c, index) ? word("exception.and_others", first) : first;
+    }
+
+    private static Text statusOf(Rule rule, int owned, int shadowed, Text blocker) {
+        if (rule.patterns().isEmpty()) return word("exception.none_added");
+        if (owned == 0 && shadowed > 0) return word("exception.covered", blocker);
+        if (owned == 0) return word("exception.none_loaded");
+        if (shadowed > 0) return owned == 1 ? word("exception.one_covered", shadowed) : word("exception.some_covered", owned, shadowed);
+        return owned == 1 ? word("exception.one_texture") : word("exception.many_textures", owned);
+    }
+
+    private static Text tipOf(Rule rule, int owned, int shadowed, Text blocker) {
+        if (rule.patterns().isEmpty()) return null;
+        if (owned == 0 && shadowed > 0) return word("exception.covered_tip", blocker);
+        if (shadowed == 1) return word("exception.one_covered_tip", blocker);
+        if (shadowed > 1) return word("exception.some_covered_tip", shadowed, blocker);
+        if (owned == 0) return word("exception.none_loaded_tip");
+        return null;
+    }
+
+    static Block teamsNotice(Session session, Category c) {
+        if (c != Category.PLAYERS) return null;
+        Teams teams = session.now().get(Category.PLAYERS).teams();
+        if (!teams.isOn() || !(teams.has(Teams.Part.SKIN) || teams.has(Teams.Part.CAPE) || teams.has(Teams.Part.ARMOR))) return null;
+        return Block.notice(Icon.INFO, word("exception.teams"),
+                Button.of(word("teams"), () -> session.menu.go(Places.id(Category.PLAYERS), "teams")));
+    }
+
+    static Block coverageNotice(Session session, Category c, int index, Runnable moveToTop) {
+        Rule rule = session.now().get(c).rules().get(index);
+        if (rule.patterns().isEmpty()) return null;
+        int owned = session.owners.textures(session.now(), c, index).size();
+        int shadowed = session.owners.shadowed(session.now(), c, index);
+        if (shadowed == 0) return null;
+        Text blocker = blockerOf(session, c, index);
+        if (owned == 0) {
+            return Block.notice(Icon.ALERT, word("exception.covered", blocker),
+                    Button.of(word("exception.to_top"), moveToTop).icon(Icon.UP));
+        }
+        return Block.notice(Icon.INFO, word("exception.part_covered", shadowed, owned + shadowed, blocker),
+                Button.of(word("exception.to_top"), moveToTop).icon(Icon.UP));
     }
 
     private List<Image> pictures(Category c, int index) {
@@ -86,11 +204,24 @@ final class ExceptionPages {
         return out;
     }
 
-    private static Text name(Rule rule) {
+    private Text shownName(Rule rule) {
+        if ("Leaves".equals(rule.name()) && rule.ownFields().equals(EnumSet.of(Appearance.Field.ALPHA))) {
+            Profile base = session.base();
+            if (base != null) {
+                for (Rule each : base.get(Category.BLOCKS).rules()) {
+                    if (each.patterns().equals(rule.patterns()) && !each.name().isEmpty()) return Text.data(each.name());
+                }
+            }
+        }
+        return name(rule);
+    }
+
+    static Text name(Rule rule) {
         return rule.name().isEmpty() && rule.patterns().isEmpty() ? word("exception.new") : Text.data(rule.displayName());
     }
 
     private void add(Category c) {
+        filter.set("");
         session.edit(p -> Exceptions.added(p, c).profile());
         open(c, 0);
         session.menu.edit(NAME);
@@ -125,9 +256,25 @@ final class ExceptionPages {
                     delete(c, index);
                     list.run();
                 }).small(Icon.TRASH));
-        if (showsTextures) return textures.page(c, index, rule, head).title(name(rule));
+        Runnable moveToTop = () -> {
+            session.edit(p -> new Exceptions.At(p, c, index).movedTo(0));
+            open = id(c, 0);
+            open(c, 0);
+        };
+        if (showsTextures) return textures.page(c, index, rule, head, moveToTop).title(name(rule));
         Look look = Look.of(session, c, index);
-        return Page.of(looks.cards(look)).title(name(rule))
+        List<Block> body = new ArrayList<Block>();
+        Block teams = teamsNotice(session, c);
+        if (teams != null) body.add(teams);
+        if (rule.patterns().isEmpty()) {
+            body.add(Block.notice(Icon.INFO, word("exception.add_textures"),
+                    Button.of(word("exception.textures"), () -> showsTextures = true)));
+        } else {
+            Block covered = coverageNotice(session, c, index, moveToTop);
+            if (covered != null) body.add(covered);
+        }
+        body.addAll(looks.cards(look));
+        return Page.of(body).title(name(rule))
                 .top(head, LookPages.style(look), session.previews.exception(c, session.owners.textures(session.now(), c, index)));
     }
 

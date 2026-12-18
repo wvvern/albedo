@@ -15,7 +15,7 @@ import java.util.Set;
 import static dev.albedo.core.config.Fields.keys;
 
 final class SkyCodec {
-    static final List<String> KEYS = Arrays.asList("celestial", "light", "extent", "render", "spikes", "turning", "layers");
+    static final List<String> KEYS = Arrays.asList("name", "celestial", "light", "extent", "render", "spikes", "turning", "layers");
     static final String TURNING = "turning";
     static final String OWN = "ownSkies", OWN_AT = "ownSkyAt";
     private static final List<String> TURNING_KEYS = Arrays.asList("amount", "speed", "clock", "height", "direction", "pole", "trails",
@@ -78,9 +78,10 @@ final class SkyCodec {
             below.add(layer.id());
             layers.add(layer);
         }
-        return new SkyDesign(layers, category.choice("celestial", SkyDesign.Celestial.SHOW), category.choice("light", SkyDesign.Light.FIXED),
-                category.choice("extent", SkyDesign.Extent.HORIZON), category.choice("render", SkyDesign.Render.SHARP),
-                category.choice("spikes", SkyDesign.Spikes.SCREEN), turning(category.object(TURNING)));
+        return new SkyDesign(category.string("name", ""), layers, category.choice("celestial", SkyDesign.Celestial.SHOW),
+                category.choice("light", SkyDesign.Light.FIXED), category.choice("extent", SkyDesign.Extent.HORIZON),
+                category.choice("render", SkyDesign.Render.SHARP), category.choice("spikes", SkyDesign.Spikes.SCREEN),
+                turning(category.object(TURNING)));
     }
 
     private static SkyTurning turning(Fields f) {
@@ -161,6 +162,7 @@ final class SkyCodec {
     }
 
     static void encode(Map<String, Object> out, SkyDesign design) {
+        if (!design.name().isEmpty()) out.put("name", design.name());
         if (design.celestial() != SkyDesign.Celestial.SHOW) out.put("celestial", design.celestial().key());
         if (design.light() != SkyDesign.Light.FIXED) out.put("light", design.light().key());
         if (design.extent() != SkyDesign.Extent.HORIZON) out.put("extent", design.extent().key());
