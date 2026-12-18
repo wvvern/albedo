@@ -2,6 +2,8 @@ package dev.albedo.core.menu;
 
 import dev.albedo.core.Category;
 import dev.albedo.core.config.Appearance;
+import dev.albedo.core.config.Config;
+import dev.albedo.core.config.ConfigCodec;
 import dev.albedo.core.config.Presets;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.SkyDesign;
@@ -78,5 +80,18 @@ class SkiesTest {
         p = Skies.removed(p);
         assertEquals(Appearance.Mode.ORIGINAL, p.get(Category.SKY).style());
         assertTrue(own(p).isEmpty());
+    }
+
+    @Test
+    void namedSkiesRoundTripThroughConfigAndMarkBaseChanged() {
+        Profile base = Presets.all().get("blue-hour");
+        Profile copied = Skies.copied(BLUE, "Night Ops");
+        assertTrue(Skies.isOwn(copied));
+        assertTrue(Skies.changed(copied, base), "renaming/copying base sky marks it changed for Reset");
+        assertEquals("Night Ops", copied.get(Category.SKY).sky().name());
+        assertEquals("", copied.get(Category.SKY).sky().baked().name(), "renaming never triggers GPU rebake");
+        Config saved = Config.defaults().withProfile(copied).withActiveProfile(copied.name());
+        Config loaded = ConfigCodec.decode(ConfigCodec.encode(saved));
+        assertEquals("Night Ops", loaded.activeProfile().get(Category.SKY).sky().name());
     }
 }

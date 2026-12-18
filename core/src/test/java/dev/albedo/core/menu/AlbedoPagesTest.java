@@ -153,12 +153,12 @@ class AlbedoPagesTest {
 
     @Test
     void aNewExceptionGetsItsNameFromItsFirstTexture() {
-        menu.open("profiles").press("albedo.profile.add", "New profile").open("blocks/exceptions").press("empty", "Add exception");
+        menu.open("profiles").press("albedo.profile.add", "New profile").open("blocks/exceptions").press("empty", "Add group");
         assertEquals("blocks/exceptions/blocks.0", menu.path());
         assertEquals("albedo.name_hint", menu.editing);
         menu.set("albedo.exception.search", "wool");
         assertEquals(new HashSet<String>(Arrays.asList("White wool", "Red wool")), new HashSet<String>(menu.tiles()));
-        menu.press("albedo.exception.search", "Add all");
+        menu.press("albedo.exception.search", "Add all (2)");
         assertEquals("Wool", rule(0).name());
         assertEquals(Collections.singletonList("*wool*"), rule(0).patterns());
         assertEquals(Arrays.asList("All with \"wool\"*"), menu.tiles());
@@ -179,7 +179,7 @@ class AlbedoPagesTest {
         assertTrue(menu.has("blocks.style"));
         menu.choose("albedo.exceptions", "Textures");
         assertTrue(menu.has("albedo.exception.search"));
-        menu.open("blocks/exceptions").press("albedo.exception.add", "Add exception");
+        menu.open("blocks/exceptions").press("albedo.exception.add", "Add group");
         assertTrue(menu.has("albedo.exception.search"));
         menu.choose("albedo.exceptions", "Look");
         assertTrue(menu.has("blocks.style"));
@@ -190,7 +190,7 @@ class AlbedoPagesTest {
 
     @Test
     void aTextureOfATabTakesTheNewExceptionWithIt() {
-        menu.open("blocks/exceptions").press("albedo.exception.add", "Add exception")
+        menu.open("blocks/exceptions").press("albedo.exception.add", "Add group")
                 .set("albedo.exception.search", "water_still").tile("Water still");
         assertEquals("blocks/exceptions/fluids.0", menu.path());
         assertEquals("Water still", now().get(Category.FLUIDS).rules().get(0).name());
@@ -202,14 +202,17 @@ class AlbedoPagesTest {
         use("bedwars");
         menu.open("blocks/exceptions");
         Rule first = rule(0), second = rule(1);
-        String id = ids().get(0);
-        menu.move(id, 1);
+        List<String> rows = ids().stream().filter(s -> s.startsWith("blocks/")).collect(Collectors.toList());
+        String id = rows.get(0);
+        menu.press(id, "Move down");
         assertEquals(Arrays.asList(second, first), Arrays.asList(rule(0), rule(1)));
-        menu.press(ids().get(0), "Copy");
+        rows = ids().stream().filter(s -> s.startsWith("blocks/")).collect(Collectors.toList());
+        menu.press(rows.get(0), "Copy");
         assertEquals(Arrays.asList(second, second, first), Arrays.asList(rule(0), rule(1), rule(2)));
         Set<String> all = new HashSet<String>(ids());
         assertEquals(ids().size(), all.size(), "each row has its own id");
-        menu.press(ids().get(2), "Edit");
+        rows = ids().stream().filter(s -> s.startsWith("blocks/")).collect(Collectors.toList());
+        menu.press(rows.get(2), "Edit");
         assertEquals("blocks/exceptions/blocks.2", menu.path());
     }
 
@@ -224,16 +227,67 @@ class AlbedoPagesTest {
 
     @Test
     void anExpressionThatIsNotValidIsSaid() {
-        menu.open("blocks/exceptions").press("albedo.exception.add", "Add exception").set("albedo.exception.search", "/(/");
+        menu.open("blocks/exceptions").press("albedo.exception.add", "Add group").set("albedo.exception.search", "/(/");
         assertEquals(Collections.emptyList(), menu.tiles());
-        assertEquals("Invalid pattern", menu.page().blocks.get(0).text.get());
+        assertTrue(menu.page().blocks.get(0).text.get().startsWith("Invalid pattern: "), menu.page().blocks.get(0).text.get());
+    }
+
+    @Test
+    void exceptionsShowCoverageOrderAndReverseSearch() {
+        menu.open("profiles").press("albedo.profile.add", "New profile");
+        menu.open("blocks/exceptions").press("empty", "Add group").set("albedo.exception.search", "wool");
+        menu.press("albedo.exception.search", "Add all (2)");
+        menu.open("blocks/exceptions").press("albedo.exception.add", "Add group").set("albedo.exception.search", "red_wool").tile("Red wool");
+        menu.open("blocks/exceptions");
+        assertEquals(1, menu.page().top.size(), "search and add stay pinned at top");
+        assertNull(menu.page().bottom, "toolbar does not move below the list");
+        assertTrue(menu.page().tabs.get(menu.page().tabs.size() - 1).aside, "Groups is separated from block tabs");
+        assertEquals("Groups (2)", menu.tabs().get(menu.tabs().size() - 1));
+        RowData top = menu.row("blocks/Red wool"), bottom = menu.row("blocks/Wool");
+        assertEquals("1 texture", top.subtitle.get());
+        assertEquals("1 texture (1 covered)", bottom.subtitle.get());
+        assertEquals("1 texture claimed by Red wool above. Move higher to win.", bottom.tip.get());
+        menu.open("blocks/exceptions").set("albedo.exception.add", "mine");
+        assertEquals("No group matches that search", menu.page().blocks.get(0).text.get(), "minecraft: prefix must not false-match");
+        menu.press("empty", "Clear search");
+        menu.press("blocks/Wool", "Move up");
+        RowData covered = menu.row("blocks/Red wool");
+        assertEquals("Covered by Wool", covered.subtitle.get());
+        assertTrue(covered.quiet);
+        menu.open("blocks/exceptions/blocks.1");
+        assertEquals("Covered by Wool", menu.page().blocks.get(0).text.get());
+        menu.press("albedo.exception.covered", "Move to top");
+        assertEquals("blocks/exceptions/blocks.0", menu.path());
+        menu.open("blocks/exceptions").set("albedo.exception.add", "white wool");
+        assertEquals(Arrays.asList("albedo.exception.add", "blocks/Wool"), ids());
+        menu.open("blocks/exceptions").press("albedo.exception.add", "Add group");
+        menu.open("blocks/exceptions");
+        assertTrue(menu.has("blocks/Red wool") && menu.has("blocks/Wool"), "adding clears stale search filter");
+        menu.open("blocks/exceptions/blocks.0").set("albedo.exception.search", "white_wool").tile("White wool");
+        menu.open("blocks/exceptions");
+        assertEquals("Covered by White wool and others", menu.row("blocks/Wool").subtitle.get());
+    }
+
+    @Test
+    void emptyUnloadedCategoryDoesNotOfferBlankPatternAdd() {
+        menu.open("mobs/exceptions").press("empty", "Add group");
+        assertEquals("No loaded textures", menu.page().blocks.get(0).text.get());
+        assertTrue(menu.row("empty").controls.isEmpty());
+    }
+
+    @Test
+    void playerExceptionsWarnWhenTeamsAreOn() {
+        menu.open("players/teams").set("teams.on", true).open("players/exceptions");
+        assertEquals("Team colors override matching players", menu.page().blocks.get(0).text.get());
+        menu.press("albedo.exception.teams", "Teams");
+        assertEquals("players/teams", menu.path());
     }
 
     @Test
     void aTextureThatIsNotLoadedCanBeTyped() {
         for (String name : new String[]{"creeper/creeper", "othermod:block/thing", "/flame/"}) {
             String button = menu.open("mobs/exceptions").has("empty") ? "empty" : "albedo.exception.add";
-            menu.press(button, "Add exception").set("albedo.exception.search", name).press("empty", "Add " + name);
+            menu.press(button, "Add group").set("albedo.exception.search", name).press("empty", "Add " + name);
             assertEquals(Collections.singletonList(name), now().get(Category.ENTITIES).rules().get(0).patterns());
         }
     }
@@ -247,17 +301,21 @@ class AlbedoPagesTest {
     }
 
     @Test
-    void aReadyMadeSkyBecomesCustomAndCanGoAgain() {
+    void aReadyMadeSkyBecomesNamedCustomAndCanBeRenamedAndDeleted() {
         menu.open("sky").choose("sky.style", "Custom");
         assertEquals(Arrays.asList("Sky", "Sun and horizon", "Turning", "Clouds and rain"), menu.tabs());
-        menu.press("sky.style", "Galaxy");
+        menu.press("sky.design", "Galaxy");
         int layers = sky().layers().size();
         menu.press("albedo.layer.add", "Glow");
         assertEquals(layers + 1, sky().layers().size());
+        assertEquals("My Galaxy", sky().name(), "customizing a preset auto-names it");
         assertEquals(SkyLayer.Blend.ADD, top().blend());
         assertTrue(menu.row("layer/" + top().id()).chosen);
+        assertNull(menu.button("sky.design", "Rename").popup().get().check().apply("Bedwars Night"));
+        assertEquals("Bedwars Night", sky().name());
+        assertNotNull(menu.button("sky.design", "Rename").popup().get().check().apply("   "));
         SkyDesign mine = sky();
-        menu.press("sky.style", "Delete this sky");
+        menu.press("sky.design", "Delete this sky");
         assertEquals(Appearance.Mode.SOLID, now().get(Category.SKY).style(), "the sky of quake-white");
         assertEquals(Arrays.asList("Sky", "Clouds and rain"), menu.tabs());
         menu.undo();
@@ -357,9 +415,9 @@ class AlbedoPagesTest {
     void aProfileIsCopiedRenamedAndDeletedWithItsServers() {
         menu.open("profiles").press("profile/quake-white", "Copy");
         assertEquals("quake-white-copy", albedo.config().activeProfileName());
-        assertTrue(menu.button("profile/quake-white-copy", "Rename").popup().get().take().test("My one"));
+        assertNull(menu.button("profile/quake-white-copy", "Rename").popup().get().check().apply("My one"));
         assertEquals("my-one", albedo.config().activeProfileName());
-        assertFalse(menu.button("profile/my-one", "Rename").popup().get().take().test("  "));
+        assertNotNull(menu.button("profile/my-one", "Rename").popup().get().check().apply("  "));
         albedo.settings().edit(c -> c.withServer(new ServerRule("test.net", "my-one")));
         menu.press("profile/my-one", "Delete");
         assertEquals("quake-white", albedo.config().activeProfileName());
@@ -375,11 +433,10 @@ class AlbedoPagesTest {
     void anExportedProfileCanBeImported() {
         menu.open("profiles").press("profile/pastel", "Export");
         assertEquals("Pastel copied and saved", menu.said);
-        assertTrue(menu.button("albedo.profile.add", "Import").popup().get().take().test(platform.clipboard));
+        assertNull(menu.button("albedo.profile.add", "Import").popup().get().check().apply(platform.clipboard));
         assertEquals("pastel-2", albedo.config().activeProfileName());
         for (String wrong : new String[]{"hello", ""}) {
-            assertFalse(menu.button("albedo.profile.add", "Import").popup().get().take().test(wrong));
-            assertEquals("Not a valid Albedo profile", menu.said);
+            assertEquals("Not a valid Albedo profile", menu.button("albedo.profile.add", "Import").popup().get().check().apply(wrong).get());
         }
         assertEquals("pastel-2", albedo.config().activeProfileName());
     }
@@ -387,7 +444,7 @@ class AlbedoPagesTest {
     @Test
     void aServerGetsAProfileOrNoAlbedo() {
         CoreFixture.playOn("play.example.com");
-        menu.open("servers").press("albedo.server.add", "Add server");
+        menu.open("servers").press("empty", "Add server");
         assertEquals("quake-white", albedo.storedConfig().servers().get("play.example.com").profile());
         assertEquals("server/0", menu.editing);
         menu.choose("server/0", "Albedo off");
@@ -406,7 +463,7 @@ class AlbedoPagesTest {
 
     @Test
     void anEmptyRowOfAServerTakesANewProfileWhenItsOwnIsGone() {
-        menu.choose("blocks.style", "Tint").open("servers").press("albedo.server.add", "Add server");
+        menu.choose("blocks.style", "Tint").open("servers").press("empty", "Add server");
         menu.page();
         albedo.settings().edit(c -> c.withRenamedProfile("quake-white-custom", "other"));
         menu.set("server/0", "x.net");

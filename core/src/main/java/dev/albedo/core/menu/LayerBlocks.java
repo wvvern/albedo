@@ -40,7 +40,7 @@ final class LayerBlocks {
     private SkyDesign sky() { return session.now().get(Category.SKY).sky(); }
 
     private void edit(UnaryOperator<SkyDesign> change) {
-        session.edit(p -> ProfileSettings.withSky(p, change.apply(p.get(Category.SKY).sky())));
+        session.edit(p -> Skies.edited(p, change));
     }
 
     private void edit(int id, UnaryOperator<SkyLayer> change) {

@@ -12,6 +12,7 @@ import dev.albedo.settingsui.api.Icon;
 import dev.albedo.settingsui.api.Page;
 import dev.albedo.settingsui.api.Popup;
 import dev.albedo.settingsui.api.Row;
+import dev.albedo.settingsui.api.Text;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -38,7 +39,7 @@ final class ProfilePages {
             List<Button> more = new ArrayList<Button>();
             boolean own = !Config.isBuiltIn(name);
             if (own) {
-                more.add(Button.opens(word("rename"), () -> Popup.ask(word("rename"), word("name_hint"), name, to -> rename(name, to)))
+                more.add(Button.opens(word("rename"), () -> Popup.askChecked(word("rename"), word("name_hint"), name, to -> rename(name, to)))
                         .icon(Icon.PENCIL));
             }
             more.add(Button.of(word("copy"), () -> session.store.edit(now -> copied(now, name))).icon(Icon.COPY));
@@ -48,16 +49,17 @@ final class ProfilePages {
                     .chosen(name.equals(config.activeProfileName()))
                     .opens(() -> session.store.edit(now -> now.withActiveProfile(name))));
         }
-        Popup paste = Popup.paste(word("profile.import"), word("profile.paste"), this::load);
+        Popup paste = Popup.pasteChecked(word("profile.import"), word("profile.paste"), this::load);
         return Page.of(Block.list(rows)).bottom(Block.bar(Button.of(word("profile.add"), this::add).icon(Icon.PLUS),
                 Button.opens(word("profile.import"), () -> paste).icon(Icon.IMPORT)));
     }
 
-    private boolean rename(String from, String to) {
+    private Text rename(String from, String to) {
         String name = Config.normalizeName(to);
-        if (name.isEmpty() || name.length() > MOST_NAME) return false;
+        if (name.isEmpty()) return word("name_empty");
+        if (name.length() > MOST_NAME) return word("name_long", MOST_NAME);
         session.store.edit(now -> now.withRenamedProfile(from, name));
-        return true;
+        return null;
     }
 
     private static Config copied(Config config, String from) {
@@ -96,15 +98,14 @@ final class ProfilePages {
         }
     }
 
-    private boolean load(String text) {
+    private Text load(String text) {
         try {
             if (text.trim().isEmpty()) throw new IllegalArgumentException("empty");
             Profile profile = session.mod.importProfile(text);
             session.store.edit(config -> config.withImportedProfile(profile));
-            return true;
+            return null;
         } catch (IllegalArgumentException e) {
-            session.menu.say(word("profile.no_profile"));
-            return false;
+            return word("profile.no_profile");
         }
     }
 }

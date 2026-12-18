@@ -19,6 +19,7 @@ public final class SkyDesign {
 
     public static final SkyDesign NONE = new SkyDesign(Collections.<SkyLayer>emptyList(), Celestial.SHOW, Light.FIXED, Extent.HORIZON);
 
+    private final String name;
     private final List<SkyLayer> layers;
     private final Celestial celestial;
     private final Light light;
@@ -28,11 +29,17 @@ public final class SkyDesign {
     private final SkyTurning turning;
 
     public SkyDesign(List<SkyLayer> layers, Celestial celestial, Light light, Extent extent) {
-        this(layers, celestial, light, extent, Render.SHARP, Spikes.SCREEN, SkyTurning.DEFAULT);
+        this("", layers, celestial, light, extent, Render.SHARP, Spikes.SCREEN, SkyTurning.DEFAULT);
     }
 
     public SkyDesign(List<SkyLayer> layers, Celestial celestial, Light light, Extent extent, Render render, Spikes spikes,
             SkyTurning turning) {
+        this("", layers, celestial, light, extent, render, spikes, turning);
+    }
+
+    public SkyDesign(String name, List<SkyLayer> layers, Celestial celestial, Light light, Extent extent, Render render, Spikes spikes,
+            SkyTurning turning) {
+        this.name = name == null ? "" : name.trim();
         this.layers = Collections.unmodifiableList(new ArrayList<SkyLayer>(layers));
         this.celestial = celestial;
         this.light = light;
@@ -41,6 +48,8 @@ public final class SkyDesign {
         this.spikes = spikes;
         this.turning = turning;
     }
+
+    public String name() { return name; }
 
     public List<SkyLayer> layers() { return layers; }
 
@@ -62,24 +71,26 @@ public final class SkyDesign {
 
     public boolean isFull() { return layers.size() >= MAX_LAYERS; }
 
-    public SkyDesign withLayers(List<SkyLayer> next) { return new SkyDesign(next, celestial, light, extent, render, spikes, turning); }
+    public SkyDesign withName(String next) { return new SkyDesign(next, layers, celestial, light, extent, render, spikes, turning); }
 
-    public SkyDesign withCelestial(Celestial c) { return new SkyDesign(layers, c, light, extent, render, spikes, turning); }
+    public SkyDesign withLayers(List<SkyLayer> next) { return new SkyDesign(name, next, celestial, light, extent, render, spikes, turning); }
 
-    public SkyDesign withLight(Light l) { return new SkyDesign(layers, celestial, l, extent, render, spikes, turning); }
+    public SkyDesign withCelestial(Celestial c) { return new SkyDesign(name, layers, c, light, extent, render, spikes, turning); }
 
-    public SkyDesign withExtent(Extent e) { return new SkyDesign(layers, celestial, light, e, render, spikes, turning); }
+    public SkyDesign withLight(Light l) { return new SkyDesign(name, layers, celestial, l, extent, render, spikes, turning); }
 
-    public SkyDesign withRender(Render r) { return new SkyDesign(layers, celestial, light, extent, r, spikes, turning); }
+    public SkyDesign withExtent(Extent e) { return new SkyDesign(name, layers, celestial, light, e, render, spikes, turning); }
 
-    public SkyDesign withSpikes(Spikes k) { return new SkyDesign(layers, celestial, light, extent, render, k, turning); }
+    public SkyDesign withRender(Render r) { return new SkyDesign(name, layers, celestial, light, extent, r, spikes, turning); }
 
-    public SkyDesign withTurning(SkyTurning t) { return new SkyDesign(layers, celestial, light, extent, render, spikes, t); }
+    public SkyDesign withSpikes(Spikes k) { return new SkyDesign(name, layers, celestial, light, extent, render, k, turning); }
+
+    public SkyDesign withTurning(SkyTurning t) { return new SkyDesign(name, layers, celestial, light, extent, render, spikes, t); }
 
     public SkyDesign texturesOnly() { return NONE.withCelestial(celestial); }
 
     public SkyDesign baked() {
-        return new SkyDesign(layers, celestial, light, drawnExtent(), Render.SHARP, Spikes.SCREEN, turning.baked());
+        return new SkyDesign("", layers, celestial, light, drawnExtent(), Render.SHARP, Spikes.SCREEN, turning.baked());
     }
 
     public int nextId() {
@@ -143,14 +154,14 @@ public final class SkyDesign {
     public boolean equals(Object o) {
         if (!(o instanceof SkyDesign)) return false;
         SkyDesign d = (SkyDesign) o;
-        return d.celestial == celestial && d.light == light && d.extent == extent && d.render == render && d.spikes == spikes
-                && d.turning.equals(turning)
-                && d.layers.equals(layers);
+        return d.name.equals(name) && d.celestial == celestial && d.light == light && d.extent == extent && d.render == render
+                && d.spikes == spikes && d.turning.equals(turning) && d.layers.equals(layers);
     }
 
     @Override
     public int hashCode() {
-        int h = (((layers.hashCode() * 31 + celestial.ordinal()) * 31 + light.ordinal()) * 31 + extent.ordinal()) * 31 + render.ordinal();
+        int h = ((((name.hashCode() * 31 + layers.hashCode()) * 31 + celestial.ordinal()) * 31 + light.ordinal()) * 31 + extent.ordinal()) * 31
+                + render.ordinal();
         return (h * 31 + spikes.ordinal()) * 31 + turning.hashCode();
     }
 }

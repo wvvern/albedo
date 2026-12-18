@@ -83,7 +83,10 @@ final class AlbedoPages implements Pages {
         if (page == null) return null;
         for (Category each : Places.together(place)) page.tab(Text.of(Places.text(each)), Places.path(each).toArray(new String[0]));
         if (place == Category.PLAYERS) page.tab(word("teams"), Places.id(place), TEAMS);
-        return page.tab(word("exceptions"), Places.id(place), ExceptionPages.EXCEPTIONS);
+        int groups = 0;
+        for (Category each : Places.together(place)) groups += session.now().get(each).rules().size();
+        Text label = groups > 0 ? word("exceptions.count", groups) : word("exceptions");
+        return page.sideTab(label, Places.id(place), ExceptionPages.EXCEPTIONS);
     }
 
     private Row key(Config.KeyBinds.Action action, String name) {

@@ -99,8 +99,12 @@ class KeptTest {
         assertEquals("pastel-custom", c.activeProfileName());
         assertEquals("evening-walk", c.serverRule("play.example.net").profile());
         for (String name : new String[]{"quake-white", "quake-black", "minimal", "pastel"}) {
-            assertEquals(Presets.all().get(name).with(Toggle.SHADOWS, false).renamed(name + "-custom").withBase(null),
-                    c.profiles().get(name + "-custom"));
+            Profile expected = Presets.all().get(name).with(Toggle.SHADOWS, false).renamed(name + "-custom").withBase(null);
+            CategorySettings blocks = expected.get(Category.BLOCKS);
+            if (!blocks.rules().isEmpty()) {
+                expected = expected.with(Category.BLOCKS, blocks.withRule(0, blocks.rules().get(0).withName("Leaves")));
+            }
+            assertEquals(expected, c.profiles().get(name + "-custom"));
         }
         for (SkyPresets.Preset p : SkyPresets.all()) {
             boolean dusk = p.key().equals("dusk");

@@ -49,9 +49,9 @@ final class ServerPages {
                     Control.picker(profile(line), names, name -> name.equals(OFF) ? word("server.off") : ProfileNames.of(name)),
                     Button.of(word("delete"), () -> remove(line)).small(Icon.TRASH)));
         }
-        List<Block> blocks = new ArrayList<Block>();
-        SettingRows.addCard(blocks, rows);
-        return Page.of(blocks).bottom(Block.bar(Button.of(word("server.add"), this::add).icon(Icon.PLUS)));
+        Button add = Button.of(word("server.add"), this::add).icon(Icon.PLUS);
+        if (rows.isEmpty()) return Page.of(Block.empty(word("server.none"), add.main()));
+        return Page.of(Block.card(rows)).bottom(Block.bar(add));
     }
 
     private static String id(Line line) { return "server/" + line.id; }

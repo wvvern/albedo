@@ -49,8 +49,9 @@ public final class Presets {
         int decoration = white ? 0xFFD4D4D4 : 0xFF6A6A6A;
         Map<Category, CategorySettings> c = new EnumMap<Category, CategorySettings>(Category.class);
         // Solid leaves hide the darker back faces behind their holes.
-        Rule solidLeaves = new Rule("Leaves", Collections.singletonList("*leaves*"),
-                Appearance.ORIGINAL.withAlpha(Appearance.Alpha.OPAQUE), EnumSet.of(Appearance.Field.ALPHA));
+        Rule solidLeaves = new Rule(white ? "Solid leaves (Quake White)" : "Solid leaves (Quake Black)",
+                Collections.singletonList("*leaves*"), Appearance.ORIGINAL.withAlpha(Appearance.Alpha.OPAQUE),
+                EnumSet.of(Appearance.Field.ALPHA));
         c.put(Category.BLOCKS, new CategorySettings(Appearance.solid(block), true, Collections.singletonList(solidLeaves)));
         c.put(Category.BLOCK_ENTITIES, flat(block, false));
         c.put(Category.DECORATIONS, flat(decoration, false));
@@ -81,7 +82,7 @@ public final class Presets {
         // Half-strength Chroma keeps the colors soft, and one turn takes about 13 s.
         Chroma pastel = new Chroma(55, 54, Chroma.DEFAULT_SATURATION, Chroma.DEFAULT_BRIGHTNESS);
         Appearance blocks = recolor(0xFFF1E6F6, 60, 0, 35).withEffects(30, 0, pastel);
-        Rule solidLeaves = new Rule("Leaves", Collections.singletonList("*leaves*"),
+        Rule solidLeaves = new Rule("Solid leaves (Pastel)", Collections.singletonList("*leaves*"),
                 blocks.withAlpha(Appearance.Alpha.OPAQUE), EnumSet.of(Appearance.Field.ALPHA));
         c.put(Category.BLOCKS, new CategorySettings(blocks, true, Collections.singletonList(solidLeaves)));
         // Only the 1.21 versions keep the chests in an atlas that the GPU pass can move, so the block entities get no Chroma.
@@ -97,6 +98,7 @@ public final class Presets {
     static Profile prismatic() {
         Profile white = quake(true);
         CategorySettings blocks = white.get(Category.BLOCKS);
+        blocks = blocks.withRule(0, blocks.rules().get(0).withName("Solid leaves (Prismatic)"));
         Chroma edges = new Chroma(47, Chroma.MAX_SPEED, 59, Chroma.DEFAULT_BRIGHTNESS, true);
         return white.renamed("prismatic")
                 .with(Category.BLOCKS, blocks.withAppearance(blocks.appearance().withEffects(0, 0, edges)))

@@ -7,6 +7,7 @@ import dev.albedo.core.config.Rule;
 import dev.albedo.settingsui.api.Block;
 import dev.albedo.settingsui.api.Button;
 import dev.albedo.settingsui.api.Control;
+import dev.albedo.settingsui.api.Icon;
 import dev.albedo.settingsui.api.Page;
 import dev.albedo.settingsui.api.Text;
 import dev.albedo.settingsui.api.Tile;
@@ -39,25 +40,38 @@ final class ExceptionTextures {
 
     void clear() { typed.set(""); }
 
-    Page page(Category c, int index, Rule rule, Block head) {
+    Page page(Category c, int index, Rule rule, Block head, Runnable moveToTop) {
         String pattern = TextureFilter.toPattern(typed.get());
         Button every = Button.of(word("exception.all"), null);
-        Block tiles;
-        if (Glob.problem(pattern) != null) {
-            tiles = Block.empty(word("exception.wrong"));
+        List<Block> blocks = new ArrayList<Block>();
+        String problem = Glob.problem(pattern);
+        if (problem != null) {
+            blocks.add(Block.notice(Icon.ALERT, word("exception.wrong", problem)));
         } else {
             find(c, rule, pattern);
+            Block covered = ExceptionPages.coverageNotice(session, c, index, moveToTop);
+            if (covered != null) blocks.add(covered);
             if (own.isEmpty() && others.isEmpty()) {
-                // The game loads the textures of a mob only when it draws one, so a name that is not there can still be right.
-                tiles = Block.empty(word("exception.nothing"), Button.of(word("exception.anyway", pattern),
-                        () -> add(c, index, session.filter.covered(session.now(), c, pattern))));
+                if (pattern.isEmpty()) {
+                    blocks.add(Block.empty(word("exception.none_loaded")));
+                } else {
+                    // The game loads the textures of a mob only when it draws one, so a name that is not there can still be right.
+                    blocks.add(Block.empty(word("exception.nothing"), Button.of(word("exception.anyway", pattern),
+                            () -> add(c, index, session.filter.covered(session.now(), c, pattern)))));
+                }
             } else {
-                tiles = tiles(c, index, own, others);
+                blocks.add(tiles(c, index, own, others));
             }
-            if (all != null) every = Button.of(word("exception.all"), () -> add(c, index, all));
-            else if (others.isEmpty() && !own.isEmpty()) every = Button.of(word("exception.remove_all"), () -> remove(c, index));
+            if (all != null) {
+                Text label = all.category() != c
+                        ? word("exception.all_in", all.count(), Text.of(Places.text(all.category())))
+                        : all.count() > 1 ? word("exception.all_count", all.count()) : word("exception.all");
+                every = Button.of(label, () -> add(c, index, all));
+            } else if (others.isEmpty() && !own.isEmpty()) {
+                every = Button.of(word("exception.remove_all"), () -> remove(c, index));
+            }
         }
-        return Page.of(tiles).top(head, Block.bar(Control.search(word("exception.search"), typed), every));
+        return Page.of(blocks).top(head, Block.bar(Control.search(word("exception.search"), typed), every));
     }
 
     private void find(Category c, Rule rule, String pattern) {

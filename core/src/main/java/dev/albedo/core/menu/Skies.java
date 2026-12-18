@@ -8,9 +8,16 @@ import dev.albedo.core.config.Presets;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.SkyDesign;
 import dev.albedo.core.sky.SkyPresets;
+import dev.albedo.settingsui.api.Text;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.function.UnaryOperator;
+
+import static dev.albedo.core.menu.AlbedoMenu.word;
 
 public final class Skies {
     public enum Kind { VANILLA, ONE_COLOR, READY, BASE, OWN }
@@ -47,16 +54,79 @@ public final class Skies {
         CategorySettings sky = p.get(Category.SKY);
         Appearance.Mode style = sky.style();
         SkyDesign now = style == Appearance.Mode.LAYERS ? sky.sky() : null, base = base(p);
+        boolean activeOwn = isOwn(p);
         List<Choice> out = new ArrayList<Choice>();
         out.add(new Choice(Kind.VANILLA, null, null, 0, style == Appearance.Mode.ORIGINAL));
         out.add(new Choice(Kind.ONE_COLOR, null, null, 0, style == Appearance.Mode.SOLID));
-        for (SkyPresets.Preset r : SkyPresets.all()) out.add(new Choice(Kind.READY, r.key(), r.design(), 0, same(now, r.design())));
-        if (base != null && ready(base) == null) out.add(new Choice(Kind.BASE, Presets.baseOf(p).name(), base, 0, same(now, base)));
+        for (SkyPresets.Preset r : SkyPresets.all()) {
+            out.add(new Choice(Kind.READY, r.key(), r.design(), 0, !activeOwn && same(now, r.design())));
+        }
+        if (base != null && ready(base) == null) {
+            out.add(new Choice(Kind.BASE, Presets.baseOf(p).name(), base, 0, !activeOwn && same(now, base)));
+        }
         List<SkyDesign> own = new ArrayList<SkyDesign>(sky.ownSkies().skies());
-        int shown = isOwn(p) ? place(sky) : -1;
+        int shown = activeOwn ? place(sky) : -1;
         if (shown >= 0) own.add(shown, now);
-        for (int i = 0; i < own.size(); i++) out.add(new Choice(Kind.OWN, null, own.get(i), i, i == shown));
+        for (int i = 0; i < own.size(); i++) out.add(new Choice(Kind.OWN, own.get(i).name(), own.get(i), i, i == shown));
         return out;
+    }
+
+    public static Choice chosen(Profile p) {
+        for (Choice c : of(p)) if (c.chosen) return c;
+        return null;
+    }
+
+    public static Profile renamed(Profile p, String name) {
+        String clean = name == null ? "" : name.trim();
+        CategorySettings sky = p.get(Category.SKY);
+        if (clean.isEmpty() || sky.style() != Appearance.Mode.LAYERS || sky.sky().isEmpty()) return p;
+        return p.with(Category.SKY, sky.withSky(sky.sky().withName(clean)));
+    }
+
+    public static Profile copied(Profile p, String name) {
+        CategorySettings sky = p.get(Category.SKY);
+        if (sky.style() != Appearance.Mode.LAYERS || sky.sky().isEmpty()) return p;
+        String clean = name == null ? "" : name.trim();
+        if (clean.isEmpty()) clean = copyLabel(p);
+        CategorySettings parked = parked(p);
+        return p.with(Category.SKY, shown(parked, sky.sky().withName(clean)));
+    }
+
+    public static Profile edited(Profile p, UnaryOperator<SkyDesign> change) {
+        boolean wasOwn = isOwn(p);
+        Choice before = wasOwn ? null : chosen(p);
+        Profile next = ProfileSettings.withSky(p, change.apply(p.get(Category.SKY).sky()));
+        if (!wasOwn && isOwn(next) && next.get(Category.SKY).sky().name().isEmpty() && before != null && before.design() != null) {
+            String auto = freeName(next, word("profile.mine", label(before)).get());
+            next = renamed(next, auto);
+        }
+        return next;
+    }
+
+    static String copyLabel(Profile p) {
+        Choice now = chosen(p);
+        String base = now == null ? word("sky.custom").get() : label(now).get();
+        return freeName(p, word("profile.copy", base).get());
+    }
+
+    static Text label(Choice sky) {
+        switch (sky.kind()) {
+            case READY: return Text.of(Texts.readySky(sky.name()));
+            case BASE: return ProfileNames.of(sky.name());
+            default:
+                if (sky.name() != null && !sky.name().isEmpty()) return Text.data(sky.name());
+                return sky.own() == 0 ? word("sky.custom") : word("sky.custom_more", sky.own() + 1);
+        }
+    }
+
+    private static String freeName(Profile p, String wanted) {
+        Set<String> used = new HashSet<String>();
+        for (Choice c : of(p)) if (c.kind() == Kind.OWN && c.name() != null && !c.name().isEmpty()) used.add(c.name().toLowerCase(Locale.ROOT));
+        if (!used.contains(wanted.toLowerCase(Locale.ROOT))) return wanted;
+        for (int n = 2;; n++) {
+            String candidate = wanted + " " + n;
+            if (!used.contains(candidate.toLowerCase(Locale.ROOT))) return candidate;
+        }
     }
 
     public static Profile choose(Profile p, Choice next) {
@@ -76,13 +146,14 @@ public final class Skies {
 
     static Profile withLayers(Profile p) {
         SkyDesign before = p.get(Category.SKY).sky();
-        Choice next = null;
+        Choice sameLayers = null, next = null;
         for (Choice c : of(p)) {
             if (c.design == null) continue;
-            if (same(c.design, before)) return choose(p, c);
+            if (c.design.equals(before)) return choose(p, c);
+            if (sameLayers == null && same(c.design, before)) sameLayers = c;
             if (next == null || c.kind.ordinal() > next.kind.ordinal()) next = c;
         }
-        return choose(p, next);
+        return choose(p, sameLayers != null ? sameLayers : next);
     }
 
     public static Profile removed(Profile p) {
@@ -98,7 +169,7 @@ public final class Skies {
     public static boolean isOwn(Profile p) {
         CategorySettings sky = p.get(Category.SKY);
         if (sky.style() != Appearance.Mode.LAYERS || sky.sky().isEmpty()) return false;
-        return ready(sky.sky()) == null && !same(sky.sky(), base(p));
+        return !sky.sky().name().isEmpty() || ready(sky.sky()) == null && !same(sky.sky(), base(p));
     }
 
     static SkyDesign started(Profile now, Profile base) {
@@ -109,7 +180,8 @@ public final class Skies {
 
     static boolean changed(Profile now, Profile base) {
         CategorySettings a = now.get(Category.SKY), b = base.get(Category.SKY);
-        return a.style() != b.style() || a.style() == Appearance.Mode.LAYERS && !same(a.sky(), b.sky());
+        return a.style() != b.style()
+                || a.style() == Appearance.Mode.LAYERS && (!same(a.sky(), b.sky()) || !a.sky().name().equals(b.sky().name()));
     }
 
     static Profile reset(Profile now, Profile base) {
