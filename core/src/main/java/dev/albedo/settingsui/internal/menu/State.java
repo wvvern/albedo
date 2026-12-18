@@ -19,6 +19,8 @@ final class State {
         float[] box;
         float[] at, size;
         Sizes sizes;
+        /** Inline validation error shown inside a form popup, and the text that triggered it, or null. */
+        String error, errorFor;
 
         Over(String owner, String anchor, float[] pointer) {
             this.owner = owner;
@@ -41,13 +43,16 @@ final class State {
     static final class Note {
         final String text;
         final boolean hasUndo;
+        /** True for an error or warning toast accented in red. */
+        final boolean isError;
         final long until;
         private List<String> path;
         private Object step;
 
-        Note(String text, boolean hasUndo, long until) {
+        Note(String text, boolean hasUndo, boolean isError, long until) {
             this.text = text;
             this.hasUndo = hasUndo;
+            this.isError = isError;
             this.until = until;
         }
 

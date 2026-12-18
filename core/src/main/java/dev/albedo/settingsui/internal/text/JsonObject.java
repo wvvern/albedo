@@ -46,7 +46,11 @@ public final class JsonObject {
     }
 
     public static String string(String value) {
-        return value != null && value.startsWith("\"") ? new JsonObject(value).string() : null;
+        if (value == null || !value.startsWith("\"")) return null;
+        JsonObject reader = new JsonObject(value);
+        String text = reader.string();
+        reader.space();
+        return reader.at == value.length() ? text : null;
     }
 
     private Map<String, String> object() {

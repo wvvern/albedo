@@ -4,6 +4,7 @@ package dev.albedo.settingsui.api;
 import dev.albedo.settingsui.internal.text.Words;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 public final class Text {
     private static final double DIGITS = 10_000;
@@ -17,7 +18,8 @@ public final class Text {
     }
 
     public static Text of(String key, Object... args) {
-        return new Text(key, args);
+        Objects.requireNonNull(key, "key");
+        return new Text(key, args == null ? new Object[0] : args.length == 0 ? args : args.clone());
     }
 
     public static Text data(String name) {
@@ -49,10 +51,10 @@ public final class Text {
 
     @Override
     public boolean equals(Object other) {
-        return other instanceof Text && String.valueOf(key).equals(String.valueOf(((Text) other).key)) && Arrays.equals(args, ((Text) other).args);
+        return other instanceof Text && Objects.equals(key, ((Text) other).key) && Arrays.equals(args, ((Text) other).args);
     }
 
-    @Override public int hashCode() { return 31 * String.valueOf(key).hashCode() + Arrays.hashCode(args); }
+    @Override public int hashCode() { return 31 * Objects.hashCode(key) + Arrays.hashCode(args); }
 
     @Override public String toString() { return get(); }
 }

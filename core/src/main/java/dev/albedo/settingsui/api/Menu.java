@@ -9,4 +9,7 @@ public interface Menu {
     void say(Text text);
 
     void sayWithUndo(Text text);
+
+    /** Says an error or warning over the page for a moment, accented in red. */
+    default void sayError(Text text) { say(text); }
 }

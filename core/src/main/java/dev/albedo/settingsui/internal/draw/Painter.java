@@ -160,6 +160,6 @@ public final class Painter {
     }
 
     private void draw(Drawing drawing, Sheet sheet, int left, int top, int right, int bottom) {
-        drawing.draw(new Picture(sheet, pen.images, pen, left, top), right - left, bottom - top);
+        drawing.draw(new Picture(sheet, pen.images, pen, writer, left, top), right - left, bottom - top);
     }
 }

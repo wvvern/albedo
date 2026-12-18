@@ -19,6 +19,9 @@ public abstract class Blur<T> {
     protected abstract void copy(T from, T to);
 
     public final boolean use(int windowWidth, int windowHeight, float standardDeviation) {
+        if (windowWidth <= 0 || windowHeight <= 0 || !Float.isFinite(standardDeviation) || standardDeviation <= 0) {
+            throw new IllegalArgumentException("blur dimensions");
+        }
         if (!pictures.isEmpty() && width == windowWidth && height == windowHeight && deviation == standardDeviation) return false;
         free();
         width = windowWidth;

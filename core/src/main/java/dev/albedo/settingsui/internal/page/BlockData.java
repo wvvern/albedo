@@ -5,6 +5,7 @@ import dev.albedo.settingsui.api.Block;
 import dev.albedo.settingsui.api.Button;
 import dev.albedo.settingsui.api.Control;
 import dev.albedo.settingsui.api.Drawing;
+import dev.albedo.settingsui.api.Icon;
 import dev.albedo.settingsui.api.Row;
 import dev.albedo.settingsui.api.Text;
 import dev.albedo.settingsui.api.Tile;
@@ -15,7 +16,7 @@ import java.util.List;
 import java.util.function.IntFunction;
 
 public final class BlockData implements Block {
-    public enum Kind { CARD, GRID, ROWS, LIST, TILES, BAR, EMPTY, PREVIEW, SPLIT }
+    public enum Kind { CARD, GRID, ROWS, LIST, TILES, BAR, EMPTY, NOTICE, PREVIEW, SPLIT }
 
     public final Kind kind;
     public List<RowData> rows = Collections.emptyList();
@@ -23,6 +24,7 @@ public final class BlockData implements Block {
     public IntFunction<Row> row;
     public IntFunction<Tile> tile;
     public Move move;
+    public Icon icon;
     public Text text;
     public Size size;
     public Drawing drawing;
@@ -35,15 +37,16 @@ public final class BlockData implements Block {
 
     private static BlockData of(Kind kind, List<Row> rows) {
         BlockData block = new BlockData(kind);
-        block.rows = new ArrayList<>();
-        for (Row row : rows) block.rows.add((RowData) row);
+        List<RowData> copy = new ArrayList<>(rows.size());
+        for (Row row : rows) copy.add((RowData) row);
+        block.rows = Collections.unmodifiableList(copy);
         return block;
     }
 
     static List<BlockData> of(List<Block> blocks) {
-        List<BlockData> all = new ArrayList<>();
+        List<BlockData> all = new ArrayList<>(blocks.size());
         for (Block block : blocks) all.add((BlockData) block);
-        return all;
+        return Collections.unmodifiableList(all);
     }
 
     public static Block card(List<Row> rows) { return of(Kind.CARD, rows); }
@@ -52,9 +55,12 @@ public final class BlockData implements Block {
 
     public static Block bar(Control... controls) {
         String id = "bar";
-        for (int i = controls.length - 1; i >= 0; i--) {
-            Text name = controls[i] instanceof Button ? ((Button) controls[i]).name() : ((ControlData) controls[i]).name;
-            if (name != null) id = RowData.idOf(name);
+        for (Control control : controls) {
+            Text name = control instanceof Button ? ((Button) control).name() : ((ControlData) control).name;
+            if (name != null) {
+                id = RowData.idOf(name);
+                break;
+            }
         }
         return of(Kind.BAR, Collections.singletonList(Row.of(id, controls)));
     }
@@ -83,6 +89,14 @@ public final class BlockData implements Block {
 
     public static Block empty(Text text, Control... controls) {
         BlockData block = of(Kind.EMPTY, Collections.singletonList(Row.of("empty", controls)));
+        block.text = text;
+        return block;
+    }
+
+    public static Block notice(Icon icon, Text text, Control... controls) {
+        String id = text != null ? RowData.idOf(text) : "notice";
+        BlockData block = of(Kind.NOTICE, Collections.singletonList(Row.of(id, controls)));
+        block.icon = icon;
         block.text = text;
         return block;
     }

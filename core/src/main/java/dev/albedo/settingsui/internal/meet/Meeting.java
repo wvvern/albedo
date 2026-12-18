@@ -11,7 +11,6 @@ import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,18 +50,20 @@ public final class Meeting {
 
         @SuppressWarnings("unchecked")
         public boolean turn(boolean on) {
-            return run(id, "turn", () -> part(id, "turn", Consumer.class).accept(on));
+            Consumer<Boolean> action = part(id, "turn", Consumer.class);
+            return action != null && run(id, "turn", () -> action.accept(on));
         }
 
         @SuppressWarnings("unchecked")
         public boolean open(Runnable back) {
-            return run(id, "open", () -> part(id, "open", Consumer.class).accept(back));
+            Consumer<Runnable> action = part(id, "open", Consumer.class);
+            return action != null && run(id, "open", () -> action.accept(back));
         }
     }
 
     private final Map<Object, Object> place;
     private final BiConsumer<String, Throwable> log;
-    private final Set<String> logged = new HashSet<>();
+    private final Set<String> logged = ConcurrentHashMap.newKeySet();
 
     public Meeting(Map<Object, Object> place, BiConsumer<String, Throwable> log) {
         this.place = place;
@@ -125,6 +126,7 @@ public final class Meeting {
     }
 
     public List<String> usesOf(String key) {
+        if (key == null) return Collections.emptyList();
         List<String> uses = new ArrayList<>();
         for (String id : ids()) {
             Supplier<?> keys = part(id, "keys", Supplier.class);
@@ -143,7 +145,10 @@ public final class Meeting {
         List<String> homes = new ArrayList<>();
         for (String id : ids()) if (part(id, "home", Runnable.class) != null) homes.add(id);
         homes.sort((a, b) -> Integer.compare(version(b), version(a)));
-        for (String id : homes) if (run(id, "home", part(id, "home", Runnable.class))) return;
+        for (String id : homes) {
+            Runnable action = part(id, "home", Runnable.class);
+            if (action != null && run(id, "home", action)) return;
+        }
     }
 
     public boolean isShown() { return shown() != null; }

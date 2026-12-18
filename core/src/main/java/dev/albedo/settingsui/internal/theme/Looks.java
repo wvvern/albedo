@@ -53,7 +53,8 @@ public final class Looks {
     }
 
     private void write(String text) throws IOException {
-        Files.createDirectories(file.getParent());
+        Path parent = file.getParent();
+        if (parent != null) Files.createDirectories(parent);
         Path part = file.resolveSibling(file.getFileName() + ".part");
         Files.write(part, text.getBytes(StandardCharsets.UTF_8));
         Files.move(part, file, StandardCopyOption.REPLACE_EXISTING);

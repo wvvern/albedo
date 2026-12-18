@@ -15,4 +15,10 @@ public interface Canvas {
     void gameText(String text, int x, int y, int size, int argb, boolean shadow);
 
     int gameTextWidth(String text);
+
+    /** Draws crisp menu-font text (12u small weight) at real-pixel coordinates relative to the canvas. */
+    default void text(String text, int x, int y, int argb) { }
+
+    /** Width of menu-font text (12u small weight) in real pixels. */
+    default int textWidth(String text) { return 0; }
 }

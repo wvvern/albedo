@@ -5,17 +5,21 @@ import dev.albedo.settingsui.api.Canvas;
 import dev.albedo.settingsui.api.Image;
 import dev.albedo.settingsui.internal.port.Surface;
 
+/** Where a mod draws, see Drawing. */
 final class Picture implements Canvas {
     private final Sheet sheet;
     private final Images images;
+    private final Writer writer;
     private final Surface surface;
     private final float scale;
     private final int pixel;
     private final int left, top;
 
-    Picture(Sheet sheet, Images images, Pen pen, int left, int top) {
+    /** left, top: the real pixel that is (0, 0) for the mod. */
+    Picture(Sheet sheet, Images images, Pen pen, Writer writer, int left, int top) {
         this.sheet = sheet;
         this.images = images;
+        this.writer = writer;
         surface = pen.surface;
         scale = pen.scale;
         pixel = pen.step();
@@ -40,4 +44,15 @@ final class Picture implements Canvas {
     }
 
     @Override public int gameTextWidth(String text) { return surface.textWidth(text); }
+
+    @Override
+    public void text(String text, int x, int y, int argb) {
+        if (text == null || text.isEmpty()) return;
+        writer.writePixels(sheet, text, Weight.SMALL, left + x, top + y, argb);
+    }
+
+    @Override
+    public int textWidth(String text) {
+        return text == null || text.isEmpty() ? 0 : Math.round(writer.widthPixels(text, Weight.SMALL));
+    }
 }
