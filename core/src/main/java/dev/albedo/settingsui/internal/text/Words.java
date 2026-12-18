@@ -3,10 +3,10 @@ package dev.albedo.settingsui.internal.text;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
@@ -15,10 +15,10 @@ import java.util.regex.Pattern;
 public final class Words {
     private static final Pattern HOLE = Pattern.compile("%(?:(\\d{1,4})\\$)?s|%%");
 
-    private static final Map<String, String> ENGLISH = new HashMap<>();
-    private static UnaryOperator<String> game = key -> null;
-    private static Consumer<String> warn = problem -> { };
-    private static final Set<String> MISSING = new HashSet<>();
+    private static final Map<String, String> ENGLISH = new ConcurrentHashMap<>();
+    private static volatile UnaryOperator<String> game = key -> null;
+    private static volatile Consumer<String> warn = problem -> { };
+    private static final Set<String> MISSING = ConcurrentHashMap.newKeySet();
 
     private Words() {}
 
@@ -30,6 +30,7 @@ public final class Words {
     }
 
     public static String of(String key, Object... args) {
+        if (key == null) return "";
         String here = game.apply(key), ours = ENGLISH.get(key);
         if (here != null && !here.equals(key)) {
             String text = fill(here, args);
@@ -67,7 +68,8 @@ public final class Words {
             byte[] bytes = JarFile.read(Words.class, file);
             if (bytes == null) return;
             for (Map.Entry<String, String> word : JsonObject.read(new String(bytes, StandardCharsets.UTF_8)).entrySet()) {
-                ENGLISH.put(word.getKey(), JsonObject.string(word.getValue()));
+                String value = JsonObject.string(word.getValue());
+                if (value != null) ENGLISH.put(word.getKey(), value);
             }
         } catch (IOException | IllegalArgumentException broken) {
             warn.accept("Cannot read " + file + ": " + broken);

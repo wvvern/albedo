@@ -5,6 +5,7 @@ import dev.albedo.settingsui.api.Settings;
 import dev.albedo.settingsui.api.Store;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
@@ -76,7 +77,7 @@ public final class History<S> implements Store<S> {
     public void begin(Object kind, List<String> openPath) {
         if (kind == null || !kind.equals(gesture) || !openPath.equals(path)) hasStep = false;
         gesture = kind;
-        path = openPath;
+        path = Collections.unmodifiableList(new ArrayList<>(openPath));
         inGesture = true;
     }
 
@@ -126,10 +127,16 @@ public final class History<S> implements Store<S> {
         if (from.isEmpty()) return false;
         Step<S> step = from.peek();
         settings.show(step.state);
+        last = settings.now();
+        if (!last.equals(step.state)) {
+            past.clear();
+            undone.clear();
+            hasStep = false;
+            return false;
+        }
         from.pop();
         to.push(new Step<>(now, step.path));
         path = step.path;
-        last = settings.now();
         unsaved = true;
         unsaved = !settings.keep();
         return true;

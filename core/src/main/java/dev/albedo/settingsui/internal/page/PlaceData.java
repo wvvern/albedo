@@ -18,7 +18,7 @@ public final class PlaceData implements Place {
     public PlaceData(Text name, Icon icon, String[] path) {
         this.name = name;
         this.icon = icon;
-        this.path = Collections.unmodifiableList(Arrays.asList(path));
+        this.path = Collections.unmodifiableList(Arrays.asList(path.clone()));
     }
 
     @Override

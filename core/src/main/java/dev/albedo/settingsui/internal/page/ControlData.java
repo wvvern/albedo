@@ -41,14 +41,19 @@ public final class ControlData implements Control {
 
     public static <T> Control choice(Kind kind, Value<T> value, List<T> values, Function<T, Text> names) {
         ControlData control = new ControlData(kind, null, value);
-        control.options = new ArrayList<>();
-        for (T each : values) control.options.add(names.apply(each));
-        control.values = values;
-        control.chosen = values.indexOf(value.get());
+        List<Text> options = new ArrayList<>(values.size());
+        for (T each : values) options.add(names.apply(each));
+        control.options = Collections.unmodifiableList(options);
+        control.values = Collections.unmodifiableList(new ArrayList<>(values));
+        control.chosen = control.values.indexOf(value.get());
         return control;
     }
 
     public static Control slider(Value<Double> value, double min, double max, double step, DoubleFunction<Text> shown) {
+        if (!Double.isFinite(min) || !Double.isFinite(max) || !Double.isFinite(max - min) || min >= max) {
+            throw new IllegalArgumentException("slider bounds");
+        }
+        if (!Double.isFinite(step) || step <= 0) throw new IllegalArgumentException("slider step");
         ControlData control = new ControlData(Kind.SLIDER, null, value);
         control.min = min;
         control.max = max;
@@ -58,8 +63,12 @@ public final class ControlData implements Control {
     }
 
     public static Control seeThrough(Control color) {
-        ((ControlData) color).isSeeThrough = true;
-        return color;
+        if (!(color instanceof ControlData)) throw new IllegalArgumentException("not a color control");
+        ControlData source = (ControlData) color;
+        if (source.kind != Kind.COLOR && source.kind != Kind.CHIP) throw new IllegalArgumentException("not a color control");
+        ControlData copy = new ControlData(source.kind, source.name, source.value);
+        copy.isSeeThrough = true;
+        return copy;
     }
 
     public static Control note(Icon icon, Text word) {
@@ -70,7 +79,7 @@ public final class ControlData implements Control {
 
     public static Control pictures(List<Image> images) {
         ControlData control = new ControlData(Kind.PICTURES, null, null);
-        control.images = images;
+        control.images = Collections.unmodifiableList(new ArrayList<>(images));
         return control;
     }
 
@@ -78,9 +87,15 @@ public final class ControlData implements Control {
         return new Value<Double>() {
             @Override public Double get() { return asDouble(value.get()); }
 
-            @Override public void set(Double next) { value.set((int) Math.round(next)); }
+            @Override public void set(Double next) { if (next != null) value.set((int) Math.round(next)); }
 
-            @Override public void edit(UnaryOperator<Double> change) { value.edit(now -> (int) Math.round(change.apply(asDouble(now)))); }
+            @Override
+            public void edit(UnaryOperator<Double> change) {
+                value.edit(now -> {
+                    Double next = change.apply(asDouble(now));
+                    return next == null ? now : (int) Math.round(next);
+                });
+            }
 
             @Override public Double base() { return asDouble(value.base()); }
 

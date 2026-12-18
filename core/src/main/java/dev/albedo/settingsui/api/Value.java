@@ -43,6 +43,11 @@ public interface Value<T> {
             }
 
             @Override
+            public void edit(UnaryOperator<U> change) {
+                whole.edit(now -> with.apply(now, change.apply(now == null ? null : get.apply(now))));
+            }
+
+            @Override
             public U base() {
                 T base = whole.base();
                 return base == null ? null : get.apply(base);

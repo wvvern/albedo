@@ -8,7 +8,9 @@ import dev.albedo.settingsui.api.Text;
 import dev.albedo.settingsui.api.Value;
 import dev.albedo.settingsui.internal.draw.Shapes.Corner;
 import dev.albedo.settingsui.internal.draw.Weight;
+import dev.albedo.settingsui.internal.draw.Writer;
 import dev.albedo.settingsui.internal.menu.State.Over;
+import dev.albedo.settingsui.internal.theme.Theme;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -16,17 +18,19 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.IntConsumer;
 
+/** What lies over the page: menus, a field with a button, the color picker, and the note at the bottom. */
 final class Popovers {
     private static final float EDGE = 1, PADDING = 4, ENTRY = 34, ENTRY_GAP = 2, ENTRY_PADDING = 10, LINE = 2, LEAST = 168, CHECK = 14;
-    private static final float FORM = 270, FORM_PADDING = 12, FORM_GAP = 10, LINES = 90;
+    private static final float FORM = 270, FORM_PADDING = 12, FORM_GAP = 10, LINES = 90, ERROR_GAP = 4, ERROR_ICON_GAP = 6;
     private static final float BELOW = 6, FREE = 8, FREE_BESIDE = 10, POINTER = 2;
-    private static final float TIP = 26.8f, TIP_PADDING = 8, TIP_TOP = 5, TIP_BESIDE = 10;
+    private static final float TIP = 26.8f, TIP_PADDING = 8, TIP_TOP = 5, TIP_BESIDE = 10, LEAST_TIP = 40;
     private static final float WHEEL = 36;
 
     private final MenuView view;
     private final Ui ui;
     private final State state;
     private final Fields fields;
+    /** Draws what is open. */
     private Runnable open;
 
     Popovers(MenuView view, Ui ui, Fields fields) {
@@ -36,52 +40,56 @@ final class Popovers {
         this.fields = fields;
     }
 
-    void offer(String owner, Runnable draw) { if (state.over != null && state.over.owner.equals(owner)) open = draw; }
+    /** A part says what opens with it. */
+    void offer(String owner, Runnable draw) { if (!ui.disabled && state.over != null && state.over.owner.equals(owner)) open = draw; }
 
     void draw() {
         ui.cover();
         if (state.over != null && open == null) state.closeOver();
         if (state.over != null) {
             ui.tip = null;
+            // A press beside it only closes it.
             ui.hit("outside", 0, 0, ui.sizes.width, ui.sizes.height, view::closeOver).hasFocus = false;
             open.run();
             state.over.isNew = false;
         }
     }
 
-    private float[] place(float width, float height, boolean beside) {
+    /** Where it opens, and a part that takes the mouse from what is below. It stays there, whatever the page under it does. */
+    private float[] place(float w, float h, boolean beside) {
         Over over = state.over;
-        float[] size = {width, height};
-        if (over.isNew || over.sizes != ui.sizes || !Arrays.equals(size, over.size)) over.at = find(width, height, beside);
+        float[] size = {w, h};
+        if (over.isNew || over.sizes != ui.sizes || !Arrays.equals(size, over.size)) over.at = find(w, h, beside);
         float[] at = over.at;
         over.sizes = ui.sizes;
         over.size = size;
-        over.box = new float[] {at[0], at[1], at[0] + width, at[1] + height};
-        ui.popup(at[0], at[1], width, height);
-        ui.hit("over", at[0], at[1], width, height, (Runnable) null).hasFocus = false;
+        over.box = new float[] {at[0], at[1], at[0] + w, at[1] + h};
+        ui.popup(at[0], at[1], w, h);
+        ui.hit("over", at[0], at[1], w, h, (Runnable) null).hasFocus = false;
         return at;
     }
 
-    private float[] find(float width, float height, boolean beside) {
-        Sizes sizes = ui.sizes;
+    private float[] find(float w, float h, boolean beside) {
+        Sizes s = ui.sizes;
         Over over = state.over;
         Hit at = state.hit(over.anchor);
         float left, top;
         if (over.pointer != null || at == null) {
-            float[] pointer = over.pointer == null ? new float[] {sizes.x, sizes.y} : over.pointer;
-            left = Math.min(pointer[0] + POINTER, sizes.x + sizes.w - width - FREE);
-            top = Math.min(pointer[1] + POINTER, sizes.y + sizes.h - height - FREE);
+            float[] pointer = over.pointer == null ? new float[] {s.x, s.y} : over.pointer;
+            left = Math.min(pointer[0] + POINTER, s.x + s.w - w - FREE);
+            top = Math.min(pointer[1] + POINTER, s.y + s.h - h - FREE);
         } else if (beside) {
-            left = at.x - width - FREE;
-            top = Math.min(at.y - FREE, sizes.y + sizes.h - height - FREE_BESIDE);
+            left = at.x - w - FREE;
+            top = Math.min(at.y - FREE, s.y + s.h - h - FREE_BESIDE);
         } else {
-            left = Math.min(at.x + at.w - width, sizes.x + sizes.w - width - FREE_BESIDE);
-            float below = at.y + at.h + BELOW, above = at.y - height - BELOW;
-            float first = view.isHome() ? 0 : sizes.y, last = view.isHome() ? sizes.height : sizes.y + sizes.h;
-            top = below + height < last - FREE ? below : above > first + FREE ? above : last - height - FREE_BESIDE;
+            left = Math.min(at.x + at.w - w, s.x + s.w - w - FREE_BESIDE);
+            float below = at.y + at.h + BELOW, above = at.y - h - BELOW;
+            // The first page can be so low that a menu hangs out of it.
+            float first = view.isHome() ? 0 : s.y, last = view.isHome() ? s.height : s.y + s.h;
+            top = below + h < last - FREE ? below : above > first + FREE ? above : last - h - FREE_BESIDE;
         }
-        left = Math.max(sizes.x + FREE, left);
-        top = Math.max(view.isHome() ? FREE : sizes.y + FREE, top);
+        left = Math.max(s.x + FREE, left);
+        top = Math.max(view.isHome() ? FREE : s.y + FREE, top);
         return new float[] {left, top};
     }
 
@@ -104,6 +112,8 @@ final class Popovers {
                 entry.action().run();
             } else {
                 over.entry = index;
+                over.error = null;
+                over.errorFor = null;
                 over.isNew = true;
             }
         });
@@ -133,8 +143,8 @@ final class Popovers {
             if (entry.isChosen()) first = i;
         }
         float most = (view.isHome() ? ui.sizes.height : ui.sizes.h) - 2 * FREE, shown = Math.min(high, most);
-        float width = Math.min(wide, ui.sizes.w - 2 * FREE);
-        float[] at = place(width, shown, false);
+        float w = Math.min(wide, ui.sizes.w - 2 * FREE);
+        float[] at = place(w, shown, false);
         Over over = state.over;
         if (over.isNew) {
             state.focus = state.reveal = "menu/" + first;
@@ -142,29 +152,35 @@ final class Popovers {
         }
         over.scroll = Math.max(0, Math.min(high - shown, over.scroll));
         float x = at[0] + EDGE + PADDING, y = at[1] + EDGE + PADDING - over.scroll;
-        float[] before = ui.area(at[0] + EDGE, at[1] + EDGE, width - 2 * EDGE, shown - 2 * EDGE);
+        float[] before = ui.area(at[0] + EDGE, at[1] + EDGE, w - 2 * EDGE, shown - 2 * EDGE);
         for (int i = 0; i < entries.size(); i++) {
             if (hasLine(entries, i)) {
-                ui.painter.line(at[0] + EDGE, y + LINE, width - 2 * EDGE, ui.theme.line);
+                ui.c.line(at[0] + EDGE, y + LINE, w - 2 * EDGE, ui.theme.line);
                 y += 2 * LINE + 1 + ENTRY_GAP;
             }
-            entry(entries.get(i), i, x, y, width - 2 * (EDGE + PADDING), choose);
+            entry(entries.get(i), i, x, y, w - 2 * (EDGE + PADDING), choose);
             y += ENTRY + ENTRY_GAP;
+        }
+        if (high > shown) {
+            ui.thumb(at[0] + w - EDGE - 2 * ui.c.pixel(), at[1] + EDGE + PADDING, shown - 2 * (EDGE + PADDING), high, over.scroll, high - shown,
+                ui.theme.faint(Theme.TRACK));
         }
         ui.leave(before);
     }
 
     private static boolean hasLine(List<Button> entries, int index) { return index > 0 && entries.get(index).hasGap(); }
 
-    private void entry(Button entry, int index, float x, float y, float width, IntConsumer choose) {
+    private void entry(Button entry, int index, float x, float y, float w, IntConsumer choose) {
         boolean isOff = entry.isOff();
-        Hit hit = ui.hit("menu/" + index, x, y, width, ENTRY, isOff ? null : () -> choose.accept(index));
+        Hit hit = ui.hit("menu/" + index, x, y, w, ENTRY, isOff ? null : () -> choose.accept(index));
         hit.group = "menu";
         hit.hasFocus = !isOff;
         hit.spoken = Ui.say(entry.isChosen() ? "chosen" : "button", entry.name().get());
-        if (ui.over(hit) && !isOff) ui.painter.shapes.box(x, y, width, ENTRY, Corner.KEY, ui.theme.control);
-        ui.painter.fade(isOff ? Ui.OFF : 1);
-        float at = x + ENTRY_PADDING, end = x + width - ENTRY_PADDING;
+        boolean over = ui.over(hit), down = over && ui.state.down;
+        if (!isOff && down) ui.c.shapes.box(x, y, w, ENTRY, Corner.KEY, ui.theme.sunk);
+        else if (!isOff && over) ui.c.shapes.box(x, y, w, ENTRY, Corner.KEY, ui.theme.control);
+        ui.c.fade(isOff ? Ui.OFF : 1);
+        float at = x + ENTRY_PADDING, end = x + w - ENTRY_PADDING;
         if (entry.icon() != null) {
             ui.icon(entry.icon(), at, y, ENTRY, Sizes.ICON, entry.isRed() ? ui.theme.bad : ui.theme.faint);
             at += Sizes.ICON + ENTRY_PADDING;
@@ -175,18 +191,36 @@ final class Popovers {
             end -= ENTRY_PADDING;
         }
         ui.text(entry.name(), Weight.TEXT, at, y, end - at + 1, ENTRY, entry.isRed() ? ui.theme.bad : ui.theme.ink);
-        ui.painter.unfade();
+        ui.c.unfade();
     }
 
     void wheel(float by) { if (state.over != null) state.over.scroll += by * WHEEL; }
 
     private void form(Popup popup) {
-        float field = popup.hasLines() ? LINES : Sizes.FIELD, width = FORM, inside = width - 2 * (FORM_PADDING + EDGE);
-        float[] at = place(width, 2 * (FORM_PADDING + EDGE) + field + FORM_GAP + Sizes.CONTROL, false);
+        if (state.over.error != null && state.edit != null && !state.edit.text.equals(state.over.errorFor)) {
+            state.over.error = null;
+            state.over.errorFor = null;
+        }
+        float field = popup.hasLines() ? LINES : Sizes.FIELD, w = FORM, inside = w - 2 * (FORM_PADDING + EDGE);
+        boolean hasError = state.over.error != null;
+        float errorH = hasError ? Writer.LINE + ERROR_GAP : 0;
+        float[] at = place(w, 2 * (FORM_PADDING + EDGE) + field + errorH + FORM_GAP + Sizes.CONTROL, false);
         float x = at[0] + EDGE + FORM_PADDING, y = at[1] + EDGE + FORM_PADDING;
         String id = "form/text";
         Edit.Field text = new Edit.Field(popup.first(), false, popup.hasLines() ? Edit.LONG : Edit.SHORT, typed -> {
-            if (!popup.take().test(typed)) return false;
+            if (popup.check() != null) {
+                Text problem = popup.check().apply(typed);
+                if (problem != null) {
+                    if (state.over != null) {
+                        state.over.error = problem.get();
+                        state.over.errorFor = typed;
+                        view.host.game.say(state.over.error);
+                    }
+                    return false;
+                }
+            } else if (!popup.take().test(typed)) {
+                return false;
+            }
             view.closeOver();
             return true;
         });
@@ -196,8 +230,14 @@ final class Popovers {
         }
         if (popup.hasLines()) fields.lines(id, popup.hint().get(), text, x, y, inside, field);
         else fields.line(id, popup.hint().get(), null, popup.hint().get(), text, x, y, inside);
+        if (hasError) {
+            float errY = y + field + ERROR_GAP;
+            ui.icon(Icon.ALERT, x, errY, Writer.LINE, Sizes.ICON, ui.theme.bad);
+            ui.text(state.over.error, true, Weight.SMALL, x + Sizes.ICON + ERROR_ICON_GAP, errY, inside - Sizes.ICON - ERROR_ICON_GAP,
+                Writer.LINE, ui.theme.bad, 0);
+        }
         float button = ui.buttonWidth(popup.name(), null, false);
-        ui.button("form/take", null, popup.name(), false, true, x + inside - button, y + field + FORM_GAP, button, () -> {
+        ui.button("form/take", null, popup.name(), false, true, x + inside - button, y + field + errorH + FORM_GAP, button, () -> {
             if (state.edit != null) text.put.test(state.edit.text);
         });
     }
@@ -208,19 +248,25 @@ final class Popovers {
         picker.draw(at[0], at[1]);
     }
 
+    /** A name that was cut, or a technical one, beside the mouse. */
     void tip() {
         Hit part = ui.tipOf;
-        float width = ui.width(ui.tip, Weight.SMALL) + 2 * TIP_PADDING;
-        Sizes sizes = ui.sizes;
+        Sizes s = ui.sizes;
+        float maxW = Math.max(LEAST_TIP, s.w - 2 * FREE);
+        float w = Math.min(maxW, ui.width(ui.tip, Weight.SMALL) + 2 * TIP_PADDING);
         boolean beside = ui.isTipBeside;
-        float x = Math.max(sizes.x + FREE, Math.min(sizes.x + sizes.w - width - FREE, beside ? part.x + part.w + TIP_BESIDE : part.x));
+        float x = Math.max(s.x + FREE, Math.min(s.x + s.w - w - FREE, beside ? part.x + part.w + TIP_BESIDE : part.x));
         float y = beside ? part.y + (part.h - TIP) / 2 : part.y + part.h + BELOW;
-        if (y + TIP > sizes.y + sizes.h - FREE && !beside) y = part.y - BELOW - TIP;
-        ui.ground(x, y, width, TIP, Corner.KEY, ui.grounds.popup);
-        ui.painter.shapes.border(x, y, width, TIP, Corner.KEY, ui.theme.edge, ui.theme.top);
-        ui.painter.writer.write(ui.tip, Weight.SMALL, x + TIP_PADDING, y + TIP_TOP, ui.theme.quiet);
+        if (y + TIP > s.y + s.h - FREE && !beside) y = part.y - BELOW - TIP;
+        ui.c.shapes.shadow(x, y, w, TIP, Corner.KEY, 4, 2, 8, -2, Theme.NEAR_POPUP);
+        ui.ground(x, y, w, TIP, Corner.KEY, ui.grounds.popup);
+        ui.c.shapes.border(x, y, w, TIP, Corner.KEY, ui.theme.edge, ui.theme.top);
+        float[] before = ui.area(x + TIP_PADDING, y, w - 2 * TIP_PADDING, TIP);
+        ui.c.writer.write(ui.tip, Weight.SMALL, x + TIP_PADDING, y + TIP_TOP, ui.theme.quiet);
+        ui.leave(before);
     }
 
+    /** With Move up and Move down at the top, for a thing in a list that has an order. */
     static Popup ordered(Popup popup, int index, int count, IntConsumer move) {
         List<Button> all = new ArrayList<>();
         if (index > 0) all.add(Button.of(Text.of("albedo.ui.up"), () -> move.accept(index - 1)).icon(Icon.UP));

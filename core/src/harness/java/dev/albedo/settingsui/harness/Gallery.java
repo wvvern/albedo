@@ -405,10 +405,16 @@ public final class Gallery implements InstalledMod {
             rows.get(2).wrong();
             Block list = Block.ordered(rows, (from, to) -> { }), add = Block.bar(Button.of(word("Add font"), () -> menu.go("fonts",
                 "add")).icon(Icon.PLUS));
-            return Page.of(Block.split(Arrays.asList(list, add), Collections.singletonList(Block.card(percent("Size", "font", 100),
-                Row.of(word("Slant"), Control.slider(value("slant", -5), -20, 20, Text::degrees)), Row.of(word("Pixelated"),
-                    Control.toggle(value("pixelated", false))))))).top(Block.preview(Block.Size.LOW, (canvas, width, height) ->
-                        canvas.gameText("The quick brown fox jumps 0123", height / 3, height / 3, canvas.pixel(), -1, true)));
+            List<Block> right = Arrays.asList(
+                Block.notice(Icon.ALERT, word("Missing font"), Button.of(word("Retry"), () -> menu.sayError(word("Failed"))).icon(Icon.REFRESH)),
+                Block.card(percent("Size", "font", 100),
+                    Row.of(word("Slant"), Control.slider(value("slant", -5), -20, 20, Text::degrees)),
+                    Row.of(word("Pixelated"), Control.toggle(value("pixelated", false))).subtitle(word("Crisp pixels")),
+                    Row.of(word("Hinting"), Control.toggle(value("hinting", true))).disabled(word("Locked"))));
+            return Page.of(Block.split(Arrays.asList(list, add), right)).top(Block.preview(Block.Size.LOW, (canvas, width, height) -> {
+                canvas.gameText("The quick brown fox jumps 0123", height / 3, height / 3, canvas.pixel(), -1, true);
+                canvas.text("Geist", Math.round(12 * canvas.scale()), Math.round(8 * canvas.scale()), 0xFF9AA5CE);
+            }));
         }
 
         private Page newFont() {
