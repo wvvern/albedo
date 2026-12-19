@@ -42,4 +42,4 @@ When invoking Gradle directly, build one Minecraft version per run so Loom cache
 
 1. Verify CI is green on `master` and harness suites pass across all targets (`harness all --suite ...`).
 2. Bump `mod_version` in `modern/gradle.properties` and add the player-facing section to `CHANGELOG.md` (`python -m tools release-notes X.Y.Z` must print it).
-3. Push `master`, then push tag `vX.Y.Z`. CI builds all 39 jars, publishes them to GitHub and Modrinth, and syncs `modrinth/DESCRIPTION.md`.
+3. Push `master`, then push tag `vX.Y.Z`. CI builds all 39 jars, publishes them to GitHub, Modrinth, and CurseForge, and syncs `modrinth/DESCRIPTION.md`.

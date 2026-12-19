@@ -1,0 +1,116 @@
+name: CurseForge backfill
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (e.g. v1.0.0)
+        required: true
+      loader:
+        description: Optional loader filter (fabric, neoforge, or forge)
+        required: false
+      mc:
+        description: Optional Minecraft version in jar name (e.g. 1.21.1)
+        required: false
+      skip:
+        description: Optional space-separated loader-mc pairs to skip (e.g. fabric-1.21.1)
+        required: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.tag }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Plan
+    if: vars.CURSEFORGE_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    outputs:
+      uploads: ${{ steps.plan.outputs.uploads }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Plan uploads
+        id: plan
+        env:
+          TAG: ${{ inputs.tag }}
+          LOADER: ${{ inputs.loader }}
+          MC: ${{ inputs.mc }}
+          SKIP: ${{ inputs.skip }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -m tools release-notes "$TAG" > /dev/null
+          assets="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+          ASSETS="$assets" PYTHONPATH=. python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          import os
+          import sys
+
+          from tools import ci_matrix, project
+
+          present = set()
+          for name in os.environ["ASSETS"].splitlines():
+              match = project.JAR_NAME.fullmatch(name.strip())
+              if match:
+                  present.add((match["loader"], match["minecraft"]))
+
+          all_uploads = ci_matrix.outputs(project.nodes())["uploads"]
+          known_keys = {f"{row['loader']}-{row['mc']}" for row in all_uploads}
+          known_loaders = {row["loader"] for row in all_uploads}
+
+          loader = os.environ["LOADER"].strip()
+          mc = os.environ["MC"].strip()
+          skip = set(os.environ["SKIP"].split())
+
+          if loader and loader not in known_loaders:
+              sys.exit(f"Invalid loader {loader!r}; expected one of: {', '.join(sorted(known_loaders))}")
+          unknown_skip = skip - known_keys
+          if unknown_skip:
+              sys.exit(f"Unknown skip target(s): {' '.join(sorted(unknown_skip))}")
+
+          uploads = []
+          missing = []
+          for row in all_uploads:
+              key = f"{row['loader']}-{row['mc']}"
+              if loader and row["loader"] != loader:
+                  continue
+              if mc and row["mc"] != mc:
+                  continue
+              if key in skip:
+                  continue
+              if (row["loader"], row["mc"]) not in present:
+                  missing.append(key)
+                  continue
+              uploads.append(row)
+
+          if missing:
+              print(f"Skipped targets not in release {os.environ['TAG']}: {' '.join(missing)}", file=sys.stderr)
+          if not uploads:
+              sys.exit(f"No matching release jars to upload for {os.environ['TAG']}")
+
+          print(f"Planned {len(uploads)} CurseForge upload(s) for {os.environ['TAG']}", file=sys.stderr)
+          print(f"uploads={json.dumps(uploads, separators=(',', ':'))}")
+          PY
+
+  curseforge:
+    name: CurseForge ${{ matrix.upload.loader }} ${{ matrix.upload.mc }}
+    needs: [plan]
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        upload: ${{ fromJSON(needs.plan.outputs.uploads) }}
+    uses: ./.github/workflows/curseforge.yml
+    with:
+      tag: ${{ inputs.tag }}
+      loader: ${{ matrix.upload.loader }}
+      mc: ${{ matrix.upload.mc }}
+      loaders: ${{ matrix.upload.modrinth_loaders }}
+      game_versions: ${{ matrix.upload.game_versions }}
+      java: ${{ matrix.upload.java }}
+    secrets:
+      CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
