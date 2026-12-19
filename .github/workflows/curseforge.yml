@@ -1,0 +1,102 @@
+name: CurseForge upload
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      loader:
+        type: string
+        required: true
+      mc:
+        type: string
+        required: true
+      loaders:
+        type: string
+        required: true
+      game_versions:
+        type: string
+        required: true
+      java:
+        type: string
+        required: true
+    secrets:
+      CURSEFORGE_TOKEN:
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (e.g. v1.0.0)
+        required: true
+      loader:
+        description: Loader (fabric, neoforge, or forge)
+        required: true
+      mc:
+        description: Minecraft version in jar name (e.g. 1.21.1)
+        required: true
+      loaders:
+        description: Space-separated CurseForge loaders (defaults to loader)
+        required: false
+      game_versions:
+        description: Space-separated Minecraft versions
+        required: true
+      java:
+        description: Java major version (e.g. 8, 16, 17, 21, or 25)
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  curseforge:
+    if: vars.CURSEFORGE_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    # Bounds retries and guards against mc-publish v3.3.2 error-1009 retry loops.
+    timeout-minutes: 5
+    env:
+      TAG: ${{ inputs.tag }}
+      LOADER: ${{ inputs.loader }}
+      MC: ${{ inputs.mc }}
+      LOADERS: ${{ inputs.loaders || inputs.loader }}
+      GAME_VERSIONS: ${{ inputs.game_versions }}
+      JAVA: ${{ inputs.java }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # Checks out the triggering ref: the release tag from ci.yml, or default branch from backfill/manual dispatch.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download release jar
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "albedo-$LOADER-*+$MC.jar" --dir dist
+      - name: Prepare metadata
+        id: meta
+        run: |
+          if [ -n "$JAVA" ] && ! [[ "$JAVA" =~ ^[0-9]+$ ]]; then
+            echo "Invalid java version: $JAVA (expected an integer like 21)" >&2
+            exit 1
+          fi
+          {
+            echo "loaders<<EOF_META"
+            tr -s ' ' '\n' <<< "$LOADERS"
+            echo "EOF_META"
+            echo "versions<<EOF_META"
+            tr -s ' ' '\n' <<< "$GAME_VERSIONS"
+            echo "EOF_META"
+            echo "notes<<EOF_META"
+            python3 -m tools release-notes "$TAG"
+            echo "EOF_META"
+          } >> "$GITHUB_OUTPUT"
+      - uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
+        with:
+          curseforge-id: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          files: dist/*.jar
+          name: Albedo ${{ inputs.tag }} for ${{ inputs.loader }} ${{ inputs.mc }}
+          loaders: ${{ steps.meta.outputs.loaders }}
+          game-versions: ${{ steps.meta.outputs.versions }}
+          java: ${{ inputs.java }}
+          environment: client
+          changelog: ${{ steps.meta.outputs.notes }}
+          retry-attempts: 3
+          retry-delay: 15000

@@ -189,3 +189,23 @@ jobs:
     uses: ./.github/workflows/modrinth-page.yml
     secrets:
       MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+
+  curseforge:
+    name: CurseForge ${{ matrix.upload.loader }} ${{ matrix.upload.mc }}
+    if: vars.CURSEFORGE_PROJECT_ID != ''
+    needs: [plan, release]
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        upload: ${{ fromJSON(needs.plan.outputs.uploads) }}
+    uses: ./.github/workflows/curseforge.yml
+    with:
+      tag: ${{ github.ref_name }}
+      loader: ${{ matrix.upload.loader }}
+      mc: ${{ matrix.upload.mc }}
+      loaders: ${{ matrix.upload.modrinth_loaders }}
+      game_versions: ${{ matrix.upload.game_versions }}
+      java: ${{ matrix.upload.java }}
+    secrets:
+      CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}

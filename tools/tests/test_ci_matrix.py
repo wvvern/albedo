@@ -24,7 +24,7 @@ class RowTest(unittest.TestCase):
 class UploadTest(unittest.TestCase):
     def test_a_jar_with_no_modrinth_property_lists_its_loader_and_minecraft_version(self):
         self.assertEqual(
-            {"mc": "26.1.2", "loader": "neoforge", "modrinth_loaders": "neoforge", "game_versions": "26.1.2"},
+            {"mc": "26.1.2", "loader": "neoforge", "modrinth_loaders": "neoforge", "game_versions": "26.1.2", "java": "25"},
             ci_matrix.upload(NEOFORGE_26_1, {}),
         )
 
@@ -64,8 +64,8 @@ class RepositoryTest(unittest.TestCase):
         self.assertIn(f"JAVA_HOME_{core}_X64", check_job)
 
     def test_each_jar_has_one_upload(self):
-        uploaded = [(row["loader"], row["mc"]) for row in self.outputs["uploads"]]
-        self.assertEqual([(target.loader, target.minecraft) for target in project.targets()], uploaded)
+        uploaded = [(row["loader"], row["mc"], row["java"]) for row in self.outputs["uploads"]]
+        self.assertEqual([(target.loader, target.minecraft, str(target.java)) for target in project.targets()], uploaded)
 
     def test_each_upload_lists_its_own_minecraft_version_and_loader(self):
         for row in self.outputs["uploads"]:
