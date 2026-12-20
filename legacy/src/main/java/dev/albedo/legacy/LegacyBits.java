@@ -5,6 +5,7 @@ import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.texture.BitAtlases;
 import dev.albedo.core.texture.ChromaFrames;
 import dev.albedo.core.texture.ParticleTints;
+import dev.albedo.core.texture.SpriteSlices;
 import dev.albedo.core.texture.TextureKey;
 import dev.albedo.legacy.mixin.TextureMapAccessor;
 import net.minecraft.client.Minecraft;
@@ -83,7 +84,8 @@ final class LegacyBits {
         private static PixelBuffer pixels(TextureAtlasSprite sprite) {
             int w = sprite.getIconWidth(), h = sprite.getIconHeight();
             int[][] frame = sprite.getFrameCount() == 0 ? null : sprite.getFrameTextureData(0);
-            return frame == null || frame[0].length != w * h ? new PixelBuffer.Heap(0, 0) : new PixelBuffer.Heap(w, h, frame[0].clone());
+            int[] base = SpriteSlices.basePixels(frame, w, h);
+            return base == null ? new PixelBuffer.Heap(0, 0) : new PixelBuffer.Heap(w, h, base);
         }
 
         @Override

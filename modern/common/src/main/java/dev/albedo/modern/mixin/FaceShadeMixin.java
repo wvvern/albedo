@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 *///?}
 public abstract class FaceShadeMixin {
     //? if >=26.1 {
-    @Inject(method = "byFace", at = @At("HEAD"), cancellable = true)
+    @Inject(method = {"byFace", "down", "up", "north", "south", "west", "east"}, at = @At("HEAD"), cancellable = true)
     //?} else {
     /*@Inject(method = "getShade", at = @At("HEAD"), cancellable = true)
     *///?}

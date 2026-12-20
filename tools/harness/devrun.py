@@ -11,6 +11,7 @@ from tools.project import Target
 
 # First Minecraft version supporting explicit graphics backend selection (OpenGL / Vulkan).
 FIRST_BACKEND_CHOICE = "26.2"
+SHADER_MODS = ("iris", "oculus")
 
 
 @dataclass(frozen=True)
@@ -30,8 +31,14 @@ class RunOptions:
     # When running multiple suites concurrently, isolate each suite in runs/<suite>.
     own_folder: bool = False
 
+    def shader_mod(self, target: Target) -> str | None:
+        if target.legacy:
+            return None
+        mods = {mod.strip().lower() for mod in self.compat.split(",")}
+        return next((mod for mod in SHADER_MODS if mod in mods), None)
+
     def iris(self, target: Target) -> bool:
-        return not target.legacy and "iris" in {mod.strip() for mod in self.compat.split(",")}
+        return self.shader_mod(target) == "iris"
 
     def forced_backend(self, target: Target) -> str:
         return self.backend if not target.legacy and target.at_least(FIRST_BACKEND_CHOICE) else ""
@@ -69,8 +76,9 @@ def prepare_run_dir(target: Target, options: RunOptions) -> None:
         shutil.copy2(target.jar(project.mod_version(), harness=True), run_dir / "mods")
     for file, (key, value) in loader_config(target, bool(options.compat)).items():
         rundir.set_toml_key(run_dir / "config" / file, key, value)
-    if options.iris(target):
-        rundir.write_iris_properties(run_dir, options.shader_pack)
+    shader_mod = options.shader_mod(target)
+    if shader_mod:
+        rundir.write_shader_properties(run_dir, f"{shader_mod}.properties", options.shader_pack)
     rundir.reset_mod_state(run_dir, options.config)
 
 
@@ -92,5 +100,5 @@ def expectations(target: Target, options: RunOptions) -> Expectations:
         backend=options.forced_backend(target),
         loader=options.loader,
         renderer_mod=bool(options.compat),
-        shader_pack=bool(options.shader_pack) and options.iris(target),
+        shader_pack=bool(options.shader_pack) and options.shader_mod(target) is not None,
     )

@@ -50,6 +50,7 @@ public final class Albedo {
     private Profile replaced;
     private volatile Config effective;
     private volatile Policy policy = Policy.DISABLED;
+    private boolean shaderPack;
     private boolean held;
     private int settling;
     private boolean reloadDue;
@@ -78,6 +79,7 @@ public final class Albedo {
 
     private Albedo(Platform platform) {
         this.platform = platform;
+        this.shaderPack = platform.shaderPackInUse();
         this.file = new ConfigFile(platform);
         DevMode.install(this);
         this.skyBaker = new SkyBaker(SKY_WIDTH, SKY_HEIGHT, e -> platform.warn("Failed to bake custom sky", e));
@@ -129,7 +131,7 @@ public final class Albedo {
     }
 
     private void takePolicy() {
-        policy = Policy.of(effective);
+        policy = Policy.of(effective, shaderPack);
         skyBaker.request(policy.skyDesign());
     }
 
@@ -251,6 +253,7 @@ public final class Albedo {
             left();
         }
         watchServer();
+        watchShaders();
         for (Config.KeyBinds.Action a : hotKeys.pressed(config.keys(), key -> !screenOpen && platform.isKeyDown(key))) {
             if (a == Config.KeyBinds.Action.TOGGLE) toggle();
             else cycleProfile();
@@ -375,7 +378,7 @@ public final class Albedo {
     }
 
     private boolean waitsForSky() {
-        SkyDesign next = Policy.of(effective).skyDesign();
+        SkyDesign next = Policy.of(effective, shaderPack).skyDesign();
         if (next == null) return false;
         skyBaker.request(next);
         return skyBaker.waits();
@@ -400,6 +403,19 @@ public final class Albedo {
         // On leave there is no player to show a message to.
         if (now != null) showMessage(after + " on " + now);
         else platform.info("Left the server, " + after);
+        refresh(old);
+    }
+
+    private void watchShaders() {
+        boolean active = platform.shaderPackInUse();
+        if (active == shaderPack) return;
+        shaderPack = active;
+        if (held) {
+            settling = SETTLE_TICKS;
+            return;
+        }
+        Policy old = policy;
+        takePolicy();
         refresh(old);
     }
 

@@ -159,3 +159,20 @@ class ActiveVersionTest(unittest.TestCase):
     def test_the_active_version_is_the_vcs_version(self):
         self.assertEqual([], self.problems("26.3"))
         self.assertEqual(1, len(self.problems("26.2")))
+
+
+class IrisRuntimeLibsTest(unittest.TestCase):
+    def problems(self, node: str, properties: str) -> list[str]:
+        file = f"modern/versions/{node}/gradle.properties"
+        return messages(lint.iris_runtime_libs(tree_of(self, {file: properties.encode()})))
+
+    def test_remapped_node_with_iris_needs_iris_libs(self):
+        self.assertEqual(
+            ["modern/versions/1.21.4/gradle.properties: error: remapped node with iris_fabric requires iris_libs_fabric"],
+            self.problems("1.21.4", "iris_fabric=1.8.8+1.21.4-fabric\n"),
+        )
+        self.assertEqual([], self.problems("1.21.4", "iris_fabric=1.8.8+1.21.4-fabric\niris_libs_fabric=org.anarres:jcpp:1.4.14\n"))
+        self.assertEqual([], self.problems("1.21.4", "sodium_fabric=mc1.21.4-0.6.13-fabric\n"))
+
+    def test_unobfuscated_node_does_not_need_iris_libs(self):
+        self.assertEqual([], self.problems("26.1", "iris_fabric=1.11.4+26.1-fabric\n"))

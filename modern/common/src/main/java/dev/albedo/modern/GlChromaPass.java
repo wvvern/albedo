@@ -15,7 +15,6 @@ import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryUtil;
 //? if >=1.21.5 {
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.opengl.GlTexture;
 import com.mojang.blaze3d.textures.GpuTexture;
 //?} else {
 /^import com.mojang.blaze3d.platform.GlStateManager;
@@ -88,16 +87,7 @@ final class GlChromaPass implements ChromaBackend {
         } catch (IllegalStateException e) {
             return 0;
         }
-        if (texture.isClosed()) return 0;
-        // The validation layer of NeoForge gives a wrapper of the GL texture.
-        while (!(texture instanceof GlTexture)) {
-            try {
-                texture = (GpuTexture) texture.getClass().getMethod("getRealTexture").invoke(texture);
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException("the atlas texture is not a GL texture: " + texture.getClass().getName(), e);
-            }
-        }
-        return ((GlTexture) texture).glId();
+        return texture.isClosed() ? 0 : DeviceApi.glId(texture);
         //?} else {
         /^return atlas.getId();
         ^///?}
@@ -182,6 +172,7 @@ final class GlChromaPass implements ChromaBackend {
                 GlStateManager._disableDepthTest();
                 GlStateManager._disableScissorTest();
                 GlStateManager._disableCull();
+                GlStateManager._colorMask(true, true, true, true);
                 GlStateManager._glUseProgram(PROGRAM.id());
                 turnBytes.clear();
                 turnBytes.asFloatBuffer().put(turns);

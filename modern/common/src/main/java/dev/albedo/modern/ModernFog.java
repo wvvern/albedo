@@ -34,9 +34,8 @@ public final class ModernFog {
      * @return null when the fog keeps its vanilla color
      */
     private static float[] rgb(Camera camera) {
-        if (fogHidesSky(camera)) return null;
+        if (fogHidesSky(camera) || ModernSky.shaderPackInUse()) return null;
         SkyImage img = ModernSky.image();
-        if (img != null && ModernSky.vanillaWithPack()) return null;
         net.minecraft.client.multiplayer.ClientLevel level = Minecraft.getInstance().level;
         if (level == null || level.dimension() != net.minecraft.world.level.Level.OVERWORLD) img = null;
         return img != null ? img.fogRgb(ModernSky.turn(img), ModernSky.cameraYaw(), ModernSky.brightness(img)) : Albedo.currentPolicy().skyRgb();

@@ -18,6 +18,10 @@ public interface Platform {
         return true;
     }
 
+    default boolean shaderPackInUse() {
+        return false;
+    }
+
     void rebuildChunks();
 
     void showMessage(String message);

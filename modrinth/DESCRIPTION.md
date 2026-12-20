@@ -20,7 +20,7 @@ Press `F9` in-game and select Albedo, or open it from Mod Menu or the mods list.
 
 - Some multiplayer servers ban Fullbright or team coloring. Check server rules; you can disable Albedo per server.
 - When using a shader pack, the shader usually overrides sky and lighting.
-- OptiFine is supported on 1.8.9 only (enable OptiFine's Sky option for custom skies).
+- OptiFine is supported on 1.8.9 and 1.12.2 (enable OptiFine's Sky option for custom skies).
 - On 1.21.2 and newer, clouds can be hidden but not recolored.
 
 ## Versions

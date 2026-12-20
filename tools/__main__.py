@@ -14,7 +14,7 @@ COMMANDS = {
     "release-notes": ("tools.release_notes", "print the CHANGELOG.md section for a version"),
     "ci-matrix": ("tools.ci_matrix", "print CI build and upload matrices"),
     "harness": ("tools.harness.run", "run headless test suites on target clients"),
-    "optifine": ("tools.harness.optifine", "run the 1.8.9 harness jar with OptiFine"),
+    "optifine": ("tools.harness.optifine", "run a legacy harness jar with OptiFine"),
 }
 
 

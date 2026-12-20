@@ -85,10 +85,7 @@ final class LegacyChromaTarget implements ChromaFrames.Target<AbstractTexture> {
     public void texels(ChromaTexels.Level[] levels) {
         withState(framebuffer, () -> {
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, texels);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
+            LegacyGl.resetUnpack();
             for (int level = 0; level < size.levels; level++) {
                 ByteBuffer bytes = BufferUtils.createByteBuffer(levels[level].texels.length * 4);
                 ChromaTexels.rgba(levels[level].texels, bytes);
@@ -201,9 +198,7 @@ final class LegacyChromaTarget implements ChromaFrames.Target<AbstractTexture> {
 
     static void withState(int framebuffer, Runnable work) {
         int framebufferBefore = GL11.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING);
-        int programBefore = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-        // A deleted program is gone once another one is in use, and setting it again would be a GL error.
-        if (programBefore != 0 && GL20.glGetProgrami(programBefore, GL20.GL_DELETE_STATUS) == GL11.GL_TRUE) programBefore = 0;
+        int programBefore = LegacyGl.currentProgram();
         int unitBefore = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
         GL13.glActiveTexture(GL13.GL_TEXTURE0);
         int texture0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
@@ -225,7 +220,7 @@ final class LegacyChromaTarget implements ChromaFrames.Target<AbstractTexture> {
             GL13.glActiveTexture(GL13.GL_TEXTURE0);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture0);
             GL13.glActiveTexture(unitBefore);
-            GL20.glUseProgram(programBefore);
+            LegacyGl.restoreProgram(programBefore);
         }
     }
 

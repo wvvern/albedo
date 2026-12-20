@@ -22,19 +22,19 @@ public abstract class SkyLayersMixin {
 
     @Inject(method = "renderDarkDisc", at = @At("HEAD"), cancellable = true)
     private void albedo$darkDisc(com.mojang.renderpearl.api.commands.RenderPass pass, CallbackInfo ci) {
-        if (ModernSky.active()) ci.cancel();
+        if (ModernSky.replacedDisc()) ci.cancel();
     }
 
     @Inject(method = "renderSunriseAndSunset", at = @At("HEAD"), cancellable = true)
     private void albedo$sunrise(com.mojang.renderpearl.api.commands.RenderPass pass, com.mojang.blaze3d.vertex.PoseStack pose, float angle,
                                 org.joml.Vector4fc color, CallbackInfo ci) {
-        if (ModernSky.active()) ci.cancel();
+        if (ModernSky.replacedDisc()) ci.cancel();
     }
 
     @Inject(method = "renderStars", at = @At("HEAD"), cancellable = true)
     private void albedo$stars(com.mojang.renderpearl.api.commands.RenderPass pass, float brightness, com.mojang.blaze3d.vertex.PoseStack pose,
                               CallbackInfo ci) {
-        if (ModernSky.hidesStars()) ci.cancel();
+        if (ModernSky.hidesStarsThisPass()) ci.cancel();
     }
 }
 //?} elif >=1.21.6 {
@@ -48,17 +48,17 @@ public abstract class SkyLayersMixin {
 
     @Inject(method = "renderDarkDisc", at = @At("HEAD"), cancellable = true)
     private void albedo$darkDisc(CallbackInfo ci) {
-        if (ModernSky.active()) ci.cancel();
+        if (ModernSky.replacedDisc()) ci.cancel();
     }
 
     @Inject(method = "renderSunriseAndSunset", at = @At("HEAD"), cancellable = true)
     private void albedo$sunrise(CallbackInfo ci) {
-        if (ModernSky.active()) ci.cancel();
+        if (ModernSky.replacedDisc()) ci.cancel();
     }
 
     @Inject(method = "renderStars", at = @At("HEAD"), cancellable = true)
     private void albedo$stars(CallbackInfo ci) {
-        if (ModernSky.hidesStars()) ci.cancel();
+        if (ModernSky.hidesStarsThisPass()) ci.cancel();
     }
 }
 *///?}

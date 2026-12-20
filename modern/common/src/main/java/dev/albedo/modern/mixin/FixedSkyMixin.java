@@ -1,16 +1,17 @@
 package dev.albedo.modern.mixin;
 
 //? if gl_fixed {
-/*import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.PoseStack;
+/*import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.math.Matrix4f;
 import dev.albedo.modern.FixedSky;
 import dev.albedo.modern.ModernSky;
+import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -20,32 +21,28 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 // solid world draws after the cutout layer.
 @Mixin(LevelRenderer.class)
 public abstract class FixedSkyMixin {
-    // The vertex buffer draws of renderSky are the sky disc, the stars and the dark lower disc, in this order.
-    @Redirect(method = "renderSky", at = @At(value = "INVOKE", ordinal = 0,
+    @Shadow @Nullable private VertexBuffer skyBuffer;
+    @Shadow @Nullable private VertexBuffer starBuffer;
+    @Shadow @Nullable private VertexBuffer darkBuffer;
+
+    @Redirect(method = "renderSky", at = @At(value = "INVOKE",
             target = "Lcom/mojang/blaze3d/vertex/VertexBuffer;draw(Lcom/mojang/math/Matrix4f;I)V"))
-    private void albedo$sky(VertexBuffer buffer, Matrix4f matrix, int mode) {
-        if (!FixedSky.draw(matrix)) buffer.draw(matrix, mode);
+    private void albedo$skyBuffer(VertexBuffer buffer, Matrix4f matrix, int mode) {
+        if (buffer == skyBuffer) {
+            if (!FixedSky.draw(matrix)) buffer.draw(matrix, mode);
+        } else if (buffer == starBuffer) {
+            if (!ModernSky.hidesStarsThisPass()) buffer.draw(matrix, mode);
+        } else if (buffer == darkBuffer) {
+            if (!ModernSky.replacedDisc()) buffer.draw(matrix, mode);
+        } else {
+            buffer.draw(matrix, mode);
+        }
     }
 
-    @Redirect(method = "renderSky", at = @At(value = "INVOKE", ordinal = 1,
-            target = "Lcom/mojang/blaze3d/vertex/VertexBuffer;draw(Lcom/mojang/math/Matrix4f;I)V"))
-    private void albedo$stars(VertexBuffer buffer, Matrix4f matrix, int mode) {
-        if (!ModernSky.hidesStarsThisPass()) buffer.draw(matrix, mode);
-    }
-
-    @Redirect(method = "renderSky", at = @At(value = "INVOKE", ordinal = 2,
-            target = "Lcom/mojang/blaze3d/vertex/VertexBuffer;draw(Lcom/mojang/math/Matrix4f;I)V"))
-    private void albedo$darkDisc(VertexBuffer buffer, Matrix4f matrix, int mode) {
-        if (!ModernSky.replacedDisc()) buffer.draw(matrix, mode);
-    }
-
-    // The first mesh that renderSky uploads is the sunrise fan, and the glow layers of the custom sky take its place.
-    @Redirect(method = "renderSky", at = @At(value = "INVOKE", ordinal = 0,
-            target = "Lcom/mojang/blaze3d/vertex/BufferUploader;end(Lcom/mojang/blaze3d/vertex/BufferBuilder;)V"))
-    private void albedo$sunrise(BufferBuilder builder) {
-        // The builder keeps the mesh until the next upload takes it, so a mesh that does not draw is taken here.
-        if (ModernSky.replacedDisc()) builder.popNextBuffer();
-        else BufferUploader.end(builder);
+    @Redirect(method = "renderSky", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/DimensionSpecialEffects;getSunriseColor(FF)[F"))
+    private float[] albedo$sunrise(DimensionSpecialEffects effects, float timeOfDay, float partialTick) {
+        return ModernSky.replacedDisc() ? null : effects.getSunriseColor(timeOfDay, partialTick);
     }
 
     @Inject(method = "renderChunkLayer", at = @At("TAIL"), require = 0)

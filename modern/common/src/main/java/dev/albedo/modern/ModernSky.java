@@ -23,6 +23,7 @@ public final class ModernSky {
     private ModernSky() {}
 
     static void frameStart() {
+        replacedDisc = false;
         //? if gl_fixed {
         /*FixedSky.frameStart();
         *///?}
@@ -35,23 +36,14 @@ public final class ModernSky {
         *///?}
     }
 
-    /** The custom sky of this frame, or null. */
+    /** The custom sky of this frame, or null when no custom sky applies or a shader pack owns the sky. */
     static SkyImage image() {
+        if (shaderPackInUse()) return null;
         //? if renderpearl {
         return PearlSky.image();
         //?} else {
         /*return Albedo.skyImage();
         *///?}
-    }
-
-    /** True when the custom sky replaces the vanilla sky disc in this frame. */
-    public static boolean active() {
-        return image() != null && !vanillaWithPack();
-    }
-
-    public static boolean hidesStars() {
-        SkyImage img = image();
-        return img != null && !vanillaWithPack() && img.design().celestial() == SkyDesign.Celestial.HIDE;
     }
 
     /** Records whether the custom sky drew in place of the sky disc of this sky pass; the families with a disc call this. */
@@ -66,7 +58,8 @@ public final class ModernSky {
 
     /** True when the custom sky drew in this sky pass and hides the vanilla stars. */
     public static boolean hidesStarsThisPass() {
-        return replacedDisc && hidesStars();
+        SkyImage img = image();
+        return replacedDisc && img != null && img.design().celestial() == SkyDesign.Celestial.HIDE;
     }
 
     /** True when the image draws with the sky shader in this frame: the design and the setting permit it, and no shader pack draws the sky. */
@@ -74,45 +67,67 @@ public final class ModernSky {
         return img.drawsSharp() && !shaderPackInUse();
     }
 
-    /** True when the vanilla sky draws in place of the custom sky, because the GL families do not draw it with a shader pack. */
-    static boolean vanillaWithPack() {
-        //? if gl_sky {
-        /*return shaderPackInUse();
-        *///?} else {
-        return false;
-        //?}
-    }
-
-    /** Iris with a shader pack draws the sky in its own way, so the sky then draws from the baked texture, or stays vanilla in the GL families. */
+    /** True when Iris or OptiFine has a shader pack active, in which case the shader pack owns the sky and fog. */
     static boolean shaderPackInUse() {
-        if (IrisProbe.IRIS == null) return false;
-        try {
-            return (Boolean) IrisProbe.IN_USE.invoke(IrisProbe.IRIS);
-        } catch (ReflectiveOperationException e) {
-            return false;
-        }
+        return ShaderProbe.inUse();
     }
 
-    /** The Iris API, which the first call of {@link #shaderPackInUse} looks up; {@code IRIS} is null without Iris. */
-    private static final class IrisProbe {
-        static final Object IRIS;
-        static final Method IN_USE;
+    /** Looks up Iris and OptiFine shader APIs reflectively without latching null during early initialization. */
+    private static final class ShaderProbe {
+        private static final Method IRIS_INSTANCE;
+        private static final Method IRIS_IN_USE;
+        private static final Method OPTIFINE_SHADERS;
+        private static volatile Object iris;
 
         static {
-            Object iris = null;
+            Method getInstance = null;
             Method inUse = null;
-            try {
-                Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
-                iris = api.getMethod("getInstance").invoke(null);
-                inUse = api.getMethod("isShaderPackInUse");
-            } catch (ReflectiveOperationException | LinkageError e) {
-                iris = null;
+            for (String name : new String[]{"net.irisshaders.iris.api.v0.IrisApi", "net.coderbot.iris.api.v0.IrisApi"}) {
+                try {
+                    Class<?> api = Class.forName(name);
+                    getInstance = api.getMethod("getInstance");
+                    inUse = api.getMethod("isShaderPackInUse");
+                    break;
+                } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+                    getInstance = null;
+                    inUse = null;
+                }
             }
-            IRIS = iris;
-            IN_USE = inUse;
+            IRIS_INSTANCE = getInstance;
+            IRIS_IN_USE = inUse;
+            Method optifine = null;
+            try {
+                optifine = Class.forName("net.optifine.Config").getMethod("isShaders");
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+                optifine = null;
+            }
+            OPTIFINE_SHADERS = optifine;
         }
 
-        private IrisProbe() {}
+        private ShaderProbe() {}
+
+        static boolean inUse() {
+            if (IRIS_IN_USE != null) {
+                try {
+                    Object instance = iris;
+                    if (instance == null) {
+                        instance = IRIS_INSTANCE.invoke(null);
+                        if (instance != null) iris = instance;
+                    }
+                    if (instance != null && Boolean.TRUE.equals(IRIS_IN_USE.invoke(instance))) return true;
+                } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+                    // Fall through to OptiFine check or false.
+                }
+            }
+            if (OPTIFINE_SHADERS != null) {
+                try {
+                    return Boolean.TRUE.equals(OPTIFINE_SHADERS.invoke(null));
+                } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+                    return false;
+                }
+            }
+            return false;
+        }
     }
 
     /** The factor of the sky and fog colors for the time of day and the weather, 1 for a sky that stays bright. */

@@ -18,21 +18,31 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class Policy {
-    public static final Policy DISABLED = new Policy(null);
+    public static final Policy DISABLED = new Policy(null, false);
 
     private final Profile profile; // null when disabled
+    private final boolean shaderPack;
     private final ConcurrentHashMap<TextureKey, Appearance> cache = new ConcurrentHashMap<TextureKey, Appearance>();
 
-    private Policy(Profile profile) {
+    private Policy(Profile profile, boolean shaderPack) {
         this.profile = profile;
+        this.shaderPack = shaderPack;
     }
 
     public static Policy of(Config config) {
-        return config.enabled() ? new Policy(config.activeProfile()) : DISABLED;
+        return of(config, false);
+    }
+
+    public static Policy of(Config config, boolean shaderPack) {
+        return config.enabled() ? new Policy(config.activeProfile(), shaderPack) : DISABLED;
     }
 
     public static Policy of(Profile profile) {
-        return new Policy(profile);
+        return of(profile, false);
+    }
+
+    public static Policy of(Profile profile, boolean shaderPack) {
+        return new Policy(profile, shaderPack);
     }
 
     public enum SkyStyle {
@@ -43,7 +53,8 @@ public final class Policy {
 
     public boolean sameTextures(Policy other) {
         if (profile == null || other.profile == null) return profile == other.profile;
-        return textureLooks(profile).equals(textureLooks(other.profile)) && profile.is(Toggle.FOLIAGE) == other.profile.is(Toggle.FOLIAGE);
+        return textureLooks(profile, shaderPack).equals(textureLooks(other.profile, other.shaderPack))
+                && profile.is(Toggle.FOLIAGE) == other.profile.is(Toggle.FOLIAGE);
     }
 
     public boolean sameMeshes(Policy other) {
@@ -52,11 +63,19 @@ public final class Policy {
     }
 
     // Exclude non-texture settings so editing them does not trigger texture repaints.
-    private static Map<Category, CategorySettings> textureLooks(Profile p) {
+    private static Map<Category, CategorySettings> textureLooks(Profile p, boolean shaderPack) {
         Map<Category, CategorySettings> out = new EnumMap<Category, CategorySettings>(Category.class);
         out.putAll(p.configured());
-        CategorySettings sky = out.get(Category.SKY);
-        if (sky != null) out.put(Category.SKY, sky.withSky(sky.sky().texturesOnly()).withOwnSkies(OwnSkies.NONE));
+        if (shaderPack) {
+            out.remove(Category.SKY);
+        } else {
+            CategorySettings sky = out.get(Category.SKY);
+            if (sky != null) {
+                CategorySettings normalized = sky.withSky(sky.sky().texturesOnly()).withOwnSkies(OwnSkies.NONE);
+                if (normalized.equals(CategorySettings.UNTOUCHED)) out.remove(Category.SKY);
+                else out.put(Category.SKY, normalized);
+            }
+        }
         out.put(Category.PARTICLES, p.get(Category.PARTICLES).withItemBits(false));
         out.put(Category.PLAYERS, p.get(Category.PLAYERS).withTeams(Teams.OFF));
         return out;
@@ -73,9 +92,18 @@ public final class Policy {
 
     private Appearance resolve(TextureKey key) {
         Category c = key.category();
+        if (c == Category.OTHER) return Appearance.ORIGINAL;
         if (c == Category.COLORMAPS) {
             // Biome colormaps tint grass/leaves; flattening them is the renderer-independent half of tint removal.
             return removeTint(Category.BLOCKS) ? Appearance.solid(0xFFFFFFFF) : Appearance.ORIGINAL;
+        }
+        if (c == Category.SKY && shaderPack) {
+            // Shader packs own the sky dome, celestials, and atmospheric fog.
+            return Appearance.ORIGINAL;
+        }
+        if (c == Category.BLOCKS && !profile.is(Toggle.FOLIAGE) && Foliage.matches(key.id())) {
+            // World toggle takes priority over block groups; zero alpha is skipped by cutout rendering on every version.
+            return Appearance.of(Appearance.Mode.HIDDEN);
         }
         CategorySettings s = profile.get(c);
         Rule group = s.ruleFor(key.id());
@@ -83,11 +111,7 @@ public final class Policy {
         // A group for a full 1.8.9 sheet, such as "particles", covers each tile that no group names.
         if (sheet != null) group = s.ruleFor(sheet.id());
         if (group == null) {
-            // Groups win; otherwise two world-wide decisions come before the category's look.
-            if (c == Category.BLOCKS && !profile.is(Toggle.FOLIAGE) && Foliage.matches(key.id())) {
-                // Invisible plants: zero alpha is skipped by cutout rendering on every version.
-                return Appearance.of(Appearance.Mode.HIDDEN);
-            }
+            // Groups win; otherwise the two sky decisions come before the category's look.
             if (c == Category.SKY && overridesSky() && !key.id().contains("end_sky")) {
                 // A flat sky has no sun, moon or stars; the End's sky texture takes the flat color instead.
                 return Appearance.of(Appearance.Mode.HIDDEN);
@@ -102,7 +126,11 @@ public final class Policy {
     }
 
     public boolean cloudsHidden() {
-        return profile != null && profile.get(Category.CLOUDS).appearance().mode() == Appearance.Mode.HIDDEN;
+        return profile != null && cloudsHidden(profile);
+    }
+
+    public static boolean cloudsHidden(Profile profile) {
+        return profile.get(Category.CLOUDS).style() == Appearance.Mode.HIDDEN;
     }
 
     public boolean removeTint(Category c) {
@@ -127,8 +155,8 @@ public final class Policy {
     }
 
     public SkyStyle skyStyle() {
-        if (profile == null) return SkyStyle.VANILLA;
-        switch (profile.get(Category.SKY).appearance().mode()) {
+        if (profile == null || shaderPack) return SkyStyle.VANILLA;
+        switch (profile.get(Category.SKY).style()) {
             case SOLID: return SkyStyle.FLAT;
             case LAYERS: return SkyStyle.LAYERS;
             default: return SkyStyle.VANILLA;

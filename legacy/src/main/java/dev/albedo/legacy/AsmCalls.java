@@ -15,6 +15,10 @@ final class AsmCalls {
                 && (call.name.equals(mcpName) || call.name.equals(srgName));
     }
 
+    static boolean isOptiFineType(String owner, String simpleName) {
+        return owner.equals(simpleName) || owner.endsWith("/" + simpleName);
+    }
+
     static MethodInsnNode invokeStatic(String owner, String name, String desc) {
         return new MethodInsnNode(Opcodes.INVOKESTATIC, owner, name, desc, false);
     }

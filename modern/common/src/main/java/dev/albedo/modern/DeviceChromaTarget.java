@@ -129,11 +129,7 @@ final class DeviceChromaTarget implements ChromaBackend.Target {
             }
         }
         if (sprites != null) sprites.close();
-        //? if renderpearl {
-        sprites = PearlPipeline.vertexBuffer("Albedo Chroma sprites", vertices);
-        //?} else {
-        /*sprites = DeviceApi.vertexBuffer("Albedo Chroma sprites", vertices);
-        *///?}
+        sprites = DeviceApi.vertexBuffer("Albedo Chroma sprites", vertices);
     }
 
     @Override

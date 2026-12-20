@@ -5,6 +5,8 @@ import dev.albedo.core.config.CategorySettings;
 import dev.albedo.core.config.Config;
 import dev.albedo.core.config.ConfigCodec;
 import dev.albedo.core.config.ConfigFixtures;
+import dev.albedo.core.config.OwnSkies;
+import dev.albedo.core.config.Presets;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.Rule;
 import dev.albedo.core.config.SkyDesign;
@@ -126,5 +128,80 @@ class PolicyTest {
         assertEquals(Policy.SkyStyle.LAYERS, a.skyStyle());
         assertNull(a.skyRgb(), "the flat sky color is only for Color");
         assertFalse(Appearance.of(Appearance.Mode.LAYERS).changesPixels());
+    }
+
+    @Test
+    void foliageOverridesBlockGroupsInThemesAndCustomProfiles() {
+        for (String name : new String[]{"bedwars", "blue-hour", "woodblock", "october"}) {
+            Profile hidden = Presets.all().get(name).with(Toggle.FOLIAGE, false);
+            Policy policy = Policy.of(hidden);
+            for (String plant : new String[]{
+                "block/short_grass", "block/tall_grass_top", "block/poppy", "block/dandelion",
+                "block/torchflower", "block/pink_petals", "blocks/flower_rose", "blocks/tallgrass",
+            }) {
+                assertEquals(Appearance.Mode.HIDDEN, policy.appearanceFor(TextureClassifier.classify("minecraft:" + plant)).mode(),
+                        name + ":" + plant);
+            }
+            assertNotEquals(Appearance.Mode.HIDDEN,
+                    policy.appearanceFor(TextureClassifier.classify("minecraft:block/flower_pot")).mode(), name + ":flower_pot");
+        }
+        Rule keepPoppy = new Rule("Poppy", Collections.singletonList("poppy"), Appearance.ORIGINAL, false);
+        Profile base = Config.defaults().activeProfile()
+                .with(Category.BLOCKS, CategorySettings.UNTOUCHED.withRules(Collections.singletonList(keepPoppy)));
+        assertEquals(Appearance.Mode.HIDDEN,
+                Policy.of(base.with(Toggle.FOLIAGE, false)).appearanceFor(TextureClassifier.classify("minecraft:block/poppy")).mode());
+        assertEquals(Appearance.Mode.ORIGINAL,
+                Policy.of(base.with(Toggle.FOLIAGE, true)).appearanceFor(TextureClassifier.classify("minecraft:block/poppy")).mode());
+    }
+
+    @Test
+    void shaderPackYieldsSkyFogAndCelestialsWhileKeepingBlockRecoloring() {
+        Profile flat = Config.defaults().activeProfile(); // quake-white has SOLID sky
+        Policy noShader = Policy.of(flat, false);
+        Policy withShader = Policy.of(flat, true);
+        assertEquals(Policy.SkyStyle.FLAT, noShader.skyStyle());
+        assertEquals(Policy.SkyStyle.VANILLA, withShader.skyStyle());
+        assertFalse(withShader.overridesSky());
+        assertNull(withShader.skyRgb());
+        assertNull(withShader.skyDesign());
+        assertFalse(noShader.sameTextures(withShader));
+        for (String skyTex : new String[]{
+            "minecraft:textures/environment/sun.png",
+            "minecraft:textures/environment/moon_phases.png",
+            "minecraft:textures/environment/end_sky.png",
+        }) {
+            assertEquals(Appearance.Mode.ORIGINAL, withShader.appearanceFor(TextureClassifier.classify(skyTex)).mode(), skyTex);
+        }
+        assertEquals(Appearance.Mode.SOLID, withShader.appearanceFor(TextureClassifier.classify("minecraft:block/stone")).mode());
+
+        // Vanilla-sky profile (even with saved custom skies): toggling shaderPack does not mark textures changed.
+        Profile minimal = Presets.all().get("minimal");
+        assertTrue(Policy.of(minimal, false).sameTextures(Policy.of(minimal, true)));
+        Profile withSavedSky = minimal.with(Category.SKY,
+                CategorySettings.UNTOUCHED.withOwnSkies(new OwnSkies(Collections.singletonList(SkyPresets.DUSK), 0)));
+        assertTrue(Policy.of(withSavedSky, false).sameTextures(Policy.of(withSavedSky, true)));
+
+        // Category.OTHER (including PBR maps) always resolves to ORIGINAL.
+        assertEquals(Appearance.Mode.ORIGINAL,
+                noShader.appearanceFor(TextureClassifier.classify("minecraft:block/stone_n")).mode());
+        assertEquals(Appearance.Mode.ORIGINAL,
+                noShader.appearanceFor(TextureClassifier.classify("minecraft:block/stone_s")).mode());
+    }
+
+    @Test
+    void cloudsHiddenAndSkyStyleRespectOnlyGroups() {
+        CategorySettings cloudsOnlyGroups = CategorySettings.UNTOUCHED
+                .withAppearance(Appearance.of(Appearance.Mode.HIDDEN))
+                .withOnlyGroups(true);
+        CategorySettings skyOnlyGroups = CategorySettings.UNTOUCHED
+                .withAppearance(Appearance.solid(0xFF112233))
+                .withOnlyGroups(true);
+        Profile p = Presets.all().get("minimal").with(Category.CLOUDS, cloudsOnlyGroups).with(Category.SKY, skyOnlyGroups);
+        Policy policy = Policy.of(p);
+        assertFalse(policy.cloudsHidden());
+        assertFalse(Policy.cloudsHidden(p));
+        assertEquals(Policy.SkyStyle.VANILLA, policy.skyStyle());
+        assertFalse(policy.overridesSky());
+        assertNull(policy.skyRgb());
     }
 }

@@ -8,7 +8,6 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import dev.albedo.core.Albedo;
 import dev.albedo.core.DevMode;
 import dev.albedo.core.sky.SkyDefer;
 import dev.albedo.core.sky.SkyImage;
@@ -52,8 +51,14 @@ public final class PrecompiledSky {
 
     // Draws the sky in its own render pass in place of the vanilla disc, and returns false when there is no custom sky.
     public static boolean draw() {
-        SkyImage img = Albedo.skyImage();
-        if (img == null) return false;
+        boolean drawn = drawSphere();
+        ModernSky.discDrawn(drawn);
+        return drawn;
+    }
+
+    private static boolean drawSphere() {
+        SkyImage img = ModernSky.image();
+        if (img == null || ModernFog.skySkipped(ModernSky.mainCamera())) return false;
         DynamicTexture texture = BakedSkyTexture.upload(img);
         if (sphere == null) sphere = buildSphere();
         boolean sharp = PrecompiledSharpSky.prepare(img);

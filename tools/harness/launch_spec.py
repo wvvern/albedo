@@ -2,6 +2,7 @@
 
 import json
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -14,8 +15,8 @@ OWN_JVM_ARGUMENTS = ("-Djava.class.path=", protocol.JVM_PROPERTY, "-Xmx", "-Xms"
 # Java 9+ supports @argfile; Java 8 receives the long classpath via CLASSPATH instead.
 FIRST_ARGUMENT_FILE_JAVA = 9
 # Display/session variables always come from headless.game_environment, never from the prepare step.
-SESSION_PREFIXES = ("DISPLAY", "WAYLAND_", "XDG_", "SWAYSOCK", "HYPRLAND_", "SDL_", "DBUS_")
-SHELL_VARIABLES = ("PWD", "OLDPWD", "_")
+SESSION_PREFIXES = ("DISPLAY", "WAYLAND_", "XDG_", "SWAYSOCK", "I3SOCK", "HYPRLAND_", "SDL_", "DBUS_", "MISE_", "__MISE_")
+SHELL_VARIABLES = ("PWD", "OLDPWD", "_", "SHLVL")
 
 
 @dataclass(frozen=True)
@@ -46,7 +47,7 @@ def read(file: Path) -> Spec:
     )
 
 
-def added_environment(spec: Spec, base: dict[str, str]) -> dict[str, str]:
+def added_environment(spec: Spec, base: Mapping[str, str]) -> dict[str, str]:
     """Extract env vars added by Gradle's run task (e.g. Forge MOD_CLASSES), excluding session/shell noise."""
     return {
         name: value
@@ -59,7 +60,15 @@ def argument_file_line(argument: str) -> str:
     return '"' + argument.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def launch(spec: Spec, target: Target, harness: Path, run_dir: Path, heap: str, processors: int) -> Launch:
+def launch(
+    spec: Spec,
+    target: Target,
+    harness: Path,
+    run_dir: Path,
+    heap: str,
+    processors: int,
+    base_env: Mapping[str, str] | None = None,
+) -> Launch:
     jvm_args = [argument for argument in spec.jvm_args if not argument.startswith(OWN_JVM_ARGUMENTS)]
     own = [
         f"-Dmenu.press={Path(__file__).with_name('press.py')}",
@@ -68,7 +77,7 @@ def launch(spec: Spec, target: Target, harness: Path, run_dir: Path, heap: str, 
         f"-XX:ActiveProcessorCount={processors}",
     ]
     args = [argument.replace(str(spec.cwd), str(run_dir)) for argument in spec.args]
-    environment = added_environment(spec, dict(os.environ))
+    environment = added_environment(spec, os.environ if base_env is None else base_env)
     class_path = os.pathsep.join(spec.class_path)
     if target.java >= FIRST_ARGUMENT_FILE_JAVA:
         argument_file = harness / "launch.args"

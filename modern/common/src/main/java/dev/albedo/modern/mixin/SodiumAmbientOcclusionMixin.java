@@ -1,5 +1,6 @@
 package dev.albedo.modern.mixin;
 
+//? if >=26.1 {
 import dev.albedo.modern.ModernHooks;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -15,3 +16,4 @@ public abstract class SodiumAmbientOcclusionMixin {
         if (!ModernHooks.sodiumShading()) cir.setReturnValue(false);
     }
 }
+//?}

@@ -9,8 +9,6 @@ import net.minecraft.client.renderer.texture.TextureUtil;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.ForgeVersion;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -18,7 +16,6 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 
 final class LegacyPlatform implements Platform {
-    private static final Logger LOG = LogManager.getLogger("albedo");
     private static final int CHUNK_BLOCKS = 16;
     private static final int TOP_Y = 255;
 
@@ -32,9 +29,14 @@ final class LegacyPlatform implements Platform {
         return Minecraft.getMinecraft() != null && Game.gameDir() != null ? new File(Game.gameDir(), "config") : new File("config");
     }
 
-    @Override public void info(String message) { LOG.info(message); }
+    @Override public void info(String message) { AsmCalls.LOG.info(message); }
 
-    @Override public void warn(String message, Throwable error) { LOG.warn(message, error); }
+    @Override public void warn(String message, Throwable error) { AsmCalls.LOG.warn(message, error); }
+
+    @Override
+    public boolean shaderPackInUse() {
+        return OptiFine.shaders();
+    }
 
     @Override
     public void reloadResources() {

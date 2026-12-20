@@ -1,5 +1,4 @@
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -7,6 +6,7 @@ from unittest import mock
 from tools.harness import headless, protocol
 from tools.harness.headless import Display
 from tools.report import ToolError
+from tools.tests.fixtures import temp_dir
 
 PLAYER = {
     "HOME": "/home/player",
@@ -79,9 +79,7 @@ class ConfigTest(unittest.TestCase):
 @unittest.skipIf(sys.platform == "win32", "POSIX-only")
 class PrivateRootTest(unittest.TestCase):
     def setUp(self):
-        temp = tempfile.TemporaryDirectory()
-        self.addCleanup(temp.cleanup)
-        self.top = Path(temp.name) / "albedo-harness-1000"
+        self.top = temp_dir(self) / "albedo-harness-1000"
         patch = mock.patch.object(headless, "HARNESS_ROOT", self.top / "albedo")
         patch.start()
         self.addCleanup(patch.stop)

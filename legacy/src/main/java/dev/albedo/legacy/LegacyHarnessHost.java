@@ -257,6 +257,7 @@ public final class LegacyHarnessHost implements HarnessHost {
 
     @Override
     public boolean cloudsDrawn() {
+        if (Albedo.currentPolicy().cloudsHidden()) return false;
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.gameSettings.shouldRenderClouds() == 0) return false;
         ITextureObject clouds = mc.getTextureManager().getTexture(new ResourceLocation("textures/environment/clouds.png"));

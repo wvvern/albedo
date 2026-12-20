@@ -14,13 +14,17 @@ import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyLayerSteps;
 import dev.albedo.core.sky.SkyProgram;
 import dev.albedo.core.sky.SkyTurn;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryUtil;
 //? if >=26.2 {
 import com.mojang.blaze3d.GpuFormat;
+import com.mojang.blaze3d.systems.CommandEncoder;
 //?} else {
-/^import com.mojang.blaze3d.textures.TextureFormat;
+/^import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.textures.TextureFormat;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL15;
+import org.lwjgl.opengl.GL21;
 ^///?}
 
 import java.nio.ByteBuffer;
@@ -49,18 +53,37 @@ final class PrecompiledSharpSky {
             ByteBuffer bytes = MemoryUtil.memCalloc(width * height * HALF_RGBA_BYTES);
             try {
                 bytes.asShortBuffer().put(img.terms());
-                RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture, bytes, 0, 0, 0, 0, width, height);
-                // The GL device sends the bytes of a write as unsigned bytes, so the GL sends them again as half floats to the texture that it binds; Vulkan copies the bytes as they are.
-                if (DeviceApi.isGl()) GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, width, height, GL11.GL_RGBA, GL30.GL_HALF_FLOAT, bytes);
+                CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
+                GpuBufferSlice staging = encoder.transientMemory().uploadStaging(bytes, 1L, GpuBuffer.USAGE_COPY_SRC);
+                encoder.copyBufferToTexture(staging, 0, 0, width, height, texture, 0, 0, width, height, 0, 0);
             } finally {
                 MemoryUtil.memFree(bytes);
             }
             //?} else {
             /^GpuTexture texture = RenderSystem.getDevice().createTexture(() -> label,
                     GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_COPY_DST, TextureFormat.RGBA8, width, height, 1, 1);
-            // The game has no half float format, so the GL gets the level again in half floats on the texture that this write binds.
-            DeviceApi.write(RenderSystem.getDevice().createCommandEncoder(), texture, ONE_TEXEL, 0, 1, 1);
-            GlTerms.texImage(img);
+            // The game before 26.2 has no half float format, so the GL uploads the level directly in half floats.
+            int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+            int unpackBuffer = GL11.glGetInteger(GL21.GL_PIXEL_UNPACK_BUFFER_BINDING);
+            int rowLength = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);
+            int skipRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
+            int skipPixels = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
+            int alignment = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
+            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+            int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+            try {
+                GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, 0);
+                GlStateManager._bindTexture(DeviceApi.glId(texture));
+                GlTerms.texImage(img);
+            } finally {
+                GlStateManager._bindTexture(previous);
+                GlStateManager._activeTexture(active);
+                GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, unpackBuffer);
+                GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, rowLength);
+                GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, skipRows);
+                GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, skipPixels);
+                GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, alignment);
+            }
             ^///?}
             return new Terms(texture, RenderSystem.getDevice().createTextureView(texture));
         }
@@ -89,10 +112,10 @@ final class PrecompiledSharpSky {
 
     // The bytes of the block of a frame for writeFrame, which the write copies at once, so one buffer serves all frames.
     private static final ByteBuffer FRAME_BYTES = MemoryUtil.memAlloc(SkyProgram.FLOATS * 4);
-    // One texel of 0 for the write that binds a new term texture.
-    private static final ByteBuffer ONE_TEXEL = MemoryUtil.memCalloc(4);
+    //? if >=26.2 {
     // The bytes of one RGBA texel of half floats.
     private static final int HALF_RGBA_BYTES = 8;
+    //?}
     private static GpuBuffer block;
     private static Terms terms;
     private static long blockSerial = -1;
@@ -134,7 +157,7 @@ final class PrecompiledSharpSky {
         if (blockSerial != img.serial()) {
             if (block != null) block.close();
             if (terms != null) terms.close();
-            block = upload(img.program().block(), "Albedo sky block");
+            block = DeviceApi.uniformBuffer("Albedo sky block", img.program().block());
             terms = Terms.upload(img, "Albedo sky terms");
             blockSerial = img.serial();
         }
@@ -165,17 +188,6 @@ final class PrecompiledSharpSky {
         RenderSystem.bindDefaultUniforms(pass);
         pass.setUniform("DynamicTransforms", transforms);
         DeviceApi.draw(pass, sphere, vertexCount);
-    }
-
-    // A uniform buffer with a block of a program, which writeFrame can change.
-    static GpuBuffer upload(float[] values, String label) {
-        ByteBuffer bytes = MemoryUtil.memAlloc(values.length * 4);
-        try {
-            bytes.asFloatBuffer().put(values);
-            return RenderSystem.getDevice().createBuffer(() -> label, GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, bytes);
-        } finally {
-            MemoryUtil.memFree(bytes);
-        }
     }
 }
 *///?}

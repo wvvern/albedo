@@ -1,11 +1,22 @@
 package dev.albedo.modern.mixin;
 
 //? if gl_core {
-/*import dev.albedo.modern.GlSky;
+/*import com.mojang.blaze3d.vertex.VertexBuffer;
+import dev.albedo.modern.GlSky;
 import dev.albedo.modern.ModernSky;
+import net.minecraft.client.renderer.ShaderInstance;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+//? if >=1.20.5 {
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+//?} else {
+/^import net.minecraft.client.renderer.DimensionSpecialEffects;
 import org.spongepowered.asm.mixin.injection.Redirect;
+^///?}
 //? if >=1.19.3 {
 import org.joml.Matrix4f;
 //?} else {
@@ -23,47 +34,48 @@ public abstract class GlRenderSkyMixin {
     /^private static final String DRAW = "Lcom/mojang/blaze3d/vertex/VertexBuffer;drawWithShader(Lcom/mojang/math/Matrix4f;Lcom/mojang/math/Matrix4f;"
             + "Lnet/minecraft/client/renderer/ShaderInstance;)V";
     ^///?}
+    private static final String SUNRISE = "Lnet/minecraft/client/renderer/DimensionSpecialEffects;getSunriseColor(FF)[F";
 
-    // The vertex buffer draws of renderSky are the sky disc, the stars and the dark lower disc, in this order.
-    @Redirect(method = "renderSky", at = @At(value = "INVOKE", ordinal = 0, target = DRAW))
-    private void albedo$sky(com.mojang.blaze3d.vertex.VertexBuffer buffer, Matrix4f modelView, Matrix4f projection,
-                            net.minecraft.client.renderer.ShaderInstance shader) {
-        if (!GlSky.draw(modelView, projection)) buffer.drawWithShader(modelView, projection, shader);
+    @Shadow @Nullable private VertexBuffer skyBuffer;
+    @Shadow @Nullable private VertexBuffer starBuffer;
+    @Shadow @Nullable private VertexBuffer darkBuffer;
+
+    //? if >=1.20.5 {
+    @WrapOperation(method = "renderSky", at = @At(value = "INVOKE", target = DRAW))
+    private void albedo$skyBuffer(VertexBuffer buffer, Matrix4f modelView, Matrix4f projection, ShaderInstance shader,
+                                  Operation<Void> original) {
+        if (buffer == skyBuffer) {
+            if (!GlSky.draw(modelView, projection)) original.call(buffer, modelView, projection, shader);
+        } else if (buffer == starBuffer) {
+            if (!ModernSky.hidesStarsThisPass()) original.call(buffer, modelView, projection, shader);
+        } else if (buffer == darkBuffer) {
+            if (!ModernSky.replacedDisc()) original.call(buffer, modelView, projection, shader);
+        } else {
+            original.call(buffer, modelView, projection, shader);
+        }
     }
 
-    @Redirect(method = "renderSky", at = @At(value = "INVOKE", ordinal = 1, target = DRAW))
-    private void albedo$stars(com.mojang.blaze3d.vertex.VertexBuffer buffer, Matrix4f modelView, Matrix4f projection,
-                              net.minecraft.client.renderer.ShaderInstance shader) {
-        if (!ModernSky.hidesStarsThisPass()) buffer.drawWithShader(modelView, projection, shader);
+    @ModifyExpressionValue(method = "renderSky", at = @At(value = "INVOKE", target = SUNRISE))
+    private float[] albedo$sunrise(float[] original) {
+        return ModernSky.replacedDisc() ? null : original;
+    }
+    //?} else {
+    /^@Redirect(method = "renderSky", at = @At(value = "INVOKE", target = DRAW))
+    private void albedo$skyBuffer(VertexBuffer buffer, Matrix4f modelView, Matrix4f projection, ShaderInstance shader) {
+        if (buffer == skyBuffer) {
+            if (!GlSky.draw(modelView, projection)) buffer.drawWithShader(modelView, projection, shader);
+        } else if (buffer == starBuffer) {
+            if (!ModernSky.hidesStarsThisPass()) buffer.drawWithShader(modelView, projection, shader);
+        } else if (buffer == darkBuffer) {
+            if (!ModernSky.replacedDisc()) buffer.drawWithShader(modelView, projection, shader);
+        } else {
+            buffer.drawWithShader(modelView, projection, shader);
+        }
     }
 
-    @Redirect(method = "renderSky", at = @At(value = "INVOKE", ordinal = 2, target = DRAW))
-    private void albedo$darkDisc(com.mojang.blaze3d.vertex.VertexBuffer buffer, Matrix4f modelView, Matrix4f projection,
-                                 net.minecraft.client.renderer.ShaderInstance shader) {
-        if (!ModernSky.replacedDisc()) buffer.drawWithShader(modelView, projection, shader);
-    }
-
-    // The first mesh that renderSky uploads is the sunrise fan.
-    //? if >=1.21 {
-    @Redirect(method = "renderSky", at = @At(value = "INVOKE", ordinal = 0,
-            target = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/MeshData;)V"))
-    private void albedo$sunrise(com.mojang.blaze3d.vertex.MeshData mesh) {
-        if (ModernSky.replacedDisc()) mesh.close();
-        else com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
-    }
-    //?} elif >=1.19 {
-    /^@Redirect(method = "renderSky", at = @At(value = "INVOKE", ordinal = 0,
-            target = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/BufferBuilder$RenderedBuffer;)V"))
-    private void albedo$sunrise(com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer mesh) {
-        if (ModernSky.replacedDisc()) mesh.release();
-        else com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
-    }
-    ^///?} else {
-    /^@Redirect(method = "renderSky", at = @At(value = "INVOKE", ordinal = 0,
-            target = "Lcom/mojang/blaze3d/vertex/BufferUploader;end(Lcom/mojang/blaze3d/vertex/BufferBuilder;)V"))
-    private void albedo$sunrise(com.mojang.blaze3d.vertex.BufferBuilder builder) {
-        if (ModernSky.replacedDisc()) builder.popNextBuffer();
-        else com.mojang.blaze3d.vertex.BufferUploader.end(builder);
+    @Redirect(method = "renderSky", at = @At(value = "INVOKE", target = SUNRISE))
+    private float[] albedo$sunrise(DimensionSpecialEffects effects, float timeOfDay, float partialTick) {
+        return ModernSky.replacedDisc() ? null : effects.getSunriseColor(timeOfDay, partialTick);
     }
     ^///?}
 }

@@ -16,8 +16,6 @@ import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.UniformType;
-import com.mojang.renderpearl.api.textures.AddressMode;
-import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import dev.albedo.core.shader.ShaderState;
@@ -58,8 +56,7 @@ final class SharpSky {
         }
 
         void bind(RenderPass pass) {
-            pass.setUniform("AlbedoTerms", view, RenderSystem.getSamplerCache().getSampler(AddressMode.REPEAT, AddressMode.CLAMP_TO_EDGE,
-                    FilterMode.LINEAR, FilterMode.LINEAR, false));
+            DeviceApi.bindSky(pass, "AlbedoTerms", view);
         }
 
         @Override
@@ -123,7 +120,7 @@ final class SharpSky {
         if (blockSerial != img.serial()) {
             if (block != null) block.close();
             if (terms != null) terms.close();
-            block = upload(img.program().block(), "Albedo sky block");
+            block = DeviceApi.uniformBuffer("Albedo sky block", img.program().block());
             terms = Terms.upload(img, "Albedo sky terms");
             blockSerial = img.serial();
         }
@@ -165,16 +162,6 @@ final class SharpSky {
         pass.setVertexBuffer(0, sphere.slice());
         pass.draw(vertexCount, 1, 0, 0);
         pass.popDebugGroup();
-    }
-
-    static GpuBuffer upload(float[] values, String label) {
-        ByteBuffer bytes = MemoryUtil.memAlloc(values.length * 4);
-        try {
-            bytes.asFloatBuffer().put(values);
-            return RenderSystem.getDevice().createBuffer(() -> label, GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, bytes);
-        } finally {
-            MemoryUtil.memFree(bytes);
-        }
     }
 }
 //?}

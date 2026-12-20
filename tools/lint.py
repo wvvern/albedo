@@ -39,6 +39,8 @@ CONDITION = re.compile(r"//\?.*(if|elif) ")
 VERSION = re.compile(r"[0-9]+\.[0-9]+(\.[0-9]+)?")
 BOUNDARY_TABLE = "tools/versions.md"
 NODE_PROPERTIES = project.node_properties_file("*")
+# 26.1+ is unobfuscated, so Loom does not remap Iris and keeps its nested jars.
+FIRST_UNOBFUSCATED = "26.1"
 # settings-ui is vendored and synced via its own repo.
 LIBRARY_LOCK = "settings-ui.lock"
 LIBRARY_COPY = re.compile(r"/(java|resources)/(dev/albedo/|assets/albedo_)settingsui/")
@@ -191,6 +193,17 @@ def modrinth_versions(tree: Tree) -> Iterator[Problem]:
                     yield Problem(file, f"{key} version {version} is outside minecraft_range_fabric")
 
 
+def iris_runtime_libs(tree: Tree) -> Iterator[Problem]:
+    """Ensure remapped modern nodes (< 26.1) with iris_fabric also define iris_libs_fabric."""
+    for file in tree.matching(NODE_PROPERTIES):
+        node = Path(file).parent.name
+        if project.version_key(node) >= project.version_key(FIRST_UNOBFUSCATED):
+            continue
+        properties = project.parse_properties(tree.text(file))
+        if properties.get("iris_fabric") and not properties.get("iris_libs_fabric"):
+            yield Problem(file, "remapped node with iris_fabric requires iris_libs_fabric")
+
+
 CHECKS: tuple[Callable[[Tree], Iterable[Problem]], ...] = (
     text_hygiene,
     mixin_handler_names,
@@ -198,6 +211,7 @@ CHECKS: tuple[Callable[[Tree], Iterable[Problem]], ...] = (
     condition_versions,
     node_files,
     modrinth_versions,
+    iris_runtime_libs,
 )
 
 

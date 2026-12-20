@@ -12,7 +12,6 @@ import net.minecraft.client.renderer.GlStateManager;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.ContextCapabilities;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
@@ -126,18 +125,22 @@ final class LegacySharpSky {
     }
 
     static void draw(Prepared sky, int sphere, float brightness) {
-        sky.program.use(BLOCK.set(sky.block), sky.terms, brightness);
-        GlStateManager.enableDepth();
-        GlStateManager.depthFunc(GL11.GL_LEQUAL);
-        GlStateManager.depthMask(false);
-        GlStateManager.enableBlend();
-        GlStateManager.blendFunc(GL11.GL_ONE, GL11.GL_ONE);
-        GlStateManager.disableCull();
-        GlStateManager.callList(sphere);
-        GlStateManager.enableCull();
-        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-        GlStateManager.disableBlend();
-        GL20.glUseProgram(0);
+        int programBefore = LegacyGl.currentProgram();
+        try {
+            sky.program.use(BLOCK.set(sky.block), sky.terms, brightness);
+            GlStateManager.enableDepth();
+            GlStateManager.depthFunc(GL11.GL_LEQUAL);
+            GlStateManager.depthMask(false);
+            GlStateManager.enableBlend();
+            GlStateManager.blendFunc(GL11.GL_ONE, GL11.GL_ONE);
+            GlStateManager.disableCull();
+            GlStateManager.callList(sphere);
+        } finally {
+            GlStateManager.enableCull();
+            GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            GlStateManager.disableBlend();
+            LegacyGl.restoreProgram(programBefore);
+        }
     }
 
     static int uploadTerms(SkyImage img) {
@@ -147,18 +150,12 @@ final class LegacySharpSky {
         bytes.asShortBuffer().put(img.terms());
         int texture = GlStateManager.generateTexture();
         // Unit 1 holds the lightmap, so the terms go on unit 0.
-        GlStateManager.setActiveTexture(GL13.GL_TEXTURE0);
-        GlStateManager.bindTexture(texture);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
-        GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
-        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
-        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
-        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
-        // GL30 has the same numbers as ARB_texture_float and ARB_half_float_pixel.
-        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA16F, width, height, 0, GL11.GL_RGBA, GL30.GL_HALF_FLOAT, bytes);
+        LegacyGl.withTexture0(texture, () -> {
+            LegacyGl.setSkyTextureParams();
+            LegacyGl.resetUnpack();
+            // GL30 has the same numbers as ARB_texture_float and ARB_half_float_pixel.
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA16F, width, height, 0, GL11.GL_RGBA, GL30.GL_HALF_FLOAT, bytes);
+        });
         return texture;
     }
 }

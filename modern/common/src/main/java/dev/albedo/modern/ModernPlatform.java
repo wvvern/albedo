@@ -85,6 +85,11 @@ final class ModernPlatform implements Platform {
     }
 
     @Override
+    public boolean shaderPackInUse() {
+        return ModernSky.shaderPackInUse();
+    }
+
+    @Override
     public void rebuildChunks() {
         // The same step as after a resource reload, which Sodium replaces with its own rebuild.
         //? if >=26.2 {

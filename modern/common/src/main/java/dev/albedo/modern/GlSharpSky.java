@@ -112,6 +112,7 @@ final class GlSharpSky {
         GlStateManager._enableDepthTest();
         GlStateManager._depthFunc(GL11.GL_LEQUAL);
         GlStateManager._depthMask(false);
+        GlStateManager._colorMask(true, true, true, true);
         GlStateManager._enableBlend();
         GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE);
         GlStateManager._disableCull();
@@ -127,6 +128,7 @@ final class GlSharpSky {
         GlStateManager._enableDepthTest();
         GlStateManager._depthFunc(GL11.GL_LEQUAL);
         GlStateManager._depthMask(false);
+        GlStateManager._colorMask(true, true, true, true);
         GlStateManager._disableBlend();
         GlStateManager._disableCull();
         sphere.draw();

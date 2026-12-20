@@ -1,0 +1,54 @@
+# Shader pack compatibility across Iris (modern) and OptiFine (legacy) with Complementary Unbound and BSL.
+# python -m tools harness fabric-26.3 --compat iris --shader-pack /path/to/pack.zip --suite shaders --out build/shaders
+# python -m tools optifine --mc 1.12.2 --variants default --shader-pack /path/to/pack.zip --suite shaders --out build/shaders-of
+wait 60
+mod off
+wait 160
+clouds shown
+screenshot s01-vanilla
+profile quake-white
+wait 200
+clouds hidden
+screenshot s02-quake-white
+# Close-up bedwars + foliage off against an obsidian backdrop verifies cutout hiding under shaders.
+modern: run fill -2 -60 -4 3 -56 -4 obsidian
+modern: run setblock 0 -60 -3 short_grass
+modern: run setblock 1 -60 -3 poppy
+modern: run setblock 0 -60 -2 poppy
+modern: run setblock 1 -60 -2 short_grass
+modern: run tp @p 1.0 -60 0.2 180 25
+legacy: run fill -2 4 -4 3 8 -4 minecraft:obsidian
+legacy: run setblock 0 4 -3 minecraft:tallgrass 1
+legacy: run setblock 1 4 -3 minecraft:red_flower
+legacy: run setblock 0 4 -2 minecraft:red_flower
+legacy: run setblock 1 4 -2 minecraft:tallgrass 1
+legacy: run tp @p 1.0 4 0.2 180 25
+profile bedwars
+foliage on
+waitsky
+wait 160
+keepframe
+screenshot s03-bedwars-foliage-on
+foliage off
+wait 160
+framechanged shader-bedwars-foliage
+screenshot s04-bedwars-foliage-off
+modern: run fill -2 -60 -4 3 -56 -2 air
+modern: run tp @p 0.5 -60 4.5 180 12
+legacy: run fill -2 4 -4 3 8 -2 minecraft:air
+legacy: run tp @p 0.5 4 4.5 180 12
+profile minimal
+sky nebula
+waitsky
+wait 200
+screenshot s05-minimal-nebula
+run time set 18000
+profile quake-black
+wait 200
+screenshot s06-night-quake-black
+run time set 6000
+mod off
+wait 200
+clouds shown
+screenshot s07-mod-off-restored
+quit

@@ -79,14 +79,19 @@ public final class LegacyHooks {
         LegacyChroma.frameEnd();
     }
 
-    static BufferedImage processSprite(String name, BufferedImage strip, TextureStore.Upload upload) {
+    static BufferedImage processSpriteIfChanged(String name, BufferedImage strip, TextureStore.Upload upload) {
         bootstrap();
         // A repaint loads the sprite with pixels that are already done: nothing to keep or change.
-        if (strip == null || Albedo.repainting()) return strip;
+        if (strip == null || Albedo.repainting()) return null;
         ReloadScreen.load();
         // OptiFine "Multitexture": the parent sprite loads this copy from the same, already changed, images.
-        if (name.endsWith(".spriteSingle")) return strip;
-        return process(name, strip, upload);
+        if (name.endsWith(".spriteSingle")) return null;
+        return processIfChanged(name, strip, upload);
+    }
+
+    static BufferedImage processSprite(String name, BufferedImage strip, TextureStore.Upload upload) {
+        BufferedImage changed = processSpriteIfChanged(name, strip, upload);
+        return changed != null ? changed : strip;
     }
 
     public static BufferedImage processTexture(SimpleTexture texture, ResourceLocation location, BufferedImage image) {
@@ -131,9 +136,14 @@ public final class LegacyHooks {
         return process(state.albedo$name(), image, new DownloadedTextureUpload(texture, state.albedo$location()));
     }
 
-    private static BufferedImage process(String location, BufferedImage image, TextureStore.Upload upload) {
+    private static BufferedImage processIfChanged(String location, BufferedImage image, TextureStore.Upload upload) {
         BufferedImage argb = BufferedImagePixels.toArgb(image);
-        return Albedo.processTexture(location, new BufferedImagePixels(argb), upload) ? argb : image;
+        return Albedo.processTexture(location, new BufferedImagePixels(argb), upload) ? argb : null;
+    }
+
+    private static BufferedImage process(String location, BufferedImage image, TextureStore.Upload upload) {
+        BufferedImage changed = processIfChanged(location, image, upload);
+        return changed != null ? changed : image;
     }
 
     public static void reloadBegin(int listeners) {
@@ -149,13 +159,9 @@ public final class LegacyHooks {
         DevMode.hookRan(TEXTURE_UPLOAD);
     }
 
-    static int[] quad(int[] vertexData) {
-        return shading() ? vertexData : FaceShade.remove(vertexData);
-    }
-
-    public static int[] vanillaQuad(int[] vertexData) {
+    public static int[] quad(int[] vertexData) {
         DevMode.hookRan(SHADE);
-        return quad(vertexData);
+        return shading() ? vertexData : FaceShade.remove(vertexData);
     }
 
     public static void vertexColor(float[] rgba) {
@@ -163,16 +169,13 @@ public final class LegacyHooks {
         if (!shading()) FaceShade.remove(rgba);
     }
 
-    public static int tintHook(int original) {
-        DevMode.hookRan(TINT);
-        return blockTint(original);
-    }
-
     public static int blockTint(int original) {
+        DevMode.hookRan(TINT);
         return Albedo.currentPolicy().removeTint(Category.BLOCKS) ? 0xFFFFFF : original;
     }
 
     public static int optiFineBlockTint(int original) {
+        DevMode.hookRan(TINT);
         return original == -1 ? -1 : blockTint(original);
     }
 
@@ -181,10 +184,12 @@ public final class LegacyHooks {
     }
 
     public static int fluidTint(int original) {
+        DevMode.hookRan(TINT);
         return removeFluidTint() ? 0xFFFFFF : original;
     }
 
     public static float faceBrightness(float original) {
+        DevMode.hookRan(SHADE);
         return shading() ? original : 1.0f;
     }
 
@@ -240,11 +245,11 @@ public final class LegacyHooks {
     }
 
     public static boolean overridesSky() {
-        return Albedo.currentPolicy().overridesSky();
+        return !OptiFine.shaders() && !OptiFine.isShadowPass() && Albedo.currentPolicy().overridesSky();
     }
 
     public static float[] fogRgb(float partialTicks) {
-        if (Game.specialFog(partialTicks)) return null;
+        if (OptiFine.shaders() || Game.specialFog(partialTicks)) return null;
         float[] rgb = LegacySky.fogRgb();
         return rgb != null ? rgb : Albedo.currentPolicy().skyRgb();
     }

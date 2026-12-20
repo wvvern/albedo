@@ -50,6 +50,9 @@ public final class ModernHooks {
     /** The skin and cape, the armor and elytra, and the leather dye of a player with a team look. */
     static final String TEAM_SKIN = "teamSkin", TEAM_ARMOR = "teamArmor", TEAM_DYE = "teamDye";
 
+    private static final Object BOOTSTRAP_LOCK = new Object();
+    private static volatile boolean bootstrapped;
+
     private ModernHooks() {}
 
     public static void bootstrap() {
@@ -58,9 +61,13 @@ public final class ModernHooks {
 
     /** Starts the mod with the config folder of the loader, or with the folder of the game when it is null. */
     public static void bootstrap(File loaderConfigDir) {
-        if (Albedo.get() != null) return;
-        Albedo albedo = Albedo.init(new ModernPlatform(loaderConfigDir));
-        SettingsMenu.join(new AlbedoMenu(albedo), albedo.platform()::warn);
+        if (bootstrapped) return;
+        synchronized (BOOTSTRAP_LOCK) {
+            if (bootstrapped) return;
+            Albedo albedo = Albedo.init(new ModernPlatform(loaderConfigDir));
+            SettingsMenu.join(new AlbedoMenu(albedo), albedo.platform()::warn);
+            bootstrapped = true;
+        }
     }
 
     public static void clientTick() {
@@ -122,7 +129,6 @@ public final class ModernHooks {
      * @param atlas the location of the atlas texture
      */
     public static void processSprite(Object atlas, SpriteAccess sprite) {
-        bootstrap();
         processImage(AtlasPaths.spriteLocation(String.valueOf(atlas), sprite.name()), sprite.image(), TextureUploads.sprite(atlas, sprite));
     }
 
@@ -145,6 +151,7 @@ public final class ModernHooks {
     *///?}
 
     private static boolean processImage(String location, NativeImage image, TextureStore.Upload upload) {
+        bootstrap();
         return NativeImagePixels.supports(image) && Albedo.processTexture(location, new NativeImagePixels(image), upload);
     }
 
@@ -153,7 +160,6 @@ public final class ModernHooks {
     public static void registered(Object id, net.minecraft.client.renderer.texture.AbstractTexture texture) {
         String name = String.valueOf(id);
         if (!(texture instanceof net.minecraft.client.renderer.texture.DynamicTexture dynamic) || !TextureClassifier.isDownloaded(name)) return;
-        bootstrap();
         // The texture made its GPU copy in its constructor, so a changed image goes up again.
         if (processImage(name, dynamic.getPixels(), TextureUploads.downloaded(id, dynamic))) dynamic.upload();
     }
@@ -167,7 +173,6 @@ public final class ModernHooks {
     public static void processDownloaded(Object id, NativeImage image, DownloadedSkin texture) {
         String name = String.valueOf(id);
         if (id == null || !TextureClassifier.isDownloaded(name)) return;
-        bootstrap();
         processImage(name, image, TextureUploads.downloaded(id, texture));
     }
     *///?}
@@ -278,9 +283,16 @@ public final class ModernHooks {
         return Albedo.currentPolicy().shows(Toggle.FULLBRIGHT);
     }
 
+    //? if frame_graph {
+    /*// Clears the frame-graph light texture to white without disturbing the game's tracked GL state.
+    public static void clearLightTexture(int framebufferId) {
+        GlState.clearWhite(framebufferId);
+    }
+    *///?}
+
     public static boolean overridesSky() {
         DevMode.hookRan(SKY_PASS);
-        return Albedo.currentPolicy().overridesSky();
+        return Albedo.currentPolicy().overridesSky() && !ModernSky.shaderPackInUse();
     }
 
     //? if >=1.19 {

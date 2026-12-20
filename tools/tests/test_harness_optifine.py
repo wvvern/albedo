@@ -3,8 +3,9 @@ import os
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
-from tools.harness import prodrun
+from tools.harness import optifine, prodrun, rundir
 from tools.harness.prodrun import MINECRAFT, Installation
 from tools.report import ToolError
 from tools.tests.fixtures import temp_dir
@@ -94,10 +95,63 @@ class InstallationTest(unittest.TestCase):
         self.assertIn("CLASSPATH", dict(launch.environment))
 
     def test_a_java_8_folder_is_one_of_java_8_and_not_one_of_a_version_with_1_8_inside(self):
-        for name in ("jdk1.8.0_412", "corretto-1.8.0_452", "java-1.8.0-openjdk", "java-8-openjdk", "temurin-8.0.452+9", "zulu-8.86.0.25"):
+        for name in (
+            "jdk1.8.0_412",
+            "corretto-1.8.0_452",
+            "java-1.8.0-openjdk",
+            "java-8-openjdk",
+            "temurin-8.0.452+9",
+            "temurin-8-amd64-linux.2",
+            "zulu-8.86.0.25",
+        ):
             self.assertTrue(prodrun.java_8_folder(name), name)
         for name in ("zulu-11.80.21", "java-21-openjdk", "temurin-21.0.8+9", "jdk-11.0.18"):
             self.assertFalse(prodrun.java_8_folder(name), name)
+
+    def test_library_aliases_resolve_asm_and_scala_modules(self):
+        asm_debug = self.cache("org.ow2.asm", "asm-debug-all", "5.2")
+        scala_xml = self.cache("org.scala-lang.modules", "scala-xml_2.11", "1.0.2")
+        self.assertEqual(asm_debug, self.installation.library("org.ow2.asm:asm-all:5.2"))
+        self.assertEqual(scala_xml, self.installation.library("org.scala-lang:scala-xml_2.11:1.0.2"))
+
+    def test_clientreq_false_libraries_are_skipped(self):
+        asm = self.cache("org.ow2.asm", "asm-all", "5.0.3")
+        forge = self.forge_jar(
+            [
+                library("org.ow2.asm:asm-all:5.0.3", clientreq=True),
+                library("org.jline:jline:3.5.1", clientreq=False),
+            ]
+        )
+        self.vanilla([])
+        entries = self.installation.class_path(forge).split(os.pathsep)
+        self.assertIn(str(asm), entries)
+        self.assertFalse(any("jline" in entry for entry in entries))
+
+    def test_1_12_2_falls_back_to_gradle_and_essential_loom_caches(self):
+        root = temp_dir(self)
+        mc = "1.12.2"
+        install = Installation(root / "empty-mc", root / "caches", mc)
+        forge_dir = install.gradle_caches / "modules-2" / "files-2.1" / "net.minecraftforge" / "forge" / "1.12.2-14.23.5.2847" / "abcd"
+        forge_dir.mkdir(parents=True)
+        forge = forge_dir / "forge-1.12.2-14.23.5.2847-universal.jar"
+        with zipfile.ZipFile(forge, "w") as archive:
+            archive.writestr("version.json", json.dumps({"libraries": []}))
+        loom_mc = install.gradle_caches / "essential-loom" / mc
+        loom_mc.mkdir(parents=True)
+        (loom_mc / "minecraft-info.json").write_text(json.dumps({"assetIndex": {"id": "1.12"}, "libraries": []}), encoding="utf-8")
+        client_jar = loom_mc / "minecraft-client.jar"
+        client_jar.touch()
+        index_file = install.gradle_caches / "essential-loom" / "assets" / "indexes" / "1.12.2-1.12.json"
+        index_file.parent.mkdir(parents=True)
+        index_file.write_text("{}", encoding="utf-8")
+        self.assertEqual(forge, install.forge_jar())
+        self.assertEqual(client_jar, install.vanilla_jar())
+        self.assertEqual((install.gradle_caches / "essential-loom" / "assets", "1.12.2-1.12"), install.assets())
+        self.assertEqual(loom_mc / "natives", install.natives())
+        launch = prodrun.production_client(Path("/jdk8/bin/java"), install, forge, Path("/game"), Path("/harness"), dump_classes=False)
+        version_index = launch.command.index("--version")
+        self.assertEqual("1.12.2", launch.command[version_index + 1])
+        self.assertIn(str(client_jar), dict(launch.environment)["CLASSPATH"].split(os.pathsep))
 
 
 class VariantTest(unittest.TestCase):
@@ -111,3 +165,45 @@ class VariantTest(unittest.TestCase):
             game, optifine_options = prodrun.variant_options(variant)
             self.assertEqual((fancy, ao), (game["fancyGraphics"], game["ao"]), variant)
             self.assertEqual(prodrun.QUAKE_OPTIFINE_OPTIONS, optifine_options)
+
+
+class PrepareGameDirTest(unittest.TestCase):
+    def test_shader_pack_writes_optionsshaders_and_disables_fast_render(self):
+        root = temp_dir(self)
+        work = root / "work"
+        work.mkdir()
+        (work / "OptiFine_1.12.2_HD_U_G5.jar").write_bytes(b"of")
+        release = root / "albedo-forge-1.0+1.12.2.jar"
+        release.write_bytes(b"mod")
+        pack = root / "BSL.zip"
+        pack.write_bytes(b"shader")
+        game = root / "game"
+        with mock.patch.object(prodrun, "WORK", work):
+            prodrun.prepare_game_dir(game, release, "quake", None, (), mc="1.12.2", shader_pack=pack)
+        self.assertTrue((game / "mods" / "OptiFine_1.12.2_HD_U_G5.jar").is_file())
+        self.assertEqual("shaderPack=BSL.zip\n", (game / "optionsshaders.txt").read_text())
+        self.assertTrue((game / "shaderpacks" / "BSL.zip").is_file())
+        self.assertEqual("false", rundir.read_options(game / "optionsof.txt")["ofFastRender"])
+        self.assertEqual("true", prodrun.QUAKE_OPTIFINE_OPTIONS["ofFastRender"])
+        with mock.patch.object(prodrun, "WORK", work):
+            prodrun.prepare_game_dir(game, release, "quake", None, (), mc="1.12.2", shader_pack=None)
+        self.assertEqual("shaderPack=OFF\n", (game / "optionsshaders.txt").read_text())
+        self.assertEqual("true", rundir.read_options(game / "optionsof.txt")["ofFastRender"])
+
+
+class CliTest(unittest.TestCase):
+    def test_game_dir_includes_minecraft_version(self):
+        self.assertEqual(prodrun.WORK / "game-1.8.9-default", optifine.game_dir("default", None))
+        self.assertEqual(prodrun.WORK / "game-1.12.2-default", optifine.game_dir("default", None, "1.12.2"))
+        self.assertEqual(prodrun.WORK / "game-1.12.2-mods-none", optifine.game_dir("none", Path("/mods"), "1.12.2"))
+
+    def test_mc_and_shader_pack_cli_validation(self):
+        variants, options, _ = optifine.parse(["--mc", "1.12.2", "--variants", "default", "--shader-pack", "pack.zip"])
+        self.assertEqual(["default"], variants)
+        self.assertEqual("1.12.2", options.mc)
+        self.assertEqual(Path("pack.zip").resolve(), options.shader_pack)
+        with self.assertRaisesRegex(ToolError, "--shader-pack needs OptiFine"):
+            optifine.parse(["--variants", "none", "--shader-pack", "pack.zip"])
+        variants, options, _ = optifine.parse(["--variants", "none", "--mods", "/tmp/mods", "--shader-pack", "pack.zip"])
+        self.assertEqual(["none"], variants)
+        self.assertEqual(Path("/tmp/mods"), options.mods)

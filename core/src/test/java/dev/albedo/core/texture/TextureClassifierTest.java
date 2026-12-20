@@ -65,6 +65,7 @@ class TextureClassifierTest {
         assertEquals(new TextureKey(Category.BLOCKS, "minecraft:glass_white"),
                 TextureClassifier.classify("minecraft:mcpatcher/ctm/default/0_glass_white/12"));
         assertEquals(new TextureKey(Category.BLOCKS, "minecraft:stonebrick"), TextureClassifier.classify("minecraft:optifine/ctm/stonebrick/3"));
+        assertEquals(new TextureKey(Category.BLOCKS, "minecraft:glass"), TextureClassifier.classify("minecraft:optifine/ctm/0_glass/12"));
         assertEquals(Category.SKY, TextureClassifier.classify("minecraft:optifine/sky/world0/sky1.png").category());
         assertEquals(Category.ITEMS, TextureClassifier.classify("minecraft:optifine/cit/swords/sword.png").category());
         assertEquals(Category.COLORMAPS, TextureClassifier.classify("minecraft:mcpatcher/colormap/water.png").category());
@@ -84,5 +85,21 @@ class TextureClassifierTest {
                 TextureClassifier.classify(AtlasPaths.spriteLocation("minecraft:paintings", "minecraft:kebab")).category());
         assertEquals(Category.DECORATIONS,
                 TextureClassifier.classify(AtlasPaths.spriteLocation("minecraft:map_decorations", "minecraft:player")).category());
+    }
+
+    @Test
+    void excludesPbrNormalAndSpecularMapsWhileKeepingVanillaNames() {
+        for (String pbr : new String[]{
+            "minecraft:block/stone_n", "minecraft:block/stone_s",
+            "minecraft:textures/block/oak_planks_n.png", "minecraft:textures/entity/zombie/zombie_s.png",
+            "minecraft:optifine/ctm/stonebrick/3_n", "minecraft:mcpatcher/ctm/default/5_s",
+            "minecraft:textures/particle/sga_n_n.png", "minecraft:textures/particle/sga_s_s.png",
+        }) {
+            assertEquals(Category.OTHER, TextureClassifier.classify(pbr).category(), pbr);
+        }
+        assertEquals(Category.PARTICLES, TextureClassifier.classify("minecraft:textures/particle/sga_n.png").category());
+        assertEquals(Category.PARTICLES, TextureClassifier.classify("minecraft:textures/particle/sga_s.png").category());
+        assertEquals(Category.BLOCKS, TextureClassifier.classify("minecraft:blocks/sandstone_normal").category());
+        assertEquals(Category.ITEMS, TextureClassifier.classify("minecraft:items/book_normal").category());
     }
 }

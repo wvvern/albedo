@@ -71,12 +71,20 @@ public final class TextureClassifier {
     }
 
     private static TextureKey classify(String namespace, String location) {
-        String p = optiFine(normalise(location));
+        String raw = normalise(location);
+        String p = optiFine(raw);
         int slash = p.indexOf('/');
         String folder = slash < 0 ? p : p.substring(0, slash);
         String rest = slash < 0 ? p : p.substring(slash + 1);
         String ns = namespace == null || namespace.isEmpty() ? "minecraft" : namespace.toLowerCase(Locale.ROOT);
-        return new TextureKey(category(folder, rest), ns + ":" + rest);
+        Category cat = isPbrMap(raw) ? Category.OTHER : category(folder, rest);
+        return new TextureKey(cat, ns + ":" + rest);
+    }
+
+    private static boolean isPbrMap(String normalised) {
+        if (!normalised.endsWith("_n") && !normalised.endsWith("_s")) return false;
+        // Vanilla enchanting-table Standard Galactic Alphabet glyphs (particle/sga_a..z).
+        return !normalised.equals("particle/sga_n") && !normalised.equals("particle/sga_s");
     }
 
     private static String downloadedFolder(String location) {
@@ -93,7 +101,7 @@ public final class TextureClassifier {
     private static String ctmBlock(String rest) {
         String[] parts = rest.split("/");
         if (parts.length == 1) return "ctm";
-        if (!parts[0].equals("default")) return parts[0];
+        if (!parts[0].equals("default")) return parts[0].replaceFirst("^[0-9]+_", "");
         if (parts.length > 2) return parts[1].replaceFirst("^[0-9]+_", ""); // default/0_glass_white/12
         if (parts[1].matches("1[2-5]")) return "bookshelf";
         return parts[1].equals("66") ? "sandstone_normal" : "glass";

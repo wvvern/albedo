@@ -86,9 +86,9 @@ final class HarnessSharpSky {
 
         Resources(Harness.SkyDraw d) {
             target = new TextureTarget("Albedo sky compare", d.width, d.height, GpuFormat.RGBA8_UNORM, null);
-            uniforms = SharpSky.upload(d.block, "Albedo sky compare block");
+            uniforms = DeviceApi.uniformBuffer("Albedo sky compare block", d.block);
             terms = SharpSky.Terms.upload(d.sky, "Albedo sky compare terms");
-            quad = PearlPipeline.vertexBuffer("Albedo sky compare quad", d.quad());
+            quad = DeviceApi.vertexBuffer("Albedo sky compare quad", d.quad());
         }
 
         @Override
