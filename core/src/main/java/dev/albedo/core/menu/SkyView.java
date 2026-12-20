@@ -2,6 +2,7 @@ package dev.albedo.core.menu;
 
 import dev.albedo.core.Category;
 import dev.albedo.core.PixelBuffer;
+import dev.albedo.core.Policy;
 import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.CategorySettings;
 import dev.albedo.core.config.Profile;
@@ -147,7 +148,7 @@ final class SkyView implements Drawing {
             image = new Image(sky.width(), sky.height(), sky.argb());
         }
         canvas.image(image, 0, 0, width, height);
-        if (p.get(Category.CLOUDS).style() != Appearance.Mode.HIDDEN) clouds(canvas, p, width, height);
+        if (!Policy.cloudsHidden(p)) clouds(canvas, p, width, height);
     }
 
     private Key key(Profile p, int w, int h, long step) { return new Key(p, w, h, textures.stamp(), step); }

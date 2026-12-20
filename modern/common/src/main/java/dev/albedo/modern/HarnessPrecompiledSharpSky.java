@@ -89,7 +89,7 @@ final class HarnessPrecompiledSharpSky {
 
         Resources(Harness.SkyDraw d) {
             target = target("Albedo sky compare", d.width, d.height);
-            uniforms = PrecompiledSharpSky.upload(d.block, "Albedo sky compare block");
+            uniforms = DeviceApi.uniformBuffer("Albedo sky compare block", d.block);
             terms = PrecompiledSharpSky.Terms.upload(d.sky, "Albedo sky compare terms");
             quad = DeviceApi.vertexBuffer("Albedo sky compare quad", d.quad());
         }

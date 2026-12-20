@@ -117,7 +117,7 @@ def parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--compat", default=RunOptions.compat, metavar="MOD", help="dev-only renderer mod (sodium, embeddium, rubidium, iris, oculus)"
     )
-    parser.add_argument("--shader-pack", type=Path, help="shader pack for --compat iris (shaders stay off without it)")
+    parser.add_argument("--shader-pack", type=Path, help="shader pack for --compat iris or oculus (shaders stay off without it)")
     parser.add_argument("--config", type=Path, help="custom config.json to seed instead of defaults")
     rundir.add_option_argument(parser, "useVbo:false")
     parser.add_argument("--gui-scale", type=int, default=RunOptions.gui_scale, help="0 is auto; 2 leaves room for the sky preview")
@@ -152,8 +152,9 @@ def options_of(parsed: argparse.Namespace) -> RunOptions:
 def check(targets: list[Target], options: RunOptions, suites: list[str]) -> None:
     for suite in (*suites, *options.extra):
         script.suite_file(suite)
-    if options.shader_pack and "iris" not in options.compat:
-        raise ToolError("--shader-pack needs --compat iris")
+    compat_mods = {mod.strip().lower() for mod in options.compat.split(",")}
+    if options.shader_pack and not (compat_mods & set(devrun.SHADER_MODS)):
+        raise ToolError("--shader-pack needs --compat iris or oculus")
     if options.loader.on_quilt and any(target.loader != "fabric" for target in targets):
         raise ToolError(f"--loader {options.loader} runs only fabric targets")
 

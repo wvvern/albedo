@@ -39,6 +39,8 @@ class OptionsTest(unittest.TestCase):
         self.assertTrue(RunOptions(compat="sodium, iris").iris(FABRIC))
         self.assertFalse(RunOptions(compat="sodium").iris(FABRIC))
         self.assertFalse(RunOptions(compat="iris").iris(LEGACY))
+        self.assertEqual("oculus", RunOptions(compat="embeddium, oculus").shader_mod(FORGE))
+        self.assertIsNone(RunOptions(compat="oculus").shader_mod(LEGACY))
 
 
 class LaunchTest(unittest.TestCase):
@@ -76,7 +78,9 @@ class ExpectationsTest(unittest.TestCase):
     def test_a_shader_pack_counts_only_with_iris(self):
         pack = Path("pack.zip")
         self.assertTrue(devrun.expectations(FABRIC, RunOptions(compat="iris", shader_pack=pack)).shader_pack)
+        self.assertTrue(devrun.expectations(FORGE, RunOptions(compat="oculus", shader_pack=pack)).shader_pack)
         self.assertFalse(devrun.expectations(LEGACY, RunOptions(compat="iris", shader_pack=pack)).shader_pack)
+        self.assertFalse(devrun.expectations(LEGACY, RunOptions(compat="oculus", shader_pack=pack)).shader_pack)
 
 
 class RunDirTest(unittest.TestCase):
@@ -103,3 +107,11 @@ class RunDirTest(unittest.TestCase):
         self.assertEqual("enableB3DValidationLayer = false\n", (run_dir / "config" / "neoforge-client.toml").read_text())
         self.assertIn("enableShaders=false", (run_dir / "config" / "iris.properties").read_text())
         self.assertFalse(rundir.mod_config(run_dir).exists())
+
+    def test_oculus_writes_oculus_properties(self):
+        run_dir = temp_dir(self)
+        pack = run_dir / "pack.zip"
+        pack.write_bytes(b"zip")
+        with mock.patch.object(Target, "run_dir", run_dir):
+            devrun.prepare_run_dir(FORGE, RunOptions(compat="oculus", shader_pack=pack))
+        self.assertIn("shaderPack=pack.zip", (run_dir / "config" / "oculus.properties").read_text())

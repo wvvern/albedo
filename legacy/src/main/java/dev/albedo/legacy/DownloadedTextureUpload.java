@@ -3,8 +3,6 @@ package dev.albedo.legacy;
 import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.texture.TextureStore;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.ThreadDownloadImageData;
 import net.minecraft.client.renderer.texture.TextureUtil;
 import net.minecraft.util.ResourceLocation;
@@ -35,18 +33,17 @@ public final class DownloadedTextureUpload implements TextureStore.Upload {
     @Override
     public boolean upload(PixelBuffer pixels) {
         if (Minecraft.getMinecraft().getTextureManager().getTexture(location) != texture) return false; // deleted
-        // A reload cannot change a downloaded skin, so with shaders the store forgets it and it keeps its look.
-        if (OptiFine.shaders()) return false;
         State state = (State) texture;
         BufferedImage image = BufferedImagePixels.toImage(pixels);
         if (!state.albedo$uploaded()) {
             state.albedo$setImage(image);
             return true;
         }
-        int id = ((SimpleTextureUpload.State) texture).albedo$glTextureId();
-        if (id == -1) return false;
-        GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
-        TextureUtil.uploadTextureImageSub(id, image, 0, 0, false, false);
+        int glId = ((SimpleTextureUpload.State) texture).albedo$glTextureId();
+        if (glId == -1) return false;
+        int baseId = OptiFine.baseTextureId(texture, glId);
+        if (baseId <= 0) return false;
+        LegacyGl.withTexture0(baseId, () -> TextureUtil.uploadTextureImageSub(baseId, image, 0, 0, false, false));
         return true;
     }
 }

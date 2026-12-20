@@ -1,6 +1,7 @@
 package dev.albedo.modern.mixin;
 
-import dev.albedo.modern.ModernHooks;
+//? if <1.21.2 {
+/*import dev.albedo.modern.ModernHooks;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -31,3 +32,4 @@ public abstract class SodiumTintRedirectMixin {
         return ModernHooks.untintedColors(colors);
     }
 }
+*///?}

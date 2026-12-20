@@ -1,13 +1,15 @@
 package dev.albedo.modern;
 
 //? if gl_program {
-/*import org.lwjgl.opengl.GL11;
+/*import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL21;
 import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL33;
 //? if >=1.21.5 {
 import com.mojang.blaze3d.opengl.GlStateManager;
 //?} else {
@@ -17,15 +19,20 @@ import com.mojang.blaze3d.opengl.GlStateManager;
 // The GL state that the raw GL work of the mod changes, read from the GL before the work and put back after it, through
 // GlStateManager where the game keeps a copy of the state.
 final class GlState {
+    private static final boolean SAMPLERS = GL.getCapabilities().OpenGL33;
+    private static final float[] WHITE = {1f, 1f, 1f, 1f};
+
     private final boolean targets;
     private final boolean vertexArrays;
     private final int program = program();
     private int vertexArray;
     private final int activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
     private final int texture0;
+    private int sampler0;
     private final boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
     private final int depthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
     private final boolean depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+    private final int[] colorMask = new int[4];
     private final boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
     private final int blendSourceRgb = GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB);
     private final int blendDestRgb = GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
@@ -37,6 +44,7 @@ final class GlState {
     private int readFramebuffer;
     private final int[] viewport = new int[4];
     private int texture1;
+    private int sampler1;
     private boolean scissor;
     private int packBuffer;
     private int unpackBuffer;
@@ -44,9 +52,14 @@ final class GlState {
     private GlState(boolean targets, boolean vertexArrays) {
         this.targets = targets;
         this.vertexArrays = vertexArrays;
+        GL11.glGetIntegerv(GL11.GL_COLOR_WRITEMASK, colorMask);
         if (vertexArrays) vertexArray = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         texture0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        if (SAMPLERS) {
+            sampler0 = GL11.glGetInteger(GL33.GL_SAMPLER_BINDING);
+            GL33.glBindSampler(0, 0);
+        }
         if (targets) {
             // The pixel buffers stay unbound until restore, so that the pixel transfers of the work use client memory.
             packBuffer = GL11.glGetInteger(GL21.GL_PIXEL_PACK_BUFFER_BINDING);
@@ -59,6 +72,10 @@ final class GlState {
             GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
             GlStateManager._activeTexture(GL13.GL_TEXTURE1);
             texture1 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+            if (SAMPLERS) {
+                sampler1 = GL11.glGetInteger(GL33.GL_SAMPLER_BINDING);
+                GL33.glBindSampler(1, 0);
+            }
             scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
         }
         GlStateManager._activeTexture(activeTexture);
@@ -79,6 +96,19 @@ final class GlState {
         return new GlState(true, true);
     }
 
+    // Clears draw framebuffer 0 to opaque white without disturbing the game's tracked GL state.
+    static void clearWhite(int framebufferId) {
+        GlState saved = ofAll();
+        try {
+            GlStateManager._disableScissorTest();
+            GlStateManager._colorMask(true, true, true, true);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebufferId);
+            GL30.glClearBufferfv(GL11.GL_COLOR, 0, WHITE);
+        } finally {
+            saved.restore();
+        }
+    }
+
     // The program in use, or 0 if the game deleted it, as at a reload, because it is gone once another program is in use. Setting
     // it again would be a GL error, which a driver thread reports, and LWJGL then blocks the exit of the game in that thread.
     static int program() {
@@ -93,6 +123,7 @@ final class GlState {
             GlStateManager._viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
             GlStateManager._activeTexture(GL13.GL_TEXTURE1);
             GlStateManager._bindTexture(texture1);
+            if (SAMPLERS) GL33.glBindSampler(1, sampler1);
             GlStateManager._glBindBuffer(GL15.GL_ARRAY_BUFFER, arrayBuffer);
             if (scissor) GlStateManager._enableScissorTest();
             else GlStateManager._disableScissorTest();
@@ -101,6 +132,7 @@ final class GlState {
         }
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         GlStateManager._bindTexture(texture0);
+        if (SAMPLERS) GL33.glBindSampler(0, sampler0);
         GlStateManager._activeTexture(activeTexture);
         GlStateManager._glUseProgram(program);
         //? if gl_fixed {
@@ -112,6 +144,7 @@ final class GlState {
         else GlStateManager._disableDepthTest();
         GlStateManager._depthFunc(depthFunc);
         GlStateManager._depthMask(depthMask);
+        GlStateManager._colorMask(colorMask[0] != 0, colorMask[1] != 0, colorMask[2] != 0, colorMask[3] != 0);
         if (blend) GlStateManager._enableBlend();
         else GlStateManager._disableBlend();
         GlStateManager._blendFuncSeparate(blendSourceRgb, blendDestRgb, blendSourceAlpha, blendDestAlpha);

@@ -12,8 +12,6 @@ import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.textures.AddressMode;
-import com.mojang.renderpearl.api.textures.FilterMode;
 import dev.albedo.core.Albedo;
 import dev.albedo.core.DevMode;
 import dev.albedo.core.sky.SkyDefer;
@@ -47,6 +45,10 @@ public final class PearlSky {
 
     static void frameStart() {
         DEFER.frameStart();
+        if (ModernSky.shaderPackInUse()) {
+            shown = null;
+            return;
+        }
         SkyImage next = Albedo.skyImage();
         if (next == null || shown == null || !SharpSky.compiling(next)) shown = next;
     }
@@ -58,11 +60,11 @@ public final class PearlSky {
     private static GpuBuffer buildSphere() {
         float[] v = SkyMesh.sphere(ModernSky.RADIUS);
         vertexCount = v.length / 5;
-        return PearlPipeline.vertexBuffer("Albedo sky sphere", v);
+        return DeviceApi.vertexBuffer("Albedo sky sphere", v);
     }
 
     public static void beforePass(boolean overworldSkybox) {
-        SkyImage img = shown;
+        SkyImage img = ModernSky.image();
         if (img == null || !overworldSkybox) return;
         BakedSkyTexture.upload(img);
         if (sphere == null) sphere = buildSphere();
@@ -77,9 +79,15 @@ public final class PearlSky {
     }
 
     public static boolean draw(RenderPass pass) {
-        SkyImage img = shown;
+        boolean drawn = drawSphere(pass);
+        ModernSky.discDrawn(drawn);
+        return drawn;
+    }
+
+    private static boolean drawSphere(RenderPass pass) {
+        SkyImage img = ModernSky.image();
         DynamicTexture texture = BakedSkyTexture.current();
-        if (img == null || texture == null || sphere == null) return false;
+        if (img == null || texture == null || sphere == null || ModernFog.skySkipped(ModernSky.mainCamera())) return false;
         float k = ModernSky.brightness(img);
         GpuBufferSlice transforms = RenderSystem.getDynamicUniforms()
                 .writeTransform(ModernSky.turned(RenderSystem.getModelViewMatrixCopy(), img), new Vector4f(k, k, k, 1f));
@@ -94,8 +102,7 @@ public final class PearlSky {
         pass.setPipeline(baked);
         RenderSystem.bindDefaultUniforms(pass);
         pass.setUniform("DynamicTransforms", transforms);
-        pass.setUniform("Sampler0", texture.getTextureView(), RenderSystem.getSamplerCache().getSampler(
-                AddressMode.REPEAT, AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.LINEAR, false));
+        DeviceApi.bindSky(pass, "Sampler0", texture.getTextureView());
         pass.setVertexBuffer(0, sphere.slice());
         pass.draw(vertexCount, 1, 0, 0);
         pass.popDebugGroup();

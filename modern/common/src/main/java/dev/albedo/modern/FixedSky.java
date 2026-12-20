@@ -4,7 +4,6 @@ package dev.albedo.modern;
 /*import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.math.Matrix4f;
-import dev.albedo.core.Albedo;
 import dev.albedo.core.DevMode;
 import dev.albedo.core.sky.SkyDefer;
 import dev.albedo.core.sky.SkyImage;
@@ -59,7 +58,7 @@ public final class FixedSky {
 
     // Draws the sky sphere, but not in the fog of a fluid or of blindness, which the fogged vanilla sky shows.
     private static boolean drawSphere(Matrix4f camera) {
-        SkyImage img = Albedo.skyImage();
+        SkyImage img = ModernSky.image();
         if (img == null || ModernFog.fogHidesSky(ModernSky.mainCamera())) return false;
         prepare(img);
         float k = ModernSky.brightness(img);

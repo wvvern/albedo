@@ -17,12 +17,12 @@ public abstract class BlockModelRendererVanillaMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/color/BlockColors;colorMultiplier("
                     + "Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;I)I"))
     private int albedo$tint(BlockColors colors, IBlockState state, IBlockAccess world, BlockPos pos, int tintIndex) {
-        return LegacyHooks.tintHook(colors.colorMultiplier(state, world, pos, tintIndex));
+        return LegacyHooks.blockTint(colors.colorMultiplier(state, world, pos, tintIndex));
     }
 
     @Redirect(method = {"renderQuadsSmooth", "renderQuadsFlat"}, require = 0,
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/BufferBuilder;addVertexData([I)V"))
     private void albedo$quad(BufferBuilder buffer, int[] vertexData) {
-        buffer.addVertexData(LegacyHooks.vanillaQuad(vertexData));
+        buffer.addVertexData(LegacyHooks.quad(vertexData));
     }
 }

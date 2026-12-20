@@ -33,7 +33,7 @@ public final class MixinPlugin implements IMixinConfigPlugin {
     @Override
     public void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
         if (mixinClassName.endsWith(".OptiFineRenderMixin")) OptiFineRenderPatch.apply(targetClass);
-        if (mixinClassName.endsWith(".RenderGlobalMixin")) LegacySkyPatch.apply(targetClass);
+        if (mixinClassName.endsWith(".RenderGlobalSkyMixin")) LegacySkyPatch.apply(targetClass);
     }
 
     @Override

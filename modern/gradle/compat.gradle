@@ -1,10 +1,15 @@
-// Adds -Pcompat=<mod>[,...] (sodium, embeddium, iris) to dev runs only, using versions/<v>/gradle.properties.
+// Adds -Pcompat=<mod>[,...] (sodium, embeddium, rubidium, iris, oculus) to dev runs only, using versions/<v>/gradle.properties.
 def loader = project.loader
 def mods = (project.property('compat') as String).toLowerCase().split(',')*.trim().findAll { it }
 if ('iris' in mods) {
     // Iris requires Sodium and conflicts with Embeddium.
     if ('embeddium' in mods) logger.warn('-Pcompat: Iris needs Sodium, so Embeddium is not added')
     mods = ['sodium'] + (mods - ['sodium', 'embeddium'])
+}
+if ('oculus' in mods) {
+    // Oculus requires Embeddium (or Rubidium) and conflicts with Sodium.
+    if ('sodium' in mods) logger.warn('-Pcompat: Oculus needs Embeddium, so Sodium is not added')
+    mods = ('rubidium' in mods ? [] : ['embeddium']) + (mods - ['embeddium', 'sodium'])
 }
 // NeoForge 1.20.6 and 1.21.4 have no embeddium_neoforge, because Embeddium stops the game there.
 // NeoForge 1.20.5+ runs with Mojang names; remapping drops the JiJ metadata Sodium uses to load.
@@ -40,6 +45,9 @@ dependencies {
     if (project.hasProperty('joml_version')) add('runtimeOnly', "org.joml:joml:${project.joml_version}")
     // Loom remapping strips nested jars, so remapped versions add Iris's runtime libraries explicitly.
     def irisLibs = 'iris' in mods ? project.findProperty("iris_libs_${loader}") : null
+    if ('iris' in mods && !mojangRuntime && project.findProperty("iris_${loader}") != null && !irisLibs) {
+        throw new GradleException("Remapped ${loader} ${project.minecraft_version} with iris_${loader} requires iris_libs_${loader}")
+    }
     if (irisLibs) {
         for (library in (irisLibs as String).split(',')*.trim()) {
             add('runtimeOnly', library) { transitive = false }

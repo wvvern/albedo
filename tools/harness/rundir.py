@@ -1,4 +1,4 @@
-"""Game directory configuration helpers (options.txt, loader TOML, Iris, mod state)."""
+"""Game directory configuration helpers (options.txt, loader TOML, shader packs, mod state)."""
 
 import argparse
 import shutil
@@ -52,21 +52,36 @@ def set_toml_key(file: Path, key: str, value: str) -> None:
     files.write_lines(file, [f"{key} = {value}", *kept], encoding="utf-8")
 
 
-def write_iris_properties(run_dir: Path, shader_pack: Path | None) -> None:
+def copy_shader_pack(run_dir: Path, shader_pack: Path) -> None:
+    copy = run_dir / "shaderpacks" / shader_pack.name
+    copy.parent.mkdir(parents=True, exist_ok=True)
+    # Replace directory packs cleanly so stale files from an earlier run do not linger.
+    if copy.is_dir():
+        shutil.rmtree(copy)
+    if shader_pack.is_dir():
+        shutil.copytree(shader_pack, copy)
+    else:
+        shutil.copy2(shader_pack, copy)
+
+
+def write_shader_properties(run_dir: Path, filename: str, shader_pack: Path | None) -> None:
     lines = ["disableUpdateMessage=true", f"enableShaders={'true' if shader_pack else 'false'}"]
     if shader_pack:
-        copy = run_dir / "shaderpacks" / shader_pack.name
-        copy.parent.mkdir(parents=True, exist_ok=True)
-        # Replace directory packs cleanly so stale files from an earlier run do not linger.
-        if copy.is_dir():
-            shutil.rmtree(copy)
-        if shader_pack.is_dir():
-            shutil.copytree(shader_pack, copy)
-        else:
-            shutil.copy2(shader_pack, copy)
+        copy_shader_pack(run_dir, shader_pack)
         lines.append(f"shaderPack={shader_pack.name}")
-    # Iris parses iris.properties as ISO-8859-1 without a BOM.
-    files.write_lines(run_dir / "config" / "iris.properties", lines)
+    # Iris and Oculus parse their properties files as ISO-8859-1 without a BOM.
+    files.write_lines(run_dir / "config" / filename, lines)
+
+
+def write_iris_properties(run_dir: Path, shader_pack: Path | None) -> None:
+    write_shader_properties(run_dir, "iris.properties", shader_pack)
+
+
+def write_optifine_shaders(game_dir: Path, shader_pack: Path | None) -> None:
+    if shader_pack:
+        copy_shader_pack(game_dir, shader_pack)
+    name = shader_pack.name if shader_pack else "OFF"
+    files.write_lines(game_dir / "optionsshaders.txt", [f"shaderPack={name}"])
 
 
 def reset_mod_state(run_dir: Path, config: Path | None = None) -> None:

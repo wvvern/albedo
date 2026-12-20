@@ -146,6 +146,7 @@ final class FixedSharpSky {
         GlStateManager._enableDepthTest();
         GlStateManager._depthFunc(GL11.GL_LEQUAL);
         GlStateManager._depthMask(false);
+        GlStateManager._colorMask(true, true, true, true);
         GlStateManager._enableBlend();
         GlStateManager._blendFunc(GL11.GL_ONE, GL11.GL_ONE);
         GlStateManager._disableCull();

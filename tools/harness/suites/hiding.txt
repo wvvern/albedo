@@ -1,0 +1,98 @@
+# Foliage hiding, flower pot preservation, fluid directional shading, and cloud/mod-off restoration across all versions.
+# python -m tools harness fabric-26.3 forge-1.8.9 --suite hiding --out build/hiding
+wait 60
+modern: run kill @e[type=!player]
+legacy: run kill @e[type=!Player]
+# Clear the scene fluid pits so no stray top fluid face appears in the water shading color checks.
+modern: run fill -6 -61 -4 6 -61 -3 grass_block
+legacy: run fill -6 3 -4 6 3 -3 minecraft:grass
+# 1. Bedwars + foliage off hides grass and poppies against an obsidian backdrop, leaving zero change when replaced with air.
+modern: run fill -4 -60 -4 5 -56 -4 obsidian
+modern: run setblock 0 -60 -3 short_grass
+modern: run setblock 1 -60 -3 poppy
+modern: run setblock 0 -60 -2 poppy
+modern: run setblock 1 -60 -2 short_grass
+modern: run tp @p 1.0 -60 0.2 180 25
+legacy: run fill -4 4 -4 5 8 -4 minecraft:obsidian
+legacy: run setblock 0 4 -3 minecraft:tallgrass 1
+legacy: run setblock 1 4 -3 minecraft:red_flower
+legacy: run setblock 0 4 -2 minecraft:red_flower
+legacy: run setblock 1 4 -2 minecraft:tallgrass 1
+legacy: run tp @p 1.0 4 0.2 180 25
+profile bedwars
+foliage on
+waitsky
+wait 40
+keepframe
+screenshot h01-bedwars-foliage-on
+foliage off
+wait 40
+framechanged bedwars-foliage
+screenshot h02-bedwars-foliage-off
+keepframe
+modern: run fill 0 -60 -3 1 -60 -2 air
+legacy: run fill 0 4 -3 1 4 -2 minecraft:air
+wait 40
+framestill bedwars-foliage-gone
+# 2. Flower pots stay visible under bedwars + foliage off.
+modern: run setblock 0 -60 -3 obsidian
+modern: run setblock 0 -59 -3 flower_pot
+modern: run tp @p 0.5 -60 -1.5 180 23
+legacy: run setblock 0 4 -3 minecraft:obsidian
+legacy: run setblock 0 5 -3 minecraft:flower_pot
+legacy: run tp @p 0.5 4 -1.5 180 23
+wait 40
+keepframe
+screenshot h03-flower-pot-kept
+modern: run setblock 0 -59 -3 air
+legacy: run setblock 0 5 -3 minecraft:air
+wait 40
+framechanged flower-pot-kept
+# 3. Vertical water and lava walls enclosed in barriers respond to shading on vs off.
+modern: run fill -4 -60 -3 -2 -57 3 minecraft:barrier
+modern: run fill -4 -60 -2 -4 -57 2 obsidian
+modern: run fill -3 -60 -2 -3 -57 2 water
+modern: run tp @p -0.5 -60 0.5 90 0
+legacy: run fill -4 4 -3 -2 7 3 minecraft:barrier
+legacy: run fill -4 4 -2 -4 7 2 minecraft:obsidian
+legacy: run fill -3 4 -2 -3 7 2 minecraft:water
+legacy: run tp @p -0.5 4 0.5 90 0
+profilejson {"albedoProfile":1,"name":"fluid-shade","profile":{"fullbright":true,"shading":true,"blocks":{"mode":"solid","color":"#202020"},"fluids":{"mode":"solid","color":"#00FFFF","removeTint":true},"clouds":{"mode":"hidden"}}}
+wait 40
+keepframe
+screenshot h04-water-shading-on
+shading off
+wait 40
+framechanged fluid-shading
+screenshot h05-water-shading-off
+modern: run fill -3 -60 -2 -3 -57 2 air
+modern: run fill -3 -60 -2 -3 -57 2 lava
+legacy: run fill -3 4 -2 -3 7 2 minecraft:air
+legacy: run fill -3 4 -2 -3 7 2 minecraft:lava
+shading on
+wait 40
+keepframe
+color hidden #00FFFF 20
+screenshot h06-lava-shading-on
+shading off
+wait 40
+framechanged lava-shading
+color shown #00FFFF 20
+screenshot h07-lava-shading-off
+# 4. Bedwars hides clouds, and mod off restores both clouds and vanilla block colors.
+modern: run fill -4 -60 -4 5 -56 3 air
+modern: run tp @p 0.5 -60 4.5 180 12
+legacy: run fill -4 4 -4 5 8 3 minecraft:air
+legacy: run tp @p 0.5 4 4.5 180 12
+profile bedwars
+waitsky
+wait 60
+clouds hidden
+keepframe
+screenshot h08-bedwars-clouds-hidden
+mod off
+wait 100
+clouds shown
+framechanged mod-off-restored
+screenshot h09-mod-off-restored
+quit

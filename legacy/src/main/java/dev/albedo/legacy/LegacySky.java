@@ -20,7 +20,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.world.World;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL12;
 
 import java.nio.FloatBuffer;
 
@@ -55,7 +54,7 @@ public final class LegacySky {
 
     public static SkyImage image() {
         SkyImage img = Albedo.skyImage();
-        return img == null || fogHidesSky || !LegacySkyPatch.hooked() || !OptiFine.drawsSky() ? null : img;
+        return img == null || fogHidesSky || !LegacySkyPatch.hooked() || !OptiFine.drawsSky() || OptiFine.isShadowPass() ? null : img;
     }
 
     public static boolean active() {
@@ -154,13 +153,17 @@ public final class LegacySky {
     }
 
     public static void afterSolid() {
+        if (OptiFine.isShadowPass()) return;
         DevMode.hookRan(LegacyHooks.AFTER_SOLID);
         drawWaiting();
     }
 
-    public static void beforeClouds() {
+    public static boolean beforeClouds() {
+        if (OptiFine.isShadowPass()) return Albedo.currentPolicy().cloudsHidden();
         DevMode.hookRan(LegacyHooks.BEFORE_CLOUDS);
+        if (Albedo.currentPolicy().cloudsHidden()) return true;
         drawWaiting();
+        return false;
     }
 
     private static void drawWaiting() {
@@ -188,10 +191,7 @@ public final class LegacySky {
             texture.updateDynamicTexture();
             // The upload sets nearest filtering and repeat in both directions.
             GlStateManager.bindTexture(texture.getGlTextureId());
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+            LegacyGl.setSkyTextureParams();
             uploaded = img.serial();
         }
     }

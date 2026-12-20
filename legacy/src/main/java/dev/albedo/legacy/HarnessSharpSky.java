@@ -10,7 +10,6 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
 import java.nio.ByteBuffer;
@@ -31,9 +30,14 @@ final class HarnessSharpSky {
         GlStateManager.disableDepth();
         GlStateManager.disableCull();
         GlStateManager.disableAlpha();
-        equirect.use(new LegacySharpSky.Block().set(d.block), texture, 1f);
-        long nanos = timedDraws(d);
-        GL20.glUseProgram(0);
+        int programBefore = LegacyGl.currentProgram();
+        long nanos;
+        try {
+            equirect.use(new LegacySharpSky.Block().set(d.block), texture, 1f);
+            nanos = timedDraws(d);
+        } finally {
+            LegacyGl.restoreProgram(programBefore);
+        }
         IntBuffer pixels = target.readBgra();
         GlStateManager.enableAlpha();
         GlStateManager.enableCull();

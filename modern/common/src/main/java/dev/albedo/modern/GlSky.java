@@ -2,7 +2,6 @@ package dev.albedo.modern;
 
 //? if gl_sky {
 /*import com.mojang.blaze3d.systems.RenderSystem;
-import dev.albedo.core.Albedo;
 import dev.albedo.core.Colors;
 import dev.albedo.core.DevMode;
 import dev.albedo.core.shader.ShaderSource;
@@ -164,10 +163,10 @@ public final class GlSky {
         ^///?}
     }
 
-    // Draws the sky sphere, but not with a shader pack, whose framebuffer needs the programs of the pack, and not where the game draws no sky (blindness on 1.17).
+    // Draws the sky sphere, but not with a shader pack or where the game draws no sky (blindness on 1.17).
     private static boolean drawSphere(float[] skyModelView, float[] projection) {
-        SkyImage img = Albedo.skyImage();
-        if (img == null || ModernSky.vanillaWithPack() || ModernFog.skySkipped(ModernSky.mainCamera())) return false;
+        SkyImage img = ModernSky.image();
+        if (img == null || ModernFog.skySkipped(ModernSky.mainCamera())) return false;
         prepare(img);
         float k = ModernSky.brightness(img);
         float[] modelView = ModernSky.turn(img).turned(skyModelView);
@@ -178,6 +177,7 @@ public final class GlSky {
         }
         if (!BAKED.ready()) return false;
         GlState saved = GlState.ofDraw();
+        GlStateManager._colorMask(true, true, true, true);
         GlStateManager._glUseProgram(BAKED.id());
         GL20.glUniformMatrix4fv(BAKED.modelView, false, modelView);
         GL20.glUniformMatrix4fv(BAKED.projection, false, projection);

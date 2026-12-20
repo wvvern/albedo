@@ -1,26 +1,77 @@
 package dev.albedo.legacy;
 
+import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 final class OptiFine {
-    private static final Method IS_SHADERS = method(type("Config"), "isShaders");
-    private static final Method IS_SKY_ENABLED = method(type("Config"), "isSkyEnabled");
-    private static final Method IS_MULTI_TEXTURE = method(type("Config"), "isMultiTexture");
+    private enum ShadersState {
+        OFF,
+        ON,
+        UNKNOWN
+    }
+
+    private static final Class<?> CONFIG = firstType("Config", "net.minecraft.src.Config", "net.optifine.Config");
+    private static final Class<?> SHADERS = firstType("net.optifine.shaders.Shaders", "shadersmod.client.Shaders");
+    private static final Method IS_SHADERS = method(CONFIG, "isShaders");
+    private static final Method IS_SKY_ENABLED = method(CONFIG, "isSkyEnabled");
+    private static final Method IS_MULTI_TEXTURE = method(CONFIG, "isMultiTexture");
+    private static final Field IS_SHADOW_PASS = field(SHADERS, "isShadowPass");
+    private static final Field IS_SHADERS_SPRITE = field(TextureAtlasSprite.class, "isShadersSprite");
+    private static final Field MULTI_TEX = field(AbstractTexture.class, "multiTex");
+    private static final Field MULTI_TEX_BASE = field(MULTI_TEX == null ? null : MULTI_TEX.getType(), "base");
     private static final Field SPRITE_SINGLE = field(TextureAtlasSprite.class, "spriteSingle");
     private static final Field SPRITE_TEXTURE = field(TextureAtlasSprite.class, "glSpriteTextureId");
-    private static final Method BIND_SPRITE_TEXTURE = method(TextureAtlasSprite.class, "bindSpriteTexture");
 
     private OptiFine() {}
 
-    static boolean shaders() {
-        if (IS_SHADERS == null) return false;
+    private static ShadersState shadersState() {
+        if (IS_SHADERS == null) return ShadersState.OFF;
         try {
-            return (Boolean) IS_SHADERS.invoke(null);
+            return (Boolean) IS_SHADERS.invoke(null) ? ShadersState.ON : ShadersState.OFF;
         } catch (ReflectiveOperationException | RuntimeException e) {
-            return true; // unknown: the caller falls back to a resource reload
+            return ShadersState.UNKNOWN;
+        }
+    }
+
+    static boolean shaders() {
+        return shadersState() != ShadersState.OFF;
+    }
+
+    static boolean shadersUnknown() {
+        return shadersState() == ShadersState.UNKNOWN;
+    }
+
+    static boolean isShadowPass() {
+        if (IS_SHADOW_PASS == null) return false;
+        try {
+            return IS_SHADOW_PASS.getBoolean(null);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    static boolean isShadersSprite(TextureAtlasSprite sprite) {
+        if (IS_SHADERS_SPRITE == null || sprite == null) return false;
+        try {
+            return IS_SHADERS_SPRITE.getBoolean(sprite);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    static int baseTextureId(AbstractTexture texture, int glTextureId) {
+        ShadersState state = shadersState();
+        if (state == ShadersState.OFF) return glTextureId;
+        if (state == ShadersState.UNKNOWN) return -1;
+        if (texture == null || MULTI_TEX == null || MULTI_TEX_BASE == null) return glTextureId;
+        try {
+            Object multiTex = MULTI_TEX.get(texture);
+            return multiTex == null ? glTextureId : MULTI_TEX_BASE.getInt(multiTex);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return -1;
         }
     }
 
@@ -47,10 +98,16 @@ final class OptiFine {
         return SPRITE_SINGLE == null ? null : (TextureAtlasSprite) SPRITE_SINGLE.get(sprite);
     }
 
-    static boolean bindSpriteTexture(TextureAtlasSprite sprite) throws ReflectiveOperationException {
-        if (SPRITE_TEXTURE == null || BIND_SPRITE_TEXTURE == null || SPRITE_TEXTURE.getInt(sprite) < 0) return false;
-        BIND_SPRITE_TEXTURE.invoke(sprite);
-        return true;
+    static int spriteTextureId(TextureAtlasSprite sprite) throws IllegalAccessException {
+        return SPRITE_TEXTURE == null ? -1 : SPRITE_TEXTURE.getInt(sprite);
+    }
+
+    private static Class<?> firstType(String... names) {
+        for (String name : names) {
+            Class<?> found = type(name);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     private static Class<?> type(String name) {
@@ -62,9 +119,18 @@ final class OptiFine {
     }
 
     private static Field field(Class<?> owner, String name) {
+        if (owner == null) return null;
         try {
-            return owner == null ? null : owner.getField(name);
-        } catch (NoSuchFieldException | RuntimeException e) {
+            return owner.getField(name);
+        } catch (NoSuchFieldException e) {
+            try {
+                Field declared = owner.getDeclaredField(name);
+                declared.setAccessible(true);
+                return declared;
+            } catch (NoSuchFieldException | RuntimeException ex) {
+                return null;
+            }
+        } catch (RuntimeException e) {
             return null;
         }
     }

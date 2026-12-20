@@ -222,7 +222,8 @@ public final class Harness implements DevHooks {
         put(v, "chromatime", (h, arg) -> h.chromaTime(arg.isEmpty() ? CHROMA_FRAMES : Integer.parseInt(arg)));
         put(v, "hooks", (h, arg) -> HarnessLog.log(HookRuns.line(h.hookNames())));
         put(v, "fov", (h, arg) -> h.host.setFov(Integer.parseInt(arg)));
-        put(v, "clouds", (h, arg) -> HarnessLog.log(cloudsLine(h.host.cloudsDrawn(), arg)));
+        put(v, "clouds", (h, arg) -> HarnessLog.log(cloudsLine(
+                h.host.cloudsDrawn(), h.platform.shaderPackInUse(), Albedo.currentPolicy().cloudsHidden(), arg)));
         put(v, "color", (h, arg) -> h.color(arg.split("\\s+")));
         put(v, "keepframe", (h, arg) -> h.keepFrame());
         put(v, "framechanged", Harness::frameChanged);
@@ -279,7 +280,14 @@ public final class Harness implements DevHooks {
     }
 
     static String cloudsLine(boolean drawn, String expected) {
+        return cloudsLine(drawn, false, false, expected);
+    }
+
+    static String cloudsLine(boolean drawn, boolean shaderPack, boolean hiddenByAlbedo, String expected) {
         if (!expected.equals("shown") && !expected.equals("hidden")) throw new IllegalArgumentException("clouds shown|hidden");
+        if (expected.equals("shown") && !drawn && shaderPack) {
+            return hiddenByAlbedo ? HarnessLog.FAIL_PREFIX + "clouds hidden by Albedo, expected shown" : "clouds hidden (shader pack)";
+        }
         String now = drawn ? "shown" : "hidden";
         return now.equals(expected) ? "clouds " + now : HarnessLog.FAIL_PREFIX + "clouds " + now + ", expected " + expected;
     }

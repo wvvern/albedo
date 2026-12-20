@@ -140,7 +140,7 @@ final class LegacySkyPatch {
     }
 
     private static boolean isCustomSky(MethodInsnNode call, String name, String desc) {
-        boolean owner = call.owner.equals("CustomSky") || call.owner.endsWith("/CustomSky");
-        return call.getOpcode() == Opcodes.INVOKESTATIC && owner && call.name.equals(name) && call.desc.equals(desc);
+        return call.getOpcode() == Opcodes.INVOKESTATIC && AsmCalls.isOptiFineType(call.owner, "CustomSky")
+                && call.name.equals(name) && call.desc.equals(desc);
     }
 }

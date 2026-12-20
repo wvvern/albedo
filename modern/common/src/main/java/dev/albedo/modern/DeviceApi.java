@@ -1,24 +1,22 @@
 package dev.albedo.modern;
 
-//? if device_sky || renderpearl {
+//? if gpu_device || renderpearl {
+//? if gpu_device {
+/*import com.mojang.blaze3d.opengl.GlTexture;
+import com.mojang.blaze3d.textures.GpuTexture;
+*///?}
 //? if device_sky {
 /*import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.textures.AddressMode;
 import com.mojang.blaze3d.textures.FilterMode;
-import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.albedo.core.shader.ShaderSource;
 import net.minecraft.client.Minecraft;
@@ -34,7 +32,8 @@ import com.mojang.blaze3d.pipeline.BindGroupLayout;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import java.util.Optional;
 //?} else {
-/^import com.mojang.blaze3d.textures.TextureFormat;
+/^import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.textures.TextureFormat;
 import java.util.OptionalInt;
 ^///?}
 //? if >=26.1 {
@@ -47,24 +46,49 @@ import com.mojang.blaze3d.platform.CompareOp;
 //? if >=1.21.11 {
 import com.mojang.blaze3d.textures.GpuSampler;
 //?}
-*///?} else {
+*///?}
+//? if renderpearl {
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.textures.AddressMode;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import java.util.Optional;
 //?}
+//? if device_sky || renderpearl {
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
+//?}
 
-// The calls of the GPU device that changed from 1.21.6 to 26.3, for the sky of 1.21.6 to 26.2 and the Chroma pass from 1.21.11.
+// The calls of the GPU device that changed from 1.21.5 to 26.3, for GL unwrapping, the sky and the Chroma pass.
 final class DeviceApi {
     private DeviceApi() {}
+
+    //? if gpu_device {
+    /*// The GL name of a GPU texture, unwrapping NeoForge validation wrappers.
+    static int glId(GpuTexture texture) {
+        // The validation layer of NeoForge gives a wrapper of the GL texture.
+        while (!(texture instanceof GlTexture)) {
+            try {
+                texture = (GpuTexture) texture.getClass().getMethod("getRealTexture").invoke(texture);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("the GPU texture is not a GL texture: " + texture.getClass().getName(), e);
+            }
+        }
+        return ((GlTexture) texture).glId();
+    }
+    *///?}
 
     //? if device_sky {
     /*// The blend and the depth test of a pipeline that never writes depth, which the builder takes in other calls from 26.1, and
@@ -129,21 +153,6 @@ final class DeviceApi {
         ^///?}
     }
 
-    // A vertex buffer of triangles from the numbers x, y, z, u, v of each vertex.
-    static GpuBuffer vertexBuffer(String label, float[] v) {
-        try (ByteBufferBuilder bytes = ByteBufferBuilder.exactlySized(v.length / 5 * DefaultVertexFormat.POSITION_TEX.getVertexSize())) {
-            //? if >=26.2 {
-            BufferBuilder b = new BufferBuilder(bytes, PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_TEX);
-            //?} else {
-            /^BufferBuilder b = new BufferBuilder(bytes, VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX);
-            ^///?}
-            for (int i = 0; i < v.length; i += 5) b.addVertex(v[i], v[i + 1], v[i + 2]).setUv(v[i + 3], v[i + 4]);
-            try (MeshData mesh = b.buildOrThrow()) {
-                return RenderSystem.getDevice().createBuffer(() -> label, GpuBuffer.USAGE_VERTEX, mesh.vertexBuffer());
-            }
-        }
-    }
-
     // True when the device is the OpenGL one, which the raw GL calls of the sharp sky need; before 26.2 it always is.
     static boolean isGl() {
         //? if >=26.2 {
@@ -200,18 +209,6 @@ final class DeviceApi {
         ^///?}
     }
 
-    // Binds a texture to a sampler of the pass with linear filters, with a repeat around the sky and a clamp at its poles.
-    static void bindSky(RenderPass pass, String sampler, GpuTextureView view) {
-        //? if >=1.21.11 {
-        pass.bindTexture(sampler, view, RenderSystem.getSamplerCache().getSampler(AddressMode.REPEAT, AddressMode.CLAMP_TO_EDGE,
-                FilterMode.LINEAR, FilterMode.LINEAR, false));
-        //?} else {
-        /^view.texture().setAddressMode(AddressMode.REPEAT, AddressMode.CLAMP_TO_EDGE);
-        view.texture().setTextureFilter(FilterMode.LINEAR, false);
-        pass.bindSampler(sampler, view);
-        ^///?}
-    }
-
     // The transforms of a draw with this model view matrix and color modulator.
     static GpuBufferSlice transforms(Matrix4f modelView, Vector4f color) {
         //? if >=1.21.11 {
@@ -221,6 +218,45 @@ final class DeviceApi {
         ^///?}
     }
     *///?}
+
+    //? if device_sky || renderpearl {
+    // A vertex buffer of triangles from the numbers x, y, z, u, v of each vertex.
+    static GpuBuffer vertexBuffer(String label, float[] v) {
+        try (ByteBufferBuilder bytes = ByteBufferBuilder.exactlySized(v.length / 5 * DefaultVertexFormat.POSITION_TEX.getVertexSize())) {
+            //? if >=26.2 {
+            BufferBuilder b = new BufferBuilder(bytes, PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_TEX);
+            //?} else {
+            /*BufferBuilder b = new BufferBuilder(bytes, VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX);
+            *///?}
+            for (int i = 0; i < v.length; i += 5) b.addVertex(v[i], v[i + 1], v[i + 2]).setUv(v[i + 3], v[i + 4]);
+            try (MeshData mesh = b.buildOrThrow()) {
+                return RenderSystem.getDevice().createBuffer(() -> label, GpuBuffer.USAGE_VERTEX, mesh.vertexBuffer());
+            }
+        }
+    }
+
+    // A uniform buffer with a block of a program, which writeToBuffer can change.
+    static GpuBuffer uniformBuffer(String label, float[] values) {
+        ByteBuffer bytes = MemoryUtil.memAlloc(values.length * 4);
+        try {
+            bytes.asFloatBuffer().put(values);
+            return RenderSystem.getDevice().createBuffer(() -> label, GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, bytes);
+        } finally {
+            MemoryUtil.memFree(bytes);
+        }
+    }
+
+    // Binds a texture to a sampler of the pass with linear filters, with a repeat around the sky and a clamp at its poles.
+    static void bindSky(RenderPass pass, String sampler, GpuTextureView view) {
+        //? if >=1.21.11 {
+        bindTexture(pass, sampler, view, RenderSystem.getSamplerCache().getSampler(AddressMode.REPEAT, AddressMode.CLAMP_TO_EDGE,
+                FilterMode.LINEAR, FilterMode.LINEAR, false));
+        //?} else {
+        /*view.texture().setAddressMode(AddressMode.REPEAT, AddressMode.CLAMP_TO_EDGE);
+        view.texture().setTextureFilter(FilterMode.LINEAR, false);
+        pass.bindSampler(sampler, view);
+        *///?}
+    }
 
     // A render pass that keeps the colors of the view, with no depth.
     static RenderPass pass(String label, GpuTextureView color) {
@@ -259,6 +295,7 @@ final class DeviceApi {
         /*encoder.writeToTexture(texture, rgba.asIntBuffer(), NativeImage.Format.RGBA, level, 0, 0, 0, width, height);
         *///?}
     }
+    //?}
 
     //? if device_chroma {
     // The sampler with nearest filters and a clamp at the edges.

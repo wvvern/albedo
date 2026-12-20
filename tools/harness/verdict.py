@@ -9,7 +9,8 @@ from tools import project
 from tools.harness import protocol
 from tools.project import Target
 
-RELOAD_REASON = re.compile(r"textures cannot be repainted|more textures than the mod keeps|cannot be sent to the GPU")
+REPAINTED = re.compile(r"Repainted [1-9]\d* textures")
+RELOAD_REASON = re.compile(r"textures could not be repainted|resource packs exceed texture cache limit|failed to upload repainted textures to GPU")
 # Match death messages starting with the dev player's name while excluding advancement/achievement chat lines.
 DEATH = re.compile(r"\[CHAT\] ((?:Player\d+|Dev) (?!has (?:made|just earned|reached|completed) ).*)")
 # A report of the GL itself (debug output, or the poll of the old versions), and not of GLFW, which reports a missing cursor as a GL ERROR.
@@ -100,8 +101,8 @@ def game_log_failures(evidence: Evidence, expected: Expectations) -> list[str]:
         failures.append("the mod table of the game log does not have the release jar of Albedo")
     if "Albedo ready" not in game:
         failures.append("the game log does not have 'Albedo ready'")
-    if not re.search(r"Changed \d+ textures", game):
-        failures.append("the game log does not have 'Changed N textures'")
+    if not REPAINTED.search(game):
+        failures.append("the game log does not have 'Repainted N textures'")
     # Without a renderer mod, textures must repaint in place; a full reload masks upload failures in screenshots.
     if not expected.renderer_mod:
         failures += [f"the game log has a reload reason: {reason}" for reason in dict.fromkeys(RELOAD_REASON.findall(game))]
@@ -111,9 +112,13 @@ def game_log_failures(evidence: Evidence, expected: Expectations) -> list[str]:
 
 
 def shader_pack_failures(game: str, expected: Expectations) -> list[str]:
-    # Iris disables shaders and keeps running when a pack fails to load.
-    if expected.shader_pack and ("Using shaderpack" not in game or "disabling shaders" in game):
-        return ["Iris did not load the shader pack"]
+    if not expected.shader_pack:
+        return []
+    # Iris/Oculus and OptiFine both fall back to shaders off when a pack fails to load.
+    iris_loaded = "Using shaderpack" in game and "disabling shaders" not in game
+    optifine_loaded = "Loaded shaderpack:" in game and "Shaders can not be loaded" not in game and "No shaderpack loaded." not in game
+    if not (iris_loaded or optifine_loaded):
+        return ["the shader pack did not load"]
     return []
 
 

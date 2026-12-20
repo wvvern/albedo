@@ -57,3 +57,5 @@ class ParseTest(unittest.TestCase):
     def test_a_shader_pack_needs_iris(self):
         with self.assertRaisesRegex(ToolError, "--shader-pack needs --compat iris"):
             run.parse(["fabric-26.3", "--shader-pack", "pack.zip"])
+        _, runs, _ = run.parse(["forge-1.20.1", "--compat", "oculus", "--shader-pack", "pack.zip"])
+        self.assertEqual("oculus", runs[0].compat)
