@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1
+
+- compat: Full shader pack compatibility across Iris, Oculus, and OptiFine (1.8.9 and 1.12.2); Albedo automatically yields sky, fog, and celestials while a shader pack is active, restores your configured sky when shaders turn off, and preserves PBR normal and specular maps (`_n`/`_s`)
+- compat: Support OptiFine on Minecraft 1.12.2 alongside 1.8.9, including multitexture and 3x-stride shader sprites, shadow-pass guards, and tint/shading hooks
+- fix: Hide grass and flowers now takes priority over block groups across all built-in themes and custom profiles, stops hiding flower pots, and covers newer plants and flowers across 1.8.9-26.3
+- fix: Fix cloud hiding and vanilla fluid shading on 1.8.9 and 1.12.2, full face-shading removal on 26.1+, Sodium 0.5.x block tint removal on 1.20.6, and OpenGL/Vulkan state isolation for fullbright and custom skies
+
 ## 1.1.0
 
 - feat: Refresh the in-game settings menu with Frosted Studio Glass styling across all six themes, brighter top borders, and proportional slider knobs
