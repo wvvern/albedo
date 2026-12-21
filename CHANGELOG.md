@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.2
+
+- fix: Replace JMX cross-mod menu sharing with Fabric `ObjectShare`, Mixin `IGlobalPropertyService`, and legacy `Launch.blackboard`, remove reflective `GuiGraphics` field lookup in favor of a Mixin accessor, and store the bundled settings-ui font table uncompressed
+- fix: Guard optional Iris, Oculus, OptiFine, and Sodium Extra compatibility probes behind mod-loaded checks and align `26.1+` mixin compatibility level to `JAVA_25`
+- fix: Omit redundant `"Blocks - "` prefix on primary block group rows so subtitles fit cleanly at 640px width
+- refactor: Simplify config codec, policy, menu, sky, texture effect, and loader adapter helpers with zero behavior changes
+
 ## 1.1.1
 
 - compat: Full shader pack compatibility across Iris, Oculus, and OptiFine (1.8.9 and 1.12.2); Albedo automatically yields sky, fog, and celestials while a shader pack is active, restores your configured sky when shaders turn off, and preserves PBR normal and specular maps (`_n`/`_s`)
