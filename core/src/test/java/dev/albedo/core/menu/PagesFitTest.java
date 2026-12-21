@@ -7,6 +7,7 @@ import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.Config;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.ServerRule;
+import dev.albedo.core.config.SkyRender;
 import dev.albedo.settingsui.testing.TestMenu;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -76,6 +77,11 @@ class PagesFitTest {
             measure(pages.get(i), width, problems);
         }
         assertTrue(pages.size() > 20, pages.toString());
+        albedo.settings().edit(c -> full(c).withSkyRender(SkyRender.FAST_8K));
+        menu.open(Albedo.MOD_ID, "sky");
+        measure(Arrays.asList("sky"), width, problems);
+        menu.open(Albedo.MOD_ID, "sky", "lights");
+        measure(Arrays.asList("sky", "lights"), width, problems);
         albedo.settings().edit(c -> Config.defaults());
         menu.open(Albedo.MOD_ID, "profiles");
         measure(Arrays.asList("profiles"), width, problems);

@@ -2,7 +2,6 @@ package dev.albedo.core.sky;
 
 import dev.albedo.core.config.SkyDesign;
 import dev.albedo.core.config.SkyLayer;
-import dev.albedo.core.dev.Harness;
 import dev.albedo.core.shader.ShaderSource;
 import org.junit.jupiter.api.Test;
 
@@ -14,7 +13,7 @@ import static dev.albedo.core.sky.SkyFixtures.design;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SkyLayerStepsTest {
-    private static final String EQUIRECT = Harness.SkyDraw.CLASSIC_SHADER;
+    private static final String EQUIRECT = SkyLayerSteps.EQUIRECT;
 
     @Test
     void eachClassicShaderIsOneTextWithItsVersionFirst() throws IOException {
@@ -41,7 +40,7 @@ class SkyLayerStepsTest {
                 String text = ShaderSource.classic(name, true, dialect);
                 assertFalse(text.contains("fragColor") || text.contains("ALBEDO_FRAG_COLOR"), dialect + " " + name + ".vsh");
             }
-            for (String name : new String[] {SkyLayerSteps.SHARP, EQUIRECT, ShaderSource.CHROMA, SkyLayerSteps.BLACK}) {
+            for (String name : new String[] {SkyLayerSteps.SHARP, EQUIRECT, ShaderSource.CHROMA, SkyLayerSteps.BLACK, SkyLayerSteps.MIP}) {
                 String text = ShaderSource.classic(name, false, dialect);
                 assertEquals(1, count(text, "out vec4 fragColor;"), dialect + " " + name + ".fsh");
                 assertFalse(text.contains("#include"), dialect + " " + name + ".fsh");
@@ -131,11 +130,14 @@ class SkyLayerStepsTest {
         game.put("minecraft:dynamictransforms.glsl", "uniform DynamicTransforms;\n");
         game.put("minecraft:projection.glsl", "uniform Projection;\n");
         ShaderSource.Includes mod = SkyLayerSteps.includes("#define ALBEDO_LAYER_STEPS\n");
-        for (String path : new String[] {"core/sky_sharp.vsh", "core/sky_sharp.fsh", "core/sky_equirect.vsh", "core/sky_equirect.fsh"}) {
+        for (String path : new String[] {"core/sky_sharp.vsh", "core/sky_sharp.fsh", "core/sky_equirect.vsh", "core/sky_equirect.fsh",
+            "core/sky_mip.fsh"}) {
             String text = ShaderSource.inline(ShaderSource.read(path), id -> game.containsKey(id) ? game.get(id) : mod.read(id));
             assertFalse(text.contains("#include"), path);
-            assertEquals(path.endsWith(".fsh"), text.contains("vec3 albedoSky(vec3 dir, float footprint)"), path);
+            assertEquals(path.endsWith(".fsh") && !path.contains("sky_mip"), text.contains("vec3 albedoSky(vec3 dir, float footprint)"), path);
         }
+        assertTrue(ShaderSource.read("core/sky_equirect.vsh").contains("UV0.y * 2.0 - 1.0"));
+        assertTrue(ShaderSource.read("core/sky_equirect_classic.vsh").contains("UV0.y * 2.0 - 1.0"));
     }
 
     private static int count(String text, String part) {

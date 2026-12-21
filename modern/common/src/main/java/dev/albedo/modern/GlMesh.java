@@ -35,8 +35,12 @@ final class GlMesh {
 
     // Draws the triangles with the program in use, and leaves the vertex array of the mesh bound for the GlState of the caller to put back.
     void draw() {
+        draw(0, count);
+    }
+
+    void draw(int first, int vertexCount) {
         GlStateManager._glBindVertexArray(vertexArray);
-        GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, count);
+        GL11.glDrawArrays(GL11.GL_TRIANGLES, first, vertexCount);
     }
 
     // Frees the vertex array and the buffer; the GlStateManager of 1.21.5 has no call to delete a vertex array.

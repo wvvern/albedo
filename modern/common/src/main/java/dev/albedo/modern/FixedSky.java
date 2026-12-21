@@ -12,7 +12,6 @@ import dev.albedo.core.sky.SkyTurn;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
 
 import java.nio.FloatBuffer;
@@ -47,6 +46,7 @@ public final class FixedSky {
 
     static void frameStart() {
         DEFER.frameStart();
+        FixedSharpSky.releaseIfInactive(ModernSky.image());
     }
 
     // Draws the sky in place of the sky disc with the camera matrix of the disc, and returns false when the game must draw its disc.
@@ -60,7 +60,7 @@ public final class FixedSky {
     private static boolean drawSphere(Matrix4f camera) {
         SkyImage img = ModernSky.image();
         if (img == null || ModernFog.fogHidesSky(ModernSky.mainCamera())) return false;
-        prepare(img);
+        ensureSphere();
         float k = ModernSky.brightness(img);
         SkyTurn turn = ModernSky.turn(img);
         FixedSharpSky.Prepared sharp = FixedSharpSky.prepare(img, turn);
@@ -70,6 +70,8 @@ public final class FixedSky {
             if (!DEFER.defer(waiting)) drawSharp(waiting);
             return true;
         }
+        int baked8k = FixedSharpSky.bakeStep(img);
+        int texId = baked8k != 0 ? baked8k : ensureTexture(img);
         RenderSystem.pushMatrix();
         RenderSystem.multMatrix(camera);
         turnMatrix(turn);
@@ -77,7 +79,7 @@ public final class FixedSky {
         RenderSystem.disableFog();
         RenderSystem.disableCull();
         RenderSystem.color4f(k, k, k, 1f);
-        GlStateManager._bindTexture(texture.getId());
+        GlStateManager._bindTexture(texId);
         GL11.glCallList(sphere);
         RenderSystem.enableCull();
         RenderSystem.enableFog();
@@ -141,19 +143,13 @@ public final class FixedSky {
         drawSharp(waiting);
     }
 
-    // Sends a new image to the texture of the baked image, and makes the sphere once; the render thread calls this.
-    private static void prepare(SkyImage img) {
-        ensureTexture(img);
-        ensureSphere();
-    }
-
-    private static void ensureTexture(SkyImage img) {
+    private static int ensureTexture(SkyImage img) {
         if (texture == null || texture.getPixels().getWidth() != img.width() || texture.getPixels().getHeight() != img.height()) {
             if (texture != null) texture.close();
             texture = new DynamicTexture(img.width(), img.height(), false);
             uploaded = -1;
         }
-        if (uploaded != img.serial()) {
+        if (uploaded != img.bakedSerial()) {
             new NativeImagePixels(texture.getPixels()).setAll(img.argb());
             int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);
@@ -161,14 +157,12 @@ public final class FixedSky {
             texture.upload();
             // The upload sets nearest filtering and repeat in both directions.
             GlStateManager._bindTexture(texture.getId());
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+            GlState.setSkyTextureParams(false);
             GlStateManager._bindTexture(previous);
             GlStateManager._activeTexture(active);
-            uploaded = img.serial();
+            uploaded = img.bakedSerial();
         }
+        return texture.getId();
     }
 
     private static void ensureSphere() {

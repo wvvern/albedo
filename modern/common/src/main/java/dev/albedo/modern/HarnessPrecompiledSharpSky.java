@@ -2,7 +2,6 @@ package dev.albedo.modern;
 
 //? if device_sky {
 /*import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderPass;
 import dev.albedo.core.dev.Harness;
@@ -14,23 +13,16 @@ import org.lwjgl.opengl.GL11;
 import com.mojang.blaze3d.GpuFormat;
 //?}
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.OptionalLong;
 
 // The harness draws of the sky shader of PrecompiledSharpSky into an image of their own.
 final class HarnessPrecompiledSharpSky {
-    // The pipeline of each sky by its layer steps, which the device keeps as PrecompiledSharpSky says.
-    private static final Map<String, Precompiled> EQUIRECT = new HashMap<String, Precompiled>();
-
     private HarnessPrecompiledSharpSky() {}
 
     // HarnessHost.drawSharpSky, which returns false when the shader cannot compile.
     static boolean draw(Harness.SkyDraw d, SkyDone done) {
         // The image has no depth.
-        Precompiled equirect = EQUIRECT.computeIfAbsent(d.sky.program().shaderSteps(),
-                steps -> PrecompiledSharpSky.pipeline(DeviceApi.colorOnly(RenderPipeline.builder()), PrecompiledSharpSky.pipelines++,
-                        Harness.SkyDraw.CLASSIC_SHADER, Harness.SkyDraw.CLASSIC_SHADER, steps));
+        Precompiled equirect = PrecompiledSharpSky.equirect(d.sky);
         if (!equirect.ready()) return false;
         Resources res = new Resources(d);
         try {
@@ -54,7 +46,7 @@ final class HarnessPrecompiledSharpSky {
         }
         HarnessDeviceTimer query = res.timer;
         Screenshot.takeScreenshot(res.target, image -> {
-            int[] argb = HarnessShots.argb(image);
+            int[] argb = HarnessShots.argbFlipped(image);
             image.close();
             OptionalLong t = query == null ? OptionalLong.empty() : query.value();
             // The screenshot can come back before the GPU has the time, as on NeoForge, so the GL then waits for the draws to end.

@@ -32,10 +32,18 @@ final class SettingRows {
     Row row(Setting<?> s) { return Row.of(Text.of(s.text()), control(s)).id(s.id()); }
 
     Block card(String... ids) {
+        return Block.card(working(ids));
+    }
+
+    void addCard(List<Block> blocks, String... ids) {
+        addCard(blocks, working(ids));
+    }
+
+    private List<Row> working(String... ids) {
         List<Row> rows = new ArrayList<Row>();
         Profile p = session.now();
         for (String id : ids) if (ProfileSettings.byId(id).works(p)) rows.add(row(id));
-        return Block.card(rows);
+        return rows;
     }
 
     static void addCard(List<Block> blocks, List<Row> rows) { if (!rows.isEmpty()) blocks.add(Block.card(rows)); }

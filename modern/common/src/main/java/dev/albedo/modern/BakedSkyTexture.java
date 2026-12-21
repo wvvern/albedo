@@ -21,10 +21,10 @@ final class BakedSkyTexture {
             texture = new DynamicTexture(() -> "Albedo sky", new NativeImage(img.width(), img.height(), false));
             uploaded = -1;
         }
-        if (uploaded != img.serial()) {
+        if (uploaded != img.bakedSerial()) {
             new NativeImagePixels(texture.getPixels()).setAll(img.argb());
             texture.upload();
-            uploaded = img.serial();
+            uploaded = img.bakedSerial();
         }
         return texture;
     }

@@ -7,12 +7,12 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import dev.albedo.core.DevMode;
 import dev.albedo.core.sky.SkyDefer;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyMesh;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import org.joml.Vector4f;
 
 // The custom sky of the versions with a GPU device and a render pass for each draw: the sky shader of PrecompiledSharpSky
@@ -35,6 +35,7 @@ public final class PrecompiledSky {
 
     static void frameStart() {
         DEFER.frameStart();
+        PrecompiledSharpSky.releaseIfInactive(ModernSky.image());
     }
 
     private static GpuBuffer buildSphere() {
@@ -59,9 +60,10 @@ public final class PrecompiledSky {
     private static boolean drawSphere() {
         SkyImage img = ModernSky.image();
         if (img == null || ModernFog.skySkipped(ModernSky.mainCamera())) return false;
-        DynamicTexture texture = BakedSkyTexture.upload(img);
         if (sphere == null) sphere = buildSphere();
         boolean sharp = PrecompiledSharpSky.prepare(img);
+        GpuTextureView baked8k = sharp ? null : PrecompiledSharpSky.bakeStep(img);
+        GpuTextureView skyView = sharp ? null : baked8k != null ? baked8k : BakedSkyTexture.upload(img).getTextureView();
         float k = ModernSky.brightness(img);
         GpuBufferSlice transforms = DeviceApi.transforms(ModernSky.turned(DeviceApi.modelView(), img), new Vector4f(k, k, k, 1f));
         try (RenderPass pass = pass()) {
@@ -73,7 +75,7 @@ public final class PrecompiledSky {
             pass.setPipeline(PIPELINE);
             RenderSystem.bindDefaultUniforms(pass);
             pass.setUniform("DynamicTransforms", transforms);
-            DeviceApi.bindSky(pass, "Sampler0", texture.getTextureView());
+            DeviceApi.bindSky(pass, "Sampler0", skyView, baked8k != null);
             DeviceApi.draw(pass, sphere, vertexCount);
         }
         return true;

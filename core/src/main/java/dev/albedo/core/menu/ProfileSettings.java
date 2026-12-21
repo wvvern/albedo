@@ -96,14 +96,12 @@ public final class ProfileSettings {
 
     private static void sky() {
         Predicate<Profile> layers = profile -> profile.get(Category.SKY).style() == Appearance.Mode.LAYERS;
-        Predicate<Profile> sharp = profile -> layers.test(profile) && sky(profile).render() == SkyDesign.Render.SHARP;
         Predicate<Profile> turns = profile -> layers.test(profile) && sky(profile).turning().turns();
         Predicate<Profile> still = profile -> layers.test(profile) && !sky(profile).turning().turns();
         sky("celestial", SkyDesign::celestial, SkyDesign::withCelestial, layers);
         sky("light", SkyDesign::light, SkyDesign::withLight, layers);
         sky("below", SkyDesign::extent, SkyDesign::withExtent, still);
-        sky("quality", SkyDesign::render, SkyDesign::withRender, layers);
-        sky("rays", SkyDesign::spikes, SkyDesign::withSpikes, sharp);
+        sky("rays", SkyDesign::spikes, SkyDesign::withSpikes, layers);
         turning("turning", SkyTurning::turns, (turning, on) -> turning.withAmount(on ? SkyTurning.FULL_AMOUNT : 0), layers);
         turning("speed", turning -> turning.turns() ? turning.turnsPerDay() : turning.speed(),
                 (turning, val) -> turning.turns() ? turning.withTurnsPerDay(val) : turning.withSpeed((int) Math.round(val)), turns);

@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import static dev.albedo.core.config.Fields.keys;
 
@@ -31,13 +32,13 @@ final class SkyCodec {
 
     private SkyCodec() {}
 
-    static SkyDesign decode(Fields category, boolean layersStyle) {
+    static SkyDesign decode(Fields category, boolean layersStyle, Consumer<SkyRender> legacyRender) {
         if (!layersStyle) {
             // A style that is not understood can use them, so that one report is enough.
             for (String k : KEYS) category.keepWith("mode", k, category.refused("mode") ? null : "works only with \"mode\": \"layers\"");
             return SkyDesign.NONE;
         }
-        return design(category);
+        return design(category, legacyRender);
     }
 
     static OwnSkies decodeOwn(Fields category) {
@@ -45,7 +46,7 @@ final class SkyCodec {
         boolean understood = true;
         for (Fields f : category.list(OWN)) {
             f.only(KEYS);
-            skies.add(design(f));
+            skies.add(design(f, r -> {}));
             understood &= f.keepsNothing();
         }
         if (!understood) category.refuse(OWN, null);
@@ -64,7 +65,7 @@ final class SkyCodec {
         if (own.at() >= 0) out.put(OWN_AT, own.at());
     }
 
-    private static SkyDesign design(Fields category) {
+    private static SkyDesign design(Fields category, Consumer<SkyRender> legacyRender) {
         List<Fields> list = category.list("layers");
         if (list.size() > SkyDesign.MAX_LAYERS) {
             category.refuse("layers", "a sky has a maximum of " + SkyDesign.MAX_LAYERS + " layers");
@@ -78,10 +79,11 @@ final class SkyCodec {
             below.add(layer.id());
             layers.add(layer);
         }
+        SkyRender render = category.choice("render", null, Arrays.asList(SkyRender.values()));
+        if (render != null) legacyRender.accept(render);
         return new SkyDesign(category.string("name", ""), layers, category.choice("celestial", SkyDesign.Celestial.SHOW),
                 category.choice("light", SkyDesign.Light.FIXED), category.choice("extent", SkyDesign.Extent.HORIZON),
-                category.choice("render", SkyDesign.Render.SHARP), category.choice("spikes", SkyDesign.Spikes.SCREEN),
-                turning(category.object(TURNING)));
+                category.choice("spikes", SkyDesign.Spikes.SCREEN), turning(category.object(TURNING)));
     }
 
     private static SkyTurning turning(Fields f) {
@@ -166,7 +168,6 @@ final class SkyCodec {
         if (design.celestial() != SkyDesign.Celestial.SHOW) out.put("celestial", design.celestial().key());
         if (design.light() != SkyDesign.Light.FIXED) out.put("light", design.light().key());
         if (design.extent() != SkyDesign.Extent.HORIZON) out.put("extent", design.extent().key());
-        if (design.render() != SkyDesign.Render.SHARP) out.put("render", design.render().key());
         if (design.spikes() != SkyDesign.Spikes.SCREEN) out.put("spikes", design.spikes().key());
         if (!design.turning().equals(SkyTurning.DEFAULT)) out.put(TURNING, encode(design.turning()));
         List<Object> layers = new ArrayList<Object>();

@@ -4,8 +4,6 @@ import dev.albedo.core.Category;
 import dev.albedo.core.Policy;
 import dev.albedo.core.sky.SkyPresets;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -53,10 +51,9 @@ class KeptTest {
         return c.activeProfile().get(category);
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"/config-1.0.0.json", "/config-1.0.1.json"})
-    void aFileOfAReleasedVersionIsWrittenAsItWas(String name) throws IOException {
-        String old = resource(name);
+    @Test
+    void aFileOfVersion101IsWrittenAsItWas() throws IOException {
+        String old = resource("/config-1.0.1.json");
         Config c = ConfigCodec.decode(old);
         assertEquals(old, ConfigCodec.encode(c));
         assertEquals(old, ConfigCodec.encode(ConfigCodec.settled(c)));
@@ -66,10 +63,37 @@ class KeptTest {
     }
 
     @Test
+    void aFileOfVersion100MigratesSkyRenderCleanlyAndThenStaysIdentical() throws IOException {
+        String old = resource("/config-1.0.0.json");
+        Config c = ConfigCodec.decode(old);
+        assertEquals(SkyRender.FAST, c.skyRender());
+        assertEquals(1, c.format());
+        String migrated = ConfigCodec.encode(c);
+        assertTrue(migrated.contains("\"skyRender\": \"fast\""), migrated);
+        assertFalse(migrated.contains("\"render\""), migrated);
+        assertEquals(migrated, ConfigCodec.encode(ConfigCodec.decode(migrated)));
+        assertEquals(migrated, ConfigCodec.encode(ConfigCodec.settled(c)));
+        assertEquals(migrated, ConfigCodec.encode(c.withEnabled(!c.enabled()).withEnabled(c.enabled())));
+        for (Profile p : c.customProfiles().values()) assertNull(p.base(), "nobody knows what an older profile began as");
+    }
+
+    @Test
+    void unknownRootSkyRenderWinsOverLegacyPerSkyRenderAndStaysKept() {
+        Config c = read("{'skyRender': 'ultra', 'activeProfile': 'x', 'profiles': {'x': {'sky': {'mode': 'layers', 'render': 'fast',"
+                + " 'layers': [{'id': 1, 'kind': 'stars'}]}}}}");
+        assertEquals(1, problems.size(), problems.toString());
+        assertEquals(SkyRender.SHARP, c.skyRender());
+        assertEquals("ultra", at(c, "skyRender"));
+        Config edited = ConfigCodec.settled(c.withSkyRender(SkyRender.FAST_8K));
+        assertEquals("fast_8k", at(edited, "skyRender"));
+    }
+
+    @Test
     void aFileOfVersion100LoadsTheSame() throws IOException {
         Config c = ConfigCodec.decode(resource("/config-1.0.0.json"));
         assertFalse(c.enabled());
         assertEquals("Mine", c.activeProfileName());
+        assertEquals(SkyRender.FAST, c.skyRender());
         assertEquals(new Config.KeyBinds("F8", "NONE"), c.keys());
         assertEquals("quake-black", c.serverRule("mc.hypixel.net").profile());
         assertNull(c.serverRule("example.org").profile());

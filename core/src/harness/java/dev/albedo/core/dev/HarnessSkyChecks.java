@@ -67,7 +67,9 @@ final class HarnessSkyChecks {
         Policy policy = Albedo.currentPolicy();
         if (policy.skyStyle() != Policy.SkyStyle.LAYERS) return Outcome.DONE;
         SkyImage world = Albedo.skyImage();
-        if (world != null && world.design().equals(policy.skyDesign())) return Outcome.DONE;
+        if (world != null && world.design().equals(policy.skyDesign()) && world.render() == policy.skyRender() && !host.skyBakePending()) {
+            return Outcome.DONE;
+        }
         if (command.tries(0) > 0) return Outcome.RETRY;
         HarnessLog.fail(command.verb + ": the sky of the profile did not bake");
         return Outcome.DONE;

@@ -3,43 +3,26 @@ package dev.albedo.modern;
 //? if renderpearl {
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
-import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import dev.albedo.core.dev.Harness;
 import dev.albedo.core.dev.SkyDone;
-import dev.albedo.core.sky.SkyShaderCache;
 import dev.albedo.modern.harness.HarnessShots;
 import net.minecraft.client.Screenshot;
-import net.minecraft.util.Util;
 
 import java.util.Optional;
 import java.util.OptionalLong;
 
 final class HarnessSharpSky {
-    private static final SkyShaderCache<PearlPipeline> EQUIRECT = new SkyShaderCache<PearlPipeline>(SkyShaderCache.SIZE, steps -> new PearlPipeline(RenderPipeline.builder()
-            .withBindGroupLayout(SharpSky.SKY_BLOCK)
-            .withLocation(ModIds.id("pipeline/sky_equirect_" + SharpSky.pipelines++))
-            .withVertexShader(ModIds.id("core/sky_equirect"))
-            .withFragmentShader(ModIds.id("core/sky_equirect"))
-            .withColorTargetState(ColorTargetState.DEFAULT)
-            .withCull(false)
-            .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
-            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-            .build(), Util.backgroundExecutor(), steps), PearlPipeline::close);
-
     private static final int TIME_FRAMES = 60;
 
     private HarnessSharpSky() {}
 
     static boolean draw(Harness.SkyDraw d, SkyDone done) {
-        CompiledRenderPipeline pipeline = EQUIRECT.get(d.sky.program().shaderSteps()).get();
+        CompiledRenderPipeline pipeline = SharpSky.equirectPipeline(d.sky).get();
         if (pipeline == null) return false;
         Resources res = new Resources(d);
         CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
@@ -60,7 +43,7 @@ final class HarnessSharpSky {
             throw e;
         }
         Screenshot.takeScreenshot(res.target, image -> {
-            int[] argb = HarnessShots.argb(image);
+            int[] argb = HarnessShots.argbFlipped(image);
             image.close();
             finish(res, d.repeat, argb, done, TIME_FRAMES);
         });

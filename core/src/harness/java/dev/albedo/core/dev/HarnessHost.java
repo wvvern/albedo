@@ -51,6 +51,8 @@ public interface HarnessHost {
 
     boolean drawSharpSky(Harness.SkyDraw draw, SkyDone done);
 
+    default boolean skyBakePending() { return false; }
+
     ChromaTiming.GpuTimer chromaTimer();
 
     void framePixels(Harness.FramePixels done);

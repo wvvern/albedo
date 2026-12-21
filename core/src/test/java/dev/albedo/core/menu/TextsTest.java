@@ -7,6 +7,7 @@ import dev.albedo.core.config.Presets;
 import dev.albedo.core.config.SkyDesign;
 import dev.albedo.core.config.SkyLayer;
 import dev.albedo.core.config.SkyMask;
+import dev.albedo.core.config.SkyRender;
 import dev.albedo.core.config.TeamColor;
 import dev.albedo.core.config.Transform;
 import dev.albedo.core.sky.SkyPresets;
@@ -42,6 +43,8 @@ class TextsTest {
             if (v instanceof Number || v instanceof Boolean || v instanceof Style || isSwitch(v)) continue;
             for (Object o : v.getClass().getEnumConstants()) has(Texts.value(o));
         }
+        has("albedo.sky.quality");
+        for (SkyRender r : SkyRender.values()) has(Texts.value(r));
         has(Texts.rainbowOn(true));
         has(Texts.rainbowOn(false));
         for (LookSetting<?> s : LookSetting.ALL) has(s.text());

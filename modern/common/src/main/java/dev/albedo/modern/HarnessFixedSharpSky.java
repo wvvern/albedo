@@ -5,9 +5,7 @@ package dev.albedo.modern;
 import dev.albedo.core.dev.GlReadback;
 import dev.albedo.core.dev.Harness;
 import dev.albedo.core.dev.SkyDone;
-import dev.albedo.core.sky.SkyShaderCache;
 import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
@@ -18,15 +16,12 @@ import java.nio.IntBuffer;
 
 // The harness draws of the sky shader of FixedSharpSky into an image of their own; the twin of the legacy HarnessSharpSky.
 final class HarnessFixedSharpSky {
-    private static final SkyShaderCache<FixedSharpSky.Program> EQUIRECT = new SkyShaderCache<FixedSharpSky.Program>(SkyShaderCache.SIZE,
-            steps -> new FixedSharpSky.Program(Harness.SkyDraw.CLASSIC_SHADER, steps), FixedSharpSky.Program::close);
-
     private HarnessFixedSharpSky() {}
 
     // HarnessHost.drawSharpSky, which returns false when the shader cannot compile.
     static boolean draw(Harness.SkyDraw d, SkyDone done) {
-        if (!GL.getCapabilities().OpenGL30) return false;
-        FixedSharpSky.Program equirect = EQUIRECT.get(d.sky.program().shaderSteps());
+        if (!FixedSharpSky.hasFramebuffer()) return false;
+        FixedSharpSky.Program equirect = FixedSharpSky.equirect(d.sky);
         if (!equirect.ready()) return false;
         GlState saved = GlState.ofFixedDraw();
         int framebufferBefore = GL11.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING);
@@ -84,7 +79,7 @@ final class HarnessFixedSharpSky {
         GL11.glPixelStorei(GL11.GL_PACK_SKIP_ROWS, 0);
         GL11.glPixelStorei(GL11.GL_PACK_SKIP_PIXELS, 0);
         GL11.glReadPixels(0, 0, width, height, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, pixels);
-        return GlReadback.argbTopDown(pixels, width, height);
+        return GlReadback.argb(pixels, width, height);
     }
 }
 *///?}

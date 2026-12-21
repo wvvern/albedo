@@ -248,6 +248,11 @@ public final class LegacyHarnessHost implements HarnessHost {
     }
 
     @Override
+    public boolean skyBakePending() {
+        return LegacySharpSky.pending(Albedo.skyImage());
+    }
+
+    @Override
     public List<String> hookNames() {
         return Arrays.asList(LegacyHooks.AFTER_SOLID, LegacyHooks.BEFORE_CLOUDS, LegacyHooks.TINT, LegacyHooks.SHADE, LegacyHooks.RELOAD_STEP,
                 LegacyHooks.TEXTURE_UPLOAD, LegacyHooks.ELYTRA, LegacyHooks.HEAD_SLOT, LegacyHooks.PARTICLE_BITS, LegacyHooks.PARTICLE_TINT,

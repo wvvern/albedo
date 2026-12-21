@@ -26,7 +26,7 @@ public final class ConfigCodec {
     private static final List<String> CHROMA_KEYS = Arrays.asList("chromaSpeed", "chromaSaturation", "chromaBrightness", "chromaEdge");
     private static final Map<String, Appearance.Field> FIELD_KEYS = fieldKeys();
     private static final List<String> LOOK_KEYS = Collections.unmodifiableList(new ArrayList<String>(FIELD_KEYS.keySet()));
-    private static final List<String> ROOT_KEYS = Arrays.asList("enabled", "activeProfile", "keys", "servers", "profiles", FORMAT_KEY);
+    private static final List<String> ROOT_KEYS = Arrays.asList("enabled", "activeProfile", "skyRender", "keys", "servers", "profiles", FORMAT_KEY);
     private static final List<String> PROFILE_KEYS = profileKeys();
     private static final String TOGGLE_KEY = "toggle", CYCLE_KEY = "cycleProfile";
     private static final List<String> KEY_KEYS = Arrays.asList(TOGGLE_KEY, CYCLE_KEY);
@@ -87,7 +87,7 @@ public final class ConfigCodec {
         if (name.isEmpty()) throw new IllegalArgumentException("the profile file has no \"name\"");
         Object profile = root.get("profile");
         if (profile != null && !(profile instanceof Map)) throw new IllegalArgumentException("profile: use a JSON object");
-        return decodeProfile(name, new Fields(name, profile == null ? Collections.<String, Object>emptyMap() : asMap(profile), report));
+        return decodeProfile(name, new Fields(name, profile == null ? Collections.<String, Object>emptyMap() : asMap(profile), report), r -> {});
     }
 
     private static String newer(String key, Object number) {
@@ -117,6 +117,8 @@ public final class ConfigCodec {
             root.keepWith(FORMAT_KEY, FORMAT_KEY, null);
             report.accept(newer(FORMAT_KEY, (int) ((Number) number).doubleValue()));
         }
+        boolean hasSkyRender = root.has("skyRender");
+        SkyRender skyRender = root.choice("skyRender", SkyRender.SHARP);
         Fields keys = root.object("keys");
         Config.KeyBinds binds = Config.KeyBinds.DEFAULT;
         if (keys != null) {
@@ -125,12 +127,16 @@ public final class ConfigCodec {
         }
 
         Map<String, Profile> profiles = new LinkedHashMap<String, Profile>();
+        Map<String, SkyRender> legacyRenders = new LinkedHashMap<String, SkyRender>();
         Fields rawProfiles = root.object("profiles");
         if (rawProfiles != null) {
             for (String name : rawProfiles.keys()) {
                 Object rawProfile = rawProfiles.get(name);
-                if (rawProfile instanceof Map) profiles.put(name, decodeProfile(name, new Fields(name, asMap(rawProfile), report)));
-                else rawProfiles.refuse(name, "use a JSON object");
+                if (rawProfile instanceof Map) {
+                    profiles.put(name, decodeProfile(name, new Fields(name, asMap(rawProfile), report), r -> legacyRenders.put(name, r)));
+                } else {
+                    rawProfiles.refuse(name, "use a JSON object");
+                }
             }
         }
         Set<String> profileNames = new LinkedHashSet<String>(Presets.all().keySet());
@@ -140,8 +146,22 @@ public final class ConfigCodec {
         if (rawServers != null) for (String server : rawServers.keys()) decodeServer(servers, rawServers, server, profileNames);
         String active = root.string("activeProfile", "");
         if (!active.isEmpty() && !profileNames.contains(active)) root.refuse("activeProfile", "use one of " + profileNames);
-        Config config = new Config(root.bool("enabled", true), active, binds, profiles, servers.values());
+        if (!hasSkyRender && !legacyRenders.isEmpty()) {
+            skyRender = migratedSkyRender(active, profileNames, profiles, legacyRenders);
+        }
+        Config config = new Config(root.bool("enabled", true), active, binds, profiles, servers.values(), skyRender);
         return config.withKept(config.profiles(), root.kept(encodeRoot(config)));
+    }
+
+    private static SkyRender migratedSkyRender(String active, Set<String> profileNames, Map<String, Profile> profiles,
+                                               Map<String, SkyRender> legacy) {
+        String key = active.isEmpty() || !profileNames.contains(active) ? Config.DEFAULT_PROFILE : active;
+        SkyRender activeLegacy = legacy.get(key);
+        if (activeLegacy != null) return activeLegacy;
+        Profile activeProf = profiles.getOrDefault(key, Presets.all().get(key));
+        if (activeProf != null && activeProf.get(Category.SKY).style() == Appearance.Mode.LAYERS) return SkyRender.SHARP;
+        for (SkyRender r : legacy.values()) if (r != SkyRender.SHARP) return r;
+        return SkyRender.SHARP;
     }
 
     private static void decodeServer(Map<String, ServerRule> out, Fields servers, String server, Set<String> profiles) {
@@ -160,7 +180,7 @@ public final class ConfigCodec {
         }
     }
 
-    private static Profile decodeProfile(String name, Fields fields) {
+    private static Profile decodeProfile(String name, Fields fields, Consumer<SkyRender> legacyRender) {
         Map<Category, CategorySettings> cats = new EnumMap<Category, CategorySettings>(Category.class);
         Set<Category> keeping = EnumSet.noneOf(Category.class);
         for (String key : fields.keys()) {
@@ -171,7 +191,7 @@ public final class ConfigCodec {
             if (category == null) fields.unknown(key, PROFILE_KEYS);
             Fields settings = category == null ? null : fields.object(key, category.key());
             if (settings == null) continue;
-            cats.put(category, decodeCategory(category, settings));
+            cats.put(category, decodeCategory(category, settings, legacyRender));
             if (!settings.keepsNothing()) keeping.add(category);
         }
         Set<Toggle> on = EnumSet.noneOf(Toggle.class);
@@ -190,14 +210,15 @@ public final class ConfigCodec {
         }
     }
 
-    private static CategorySettings decodeCategory(Category category, Fields fields) {
+    private static CategorySettings decodeCategory(Category category, Fields fields, Consumer<SkyRender> legacyRender) {
         fields.only(categoryKeys(category));
         Appearance appearance = decodeAppearance(category, fields, Appearance.ORIGINAL, category.supportedModes());
         boolean onlyGroups = fields.bool("onlyGroups", false);
         List<Fields> groups = fields.list("groups");
         List<Rule> rules = new ArrayList<Rule>();
         for (Fields group : groups) rules.add(decodeGroup(category, group, appearance, onlyGroups));
-        SkyDesign sky = category == Category.SKY ? SkyCodec.decode(fields, appearance.mode() == Appearance.Mode.LAYERS) : SkyDesign.NONE;
+        SkyDesign sky = category == Category.SKY ? SkyCodec.decode(fields, appearance.mode() == Appearance.Mode.LAYERS, legacyRender)
+                : SkyDesign.NONE;
         CategorySettings cs = new CategorySettings(appearance, fields.bool("removeTint", false), onlyGroups, rules, sky)
                 .withItemBits(fields.bool("itemBits", false))
                 .withTeams(TeamsCodec.decode(fields.object(TeamsCodec.KEY)))
@@ -299,6 +320,7 @@ public final class ConfigCodec {
         Map<String, Object> root = new LinkedHashMap<String, Object>();
         root.put("enabled", config.enabled());
         root.put("activeProfile", config.activeProfileName());
+        if (config.skyRender() != SkyRender.SHARP) root.put("skyRender", config.skyRender().key());
         Map<String, Object> keys = new LinkedHashMap<String, Object>();
         keys.put(TOGGLE_KEY, config.keys().toggle);
         keys.put(CYCLE_KEY, config.keys().cycleProfile);

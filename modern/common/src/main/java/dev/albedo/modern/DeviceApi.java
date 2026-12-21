@@ -23,7 +23,6 @@ import net.minecraft.client.Minecraft;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
-import org.joml.Vector4f;
 import java.util.OptionalDouble;
 //? if >=26.2 {
 import com.mojang.blaze3d.GpuFormat;
@@ -66,6 +65,10 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
+import org.joml.Vector4f;
+//? if >=26.2 {
+import org.joml.Vector4fc;
+//?}
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
@@ -73,6 +76,10 @@ import java.nio.ByteBuffer;
 
 // The calls of the GPU device that changed from 1.21.5 to 26.3, for GL unwrapping, the sky and the Chroma pass.
 final class DeviceApi {
+    //? if >=26.2 {
+    private static final Vector4fc CLEAR_BLACK = new Vector4f(0f, 0f, 0f, 1f);
+    //?}
+
     private DeviceApi() {}
 
     //? if gpu_device {
@@ -200,13 +207,7 @@ final class DeviceApi {
     }
 
     static void draw(RenderPass pass, GpuBuffer vertices, int count) {
-        //? if >=26.2 {
-        pass.setVertexBuffer(0, vertices.slice());
-        pass.draw(count, 1, 0, 0);
-        //?} else {
-        /^pass.setVertexBuffer(0, vertices);
-        pass.draw(0, count);
-        ^///?}
+        draw(pass, vertices, 0, count);
     }
 
     // The transforms of a draw with this model view matrix and color modulator.
@@ -248,22 +249,51 @@ final class DeviceApi {
 
     // Binds a texture to a sampler of the pass with linear filters, with a repeat around the sky and a clamp at its poles.
     static void bindSky(RenderPass pass, String sampler, GpuTextureView view) {
+        bindSky(pass, sampler, view, false);
+    }
+
+    static void bindSky(RenderPass pass, String sampler, GpuTextureView view, boolean mipmaps) {
         //? if >=1.21.11 {
         bindTexture(pass, sampler, view, RenderSystem.getSamplerCache().getSampler(AddressMode.REPEAT, AddressMode.CLAMP_TO_EDGE,
-                FilterMode.LINEAR, FilterMode.LINEAR, false));
+                FilterMode.LINEAR, FilterMode.LINEAR, mipmaps));
         //?} else {
         /*view.texture().setAddressMode(AddressMode.REPEAT, AddressMode.CLAMP_TO_EDGE);
-        view.texture().setTextureFilter(FilterMode.LINEAR, false);
+        view.texture().setTextureFilter(FilterMode.LINEAR, mipmaps);
         pass.bindSampler(sampler, view);
+        *///?}
+    }
+
+    static int maxTextureSize() {
+        //? if >=26.2 {
+        return RenderSystem.getDevice().getDeviceInfo().limits().maxTextureSizeForFormat(GpuFormat.RGBA8_UNORM);
+        //?} else {
+        /*return RenderSystem.getDevice().getMaxTextureSize();
         *///?}
     }
 
     // A render pass that keeps the colors of the view, with no depth.
     static RenderPass pass(String label, GpuTextureView color) {
+        return pass(label, color, false);
+    }
+
+    static RenderPass pass(String label, GpuTextureView color, boolean clear) {
         //? if >=26.2 {
-        return RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> label, color, Optional.empty());
+        return RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> label, color,
+                clear ? Optional.of(CLEAR_BLACK) : Optional.empty());
         //?} else {
-        /*return RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> label, color, OptionalInt.empty());
+        /*return RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> label, color,
+                clear ? OptionalInt.of(0xFF000000) : OptionalInt.empty());
+        *///?}
+    }
+
+    // Draws a part of the triangles in a vertex buffer.
+    static void draw(RenderPass pass, GpuBuffer vertices, int first, int count) {
+        //? if >=26.2 {
+        pass.setVertexBuffer(0, vertices.slice());
+        pass.draw(count, 1, first, 0);
+        //?} else {
+        /*pass.setVertexBuffer(0, vertices);
+        pass.draw(first, count);
         *///?}
     }
 
@@ -301,17 +331,6 @@ final class DeviceApi {
     // The sampler with nearest filters and a clamp at the edges.
     static GpuSampler nearest() {
         return RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
-    }
-
-    // Draws a part of the triangles in a vertex buffer.
-    static void draw(RenderPass pass, GpuBuffer vertices, int first, int count) {
-        //? if >=26.2 {
-        pass.setVertexBuffer(0, vertices.slice());
-        pass.draw(count, 1, first, 0);
-        //?} else {
-        /*pass.setVertexBuffer(0, vertices);
-        pass.draw(first, count);
-        *///?}
     }
 
     static void bindTexture(RenderPass pass, String name, GpuTextureView view, GpuSampler sampler) {

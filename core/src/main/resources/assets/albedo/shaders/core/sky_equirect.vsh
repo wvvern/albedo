@@ -10,7 +10,7 @@ layout(location = 0) out vec2 skyUv;
 layout(location = 1) out vec3 viewPosition;
 
 void main() {
-    gl_Position = vec4(UV0.x * 2.0 - 1.0, 1.0 - UV0.y * 2.0, 0.0, 1.0);
+    gl_Position = vec4(UV0.x * 2.0 - 1.0, UV0.y * 2.0 - 1.0, 0.0, 1.0);
     skyUv = UV0;
     viewPosition = Position;
 }

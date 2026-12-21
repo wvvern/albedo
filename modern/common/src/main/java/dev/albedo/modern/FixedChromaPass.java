@@ -95,8 +95,12 @@ final class FixedChromaPass implements ChromaBackend {
 
     // Restores units 0 and 1, active unit, framebuffers, and program explicitly because some drivers pop only the active unit.
     private static void withState(Runnable work) {
-        int drawBefore = GL11.glGetInteger(gl30 ? GL30.GL_DRAW_FRAMEBUFFER_BINDING : GL30.GL_FRAMEBUFFER_BINDING);
-        int readBefore = gl30 ? GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING) : drawBefore;
+        withState(drawFramebuffer, gl30, work);
+    }
+
+    static void withState(int framebuffer, boolean useGl30, Runnable work) {
+        int drawBefore = GL11.glGetInteger(useGl30 ? GL30.GL_DRAW_FRAMEBUFFER_BINDING : GL30.GL_FRAMEBUFFER_BINDING);
+        int readBefore = useGl30 ? GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING) : drawBefore;
         int programBefore = GlState.program();
         int unitBefore = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
         GL13.glActiveTexture(GL13.GL_TEXTURE0);
@@ -106,14 +110,14 @@ final class FixedChromaPass implements ChromaBackend {
         GL13.glActiveTexture(unitBefore);
         // The attribute stack keeps the draw and read buffers of the bound framebuffer, and GL_BACK of the window is not valid
         // for the framebuffer of the pass, so the push and the pop use it.
-        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, drawFramebuffer);
+        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffer);
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
         try {
             work.run();
         } finally {
-            GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, drawFramebuffer);
+            GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffer);
             GL11.glPopAttrib();
-            if (gl30 && readBefore != drawBefore) {
+            if (useGl30 && readBefore != drawBefore) {
                 GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawBefore);
                 GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readBefore);
             } else {

@@ -1,6 +1,7 @@
 package dev.albedo.core.sky;
 
 import dev.albedo.core.config.SkyDesign;
+import dev.albedo.core.config.SkyRender;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -24,6 +25,7 @@ public final class SkyBaker {
     private final ExecutorService orchestrator = executor("albedo-sky-bake", 1);
     private final AtomicLong generation = new AtomicLong();
     private volatile SkyDesign requested;
+    private volatile SkyRender requestedRender = SkyRender.SHARP;
     private volatile SkyImage image;
     private volatile long ended;
 
@@ -33,22 +35,24 @@ public final class SkyBaker {
         this.errors = errors;
     }
 
-    public synchronized void request(SkyDesign design) {
+    public synchronized void request(SkyDesign design, SkyRender render) {
         if (design == null) {
             requested = null;
+            requestedRender = SkyRender.SHARP;
             generation.incrementAndGet();
             image = null;
             return;
         }
-        if (design.equals(requested)) return;
-        SkyImage last = image;
-        if (last != null && last.design().equals(requested) && design.baked().equals(requested.baked())) {
-            // Only the render or the turning changed, which the bake does not read, so the finished image stays with the new design.
+        if (design.equals(requested) && render == requestedRender) return;
+        if (requested != null && design.baked().equals(requested.baked())) {
             requested = design;
-            image = last.withDesign(design);
+            requestedRender = render;
+            SkyImage last = image;
+            if (last != null && last.design().baked().equals(design.baked())) image = last.with(design, render);
             return;
         }
         requested = design;
+        requestedRender = render;
         long mine = generation.incrementAndGet();
         BooleanSupplier stale = () -> generation.get() != mine;
         orchestrator.execute(() -> {
@@ -84,7 +88,7 @@ public final class SkyBaker {
         if (generation.get() != mine) return;
         SkyImage last = image;
         if (last != null) done.program().goOnFrom(last.program(), SkyClock.longSeconds());
-        image = done;
+        image = done.design().equals(requested) && done.render() == requestedRender ? done : done.with(requested, requestedRender);
     }
 
     public synchronized boolean waits() { return requested != null && image == null && ended != generation.get(); }
@@ -95,7 +99,7 @@ public final class SkyBaker {
 
     boolean current() {
         SkyImage i = image;
-        return i != null && i.design().equals(requested);
+        return i != null && i.design().equals(requested) && i.render() == requestedRender;
     }
 
     private static SkyGenerator.Rows parallel(BooleanSupplier stale) {

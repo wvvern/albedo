@@ -6,6 +6,7 @@ import dev.albedo.core.config.FileKey;
 import dev.albedo.core.config.SkyDesign;
 import dev.albedo.core.config.SkyLayer;
 import dev.albedo.core.config.SkyMask;
+import dev.albedo.core.config.SkyRender;
 import dev.albedo.core.config.SkyTurning;
 import dev.albedo.core.config.TeamColor;
 import dev.albedo.core.config.Teams;
@@ -21,7 +22,7 @@ public final class Texts {
         if (value instanceof Style) return ((Style) value).text();
         if (value instanceof Appearance.Alpha) return key("see_through", (Enum<?>) value);
         if (value instanceof Teams.Who) return key("who", (Enum<?>) value);
-        if (value instanceof SkyDesign.Render) return key("quality", (Enum<?>) value);
+        if (value instanceof SkyRender) return key("quality", (Enum<?>) value);
         if (value instanceof SkyDesign.Spikes) return key("rays", (Enum<?>) value);
         if (value instanceof SkyDesign.Extent) return key("below", (Enum<?>) value);
         if (value instanceof SkyTurning.Clock) return key("clock", (Enum<?>) value);

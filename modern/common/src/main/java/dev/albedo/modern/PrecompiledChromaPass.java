@@ -34,7 +34,7 @@ final class PrecompiledChromaPass implements ChromaBackend, DeviceChromaTarget.P
 
     private static final Precompiled PIPELINE_SHADER = new Precompiled(PIPELINE, ShaderSource.CHROMA_SPRITES, ShaderSource.CHROMA, "",
             "Chroma shader", "Chroma is off.");
-    private static final Precompiled COPY_SHADER = new Precompiled(COPY, ShaderSource.CHROMA, ShaderSource.CHROMA_COPY, "",
+    static final Precompiled COPY_SHADER = new Precompiled(COPY, ShaderSource.CHROMA, ShaderSource.CHROMA_COPY, "",
             "Chroma copy shader", "Chroma is off.");
 
     @Override

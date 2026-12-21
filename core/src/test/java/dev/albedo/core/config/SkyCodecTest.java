@@ -89,13 +89,59 @@ class SkyCodecTest {
     }
 
     @Test
-    void theRenderIsWrittenOnlyForTheFastSky() {
-        SkyDesign sharp = SkyDesign.NONE.withAdded(SkyLayer.Kind.STARS);
-        assertFalse(ConfigCodec.encode(withSky(layers(sharp))).contains("render"));
-        SkyDesign fast = sharp.withRender(SkyDesign.Render.FAST);
-        assertTrue(ConfigCodec.encode(withSky(layers(fast))).contains("\"render\": \"fast\""));
-        assertEquals(fast, roundTrip(fast));
-        assertEquals("night.sky.render: use one of [sharp, fast]", error("{\"mode\": \"layers\", \"render\": \"slow\", \"layers\": []}"));
+    void skyRenderIsGlobalAndMigratesLegacyPerSkyRender() {
+        Config sharp = Config.defaults();
+        assertFalse(ConfigCodec.encode(sharp).contains("skyRender"));
+        for (SkyRender mode : new SkyRender[]{SkyRender.FAST, SkyRender.FAST_8K}) {
+            Config c = sharp.withSkyRender(mode);
+            String encoded = ConfigCodec.encode(c);
+            assertTrue(encoded.contains("\"skyRender\": \"" + mode.key() + "\""), encoded);
+            assertEquals(mode, ConfigCodec.decode(encoded).skyRender());
+        }
+        Config legacy = ConfigCodec.decode("{\"activeProfile\": \"night\", \"profiles\": {\"night\": {\"sky\": {\"mode\": \"layers\","
+                + " \"render\": \"fast\", \"layers\": [{\"id\": 1, \"kind\": \"stars\"}]}}}}");
+        assertEquals(SkyRender.FAST, legacy.skyRender());
+        String migrated = ConfigCodec.encode(legacy);
+        assertTrue(migrated.contains("\"skyRender\": \"fast\""), migrated);
+        assertFalse(migrated.contains("\"render\""), migrated);
+
+        Config rootWins = ConfigCodec.decode("{\"skyRender\": \"fast_8k\", \"activeProfile\": \"night\", \"profiles\": {\"night\": {\"sky\":"
+                + " {\"mode\": \"layers\", \"render\": \"fast\", \"layers\": [{\"id\": 1, \"kind\": \"stars\"}]}}}}");
+        assertEquals(SkyRender.FAST_8K, rootWins.skyRender());
+
+        Config builtInOnlyRender = ConfigCodec.decode("{\"activeProfile\": \"blue-hour\", \"profiles\": {\"blue-hour\": {\"sky\":"
+                + " {\"mode\": \"layers\", \"render\": \"fast\", \"layers\": []}}}}");
+        assertEquals(SkyRender.FAST, builtInOnlyRender.skyRender());
+
+        String blueHourJson = ConfigCodec.encodeProfileFile(Presets.all().get("blue-hour"));
+        String blueHourProfile = blueHourJson.substring(blueHourJson.indexOf("\"profile\":") + "\"profile\":".length(),
+                blueHourJson.lastIndexOf('}')).trim();
+        String blueHourWithRender = blueHourProfile.replace("\"mode\": \"layers\",", "\"mode\": \"layers\", \"render\": \"fast\",");
+        Config exactBuiltIn = ConfigCodec.decode("{\"activeProfile\": \"blue-hour\", \"profiles\": {\"blue-hour\": " + blueHourWithRender + "}}");
+        assertEquals(SkyRender.FAST, exactBuiltIn.skyRender());
+        assertEquals("blue-hour", exactBuiltIn.activeProfileName());
+        assertTrue(exactBuiltIn.customProfiles().isEmpty());
+
+        Config fallbackFromNonLayers = ConfigCodec.decode("{\"activeProfile\": \"minimal\", \"profiles\": {\"night\": {\"sky\":"
+                + " {\"mode\": \"layers\", \"render\": \"fast\", \"layers\": [{\"id\": 1, \"kind\": \"stars\"}]}}}}");
+        assertEquals(SkyRender.FAST, fallbackFromNonLayers.skyRender());
+
+        Config activeLayersWinsOverInactive = ConfigCodec.decode("{\"activeProfile\": \"blue-hour\", \"profiles\": {\"night\": {\"sky\":"
+                + " {\"mode\": \"layers\", \"render\": \"fast\", \"layers\": [{\"id\": 1, \"kind\": \"stars\"}]}}}}");
+        assertEquals(SkyRender.SHARP, activeLayersWinsOverInactive.skyRender());
+
+        Config ownSkyLegacyRender = ConfigCodec.decode("{\"activeProfile\": \"minimal\", \"profiles\": {\"night\": {\"sky\":"
+                + " {\"ownSkies\": [{\"render\": \"fast\", \"layers\": [{\"id\": 1, \"kind\": \"stars\"}]}]}}}}");
+        assertEquals(SkyRender.SHARP, ownSkyLegacyRender.skyRender());
+        assertFalse(ConfigCodec.encode(ownSkyLegacyRender).contains("\"render\""));
+
+        Profile imported = ConfigCodec.decodeProfileFile("{\"albedoProfile\": 1, \"name\": \"legacy\", \"profile\": {\"sky\":"
+                + " {\"mode\": \"layers\", \"render\": \"fast\", \"layers\": [{\"id\": 1, \"kind\": \"stars\"}]}}}");
+        assertFalse(ConfigCodec.encodeProfileFile(imported).contains("\"render\""));
+        assertEquals(SkyRender.SHARP, Config.defaults().withImportedProfile(imported).skyRender());
+
+        assertEquals("night.sky.render: use one of [fast, fast_8k, sharp]",
+                error("{\"mode\": \"layers\", \"render\": \"slow\", \"layers\": []}"));
     }
 
     @Test

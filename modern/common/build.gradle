@@ -9,7 +9,6 @@ sourceSets.main.java.srcDir rootProject.file('../core/src/main/java')
 sourceSets.main.resources.srcDir rootProject.file('../core/src/main/resources')
 if (project.includeHarness) {
     sourceSets.main.java.srcDir rootProject.file('../core/src/harness/java')
-    sourceSets.main.resources.srcDir rootProject.file('../core/src/harness/resources')
 } else {
     sourceSets.main.java.srcDir rootProject.file('../core/src/release/java')
 }

@@ -15,6 +15,7 @@ import dev.albedo.core.config.Toggle;
 import dev.albedo.core.dev.HarnessQueue.Command;
 import dev.albedo.core.dev.HarnessQueue.Outcome;
 import dev.albedo.core.sky.SkyImage;
+import dev.albedo.core.sky.SkyMesh;
 import dev.albedo.core.texture.ChromaFrames;
 import dev.albedo.settingsui.harness.MenuCommands;
 
@@ -42,8 +43,6 @@ public final class Harness implements DevHooks {
     }
 
     public static final class SkyDraw {
-        public static final String CLASSIC_SHADER = "core/sky_equirect_classic";
-
         public final SkyImage sky;
         public final float[] block;
         public final int width;
@@ -61,13 +60,15 @@ public final class Harness implements DevHooks {
         }
 
         public float[] quad() {
-            float[][] uv = {{0, 0}, {0, 1}, {1, 1}, {0, 0}, {1, 1}, {1, 0}};
-            int[] corner = {0, 1, 2, 0, 2, 3};
-            float[] out = new float[uv.length * 5];
-            for (int i = 0; i < uv.length; i++) {
-                if (view != null) System.arraycopy(view, corner[i] * 3, out, i * 5, 3);
-                out[i * 5 + 3] = uv[i][0];
-                out[i * 5 + 4] = uv[i][1];
+            if (view == null) return SkyMesh.quad(0, 0, 1, 1);
+            float[] uv = {0, 0, 0, 1, 1, 1, 1, 0};
+            int[] order = {0, 1, 2, 0, 2, 3};
+            float[] out = new float[order.length * 5];
+            for (int i = 0; i < order.length; i++) {
+                int c = order[i];
+                System.arraycopy(view, c * 3, out, i * 5, 3);
+                out[i * 5 + 3] = uv[c * 2];
+                out[i * 5 + 4] = uv[c * 2 + 1];
             }
             return out;
         }
@@ -211,7 +212,7 @@ public final class Harness implements DevHooks {
         put(v, "itembits", profileVerb(HarnessConfigCommands::withItemBits));
         put(v, "sky", profileVerb(HarnessConfigCommands::withSky));
         put(v, "skyadd", profileVerb(HarnessConfigCommands::withSkyLayer));
-        put(v, "skyrender", profileVerb(HarnessConfigCommands::withSkyRender));
+        put(v, "skyrender", configVerb(HarnessConfigCommands::withSkyRender));
         put(v, "skyturn", profileVerb((profile, arg) -> HarnessConfigCommands.withSkyTurning(profile, arg.split("\\s+"))));
         v.put("skycompare", (h, command) -> h.sky.compare(command));
         v.put("skytime", (h, command) -> h.sky.time(command));
@@ -277,10 +278,6 @@ public final class Harness implements DevHooks {
         List<String> names = new ArrayList<String>(host.hookNames());
         names.add(MOUSE_GRAB);
         return names;
-    }
-
-    static String cloudsLine(boolean drawn, String expected) {
-        return cloudsLine(drawn, false, false, expected);
     }
 
     static String cloudsLine(boolean drawn, boolean shaderPack, boolean hiddenByAlbedo, String expected) {
