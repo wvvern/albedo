@@ -309,7 +309,7 @@ public final class ConfigCodec {
             root.put("servers", servers);
         }
         Map<String, Object> profiles = new LinkedHashMap<String, Object>();
-        for (Profile p : config.userProfiles().values()) profiles.put(p.name(), encodeProfile(p));
+        for (Profile p : config.customProfiles().values()) profiles.put(p.name(), encodeProfile(p));
         root.put("profiles", profiles);
         return root;
     }
@@ -393,7 +393,7 @@ public final class ConfigCodec {
 
     public static Config settled(Config config) {
         Map<String, Profile> profiles = new LinkedHashMap<String, Profile>(config.profiles());
-        for (Profile p : config.userProfiles().values()) profiles.put(p.name(), settled(p));
+        for (Profile p : config.customProfiles().values()) profiles.put(p.name(), settled(p));
         return config.withKept(profiles, config.kept().after(encodeRoot(config)));
     }
 

@@ -16,8 +16,6 @@ from tools import project
 from tools.project import Target
 from tools.report import Problem, ToolError
 
-# Mixin 0.8 caps compatibilityLevel at JAVA_21 (matches mixinCompatibilityLevel in modern/gradle/node.gradle).
-NEWEST_MIXIN_LEVEL = 21
 CLASS_VERSION_OFFSET = 44
 HARNESS_SOURCES = project.ROOT / "harness-sources.txt"
 LICENSES = ("LICENSE",)
@@ -73,7 +71,7 @@ class Subject:
 
     @property
     def mixin_level(self) -> str:
-        return f"JAVA_{min(self.target.java, NEWEST_MIXIN_LEVEL)}"
+        return f"JAVA_{self.target.java}"
 
 
 def mixin_config(subject: Subject, config: str, package: str) -> Iterator[str]:

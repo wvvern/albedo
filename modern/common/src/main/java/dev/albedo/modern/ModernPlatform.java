@@ -20,6 +20,7 @@ import java.io.IOException;
 //? if >=1.19
 import java.io.InputStream;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 
 final class ModernPlatform implements Platform {
     static final String MINECRAFT = /*$ minecraft*/ "26.3";
@@ -29,6 +30,8 @@ final class ModernPlatform implements Platform {
     /*// The game before 1.18 logs with Log4j and has no SLF4J provider in the Forge dev run.
     private static final Logger LOG = LogManager.getLogger("albedo");
     *///?}
+    private static volatile String loaderName = "Modern";
+    private static volatile Predicate<String> modLoaded = id -> false;
 
     private final File loaderConfigDir;
 
@@ -37,20 +40,18 @@ final class ModernPlatform implements Platform {
         this.loaderConfigDir = loaderConfigDir;
     }
 
-    @Override
-    public String describe() {
-        String loader = classExists("net.neoforged.fml.loading.FMLLoader") ? "NeoForge"
-                : classExists("net.minecraftforge.fml.loading.FMLLoader") ? "Forge" : "Fabric";
-        return loader + " " + MINECRAFT;
+    static void configure(String loader, Predicate<String> isLoaded) {
+        if (loader != null) loaderName = loader;
+        if (isLoaded != null) modLoaded = isLoaded;
     }
 
-    private static boolean classExists(String name) {
-        try {
-            Class.forName(name, false, ModernPlatform.class.getClassLoader());
-            return true;
-        } catch (ClassNotFoundException e) {
-            return false;
-        }
+    static boolean isModLoaded(String id) {
+        return modLoaded.test(id);
+    }
+
+    @Override
+    public String describe() {
+        return loaderName + " " + MINECRAFT;
     }
 
     @Override

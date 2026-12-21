@@ -1,11 +1,11 @@
 // From settings-ui (Apache License 2.0), renamed by its sync tool. Do not edit: the next sync replaces this file.
 package dev.albedo.settingsui.internal.draw;
 
+import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.util.zip.GZIPInputStream;
 
 final class Letters {
     static final int EM = 1000, ASCENT = 1005, DESCENT = 295;
@@ -61,8 +61,8 @@ final class Letters {
     static Letters of(int weight) { return ALL[weight]; }
 
     private static Letters[] load() {
-        try (InputStream file = Letters.class.getResourceAsStream("letters.bin"); DataInputStream in = new DataInputStream(new GZIPInputStream(file,
-            1 << 16))) {
+        try (InputStream file = Letters.class.getResourceAsStream("letters.bin");
+                DataInputStream in = new DataInputStream(new BufferedInputStream(file, 1 << 16))) {
             Letters[] all = new Letters[in.readByte()];
             for (int i = 0; i < all.length; i++) all[i] = new Letters(in);
             return all;

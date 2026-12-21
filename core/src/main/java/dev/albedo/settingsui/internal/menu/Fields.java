@@ -82,52 +82,57 @@ final class Fields {
         Edit edit = open(hit, field);
         String all = edit == null ? field.value : edit.text;
         float left = x + PADDING, innerTop = y + LINES_PADDING, room = w - 2 * PADDING, innerH = h - 2 * LINES_PADDING;
+        boolean showCursor = active(edit) && cursor;
         float[] before = ui.area(left - CURSOR, innerTop, room + 2 * CURSOR, innerH);
-        if (all.isEmpty()) {
-            ui.text(hint, false, Weight.TEXT, left, innerTop, room, Writer.LINE, ui.theme.faint, 0);
-            if (active(edit) && cursor) ui.c.cursor(left, innerTop + 1, Writer.LINE - 2, ui.theme.ink);
-            ui.leave(before);
-            return;
-        }
-        List<int[]> spans = new ArrayList<>();
-        int caretLine = 0;
-        float caretX = 0;
-        for (int from = 0; from < all.length();) {
-            int to = from + fitting(all, from, room);
-            if (edit != null && edit.at >= from && (edit.at < to || to == all.length())) {
-                caretLine = spans.size();
-                caretX = width(all.substring(from, edit.at));
+        try {
+            if (all.isEmpty()) {
+                ui.text(hint, false, Weight.TEXT, left, innerTop, room, Writer.LINE, ui.theme.faint, 0);
+                if (showCursor) ui.c.cursor(left, innerTop + 1, Writer.LINE - 2, ui.theme.ink);
+                return;
             }
-            spans.add(new int[] {from, to});
-            from = to;
-        }
-        if (edit != null) {
-            float caretY = caretLine * Writer.LINE;
-            edit.scroll = Math.max(0, Math.max(Math.min(edit.scroll, caretY), caretY + Writer.LINE - innerH));
-        }
-        float top = innerTop - (edit == null ? 0 : edit.scroll);
-        int selStart = edit != null && edit.hasSelection() ? edit.selStart() : -1;
-        int selEnd = edit != null && edit.hasSelection() ? edit.selEnd() : -1;
-        for (int idx = 0; idx < spans.size(); idx++, top += Writer.LINE) {
-            int from = spans.get(idx)[0], to = spans.get(idx)[1];
-            if (top + Writer.LINE > innerTop && top < innerTop + innerH) {
-                if (selStart >= 0 && selEnd > from && selStart < to) {
+            List<int[]> spans = new ArrayList<>();
+            int caretLine = 0;
+            float caretX = 0;
+            for (int from = 0; from < all.length();) {
+                int to = from + fitting(all, from, room);
+                if (edit != null && edit.at >= from && (edit.at < to || to == all.length())) {
+                    caretLine = spans.size();
+                    caretX = width(all.substring(from, edit.at));
+                }
+                spans.add(new int[] {from, to});
+                from = to;
+            }
+            if (edit != null) {
+                float caretY = caretLine * Writer.LINE;
+                edit.scroll = Math.max(0, Math.max(Math.min(edit.scroll, caretY), caretY + Writer.LINE - innerH));
+            }
+            boolean hasSel = edit != null && edit.hasSelection();
+            int selStart = hasSel ? edit.selStart() : -1, selEnd = hasSel ? edit.selEnd() : -1;
+            float top = innerTop - (edit == null ? 0 : edit.scroll);
+            for (int idx = 0; idx < spans.size(); idx++, top += Writer.LINE) {
+                if (top + Writer.LINE <= innerTop) continue;
+                if (top >= innerTop + innerH) break;
+                int from = spans.get(idx)[0], to = spans.get(idx)[1];
+                if (hasSel && selEnd > from && selStart < to) {
                     float sx0 = left + width(all.substring(from, Math.max(from, selStart)));
                     float sx1 = left + width(all.substring(from, Math.min(to, selEnd)));
                     ui.c.fill(sx0, top, Math.max(ui.c.pixel(), sx1 - sx0), Writer.LINE, selectionColor());
                 }
                 ui.c.writer.write(all.substring(from, to), Weight.TEXT, left, top, ui.theme.ink);
-                if (active(edit) && cursor && idx == caretLine) ui.c.cursor(left + caretX, top + 1, Writer.LINE - 2, ui.theme.ink);
+                if (showCursor && idx == caretLine) ui.c.cursor(left + caretX, top + 1, Writer.LINE - 2, ui.theme.ink);
             }
+        } finally {
+            ui.leave(before);
         }
-        ui.leave(before);
     }
 
     private int fitting(String all, int from, float room) {
-        int rem = all.length() - from, hi = 1;
-        while (hi < rem && width(all.substring(from, from + hi)) <= room) hi = Math.min(rem, hi * 2);
+        int rem = all.length() - from, lo = 1, hi = 1;
+        while (hi < rem && width(all.substring(from, from + hi)) <= room) {
+            lo = hi;
+            hi = Math.min(rem, hi * 2);
+        }
         if (hi == rem && width(all.substring(from, from + rem)) <= room) return rem;
-        int lo = Math.max(1, hi / 2);
         while (lo < hi) {
             int mid = (lo + hi + 1) / 2;
             if (width(all.substring(from, from + mid)) <= room) lo = mid;

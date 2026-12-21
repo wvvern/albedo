@@ -71,12 +71,7 @@ public final class Meeting {
     }
 
     public static Meeting create(BiConsumer<String, Throwable> log) {
-        try {
-            return new Meeting(SharedPlace.mods(), log);
-        } catch (Throwable noPlace) {
-            log.accept("Failed to discover other mods for settings menu", noPlace);
-            return new Meeting(new ConcurrentHashMap<>(), log);
-        }
+        return new Meeting(SharedPlace.mods(), log);
     }
 
     public void add(InstalledMod mod, Consumer<Runnable> open, Runnable home, BooleanSupplier shows, Supplier<Runnable> origin) {

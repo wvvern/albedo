@@ -4,16 +4,20 @@ package dev.albedo.settingsui.game;
 import dev.albedo.settingsui.api.InstalledMod;
 import dev.albedo.settingsui.internal.meet.Family;
 import dev.albedo.settingsui.internal.meet.KeyPress;
+import dev.albedo.settingsui.internal.meet.SharedPlace;
 import dev.albedo.settingsui.internal.menu.Host;
 import dev.albedo.settingsui.internal.port.MouseButtons;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.launchwrapper.Launch;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
 import java.util.Arrays;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 
 public final class SettingsMenu {
@@ -24,6 +28,26 @@ public final class SettingsMenu {
     private static Throwable problem;
 
     private SettingsMenu() {}
+
+    public static String shareKey() { return SharedPlace.KEY; }
+
+    public static void share(Map<Object, Object> place) { SharedPlace.use(place); }
+
+    @SuppressWarnings("unchecked")
+    private static void shareBlackboard() {
+        Map<String, Object> board = Launch.blackboard;
+        if (board == null) return;
+        synchronized (board) {
+            Object existing = board.get(SharedPlace.KEY);
+            if (existing instanceof Map) {
+                SharedPlace.use((Map<Object, Object>) existing);
+                return;
+            }
+            Map<Object, Object> created = new ConcurrentHashMap<>();
+            board.put(SharedPlace.KEY, created);
+            SharedPlace.use(created);
+        }
+    }
 
     public static KeyBinding[] withKey(KeyBinding[] keys) {
         try {
@@ -49,6 +73,7 @@ public final class SettingsMenu {
         InstalledMod mod = joined;
         joined = null;
         try {
+            shareBlackboard();
             host = Host.join(mod, new MinecraftGame(), log);
         } catch (Exception | LinkageError failed) {
             fail(failed);

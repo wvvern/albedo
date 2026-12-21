@@ -1,10 +1,9 @@
 // From settings-ui (Apache License 2.0), renamed by its sync tool. Do not edit: the next sync replaces this file.
 package dev.albedo.settingsui.harness;
 
-import dev.albedo.settingsui.internal.meet.Family;
+import dev.albedo.settingsui.internal.meet.SharedPlace;
 
 import java.io.IOException;
-import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -15,8 +14,6 @@ import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import javax.management.JMException;
-import javax.management.ObjectName;
 
 public final class MenuCommands {
     public interface Mouse {
@@ -152,15 +149,7 @@ public final class MenuCommands {
     }
 
     private static void addBrokenMods() {
-        Map<Object, Object> place;
-        try {
-            @SuppressWarnings("unchecked")
-            Map<Object, Object> shared = (Map<Object, Object>) ManagementFactory.getPlatformMBeanServer()
-                .getAttribute(new ObjectName("settingsui:type=mods,family=" + Family.NAME), "mods");
-            place = shared;
-        } catch (JMException e) {
-            throw new IllegalArgumentException("menu break: " + e);
-        }
+        Map<Object, Object> place = SharedPlace.mods();
         place.put("broken", broken(() -> "Broken", () -> true));
         place.put("broken-name", broken(() -> {
             throw new NoSuchMethodError("name");

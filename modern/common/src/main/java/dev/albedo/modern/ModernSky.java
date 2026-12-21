@@ -82,24 +82,28 @@ public final class ModernSky {
         static {
             Method getInstance = null;
             Method inUse = null;
-            for (String name : new String[]{"net.irisshaders.iris.api.v0.IrisApi", "net.coderbot.iris.api.v0.IrisApi"}) {
-                try {
-                    Class<?> api = Class.forName(name);
-                    getInstance = api.getMethod("getInstance");
-                    inUse = api.getMethod("isShaderPackInUse");
-                    break;
-                } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
-                    getInstance = null;
-                    inUse = null;
+            if (ModernPlatform.isModLoaded("iris") || ModernPlatform.isModLoaded("oculus")) {
+                for (String name : new String[]{"net.irisshaders.iris.api.v0.IrisApi", "net.coderbot.iris.api.v0.IrisApi"}) {
+                    try {
+                        Class<?> api = Class.forName(name);
+                        getInstance = api.getMethod("getInstance");
+                        inUse = api.getMethod("isShaderPackInUse");
+                        break;
+                    } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+                        getInstance = null;
+                        inUse = null;
+                    }
                 }
             }
             IRIS_INSTANCE = getInstance;
             IRIS_IN_USE = inUse;
             Method optifine = null;
-            try {
-                optifine = Class.forName("net.optifine.Config").getMethod("isShaders");
-            } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
-                optifine = null;
+            if (ModernPlatform.isModLoaded("optifabric") || ModernPlatform.isModLoaded("optifine")) {
+                try {
+                    optifine = Class.forName("net.optifine.Config").getMethod("isShaders");
+                } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+                    optifine = null;
+                }
             }
             OPTIFINE_SHADERS = optifine;
         }

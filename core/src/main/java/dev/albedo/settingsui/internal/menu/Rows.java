@@ -70,6 +70,19 @@ final class Rows {
         if (toggle >= 0) tap(row, toggle, whole, plan, place, top, high);
         else if (place == Place.LIST && !disabled && ui.over(whole)) ui.rowGround(whole.x, top, whole.w, high, half(ui.theme.line));
         name(row, place, order != null && order.picks, plan, x, plan.nameTop(top, high), plan.nameHeight(high));
+        List<Hit> made = drawControls(row, plan, place, order, x, top, high, disabled);
+        if (disabled) {
+            for (Hit hit : made) hit.disable();
+            String reason = row.disabledReason.get();
+            if (!reason.isEmpty()) ui.tip(reason, x, top, w, high);
+            return;
+        }
+        // The switch was made just now.
+        if (toggle >= 0) for (Hit hit : made) if (hit.id.equals(row.id + "/" + toggle)) whole.spoken = hit.spoken;
+        more(row, whole, made);
+    }
+
+    private List<Hit> drawControls(RowData row, RowPlan plan, Place place, Order order, float x, float top, float high, boolean disabled) {
         int first = ui.state.hits.size();
         boolean wasDisabled = ui.disabled;
         if (disabled) {
@@ -89,26 +102,7 @@ final class Rows {
                 ui.disabled = wasDisabled;
             }
         }
-        List<Hit> made = ui.state.hits.subList(first, ui.state.hits.size());
-        if (disabled) {
-            for (Hit hit : made) {
-                hit.click = null;
-                hit.drag = null;
-                hit.release = null;
-                hit.tap = null;
-                hit.step = null;
-                hit.step2d = null;
-                hit.group = null;
-                hit.hasFocus = false;
-                hit.isField = false;
-            }
-            String reason = row.disabledReason.get();
-            if (!reason.isEmpty()) ui.tip(reason, x, top, w, high);
-            return;
-        }
-        // The switch was made just now.
-        if (toggle >= 0) for (Hit hit : made) if (hit.id.equals(row.id + "/" + toggle)) whole.spoken = hit.spoken;
-        more(row, whole, made);
+        return ui.state.hits.subList(first, ui.state.hits.size());
     }
 
     /** The only switch of a row, or -1. */

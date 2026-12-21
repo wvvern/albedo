@@ -91,6 +91,7 @@ final class Keyboard {
     private boolean move(String key, boolean shift) {
         Hit now = state.hit(state.focus);
         int across = Keys.across(key), down = Keys.down(key), by = across != 0 ? across : down;
+        int groupBy = now != null && now.group != null ? groupStep(now, across, down) : 0;
         if (key.equals(Keys.TAB)) {
             tab(now, shift ? -1 : 1);
         } else if (now != null && now.step2d != null && (across != 0 || down != 0)) {
@@ -98,8 +99,8 @@ final class Keyboard {
         } else if (now != null && now.step != null && by != 0) {
             int steps = across != 0 ? across : -down;
             view.step(now.id, () -> now.step.accept(steps));
-        } else if (now != null && now.group != null && matchesAxis(now, across, down)) {
-            group(now, groupStep(now, across, down));
+        } else if (groupBy != 0) {
+            group(now, groupBy);
         } else if (Keys.page(key) != 0) {
             view.scrollBy(Keys.page(key) * PAGE);
         } else if (down != 0 && (now == null || now.groupColumns == 1)) {
@@ -148,11 +149,6 @@ final class Keyboard {
         view.reveal(hit);
         // A field is ready to type in as soon as the keyboard is there.
         if (hit.isField) view.step(null, hit::click);
-    }
-
-    private static boolean matchesAxis(Hit hit, int across, int down) {
-        if (hit.groupColumns > 1) return across != 0 || down != 0;
-        return hit.groupColumns == 1 ? across != 0 : down != 0;
     }
 
     private static int groupStep(Hit hit, int across, int down) {

@@ -206,30 +206,14 @@ final class Popovers {
         float errorH = hasError ? Writer.LINE + ERROR_GAP : 0;
         float[] at = place(w, 2 * (FORM_PADDING + EDGE) + field + errorH + FORM_GAP + Sizes.CONTROL, false);
         float x = at[0] + EDGE + FORM_PADDING, y = at[1] + EDGE + FORM_PADDING;
-        String id = "form/text";
-        Edit.Field text = new Edit.Field(popup.first(), false, popup.hasLines() ? Edit.LONG : Edit.SHORT, typed -> {
-            if (popup.check() != null) {
-                Text problem = popup.check().apply(typed);
-                if (problem != null) {
-                    if (state.over != null) {
-                        state.over.error = problem.get();
-                        state.over.errorFor = typed;
-                        view.host.game.say(state.over.error);
-                    }
-                    return false;
-                }
-            } else if (!popup.take().test(typed)) {
-                return false;
-            }
-            view.closeOver();
-            return true;
-        });
+        String id = "form/text", hint = popup.hint().get();
+        Edit.Field text = new Edit.Field(popup.first(), false, popup.hasLines() ? Edit.LONG : Edit.SHORT, typed -> submit(popup, typed));
         if (state.over.isNew) {
             state.edit = new Edit(id, text);
             state.focus = id;
         }
-        if (popup.hasLines()) fields.lines(id, popup.hint().get(), text, x, y, inside, field);
-        else fields.line(id, popup.hint().get(), null, popup.hint().get(), text, x, y, inside);
+        if (popup.hasLines()) fields.lines(id, hint, text, x, y, inside, field);
+        else fields.line(id, hint, null, hint, text, x, y, inside);
         if (hasError) {
             float errY = y + field + ERROR_GAP;
             ui.icon(Icon.ALERT, x, errY, Writer.LINE, Sizes.ICON, ui.theme.bad);
@@ -240,6 +224,25 @@ final class Popovers {
         ui.button("form/take", null, popup.name(), false, true, x + inside - button, y + field + errorH + FORM_GAP, button, () -> {
             if (state.edit != null) text.put.test(state.edit.text);
         });
+    }
+
+    private boolean submit(Popup popup, String typed) {
+        if (popup.check() == null) {
+            if (!popup.take().test(typed)) return false;
+            view.closeOver();
+            return true;
+        }
+        Text problem = popup.check().apply(typed);
+        if (problem == null) {
+            view.closeOver();
+            return true;
+        }
+        if (state.over != null) {
+            state.over.error = problem.get();
+            state.over.errorFor = typed;
+            view.host.game.say(state.over.error);
+        }
+        return false;
     }
 
     void color(Value<Integer> value, boolean isSeeThrough) {

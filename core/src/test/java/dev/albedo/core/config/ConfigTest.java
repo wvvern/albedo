@@ -43,7 +43,7 @@ class ConfigTest {
         assertFalse(again.profiles().get("quake-white-custom").is(Toggle.SHADOWS));
         assertTrue(again.profiles().get("quake-white-custom").is(Toggle.FULLBRIGHT));
         assertEquals(Presets.all().get("quake-white"), changed.profiles().get("quake-white"));
-        assertEquals(Collections.singleton("quake-white-custom"), changed.userProfiles().keySet());
+        assertEquals(Collections.singleton("quake-white-custom"), changed.customProfiles().keySet());
         assertEquals(changed, ConfigCodec.decode(ConfigCodec.encode(changed)), "the file holds only the user profiles");
         assertFalse(ConfigCodec.encode(changed).contains("\"quake-white\": {"));
 
