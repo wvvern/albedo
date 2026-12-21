@@ -1,7 +1,8 @@
+#include <albedo:classic_fragment.glsl>
+#include <albedo:chroma_fetch.glsl>
+
 uniform sampler2D AlbedoSource;
 
-out vec4 fragColor;
-
 void main() {
-    fragColor = texelFetch(AlbedoSource, ivec2(gl_FragCoord.xy), 0);
+    ALBEDO_FRAG_COLOR = ALBEDO_FETCH(AlbedoSource);
 }

@@ -78,11 +78,14 @@ public final class LegacyChroma {
 
     private static final class Backend implements ChromaFrames.Backend<AbstractTexture> {
         private LegacyChromaTarget.Program program;
+        private LegacyChromaTarget.CopyProgram copy;
 
         @Override
         public ShaderState compile() {
             if (program == null) program = new LegacyChromaTarget.Program();
-            return program.ready() ? ShaderState.READY : ShaderState.FAILED;
+            if (!program.ready()) return ShaderState.FAILED;
+            if (copy == null) copy = new LegacyChromaTarget.CopyProgram(program);
+            return copy.ready() ? ShaderState.READY : ShaderState.FAILED;
         }
 
         @Override
@@ -92,7 +95,7 @@ public final class LegacyChroma {
 
         @Override
         public ChromaFrames.Target<AbstractTexture> create(AbstractTexture texture, ChromaFrames.Size size) {
-            return new LegacyChromaTarget(program, texture.getGlTextureId(), size);
+            return new LegacyChromaTarget(program, copy, texture.getGlTextureId(), size);
         }
 
         @Override

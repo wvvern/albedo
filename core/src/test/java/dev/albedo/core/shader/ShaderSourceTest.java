@@ -35,11 +35,15 @@ class ShaderSourceTest {
 
     @Test
     void chromaClassicSelectsChromaLevelOnlyForPlainUniformGlsl130Plus() throws IOException {
-        String raw = ShaderSource.read("core/chroma_classic.fsh");
-        assertTrue(raw.contains("uniform int ChromaLevel;"));
-        assertTrue(raw.contains("texelFetch(s, ivec2(gl_FragCoord.xy), ChromaLevel)"));
-        assertTrue(raw.contains("#ifdef ALBEDO_PLAIN_UNIFORMS"));
-        assertTrue(raw.contains("uniform vec2 ChromaSize;"));
+        for (String name : new String[]{ShaderSource.CHROMA, ShaderSource.CHROMA_COPY}) {
+            String inlined = ShaderSource.classic(name, false, ShaderSource.Dialect.FIXED_130);
+            assertTrue(inlined.contains("uniform int ChromaLevel;"), name);
+            assertTrue(inlined.contains("texelFetch(s, ivec2(gl_FragCoord.xy), ChromaLevel)"), name);
+            assertTrue(inlined.contains("texelFetch(s, ivec2(gl_FragCoord.xy), 0)"), name);
+            assertTrue(inlined.contains("#ifdef ALBEDO_PLAIN_UNIFORMS"), name);
+            assertTrue(inlined.contains("uniform vec2 ChromaSize;"), name);
+            assertTrue(inlined.contains("ALBEDO_FRAG_COLOR"), name);
+        }
         for (ShaderSource.Dialect d : new ShaderSource.Dialect[]{ShaderSource.Dialect.FIXED_130, ShaderSource.Dialect.UNIFORMS_150}) {
             assertTrue(d.header().contains("ALBEDO_PLAIN_UNIFORMS"), d.name());
         }
