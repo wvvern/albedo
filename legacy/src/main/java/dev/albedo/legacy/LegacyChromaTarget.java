@@ -26,7 +26,6 @@ final class LegacyChromaTarget implements ChromaFrames.Target<AbstractTexture> {
         private int sizeUniform;
         private int levelUniform;
         private int drawFramebuffer;
-        private int readFramebuffer;
         private boolean gl30;
 
         Program() {
@@ -37,7 +36,6 @@ final class LegacyChromaTarget implements ChromaFrames.Target<AbstractTexture> {
         void linked() {
             gl30 = GLContext.getCapabilities().OpenGL30;
             drawFramebuffer = OpenGlHelper.glGenFramebuffers();
-            readFramebuffer = gl30 ? OpenGlHelper.glGenFramebuffers() : 0;
             turnsUniform = uniform("ChromaTurns");
             sizeUniform = uniform("ChromaSize");
             levelUniform = uniform("ChromaLevel");
@@ -60,16 +58,40 @@ final class LegacyChromaTarget implements ChromaFrames.Target<AbstractTexture> {
         }
     }
 
+    static final class CopyProgram extends LegacyGlProgram {
+        private final Program chroma;
+        private int sizeUniform;
+        private int levelUniform;
+
+        CopyProgram(Program chroma) {
+            super(ShaderSource.CHROMA, ShaderSource.CHROMA_COPY, "", Program.dialect(), "Chroma copy shader", "Disabling GPU chroma.");
+            this.chroma = chroma;
+        }
+
+        @Override
+        void linked() {
+            sizeUniform = uniform("ChromaSize");
+            levelUniform = uniform("ChromaLevel");
+            int sourceUniform = uniform("AlbedoSource");
+            withState(chroma.drawFramebuffer, chroma.gl30, () -> {
+                GL20.glUseProgram(id());
+                GL20.glUniform1i(sourceUniform, 0);
+            });
+        }
+    }
+
     private static final FloatBuffer TURNS = BufferUtils.createFloatBuffer(Chroma.TURN_FLOATS);
 
     private final int live;
     private final ChromaFrames.Size size;
     private final Program program;
+    private final CopyProgram copy;
     private final int pristine;
     private final int texels;
 
-    LegacyChromaTarget(Program program, int live, ChromaFrames.Size size) {
+    LegacyChromaTarget(Program program, CopyProgram copy, int live, ChromaFrames.Size size) {
         this.program = program;
+        this.copy = copy;
         this.live = live;
         this.size = size;
         this.pristine = texture();
@@ -109,13 +131,7 @@ final class LegacyChromaTarget implements ChromaFrames.Target<AbstractTexture> {
     @Override
     public void recolor(float[] turns) {
         withLiveMips(() -> {
-            GL11.glDisable(GL11.GL_BLEND);
-            GL11.glDisable(GL11.GL_DEPTH_TEST);
-            GL11.glDisable(GL11.GL_ALPHA_TEST);
-            GL11.glDisable(GL11.GL_CULL_FACE);
-            GL11.glDisable(GL11.GL_SCISSOR_TEST);
-            GL11.glDisable(GL11.GL_STENCIL_TEST);
-            GL11.glColorMask(true, true, true, true);
+            preparePass();
             GL20.glUseProgram(program.id());
             TURNS.clear();
             TURNS.put(turns).flip();
@@ -124,35 +140,7 @@ final class LegacyChromaTarget implements ChromaFrames.Target<AbstractTexture> {
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, texels);
             GL13.glActiveTexture(GL13.GL_TEXTURE0);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, pristine);
-            boolean byLevel = program.levelUniform >= 0;
-            try {
-                for (int level = 0; level < size.levels; level++) {
-                    OpenGlHelper.glFramebufferTexture2D(OpenGlHelper.GL_FRAMEBUFFER, OpenGlHelper.GL_COLOR_ATTACHMENT0,
-                            GL11.GL_TEXTURE_2D, live, level);
-                    GL11.glViewport(0, 0, width(level), height(level));
-                    if (byLevel) {
-                        GL20.glUniform1i(program.levelUniform, level);
-                    } else {
-                        GL20.glUniform2f(program.sizeUniform, width(level), height(level));
-                        if (size.levels > 1) {
-                            levelRange(GL13.GL_TEXTURE1, level, level);
-                            levelRange(GL13.GL_TEXTURE0, level, level);
-                        }
-                    }
-                    GL11.glBegin(GL11.GL_TRIANGLES);
-                    GL11.glVertex2f(-1, -1);
-                    GL11.glVertex2f(3, -1);
-                    GL11.glVertex2f(-1, 3);
-                    GL11.glEnd();
-                }
-            } finally {
-                OpenGlHelper.glFramebufferTexture2D(OpenGlHelper.GL_FRAMEBUFFER, OpenGlHelper.GL_COLOR_ATTACHMENT0,
-                        GL11.GL_TEXTURE_2D, 0, 0);
-                if (!byLevel && size.levels > 1) {
-                    levelRange(GL13.GL_TEXTURE1, 0, size.levels - 1);
-                    levelRange(GL13.GL_TEXTURE0, 0, size.levels - 1);
-                }
-            }
+            drawLevels(live, program.levelUniform, program.sizeUniform, true);
         });
     }
 
@@ -161,38 +149,67 @@ final class LegacyChromaTarget implements ChromaFrames.Target<AbstractTexture> {
         copyAll(pristine, live);
     }
 
+    // Samples through a fragment shader because Intel Windows OpenGL drivers return zero on non-sampling copies of mip > 0.
     private void copyAll(int from, int to) {
         withLiveMips(() -> {
-            GL11.glDisable(GL11.GL_SCISSOR_TEST);
-            if (program.gl30) {
-                GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, program.readFramebuffer);
-                GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, program.drawFramebuffer);
-                try {
-                    for (int level = 0; level < size.levels; level++) {
-                        int w = width(level), h = height(level);
-                        GL30.glFramebufferTexture2D(GL30.GL_READ_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, from, level);
-                        GL30.glFramebufferTexture2D(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, to, level);
-                        GL30.glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
-                    }
-                } finally {
-                    GL30.glFramebufferTexture2D(GL30.GL_READ_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, 0, 0);
-                    GL30.glFramebufferTexture2D(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, 0, 0);
-                }
-                return;
-            }
+            preparePass();
+            GL20.glUseProgram(copy.id());
             GL13.glActiveTexture(GL13.GL_TEXTURE0);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, to);
-            try {
-                for (int level = 0; level < size.levels; level++) {
-                    OpenGlHelper.glFramebufferTexture2D(OpenGlHelper.GL_FRAMEBUFFER, OpenGlHelper.GL_COLOR_ATTACHMENT0,
-                            GL11.GL_TEXTURE_2D, from, level);
-                    GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, level, 0, 0, 0, 0, width(level), height(level));
-                }
-            } finally {
-                OpenGlHelper.glFramebufferTexture2D(OpenGlHelper.GL_FRAMEBUFFER, OpenGlHelper.GL_COLOR_ATTACHMENT0,
-                        GL11.GL_TEXTURE_2D, 0, 0);
-            }
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, from);
+            drawLevels(to, copy.levelUniform, copy.sizeUniform, false);
         });
+    }
+
+    private void drawLevels(int target, int levelUniform, int sizeUniform, boolean twoUnits) {
+        boolean byLevel = levelUniform >= 0;
+        int baseBefore = 0;
+        int maxBefore = 0;
+        if (!byLevel && size.levels > 1) {
+            baseBefore = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_BASE_LEVEL);
+            maxBefore = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL);
+        }
+        try {
+            for (int level = 0; level < size.levels; level++) {
+                OpenGlHelper.glFramebufferTexture2D(OpenGlHelper.GL_FRAMEBUFFER, OpenGlHelper.GL_COLOR_ATTACHMENT0,
+                        GL11.GL_TEXTURE_2D, target, level);
+                GL11.glViewport(0, 0, width(level), height(level));
+                if (byLevel) {
+                    GL20.glUniform1i(levelUniform, level);
+                } else {
+                    GL20.glUniform2f(sizeUniform, width(level), height(level));
+                    if (size.levels > 1) {
+                        if (twoUnits) levelRange(GL13.GL_TEXTURE1, level, level);
+                        levelRange(GL13.GL_TEXTURE0, level, level);
+                    }
+                }
+                fullscreenTriangle();
+            }
+        } finally {
+            OpenGlHelper.glFramebufferTexture2D(OpenGlHelper.GL_FRAMEBUFFER, OpenGlHelper.GL_COLOR_ATTACHMENT0,
+                    GL11.GL_TEXTURE_2D, 0, 0);
+            if (!byLevel && size.levels > 1) {
+                if (twoUnits) levelRange(GL13.GL_TEXTURE1, 0, size.levels - 1);
+                levelRange(GL13.GL_TEXTURE0, baseBefore, maxBefore);
+            }
+        }
+    }
+
+    private static void preparePass() {
+        GL11.glDisable(GL11.GL_BLEND);
+        GL11.glDisable(GL11.GL_DEPTH_TEST);
+        GL11.glDisable(GL11.GL_ALPHA_TEST);
+        GL11.glDisable(GL11.GL_CULL_FACE);
+        GL11.glDisable(GL11.GL_SCISSOR_TEST);
+        GL11.glDisable(GL11.GL_STENCIL_TEST);
+        GL11.glColorMask(true, true, true, true);
+    }
+
+    private static void fullscreenTriangle() {
+        GL11.glBegin(GL11.GL_TRIANGLES);
+        GL11.glVertex2f(-1, -1);
+        GL11.glVertex2f(3, -1);
+        GL11.glVertex2f(-1, 3);
+        GL11.glEnd();
     }
 
     @Override

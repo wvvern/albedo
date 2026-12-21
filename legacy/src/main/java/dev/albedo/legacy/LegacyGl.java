@@ -1,13 +1,18 @@
 package dev.albedo.legacy;
 
 import net.minecraft.client.renderer.GlStateManager;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL20;
+
+import java.nio.IntBuffer;
 
 final class LegacyGl {
     private static final int MANAGED_TEXTURE_UNITS = 8;
+    private static final IntBuffer COLOR_MASK = BufferUtils.createIntBuffer(16);
 
     private LegacyGl() {}
 
@@ -55,5 +60,38 @@ final class LegacyGl {
             }
             GL13.glActiveTexture(activeBefore);
         }
+    }
+
+    static void withDrawState(int texture0, Runnable action) {
+        int programBefore = currentProgram();
+        boolean depthBefore = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        int depthFuncBefore = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
+        boolean depthMaskBefore = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+        COLOR_MASK.clear();
+        GL11.glGetInteger(GL11.GL_COLOR_WRITEMASK, COLOR_MASK);
+        boolean maskR = COLOR_MASK.get(0) != 0, maskG = COLOR_MASK.get(1) != 0, maskB = COLOR_MASK.get(2) != 0, maskA = COLOR_MASK.get(3) != 0;
+        boolean blendBefore = GL11.glIsEnabled(GL11.GL_BLEND);
+        int srcRgb = GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB);
+        int dstRgb = GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
+        int srcAlpha = GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
+        int dstAlpha = GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA);
+        boolean cullBefore = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        withTexture0(texture0, () -> {
+            try {
+                action.run();
+            } finally {
+                if (cullBefore) GlStateManager.enableCull();
+                else GlStateManager.disableCull();
+                GlStateManager.tryBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
+                if (blendBefore) GlStateManager.enableBlend();
+                else GlStateManager.disableBlend();
+                GlStateManager.colorMask(maskR, maskG, maskB, maskA);
+                GlStateManager.depthMask(depthMaskBefore);
+                GlStateManager.depthFunc(depthFuncBefore);
+                if (depthBefore) GlStateManager.enableDepth();
+                else GlStateManager.disableDepth();
+                restoreProgram(programBefore);
+            }
+        });
     }
 }

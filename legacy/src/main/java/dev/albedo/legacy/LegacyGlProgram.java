@@ -12,7 +12,8 @@ import java.io.IOException;
 class LegacyGlProgram {
     private static final int INFO_LOG_LENGTH = 32768;
 
-    private final String name;
+    private final String vertexName;
+    private final String fragmentName;
     private final String steps;
     private final ShaderSource.Dialect dialect;
     private final String what;
@@ -21,7 +22,12 @@ class LegacyGlProgram {
     private int id;
 
     LegacyGlProgram(String name, String steps, ShaderSource.Dialect dialect, String what, String fallback) {
-        this.name = name;
+        this(name, name, steps, dialect, what, fallback);
+    }
+
+    LegacyGlProgram(String vertexName, String fragmentName, String steps, ShaderSource.Dialect dialect, String what, String fallback) {
+        this.vertexName = vertexName;
+        this.fragmentName = fragmentName;
         this.steps = steps;
         this.dialect = dialect;
         this.what = what;
@@ -60,8 +66,8 @@ class LegacyGlProgram {
         int fragment = 0;
         try {
             ShaderSource.Includes includes = SkyLayerSteps.includes(steps);
-            vertex = shader(GL20.GL_VERTEX_SHADER, ShaderSource.classic(name, true, dialect, includes));
-            fragment = shader(GL20.GL_FRAGMENT_SHADER, ShaderSource.classic(name, false, dialect, includes));
+            vertex = shader(GL20.GL_VERTEX_SHADER, ShaderSource.classic(vertexName, true, dialect, includes));
+            fragment = shader(GL20.GL_FRAGMENT_SHADER, ShaderSource.classic(fragmentName, false, dialect, includes));
             GL20.glAttachShader(program, vertex);
             GL20.glAttachShader(program, fragment);
             GL20.glLinkProgram(program);
@@ -71,7 +77,7 @@ class LegacyGlProgram {
         } catch (IOException | IllegalStateException e) {
             GL20.glDeleteProgram(program);
             state = state.to(ShaderState.FAILED);
-            Albedo.get().platform().warn("Cannot compile the " + what + " " + name + ". " + fallback, e);
+            Albedo.get().platform().warn("Cannot compile the " + what + " " + fragmentName + ". " + fallback, e);
             return;
         } finally {
             if (vertex != 0) GL20.glDeleteShader(vertex);
@@ -80,7 +86,7 @@ class LegacyGlProgram {
         id = program;
         state = state.to(ShaderState.READY);
         linked();
-        Albedo.get().platform().info("Compiled the " + what + " " + name + " as " + dialect);
+        Albedo.get().platform().info("Compiled the " + what + " " + fragmentName + " as " + dialect);
     }
 
     private static int shader(int type, String source) {
