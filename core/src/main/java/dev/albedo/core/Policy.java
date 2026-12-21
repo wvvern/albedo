@@ -7,6 +7,7 @@ import dev.albedo.core.config.OwnSkies;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.Rule;
 import dev.albedo.core.config.SkyDesign;
+import dev.albedo.core.config.SkyRender;
 import dev.albedo.core.config.Teams;
 import dev.albedo.core.config.Toggle;
 import dev.albedo.core.texture.Foliage;
@@ -18,15 +19,17 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class Policy {
-    public static final Policy DISABLED = new Policy(null, false);
+    public static final Policy DISABLED = new Policy(null, false, SkyRender.SHARP);
 
     private final Profile profile; // null when disabled
     private final boolean shaderPack;
+    private final SkyRender skyRender;
     private final ConcurrentHashMap<TextureKey, Appearance> cache = new ConcurrentHashMap<TextureKey, Appearance>();
 
-    private Policy(Profile profile, boolean shaderPack) {
+    private Policy(Profile profile, boolean shaderPack, SkyRender skyRender) {
         this.profile = profile;
         this.shaderPack = shaderPack;
+        this.skyRender = skyRender;
     }
 
     public static Policy of(Config config) {
@@ -34,7 +37,7 @@ public final class Policy {
     }
 
     public static Policy of(Config config, boolean shaderPack) {
-        return config.enabled() ? new Policy(config.activeProfile(), shaderPack) : DISABLED;
+        return config.enabled() ? new Policy(config.activeProfile(), shaderPack, config.skyRender()) : DISABLED;
     }
 
     public static Policy of(Profile profile) {
@@ -42,7 +45,7 @@ public final class Policy {
     }
 
     public static Policy of(Profile profile, boolean shaderPack) {
-        return new Policy(profile, shaderPack);
+        return new Policy(profile, shaderPack, SkyRender.SHARP);
     }
 
     public enum SkyStyle {
@@ -171,6 +174,10 @@ public final class Policy {
 
     public SkyDesign skyDesign() {
         return skyStyle() == SkyStyle.LAYERS ? profile.get(Category.SKY).sky() : null;
+    }
+
+    public SkyRender skyRender() {
+        return skyRender;
     }
 
     public float[] skyRgb() {

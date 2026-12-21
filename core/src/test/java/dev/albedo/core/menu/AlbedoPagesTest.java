@@ -11,6 +11,7 @@ import dev.albedo.core.config.Rule;
 import dev.albedo.core.config.ServerRule;
 import dev.albedo.core.config.SkyDesign;
 import dev.albedo.core.config.SkyLayer;
+import dev.albedo.core.config.SkyRender;
 import dev.albedo.core.config.TeamColor;
 import dev.albedo.core.config.Toggle;
 import dev.albedo.settingsui.api.Control;
@@ -607,6 +608,36 @@ class AlbedoPagesTest {
         menu.undo();
         assertEquals(before, albedo.config());
         assertEquals(before, CoreFixture.saved());
+    }
+
+    @Test
+    void skyQualityLivesOnSkyTabPersistsAcrossSkiesAndDoesNotForkBuiltIn() {
+        menu.open("sky");
+        List<String> skyIds = ids();
+        assertTrue(skyIds.indexOf("sky.quality") == skyIds.indexOf("sky.design") + 1, skyIds.toString());
+        menu.choose("sky.quality", "Fast 8K");
+        assertEquals(SkyRender.FAST_8K, albedo.config().skyRender());
+        assertEquals("blue-hour", albedo.config().activeProfileName());
+        assertNull(menu.said);
+        assertTrue(menu.control("sky.quality").value().isChanged());
+
+        menu.open("sky/lights");
+        assertFalse(menu.has("sky.quality"));
+        assertFalse(menu.has("sky.rays"));
+
+        menu.open("sky").choose("sky.quality", "Sharp");
+        menu.open("sky/lights");
+        assertTrue(menu.has("sky.rays"));
+
+        menu.open("sky").choose("sky.quality", "Fast 8K");
+        menu.open("profiles").row("profile/october").open.run();
+        assertEquals(SkyRender.FAST_8K, albedo.config().skyRender());
+
+        menu.open("sky");
+        menu.control("sky.quality").value().reset();
+        assertEquals(SkyRender.SHARP, albedo.config().skyRender());
+        menu.undo();
+        assertEquals(SkyRender.FAST_8K, albedo.config().skyRender());
     }
 
     @Test

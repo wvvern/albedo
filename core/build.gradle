@@ -12,7 +12,6 @@ java {
 sourceSets {
     main {
         java.srcDir 'src/harness/java'
-        resources.srcDir 'src/harness/resources'
     }
 }
 

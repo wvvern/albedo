@@ -2,16 +2,21 @@ package dev.albedo.legacy;
 
 import dev.albedo.core.Albedo;
 import dev.albedo.core.shader.ShaderSource;
+import dev.albedo.core.sky.SkyBakePlan;
 import dev.albedo.core.sky.SkyClock;
+import dev.albedo.core.sky.SkyGpuBake;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyLayerSteps;
 import dev.albedo.core.sky.SkyProgram;
 import dev.albedo.core.sky.SkyShaderCache;
 import dev.albedo.core.sky.SkyTurn;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.ContextCapabilities;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GLContext;
@@ -66,6 +71,8 @@ final class LegacySharpSky {
 
     private static final SkyShaderCache<Program> SHARP = new SkyShaderCache<Program>(SkyShaderCache.SIZE,
             steps -> new Program(SkyLayerSteps.SHARP, steps), Program::close);
+    private static final SkyShaderCache<Program> EQUIRECT = new SkyShaderCache<Program>(SkyShaderCache.SIZE,
+            steps -> new Program(SkyLayerSteps.EQUIRECT, steps), Program::close);
 
     private static final int HALF_RGBA_BYTES = 8;
     private static final class TermTexture {
@@ -73,10 +80,10 @@ final class LegacySharpSky {
         private int id;
 
         int ensure(SkyImage img) {
-            if (serial != img.serial()) {
+            if (serial != img.bakedSerial()) {
                 close();
                 id = uploadTerms(img);
-                serial = img.serial();
+                serial = img.bakedSerial();
             }
             return id;
         }
@@ -102,8 +109,107 @@ final class LegacySharpSky {
 
     private static final Block BLOCK = new Block();
     private static final TermTexture TERMS = new TermTexture();
+    private static final SkyGpuBake BAKE = new SkyGpuBake();
+    private static int bakedTexture;
+    private static int bakedFbo;
+    private static SkyBakePlan bakedPlan;
 
     private LegacySharpSky() {}
+
+    static Program equirect(SkyImage img) {
+        return EQUIRECT.get(img.program().shaderSteps());
+    }
+
+    static void releaseIfInactive(SkyImage img) {
+        if (BAKE.releaseIfInactive(img)) releaseBaked();
+    }
+
+    static boolean pending(SkyImage img) {
+        return BAKE.pendingFor(img);
+    }
+
+    static int bakeStep(SkyImage img) {
+        SkyGpuBake.Step step = BAKE.sync(img, LegacyGl.maxTextureSize());
+        if (step.kind == SkyGpuBake.Step.Kind.RELEASE) {
+            releaseBaked();
+            return 0;
+        }
+        if (step.kind != SkyGpuBake.Step.Kind.BAKE) return BAKE.readyFor(img) ? bakedTexture : 0;
+        Program equirect = OpenGlHelper.framebufferSupported ? equirect(img) : null;
+        boolean gl30 = GLContext.getCapabilities().OpenGL30;
+        if (equirect == null || !equirect.ready() || !ensureBakedTarget(step.plan, gl30)) return failBaked();
+        int terms = TERMS.ensure(img);
+        SkyBakePlan plan = step.plan;
+        LegacyChromaTarget.withState(bakedFbo, gl30, () -> {
+            OpenGlHelper.glFramebufferTexture2D(OpenGlHelper.GL_FRAMEBUFFER, OpenGlHelper.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D,
+                    bakedTexture, 0);
+            GL11.glViewport(0, 0, plan.width(), plan.height());
+            GL11.glDisable(GL11.GL_BLEND);
+            GL11.glDisable(GL11.GL_DEPTH_TEST);
+            GL11.glDisable(GL11.GL_CULL_FACE);
+            GL11.glDisable(GL11.GL_ALPHA_TEST);
+            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            GL11.glColorMask(true, true, true, true);
+            GL13.glActiveTexture(GL13.GL_TEXTURE0);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, terms);
+            equirect.use(BLOCK.set(img.program().block()), 1f);
+            for (int t = step.startTile; t < step.endTile; t++) Game.drawTriangles(plan.tileQuad(t));
+            if (step.last) {
+                OpenGlHelper.glFramebufferTexture2D(OpenGlHelper.GL_FRAMEBUFFER, OpenGlHelper.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D,
+                        0, 0);
+                GL13.glActiveTexture(GL13.GL_TEXTURE0);
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, bakedTexture);
+                LegacyGl.setSkyTextureParams(true);
+                LegacyGl.generateMipmap();
+            }
+        });
+        BAKE.advance(step.endTile);
+        return BAKE.readyFor(img) ? bakedTexture : 0;
+    }
+
+    private static boolean ensureBakedTarget(SkyBakePlan plan, boolean gl30) {
+        if (bakedTexture != 0 && bakedFbo != 0 && plan.equals(bakedPlan)) return true;
+        releaseBaked();
+        bakedFbo = OpenGlHelper.glGenFramebuffers();
+        boolean[] ok = new boolean[1];
+        LegacyChromaTarget.withState(bakedFbo, gl30, () -> {
+            LegacyGl.clearErrors();
+            bakedTexture = GL11.glGenTextures();
+            GL13.glActiveTexture(GL13.GL_TEXTURE0);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, bakedTexture);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_BASE_LEVEL, 0);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, plan.mipLevels() - 1);
+            LegacyGl.setSkyTextureParams(false);
+            for (int level = 0; level < plan.mipLevels(); level++) {
+                GL11.glTexImage2D(GL11.GL_TEXTURE_2D, level, GL11.GL_RGBA8, plan.width() >> level, plan.height() >> level, 0, GL11.GL_RGBA,
+                        GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
+            }
+            if (GL11.glGetError() != GL11.GL_NO_ERROR) return;
+            OpenGlHelper.glFramebufferTexture2D(OpenGlHelper.GL_FRAMEBUFFER, OpenGlHelper.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D,
+                    bakedTexture, 0);
+            ok[0] = OpenGlHelper.glCheckFramebufferStatus(OpenGlHelper.GL_FRAMEBUFFER) == OpenGlHelper.GL_FRAMEBUFFER_COMPLETE;
+        });
+        if (!ok[0]) {
+            releaseBaked();
+            return false;
+        }
+        bakedPlan = plan;
+        return true;
+    }
+
+    private static int failBaked() {
+        BAKE.fail();
+        releaseBaked();
+        return 0;
+    }
+
+    private static void releaseBaked() {
+        if (bakedFbo != 0) OpenGlHelper.glDeleteFramebuffers(bakedFbo);
+        if (bakedTexture != 0) GlStateManager.deleteTexture(bakedTexture);
+        bakedFbo = 0;
+        bakedTexture = 0;
+        bakedPlan = null;
+    }
 
     private static ShaderSource.Dialect dialect() {
         ContextCapabilities caps = GLContext.getCapabilities();
@@ -142,7 +248,7 @@ final class LegacySharpSky {
         int texture = GlStateManager.generateTexture();
         // Unit 1 holds the lightmap, so the terms go on unit 0.
         LegacyGl.withTexture0(texture, () -> {
-            LegacyGl.setSkyTextureParams();
+            LegacyGl.setSkyTextureParams(false);
             LegacyGl.resetUnpack();
             // GL30 has the same numbers as ARB_texture_float and ARB_half_float_pixel.
             GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA16F, width, height, 0, GL11.GL_RGBA, GL30.GL_HALF_FLOAT, bytes);

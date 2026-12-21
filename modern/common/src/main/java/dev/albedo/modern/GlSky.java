@@ -11,7 +11,6 @@ import dev.albedo.core.sky.SkyLayerSteps;
 import dev.albedo.core.sky.SkyMesh;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.system.MemoryUtil;
@@ -74,28 +73,26 @@ public final class GlSky {
 
     static void frameStart() {
         DEFER.frameStart();
+        GlSharpSky.releaseIfInactive(ModernSky.image());
     }
 
-    // Sends a new image to the texture and makes the sphere once; the render thread calls this.
-    private static void prepare(SkyImage img) {
-        if (uploaded != img.serial()) {
+    // Sends a new image to the 2K sky texture on the render thread.
+    private static int ensureTexture(SkyImage img) {
+        if (uploaded != img.bakedSerial()) {
             GlState saved = GlState.ofAll();
             if (texture == 0) texture = GlStateManager._genTexture();
             upload(img);
-            uploaded = img.serial();
+            uploaded = img.bakedSerial();
             saved.restore();
         }
-        if (sphere == null) sphere = new GlMesh(SkyMesh.sphere(ModernSky.RADIUS));
+        return texture;
     }
 
     // Writes the baked image into the texture on unit 0, with a linear filter and a repeat only around the sky.
     private static void upload(SkyImage img) {
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         GlStateManager._bindTexture(texture);
-        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
-        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+        GlState.setSkyTextureParams(false);
         GlStateManager._pixelStore(GL11.GL_UNPACK_ROW_LENGTH, 0);
         GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_ROWS, 0);
         GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_PIXELS, 0);
@@ -138,9 +135,7 @@ public final class GlSky {
     //? if >=1.21.2 {
     // Draws the sky in place of the sky disc of SkyRenderer with the matrices of RenderSystem, and returns false when the game must draw its disc.
     public static boolean drawDisc() {
-        try (Bound ignored = mainTarget()) {
-            return draw(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix());
-        }
+        return draw(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix());
     }
     //?}
 
@@ -167,27 +162,33 @@ public final class GlSky {
     private static boolean drawSphere(float[] skyModelView, float[] projection) {
         SkyImage img = ModernSky.image();
         if (img == null || ModernFog.skySkipped(ModernSky.mainCamera())) return false;
-        prepare(img);
+        if (sphere == null) sphere = new GlMesh(SkyMesh.sphere(ModernSky.RADIUS));
         float k = ModernSky.brightness(img);
         float[] modelView = ModernSky.turn(img).turned(skyModelView);
         if (GlSharpSky.prepare(img)) {
-            GlSharpSky.drawBlack(sphere, modelView, projection);
-            if (!DEFER.defer(new Waiting(modelView, projection, k))) GlSharpSky.draw(sphere, modelView, projection, k);
+            try (Bound ignored = mainTarget()) {
+                GlSharpSky.drawBlack(sphere, modelView, projection);
+                if (!DEFER.defer(new Waiting(modelView, projection, k))) GlSharpSky.draw(sphere, modelView, projection, k);
+            }
             return true;
         }
+        int baked8k = GlSharpSky.bakeStep(img);
+        int texId = baked8k != 0 ? baked8k : ensureTexture(img);
         if (!BAKED.ready()) return false;
-        GlState saved = GlState.ofDraw();
-        GlStateManager._colorMask(true, true, true, true);
-        GlStateManager._glUseProgram(BAKED.id());
-        GL20.glUniformMatrix4fv(BAKED.modelView, false, modelView);
-        GL20.glUniformMatrix4fv(BAKED.projection, false, projection);
-        GL20.glUniform4f(BAKED.color, k, k, k, 1f);
-        GL20.glUniform1i(BAKED.sampler, 0);
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-        GlStateManager._bindTexture(texture);
-        GlStateManager._disableCull();
-        sphere.draw();
-        saved.restore();
+        try (Bound ignored = mainTarget()) {
+            GlState saved = GlState.ofDraw();
+            GlStateManager._colorMask(true, true, true, true);
+            GlStateManager._glUseProgram(BAKED.id());
+            GL20.glUniformMatrix4fv(BAKED.modelView, false, modelView);
+            GL20.glUniformMatrix4fv(BAKED.projection, false, projection);
+            GL20.glUniform4f(BAKED.color, k, k, k, 1f);
+            GL20.glUniform1i(BAKED.sampler, 0);
+            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+            GlStateManager._bindTexture(texId);
+            GlStateManager._disableCull();
+            sphere.draw();
+            saved.restore();
+        }
         return true;
     }
 

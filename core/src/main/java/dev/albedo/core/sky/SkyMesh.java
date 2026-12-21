@@ -35,6 +35,13 @@ public final class SkyMesh {
         return k + 5;
     }
 
+    public static float[] quad(float u0, float v0, float u1, float v1) {
+        return new float[]{
+            0, 0, 0, u0, v0, 0, 0, 0, u1, v0, 0, 0, 0, u1, v1,
+            0, 0, 0, u0, v0, 0, 0, 0, u1, v1, 0, 0, 0, u0, v1,
+        };
+    }
+
     private static float v(double elevation) {
         return (float) Math.max(0, Math.min(1, (SkyImage.TOP - elevation) / (SkyImage.TOP - SkyImage.BOTTOM)));
     }

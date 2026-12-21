@@ -33,12 +33,12 @@ final class ChromaPass implements ChromaBackend, DeviceChromaTarget.Pipelines {
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build(), Runnable::run, "Chroma shader", "Chroma is off.");
 
-    private static final BindGroupLayout COPY_LAYOUT = BindGroupLayout.builder()
+    static final BindGroupLayout COPY_LAYOUT = BindGroupLayout.builder()
             .withUniform("AlbedoSource", UniformType.COMBINED_IMAGE_SAMPLER)
             .build();
 
     // Copies mip levels above 0; see DeviceChromaTarget.copy().
-    private static final PearlPipeline COPY = new PearlPipeline(RenderPipeline.builder()
+    static final PearlPipeline COPY = new PearlPipeline(RenderPipeline.builder()
             .withBindGroupLayout(COPY_LAYOUT)
             .withLocation(ModIds.id("pipeline/chroma_copy"))
             .withVertexShader(ModIds.id("core/chroma"))

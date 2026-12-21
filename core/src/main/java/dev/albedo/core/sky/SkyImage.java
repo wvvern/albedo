@@ -1,6 +1,7 @@
 package dev.albedo.core.sky;
 
 import dev.albedo.core.config.SkyDesign;
+import dev.albedo.core.config.SkyRender;
 
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -16,11 +17,13 @@ public final class SkyImage {
     private final int[] argb;
     private final int width, height;
     private final SkyDesign design;
+    private final SkyRender render;
     private final float[] ring;
     private final SkyProgram program;
     private final int termWidth, termHeight;
     private final short[] terms;
     private final long serial = SERIALS.incrementAndGet();
+    private final long bakedSerial;
     private volatile float[] cells;
     private String sharpSteps;
 
@@ -30,11 +33,28 @@ public final class SkyImage {
         this.width = width;
         this.height = height;
         this.design = design;
+        this.render = SkyRender.SHARP;
         this.ring = ring;
         this.program = program;
         this.termWidth = termWidth;
         this.termHeight = termHeight;
         this.terms = terms;
+        this.bakedSerial = serial;
+    }
+
+    private SkyImage(SkyImage base, SkyDesign design, SkyRender render) {
+        this.argb = base.argb;
+        this.width = base.width;
+        this.height = base.height;
+        this.design = design;
+        this.render = render;
+        this.ring = base.ring;
+        this.program = base.program;
+        this.termWidth = base.termWidth;
+        this.termHeight = base.termHeight;
+        this.terms = base.terms;
+        this.bakedSerial = base.bakedSerial;
+        this.cells = base.cells;
     }
 
     public SkyProgram program() { return program; }
@@ -57,10 +77,18 @@ public final class SkyImage {
 
     public int bytes() { return 4 * argb.length + 2 * terms.length; }
 
-    public boolean drawsSharp() { return design.render() == SkyDesign.Render.SHARP && program.drawsSharp(); }
+    public SkyRender render() { return render; }
+
+    public boolean drawsSharp() { return render == SkyRender.SHARP && program.drawsSharp(); }
+
+    public boolean drawsFast8k() { return render == SkyRender.FAST_8K && program.drawsSharp(); }
+
+    public SkyImage with(SkyDesign next, SkyRender nextRender) {
+        return new SkyImage(this, next, nextRender);
+    }
 
     public SkyImage withDesign(SkyDesign next) {
-        return new SkyImage(argb, width, height, next, ring, program, termWidth, termHeight, terms);
+        return with(next, render);
     }
 
     public int[] argb() { return argb; }
@@ -72,6 +100,8 @@ public final class SkyImage {
     public SkyDesign design() { return design; }
 
     public long serial() { return serial; }
+
+    public long bakedSerial() { return bakedSerial; }
 
     public static float layersBottom(SkyDesign.Extent extent) {
         return extent == SkyDesign.Extent.SPHERE ? BOTTOM : HORIZON_BOTTOM;

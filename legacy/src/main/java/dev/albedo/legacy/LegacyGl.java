@@ -2,19 +2,44 @@ package dev.albedo.legacy;
 
 import net.minecraft.client.renderer.GlStateManager;
 import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.ARBFramebufferObject;
+import org.lwjgl.opengl.ContextCapabilities;
+import org.lwjgl.opengl.EXTFramebufferObject;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL20;
+import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GLContext;
 
 import java.nio.IntBuffer;
 
 final class LegacyGl {
     private static final int MANAGED_TEXTURE_UNITS = 8;
+    private static final int MAX_GL_ERROR_DRAIN = 32;
     private static final IntBuffer COLOR_MASK = BufferUtils.createIntBuffer(16);
+    private static int maxTextureSize;
 
     private LegacyGl() {}
+
+    static int maxTextureSize() {
+        if (maxTextureSize == 0) maxTextureSize = GL11.glGetInteger(GL11.GL_MAX_TEXTURE_SIZE);
+        return maxTextureSize;
+    }
+
+    static void clearErrors() {
+        for (int i = 0; i < MAX_GL_ERROR_DRAIN && GL11.glGetError() != GL11.GL_NO_ERROR; i++) {
+            // drain prior GL errors before checking an allocation
+        }
+    }
+
+    static void generateMipmap() {
+        ContextCapabilities caps = GLContext.getCapabilities();
+        if (caps.OpenGL30) GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
+        else if (caps.GL_ARB_framebuffer_object) ARBFramebufferObject.glGenerateMipmap(GL11.GL_TEXTURE_2D);
+        else if (caps.GL_EXT_framebuffer_object) EXTFramebufferObject.glGenerateMipmapEXT(GL11.GL_TEXTURE_2D);
+    }
 
     static void resetUnpack() {
         GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
@@ -23,8 +48,8 @@ final class LegacyGl {
         GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
     }
 
-    static void setSkyTextureParams() {
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+    static void setSkyTextureParams(boolean mipmaps) {
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, mipmaps ? GL11.GL_LINEAR_MIPMAP_LINEAR : GL11.GL_LINEAR);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);

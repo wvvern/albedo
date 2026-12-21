@@ -9,6 +9,7 @@ import dev.albedo.core.config.ConfigCodec;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.SkyDesign;
 import dev.albedo.core.config.SkyLayer;
+import dev.albedo.core.config.SkyRender;
 import dev.albedo.core.config.SkyTurning;
 import dev.albedo.core.sky.SkyPresets;
 
@@ -98,10 +99,8 @@ final class HarnessConfigCommands {
         return profile.with(Category.SKY, sky.withSky(sky.sky().withAdded(k)));
     }
 
-    static Profile withSkyRender(Profile profile, String render) {
-        CategorySettings sky = profile.get(Category.SKY);
-        SkyDesign.Render r = SkyDesign.Render.valueOf(render.trim().toUpperCase(Locale.ROOT));
-        return profile.with(Category.SKY, sky.withSky(sky.sky().withRender(r)));
+    static Config withSkyRender(Config config, String render) {
+        return config.withSkyRender(SkyRender.valueOf(render.trim().toUpperCase(Locale.ROOT)));
     }
 
     static Profile withSkyTurning(Profile profile, String[] args) {

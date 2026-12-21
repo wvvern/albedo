@@ -26,8 +26,8 @@ final class SkyFixtures {
     }
 
     static SkyDesign horizon(SkyLayer... layers) {
-        return new SkyDesign(Arrays.asList(layers), SkyDesign.Celestial.SHOW, SkyDesign.Light.FIXED, SkyDesign.Extent.HORIZON,
-                SkyDesign.Render.SHARP, SkyDesign.Spikes.SCREEN, SkyTurning.STILL);
+        return new SkyDesign(Arrays.asList(layers), SkyDesign.Celestial.SHOW, SkyDesign.Light.FIXED, SkyDesign.Extent.HORIZON)
+                .withTurning(SkyTurning.STILL);
     }
 
     static SkyDesign single(SkyLayer layer, SkyDesign.Extent extent) {

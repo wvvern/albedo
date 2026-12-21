@@ -4,7 +4,6 @@ package dev.albedo.modern;
 /*import dev.albedo.core.dev.GlReadback;
 import dev.albedo.core.dev.Harness;
 import dev.albedo.core.dev.SkyDone;
-import dev.albedo.core.sky.SkyShaderCache;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL30;
@@ -19,14 +18,11 @@ import java.nio.ByteBuffer;
 
 // The harness draws of the sky shader of GlSharpSky into an image of their own, which put back each GL state that they change.
 final class HarnessGlSharpSky {
-    private static final SkyShaderCache<GlSharpSky.Program> EQUIRECT = new SkyShaderCache<GlSharpSky.Program>(SkyShaderCache.SIZE,
-            steps -> new GlSharpSky.Program(Harness.SkyDraw.CLASSIC_SHADER, Harness.SkyDraw.CLASSIC_SHADER, steps), GlSharpSky.Program::close);
-
     private HarnessGlSharpSky() {}
 
     // HarnessHost.drawSharpSky, which returns false when the shader cannot compile.
     static boolean draw(Harness.SkyDraw d, SkyDone done) {
-        GlSharpSky.Program equirect = EQUIRECT.get(d.sky.program().shaderSteps());
+        GlSharpSky.Program equirect = GlSharpSky.equirect(d.sky);
         if (!equirect.ready()) return false;
         GlState saved = GlState.ofAll();
         int texture = GlSharpSky.uploadTerms(d.sky);
@@ -72,7 +68,7 @@ final class HarnessGlSharpSky {
             GlStateManager._pixelStore(GL11.GL_PACK_SKIP_PIXELS, 0);
             GlStateManager._pixelStore(GL11.GL_PACK_ALIGNMENT, 4);
             GL11.glReadPixels(0, 0, width, height, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, bytes);
-            return GlReadback.argbTopDown(bytes, width, height);
+            return GlReadback.argb(bytes, width, height);
         } finally {
             MemoryUtil.memFree(bytes);
         }

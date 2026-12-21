@@ -132,7 +132,7 @@ public final class Albedo {
 
     private void takePolicy() {
         policy = Policy.of(effective, shaderPack);
-        skyBaker.request(policy.skyDesign());
+        skyBaker.request(policy.skyDesign(), policy.skyRender());
     }
 
     public static SkyImage skyImage() {
@@ -380,9 +380,10 @@ public final class Albedo {
     }
 
     private boolean waitsForSky() {
-        SkyDesign next = Policy.of(effective, shaderPack).skyDesign();
-        if (next == null) return false;
-        skyBaker.request(next);
+        Policy next = Policy.of(effective, shaderPack);
+        SkyDesign design = next.skyDesign();
+        if (design == null) return false;
+        skyBaker.request(design, next.skyRender());
         return skyBaker.waits();
     }
 

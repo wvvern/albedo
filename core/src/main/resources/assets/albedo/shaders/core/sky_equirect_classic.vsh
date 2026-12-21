@@ -11,14 +11,14 @@ ALBEDO_OUT vec3 viewPosition;
 void main() {
     skyUv = gl_MultiTexCoord0.xy;
     viewPosition = gl_Vertex.xyz;
-    gl_Position = vec4(skyUv.x * 2.0 - 1.0, 1.0 - skyUv.y * 2.0, 0.0, 1.0);
+    gl_Position = vec4(skyUv.x * 2.0 - 1.0, skyUv.y * 2.0 - 1.0, 0.0, 1.0);
 }
 #else
 in vec3 Position;
 in vec2 UV0;
 
 void main() {
-    gl_Position = vec4(UV0.x * 2.0 - 1.0, 1.0 - UV0.y * 2.0, 0.0, 1.0);
+    gl_Position = vec4(UV0.x * 2.0 - 1.0, UV0.y * 2.0 - 1.0, 0.0, 1.0);
     skyUv = UV0;
     viewPosition = Position;
 }

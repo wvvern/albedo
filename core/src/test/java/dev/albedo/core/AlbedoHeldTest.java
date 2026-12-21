@@ -5,7 +5,9 @@ import dev.albedo.core.config.CategorySettings;
 import dev.albedo.core.config.Config;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.ServerRule;
+import dev.albedo.core.config.SkyRender;
 import dev.albedo.core.config.Toggle;
+import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyPresets;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -81,6 +83,34 @@ class AlbedoHeldTest {
         p.resetCounters();
         albedo.left();
         assertEquals(0, work());
+    }
+
+    @Test
+    void skyRenderSettlesWithoutRepaintsAndPreservesBakedSerial() throws InterruptedException, IOException {
+        Config c = albedo.config().withSkyRender(SkyRender.FAST_8K);
+        Profile profile = c.activeProfile();
+        CategorySettings now = profile.get(Category.SKY);
+        albedo.show(c.withProfile(profile.with(Category.SKY, now.withStyle(Appearance.Mode.LAYERS).withSky(SkyPresets.DUSK))));
+        rest();
+        for (int i = 0; i < 1000 && Albedo.skyImage() == null; i++) {
+            Thread.sleep(10);
+            albedo.clientTick(true);
+        }
+        SkyImage first = Albedo.skyImage();
+        assertNotNull(first);
+        assertEquals(SkyRender.FAST_8K, Albedo.currentPolicy().skyRender());
+        assertEquals(SkyRender.FAST_8K, first.render());
+        assertTrue(first.drawsFast8k());
+
+        p.resetCounters();
+        albedo.show(albedo.config().withSkyRender(SkyRender.FAST));
+        assertTrue(albedo.keep());
+        rest();
+        assertEquals(0, work());
+        assertEquals(SkyRender.FAST, CoreFixture.saved().skyRender());
+        assertEquals(SkyRender.FAST, Albedo.currentPolicy().skyRender());
+        assertEquals(first.bakedSerial(), Albedo.skyImage().bakedSerial());
+        assertEquals(SkyRender.FAST, Albedo.skyImage().render());
     }
 
     @Test

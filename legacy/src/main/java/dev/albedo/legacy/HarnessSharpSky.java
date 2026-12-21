@@ -3,7 +3,6 @@ package dev.albedo.legacy;
 import dev.albedo.core.dev.GlReadback;
 import dev.albedo.core.dev.Harness;
 import dev.albedo.core.dev.SkyDone;
-import dev.albedo.core.sky.SkyShaderCache;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import org.lwjgl.BufferUtils;
@@ -16,13 +15,10 @@ import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 
 final class HarnessSharpSky {
-    private static final SkyShaderCache<LegacySharpSky.Program> EQUIRECT = new SkyShaderCache<LegacySharpSky.Program>(SkyShaderCache.SIZE,
-            steps -> new LegacySharpSky.Program(Harness.SkyDraw.CLASSIC_SHADER, steps), LegacySharpSky.Program::close);
-
     private HarnessSharpSky() {}
 
     static boolean draw(Harness.SkyDraw d, SkyDone done) {
-        LegacySharpSky.Program equirect = EQUIRECT.get(d.sky.program().shaderSteps());
+        LegacySharpSky.Program equirect = LegacySharpSky.equirect(d.sky);
         if (!equirect.ready() || !OpenGlHelper.framebufferSupported) return false;
         Offscreen target = new Offscreen(d.width, d.height);
         int texture = LegacySharpSky.uploadTerms(d.sky);
@@ -46,7 +42,7 @@ final class HarnessSharpSky {
         GlStateManager.enableDepth();
         target.close();
         GlStateManager.deleteTexture(texture);
-        int[] argb = GlReadback.argbTopDown(pixels, d.width, d.height);
+        int[] argb = GlReadback.argb(pixels, d.width, d.height);
         done.accept(argb, nanos[0]);
         return true;
     }

@@ -3,6 +3,7 @@ package dev.albedo.modern;
 //? if gl_program {
 /*import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL15;
@@ -21,6 +22,8 @@ import com.mojang.blaze3d.opengl.GlStateManager;
 final class GlState {
     private static final boolean SAMPLERS = GL.getCapabilities().OpenGL33;
     private static final float[] WHITE = {1f, 1f, 1f, 1f};
+    private static final int MAX_GL_ERROR_DRAIN = 32;
+    private static int maxTextureSize;
 
     private final boolean targets;
     private final boolean vertexArrays;
@@ -79,6 +82,24 @@ final class GlState {
             scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
         }
         GlStateManager._activeTexture(activeTexture);
+    }
+
+    static int maxTextureSize() {
+        if (maxTextureSize == 0) maxTextureSize = GL11.glGetInteger(GL11.GL_MAX_TEXTURE_SIZE);
+        return maxTextureSize;
+    }
+
+    static void clearErrors() {
+        for (int i = 0; i < MAX_GL_ERROR_DRAIN && GL11.glGetError() != GL11.GL_NO_ERROR; i++) {
+            // drain prior GL errors before checking an allocation
+        }
+    }
+
+    static void setSkyTextureParams(boolean mipmaps) {
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, mipmaps ? GL11.GL_LINEAR_MIPMAP_LINEAR : GL11.GL_LINEAR);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
     }
 
     // Reads the state of a draw into the frame: the program, the vertex array, the texture of unit 0, the depth state, the blend state and the cull.

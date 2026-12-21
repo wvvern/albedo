@@ -3,7 +3,9 @@ package dev.albedo.core.menu;
 import dev.albedo.core.Category;
 import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.CategorySettings;
+import dev.albedo.core.config.Config;
 import dev.albedo.core.config.Profile;
+import dev.albedo.core.config.SkyRender;
 import dev.albedo.settingsui.api.Block;
 import dev.albedo.settingsui.api.Button;
 import dev.albedo.settingsui.api.Control;
@@ -23,7 +25,7 @@ import static dev.albedo.core.menu.AlbedoMenu.word;
 
 final class SkyPages {
     static final String SKY = "sky", LIGHTS = "lights", TURNING = "turning", WEATHER = "weather";
-    private static final String COLOR = "sky.color", BELOW = "sky.below";
+    private static final String COLOR = "sky.color";
     private static final int MOST_NAME = 32;
 
     private final Session session;
@@ -64,9 +66,9 @@ final class SkyPages {
 
     private Page lights() {
         List<Block> cards = new ArrayList<Block>();
-        cards.add(rows.card("sky.celestial", "sky.light"));
-        if (ProfileSettings.byId(BELOW).works(session.now())) cards.add(rows.card(BELOW));
-        cards.add(rows.card("sky.quality", "sky.rays"));
+        rows.addCard(cards, "sky.celestial", "sky.light");
+        rows.addCard(cards, "sky.below");
+        if (session.store.get().skyRender() == SkyRender.SHARP) rows.addCard(cards, "sky.rays");
         return Page.of(cards);
     }
 
@@ -113,7 +115,10 @@ final class SkyPages {
         } else {
             designRow = Row.of(word("sky.design"), pick, saveAs.small(Icon.COPY));
         }
-        return Block.card(styleRow, designRow.id("sky.design"));
+        Value<SkyRender> quality = session.store.part(Config::skyRender, Config::withSkyRender).withBase(() -> SkyRender.SHARP);
+        Row qualityRow = Row.of(word("sky.quality"),
+                Control.choice(quality, Arrays.asList(SkyRender.values()), v -> Text.of(Texts.value(v)))).id("sky.quality");
+        return Block.card(styleRow, designRow.id("sky.design"), qualityRow);
     }
 
     private Text editName(String raw, BiFunction<Profile, String, Profile> change) {

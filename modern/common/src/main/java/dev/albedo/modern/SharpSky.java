@@ -21,6 +21,7 @@ import com.mojang.renderpearl.api.textures.GpuTextureView;
 import dev.albedo.core.shader.ShaderState;
 import dev.albedo.core.sky.SkyClock;
 import dev.albedo.core.sky.SkyImage;
+import dev.albedo.core.sky.SkyLayerSteps;
 import dev.albedo.core.sky.SkyProgram;
 import dev.albedo.core.sky.SkyShaderCache;
 import dev.albedo.core.sky.SkyTurn;
@@ -79,6 +80,28 @@ final class SharpSky {
                     new ColorTargetState(BlendFunction.ADDITIVE), true), Util.backgroundExecutor(), steps),
             PearlPipeline::close);
 
+    private static final SkyShaderCache<PearlPipeline> EQUIRECT = new SkyShaderCache<PearlPipeline>(SkyShaderCache.SIZE,
+            steps -> new PearlPipeline(RenderPipeline.builder()
+                    .withBindGroupLayout(SKY_BLOCK)
+                    .withLocation(ModIds.id("pipeline/sky_equirect_" + pipelines++))
+                    .withVertexShader(ModIds.id(SkyLayerSteps.EQUIRECT_PEARL))
+                    .withFragmentShader(ModIds.id(SkyLayerSteps.EQUIRECT_PEARL))
+                    .withColorTargetState(ColorTargetState.DEFAULT)
+                    .withCull(false)
+                    .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
+                    .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+                    .build(), Util.backgroundExecutor(), steps), PearlPipeline::close);
+
+    private static final PearlPipeline MIP = new PearlPipeline(RenderPipeline.builder()
+            .withBindGroupLayout(ChromaPass.COPY_LAYOUT)
+            .withLocation(ModIds.id("pipeline/sky_mip"))
+            .withVertexShader(ModIds.id("core/chroma"))
+            .withFragmentShader(ModIds.id(SkyLayerSteps.MIP_PEARL))
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .withCull(false)
+            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+            .build(), Runnable::run, "sky mip shader", "The sky draws from the baked image.");
+
     // Black on the sphere with no blend where the depth is still the far depth of the clear, which resets only the sky of this
     // level view, compiled on the render thread at its first use.
     private static final PearlPipeline BLACK = new PearlPipeline(
@@ -106,19 +129,71 @@ final class SharpSky {
     private static GpuBuffer block;
     private static Terms terms;
     private static long blockSerial = -1;
+    private static long termsSerial = -1;
     private static CompiledRenderPipeline ready;
+    private static final DeviceSkyBake BAKE = new DeviceSkyBake(new DeviceSkyBake.Backend() {
+        @Override
+        public ShaderState ready(SkyImage img) {
+            PearlPipeline equirect = equirectPipeline(img);
+            ShaderState state = equirect.compile();
+            if (state == ShaderState.RUNNING) return ShaderState.RUNNING;
+            return equirect.get() != null && MIP.get() != null && ChromaPass.COPY.get() != null ? ShaderState.READY : ShaderState.FAILED;
+        }
+
+        @Override
+        public void ensureTerms(SkyImage img) {
+            SharpSky.ensureTerms(img);
+        }
+
+        @Override
+        public void bindPass(RenderPass pass, SkyImage img) {
+            pass.setPipeline(equirectPipeline(img).get());
+            terms.bind(pass);
+        }
+
+        @Override
+        public void mip(RenderPass pass) {
+            pass.setPipeline(MIP.get());
+        }
+
+        @Override
+        public void copy(RenderPass pass) {
+            pass.setPipeline(ChromaPass.COPY.get());
+        }
+    });
 
     private SharpSky() {}
 
+    static PearlPipeline equirectPipeline(SkyImage img) {
+        return EQUIRECT.get(img.program().shaderSteps());
+    }
+
+    static void releaseIfInactive(SkyImage img) {
+        BAKE.releaseIfInactive(img);
+    }
+
+    static boolean pending(SkyImage img) {
+        return BAKE.pending(img);
+    }
+
+    static GpuTextureView bakedView(SkyImage img) {
+        return BAKE.view(img);
+    }
+
+    static GpuTextureView bakeStep(SkyImage img) {
+        return BAKE.step(img);
+    }
+
     static boolean prepare(SkyImage img) {
-        ready = ModernSky.wantsSharp(img) ? SHARP.get(img.sharpSteps()).get() : null;
+        ready = img.drawsSharp() ? SHARP.get(img.sharpSteps()).get() : null;
         if (ready != null && BLACK.get() == null) ready = null;
         if (ready == null) return false;
+        ensureTerms(img);
         if (blockSerial != img.serial()) {
             if (block != null) block.close();
-            if (terms != null) terms.close();
+            block = null;
+            blockSerial = -1;
             block = DeviceApi.uniformBuffer("Albedo sky block", img.program().block());
-            terms = Terms.upload(img, "Albedo sky terms");
             blockSerial = img.serial();
         }
         SkyTurn turn = ModernSky.turn(img);
@@ -126,8 +201,17 @@ final class SharpSky {
         return true;
     }
 
+    private static void ensureTerms(SkyImage img) {
+        if (termsSerial == img.bakedSerial() && terms != null) return;
+        if (terms != null) terms.close();
+        terms = null;
+        termsSerial = -1;
+        terms = Terms.upload(img, "Albedo sky terms");
+        termsSerial = img.bakedSerial();
+    }
+
     static boolean compiling(SkyImage img) {
-        return ModernSky.wantsSharp(img) && SHARP.get(img.sharpSteps()).compile() == ShaderState.RUNNING;
+        return img.drawsSharp() && SHARP.get(img.sharpSteps()).compile() == ShaderState.RUNNING;
     }
 
     static boolean ready() {

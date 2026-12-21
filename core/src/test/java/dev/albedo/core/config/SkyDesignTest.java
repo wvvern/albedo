@@ -81,5 +81,7 @@ class SkyDesignTest {
         assertEquals(SkyDesign.Extent.SPHERE, turning.drawnExtent(), "the turn would bring the part below the horizon up");
         assertEquals(SkyDesign.Extent.HORIZON, turning.extent(), "the setting stays for a sky that stops turning");
         assertEquals(still.withExtent(SkyDesign.Extent.SPHERE).baked(), turning.baked(), "the bake fills the full sphere");
+        assertEquals(still.baked(), still.withCelestial(SkyDesign.Celestial.HIDE).withLight(SkyDesign.Light.DAY_NIGHT).baked(),
+                "celestial and day/night lighting do not change baked pixels");
     }
 }

@@ -1,4 +1,4 @@
-// Draws the sky into the equirectangular image of the CPU bake, or into a camera view, for the classic GL programs.
+// Draws the sky into an equirectangular texture or into a camera view, for the classic GL programs.
 
 #include <albedo:sky_equirect.glsl>
 #include <albedo:classic_fragment.glsl>

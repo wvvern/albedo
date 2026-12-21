@@ -38,11 +38,21 @@ public final class HarnessShots {
 
     /** All pixels of an image as ARGB, row by row from the top. */
     public static int[] argb(NativeImage image) {
+        return argb(image, false);
+    }
+
+    /** All pixels of an image as ARGB, flipped vertically to undo screenshot readback inversion. */
+    public static int[] argbFlipped(NativeImage image) {
+        return argb(image, true);
+    }
+
+    private static int[] argb(NativeImage image, boolean flip) {
         NativeImagePixels pixels = new NativeImagePixels(image);
         int w = pixels.width(), h = pixels.height();
         int[] argb = new int[w * h];
         for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) argb[y * w + x] = pixels.getArgb(x, y);
+            int srcY = flip ? h - 1 - y : y;
+            for (int x = 0; x < w; x++) argb[y * w + x] = pixels.getArgb(x, srcY);
         }
         return argb;
     }

@@ -33,7 +33,6 @@ sourceSets.main {
     resources.srcDir(rootProject.file("../core/src/main/resources"))
     if (includeHarness) {
         java.srcDir(rootProject.file("../core/src/harness/java"))
-        resources.srcDir(rootProject.file("../core/src/harness/resources"))
     } else {
         java.srcDir(rootProject.file("../core/src/release/java"))
         java.exclude(harnessSources)

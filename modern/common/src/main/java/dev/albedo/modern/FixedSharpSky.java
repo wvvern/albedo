@@ -4,19 +4,25 @@ package dev.albedo.modern;
 /*import com.mojang.blaze3d.platform.GlStateManager;
 import dev.albedo.core.Albedo;
 import dev.albedo.core.shader.ShaderSource;
+import dev.albedo.core.sky.SkyBakePlan;
 import dev.albedo.core.sky.SkyClock;
+import dev.albedo.core.sky.SkyGpuBake;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyLayerSteps;
 import dev.albedo.core.sky.SkyProgram;
 import dev.albedo.core.sky.SkyShaderCache;
 import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.ARBFramebufferObject;
+import org.lwjgl.opengl.EXTFramebufferObject;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
+import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GLCapabilities;
 
+import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 
 // Draws the custom sky with the sky shader for each screen pixel on the fixed function versions, so that it is sharp at each
@@ -69,19 +75,32 @@ final class FixedSharpSky {
         // Puts the program in use with the numbers of a sky, its term texture on unit 0 and a brightness.
         void use(Block block, int termTexture, float brightness) {
             GlStateManager._glUseProgram(id());
+            bindUniforms(block, brightness);
+            // Unit 1 holds the lightmap, so the terms go on unit 0.
+            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+            GlStateManager._bindTexture(termTexture);
+        }
+
+        void useRaw(Block block, int termTexture, float brightness) {
+            GL20.glUseProgram(id());
+            bindUniforms(block, brightness);
+            GL13.glActiveTexture(GL13.GL_TEXTURE0);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, termTexture);
+        }
+
+        private void bindUniforms(Block block, float brightness) {
             for (int i = 0; i < parts.length; i++) GL20.glUniform4fv(parts[i], block.parts[i]);
             // The current color has no effect on a program, so the brightness is a uniform.
             GL20.glUniform4f(color, brightness, brightness, brightness, 1f);
             GL20.glUniform1i(terms, 0);
-            // Unit 1 holds the lightmap, so the terms go on unit 0.
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-            GlStateManager._bindTexture(termTexture);
         }
     }
 
     // The programs of each sky that came recently.
     private static final SkyShaderCache<Program> SHARP = new SkyShaderCache<Program>(SkyShaderCache.SIZE,
             steps -> new Program(SkyLayerSteps.SHARP, steps), Program::close);
+    private static final SkyShaderCache<Program> EQUIRECT = new SkyShaderCache<Program>(SkyShaderCache.SIZE,
+            steps -> new Program(SkyLayerSteps.EQUIRECT, steps), Program::close);
 
     // The term images of the last image on the GPU.
     private static final class TermTexture {
@@ -90,10 +109,10 @@ final class FixedSharpSky {
 
         // Sends the term images of a new image to the GPU, and returns the texture.
         int ensure(SkyImage img) {
-            if (serial != img.serial()) {
+            if (serial != img.bakedSerial()) {
                 close();
                 id = uploadTerms(img);
-                serial = img.serial();
+                serial = img.bakedSerial();
             }
             return id;
         }
@@ -120,8 +139,113 @@ final class FixedSharpSky {
 
     private static final Block BLOCK = new Block();
     private static final TermTexture TERMS = new TermTexture();
+    private static final SkyGpuBake BAKE = new SkyGpuBake();
+    private static int bakedTexture;
+    private static int bakedFbo;
+    private static SkyBakePlan bakedPlan;
 
     private FixedSharpSky() {}
+
+    static Program equirect(SkyImage img) {
+        return EQUIRECT.get(img.program().shaderSteps());
+    }
+
+    static boolean hasFramebuffer() {
+        GLCapabilities caps = GL.getCapabilities();
+        return caps.OpenGL30 || caps.GL_ARB_framebuffer_object || caps.GL_EXT_framebuffer_object;
+    }
+
+    static void releaseIfInactive(SkyImage img) {
+        if (BAKE.releaseIfInactive(img)) releaseBaked();
+    }
+
+    static boolean pending(SkyImage img) {
+        return BAKE.pendingFor(img);
+    }
+
+    static int bakeStep(SkyImage img) {
+        SkyGpuBake.Step step = BAKE.sync(img, GlState.maxTextureSize());
+        if (step.kind == SkyGpuBake.Step.Kind.RELEASE) {
+            releaseBaked();
+            return 0;
+        }
+        if (step.kind != SkyGpuBake.Step.Kind.BAKE) return BAKE.readyFor(img) ? bakedTexture : 0;
+        Program equirect = hasFramebuffer() ? equirect(img) : null;
+        GLCapabilities caps = GL.getCapabilities();
+        if (equirect == null || !equirect.ready() || !ensureBakedTarget(step.plan, caps.OpenGL30)) return failBaked();
+        int terms = TERMS.ensure(img);
+        SkyBakePlan plan = step.plan;
+        FixedChromaPass.withState(bakedFbo, caps.OpenGL30, () -> {
+            GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, bakedTexture, 0);
+            GL11.glViewport(0, 0, plan.width(), plan.height());
+            GL11.glDisable(GL11.GL_BLEND);
+            GL11.glDisable(GL11.GL_DEPTH_TEST);
+            GL11.glDisable(GL11.GL_CULL_FACE);
+            GL11.glDisable(GL11.GL_ALPHA_TEST);
+            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            GL11.glColorMask(true, true, true, true);
+            equirect.useRaw(BLOCK.set(img.program().block()), terms, 1f);
+            for (int t = step.startTile; t < step.endTile; t++) drawTriangles(plan.tileQuad(t));
+            if (step.last) {
+                GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, 0, 0);
+                GL13.glActiveTexture(GL13.GL_TEXTURE0);
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, bakedTexture);
+                GlState.setSkyTextureParams(true);
+                generateMipmap(caps);
+            }
+        });
+        BAKE.advance(step.endTile);
+        return BAKE.readyFor(img) ? bakedTexture : 0;
+    }
+
+    private static void generateMipmap(GLCapabilities caps) {
+        if (caps.OpenGL30) GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
+        else if (caps.GL_ARB_framebuffer_object) ARBFramebufferObject.glGenerateMipmap(GL11.GL_TEXTURE_2D);
+        else if (caps.GL_EXT_framebuffer_object) EXTFramebufferObject.glGenerateMipmapEXT(GL11.GL_TEXTURE_2D);
+    }
+
+    private static boolean ensureBakedTarget(SkyBakePlan plan, boolean gl30) {
+        if (bakedTexture != 0 && bakedFbo != 0 && plan.equals(bakedPlan)) return true;
+        releaseBaked();
+        bakedFbo = GlStateManager.glGenFramebuffers();
+        boolean[] ok = new boolean[1];
+        FixedChromaPass.withState(bakedFbo, gl30, () -> {
+            GlState.clearErrors();
+            bakedTexture = GL11.glGenTextures();
+            GL13.glActiveTexture(GL13.GL_TEXTURE0);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, bakedTexture);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_BASE_LEVEL, 0);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, plan.mipLevels() - 1);
+            GlState.setSkyTextureParams(false);
+            for (int level = 0; level < plan.mipLevels(); level++) {
+                GL11.glTexImage2D(GL11.GL_TEXTURE_2D, level, GL11.GL_RGBA8, plan.width() >> level, plan.height() >> level, 0, GL11.GL_RGBA,
+                        GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
+            }
+            if (GL11.glGetError() != GL11.GL_NO_ERROR) return;
+            GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, bakedTexture, 0);
+            ok[0] = GlStateManager.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER) == GL30.GL_FRAMEBUFFER_COMPLETE;
+        });
+        if (!ok[0]) {
+            releaseBaked();
+            return false;
+        }
+        bakedPlan = plan;
+        return true;
+    }
+
+    private static int failBaked() {
+        BAKE.fail();
+        releaseBaked();
+        return 0;
+    }
+
+    private static void releaseBaked() {
+        if (bakedFbo != 0) GlStateManager._glDeleteFramebuffers(bakedFbo);
+        if (bakedTexture != 0) GlStateManager._deleteTexture(bakedTexture);
+        bakedFbo = 0;
+        bakedTexture = 0;
+        bakedPlan = null;
+    }
 
     // The GLSL dialect that the GPU can compile, or null when it has none with unsigned integers and half float textures.
     private static ShaderSource.Dialect sharpDialect() {
@@ -132,7 +256,7 @@ final class FixedSharpSky {
     // Compiles the program, sends the term images of a new image to the GPU and takes the block of this frame, in a sky with
     // this turn, and returns the sky for draw, or null when the baked texture must draw this image.
     static Prepared prepare(SkyImage img, dev.albedo.core.sky.SkyTurn turn) {
-        Program sharp = ModernSky.wantsSharp(img) ? SHARP.get(img.sharpSteps()) : null;
+        Program sharp = img.drawsSharp() ? SHARP.get(img.sharpSteps()) : null;
         if (sharp == null || !sharp.ready()) return null;
         int terms = TERMS.ensure(img);
         return new Prepared(sharp, terms, img.program().at(SkyClock.longSeconds(), turn).clone());
@@ -162,10 +286,7 @@ final class FixedSharpSky {
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         GlStateManager._bindTexture(texture);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+        GlState.setSkyTextureParams(false);
         GlTerms.texImage(img);
         GlStateManager._bindTexture(previous);
         GlStateManager._activeTexture(active);

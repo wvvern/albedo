@@ -200,6 +200,21 @@ public final class ModernHarnessHost implements HarnessHost {
     }
 
     @Override
+    public boolean skyBakePending() {
+        dev.albedo.core.sky.SkyImage img = ModernSky.shaderPackInUse() ? null : Albedo.skyImage();
+        //? if gl_fixed {
+        /*return FixedSharpSky.pending(img);
+        *///?}
+        //? if renderpearl {
+        return SharpSky.pending(img);
+        //?} elif device_sky {
+        /*return PrecompiledSharpSky.pending(img);
+        *///?} elif gl_sky {
+        /*return GlSharpSky.pending(img);
+        *///?}
+    }
+
+    @Override
     public boolean cloudsDrawn() {
         if (HarnessOptions.cloudStatus() == CloudStatus.OFF) return false;
         Object renderer = HarnessOptions.cloudRenderer();

@@ -50,6 +50,7 @@ public final class LegacySky {
     public static void frameStart(float partialTicks) {
         DEFER.frameStart();
         fogHidesSky = Game.specialFog(partialTicks);
+        LegacySharpSky.releaseIfInactive(OptiFine.shaders() ? null : Albedo.skyImage());
     }
 
     public static SkyImage image() {
@@ -94,7 +95,7 @@ public final class LegacySky {
     private static boolean draw() {
         SkyImage img = image();
         if (img == null) return false;
-        prepare(img);
+        ensureSphere();
         float k = brightness(img);
         SkyTurn turn = turn(img);
         LegacySharpSky.Prepared sharp = LegacySharpSky.prepare(img, turn);
@@ -104,13 +105,15 @@ public final class LegacySky {
             if (!DEFER.defer(waiting)) drawSharp(waiting);
             return true;
         }
+        int baked8k = LegacySharpSky.bakeStep(img);
+        int texId = baked8k != 0 ? baked8k : ensureTexture(img);
         GlStateManager.pushMatrix();
         turnMatrix(turn);
         GlStateManager.enableTexture2D();
         GlStateManager.disableFog();
         GlStateManager.disableCull();
         GlStateManager.color(k, k, k, 1f);
-        GlStateManager.bindTexture(texture.getGlTextureId());
+        GlStateManager.bindTexture(texId);
         GlStateManager.callList(sphere);
         GlStateManager.enableCull();
         GlStateManager.enableFog();
@@ -175,25 +178,21 @@ public final class LegacySky {
         Minecraft.getMinecraft().getTextureManager().bindTexture(Game.blocksTexture());
     }
 
-    private static void prepare(SkyImage img) {
-        ensureTexture(img);
-        ensureSphere();
-    }
-
-    private static void ensureTexture(SkyImage img) {
+    private static int ensureTexture(SkyImage img) {
         if (texture == null || texture.getTextureData().length != img.argb().length) {
             if (texture != null) texture.deleteGlTexture();
             texture = new DynamicTexture(img.width(), img.height());
             uploaded = -1;
         }
-        if (uploaded != img.serial()) {
+        if (uploaded != img.bakedSerial()) {
             System.arraycopy(img.argb(), 0, texture.getTextureData(), 0, img.argb().length);
             texture.updateDynamicTexture();
             // The upload sets nearest filtering and repeat in both directions.
             GlStateManager.bindTexture(texture.getGlTextureId());
-            LegacyGl.setSkyTextureParams();
-            uploaded = img.serial();
+            LegacyGl.setSkyTextureParams(false);
+            uploaded = img.bakedSerial();
         }
+        return texture.getGlTextureId();
     }
 
     private static void ensureSphere() {

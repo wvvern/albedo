@@ -62,11 +62,6 @@ public final class ModernSky {
         return replacedDisc && img != null && img.design().celestial() == SkyDesign.Celestial.HIDE;
     }
 
-    /** True when the image draws with the sky shader in this frame: the design and the setting permit it, and no shader pack draws the sky. */
-    static boolean wantsSharp(SkyImage img) {
-        return img.drawsSharp() && !shaderPackInUse();
-    }
-
     /** True when Iris or OptiFine has a shader pack active, in which case the shader pack owns the sky and fog. */
     static boolean shaderPackInUse() {
         return ShaderProbe.inUse();

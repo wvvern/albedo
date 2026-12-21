@@ -9,12 +9,16 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import dev.albedo.core.shader.ShaderState;
 import dev.albedo.core.sky.SkyClock;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyLayerSteps;
 import dev.albedo.core.sky.SkyProgram;
 import dev.albedo.core.sky.SkyTurn;
 import org.lwjgl.system.MemoryUtil;
+//? if device_chroma {
+import dev.albedo.core.shader.ShaderSource;
+//?}
 //? if >=26.2 {
 import com.mojang.blaze3d.GpuFormat;
 import com.mojang.blaze3d.systems.CommandEncoder;
@@ -106,9 +110,19 @@ final class PrecompiledSharpSky {
     // The pipeline of each sky by its layer steps, which keeps its id and its compiled program, because the device frees a compiled
     // pipeline only when a resource reload empties its whole cache, so a sky that comes back compiles nothing.
     private static final Map<String, Precompiled> SHARP = new HashMap<String, Precompiled>();
+    private static final Map<String, Precompiled> EQUIRECT = new HashMap<String, Precompiled>();
 
     // Black on the sphere with no blend where the depth is still the far depth of the clear, which resets only the sky of this level view.
     private static final Precompiled BLACK = pipeline(pipelines++, SkyLayerSteps.BLACK, "");
+    //? if device_chroma {
+    private static final Precompiled MIP = new Precompiled(DeviceApi.triangles(DeviceApi.sampler(
+            DeviceApi.colorOnly(RenderPipeline.builder()), "AlbedoSource")
+            .withLocation(ModIds.id("pipeline/sky_mip"))
+            .withVertexShader(ModIds.id(ShaderSource.CHROMA))
+            .withFragmentShader(ModIds.id(SkyLayerSteps.MIP))
+            .withCull(false), null).build(), ShaderSource.CHROMA, SkyLayerSteps.MIP, "", "sky mip shader",
+            "The sky draws from the baked image.");
+    //?}
 
     // The bytes of the block of a frame for writeFrame, which the write copies at once, so one buffer serves all frames.
     private static final ByteBuffer FRAME_BYTES = MemoryUtil.memAlloc(SkyProgram.FLOATS * 4);
@@ -119,10 +133,66 @@ final class PrecompiledSharpSky {
     private static GpuBuffer block;
     private static Terms terms;
     private static long blockSerial = -1;
+    private static long termsSerial = -1;
     // The pipeline of the image of the last prepare, or null when the baked texture must draw it.
     private static Precompiled ready;
+    private static final DeviceSkyBake BAKE = new DeviceSkyBake(new DeviceSkyBake.Backend() {
+        @Override
+        public ShaderState ready(SkyImage img) {
+            return equirect(img).ready() && mipsReady() ? ShaderState.READY : ShaderState.FAILED;
+        }
+
+        @Override
+        public void ensureTerms(SkyImage img) {
+            PrecompiledSharpSky.ensureTerms(img);
+        }
+
+        @Override
+        public void bindPass(RenderPass pass, SkyImage img) {
+            pass.setPipeline(equirect(img).pipeline);
+            terms.bind(pass);
+        }
+
+        //? if device_chroma {
+        @Override
+        public void mip(RenderPass pass) {
+            pass.setPipeline(MIP.pipeline);
+        }
+
+        @Override
+        public void copy(RenderPass pass) {
+            pass.setPipeline(PrecompiledChromaPass.COPY_SHADER.pipeline);
+        }
+        //?}
+    });
 
     private PrecompiledSharpSky() {}
+
+    static Precompiled equirect(SkyImage img) {
+        return EQUIRECT.computeIfAbsent(img.program().shaderSteps(),
+                steps -> pipeline(DeviceApi.colorOnly(RenderPipeline.builder()), pipelines++,
+                        SkyLayerSteps.EQUIRECT, SkyLayerSteps.EQUIRECT, steps));
+    }
+
+    static void releaseIfInactive(SkyImage img) {
+        BAKE.releaseIfInactive(img);
+    }
+
+    static boolean pending(SkyImage img) {
+        return BAKE.pending(img);
+    }
+
+    static GpuTextureView bakeStep(SkyImage img) {
+        return BAKE.step(img);
+    }
+
+    private static boolean mipsReady() {
+        //? if device_chroma {
+        return MIP.ready() && PrecompiledChromaPass.COPY_SHADER.ready();
+        //?} else {
+        /^return true;
+        ^///?}
+    }
 
     // The pipeline number n of the sky sphere with a fragment shader file, with the transform blocks, which adds its color to a black
     // frame only where the depth is still the far depth of the clear.
@@ -150,20 +220,30 @@ final class PrecompiledSharpSky {
 
     // Compiles the pipeline and sends the numbers and the term images of a new image to the GPU, before the sky pass opens, and returns true when the sky shader draws this image.
     static boolean prepare(SkyImage img) {
-        Precompiled sharp = ModernSky.wantsSharp(img) ? SHARP.computeIfAbsent(img.sharpSteps(),
+        Precompiled sharp = img.drawsSharp() ? SHARP.computeIfAbsent(img.sharpSteps(),
                 steps -> pipeline(pipelines++, SkyLayerSteps.SHARP, steps)) : null;
         ready = sharp != null && sharp.ready() && BLACK.ready() ? sharp : null;
         if (ready == null) return false;
+        ensureTerms(img);
         if (blockSerial != img.serial()) {
             if (block != null) block.close();
-            if (terms != null) terms.close();
+            block = null;
+            blockSerial = -1;
             block = DeviceApi.uniformBuffer("Albedo sky block", img.program().block());
-            terms = Terms.upload(img, "Albedo sky terms");
             blockSerial = img.serial();
         }
         SkyTurn turn = ModernSky.turn(img);
         if (img.program().moves() || !turn.still()) writeFrame(block, img.program().at(SkyClock.longSeconds(), turn));
         return true;
+    }
+
+    private static void ensureTerms(SkyImage img) {
+        if (termsSerial == img.bakedSerial() && terms != null) return;
+        if (terms != null) terms.close();
+        terms = null;
+        termsSerial = -1;
+        terms = Terms.upload(img, "Albedo sky terms");
+        termsSerial = img.bakedSerial();
     }
 
     // Writes the block of a frame, with the time of the layers that move and the turn of the sky, outside a render pass.

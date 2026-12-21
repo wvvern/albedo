@@ -8,6 +8,10 @@ public final class SkyLayerSteps {
     public static final String SHARP = "core/sky_sharp_classic";
     public static final String BLACK = "core/sky_black_classic";
     public static final String BAKED = "core/sky_baked_classic";
+    public static final String EQUIRECT = "core/sky_equirect_classic";
+    public static final String EQUIRECT_PEARL = "core/sky_equirect";
+    public static final String MIP = "core/sky_mip_classic";
+    public static final String MIP_PEARL = "core/sky_mip";
 
     public static final String LAYERS_INCLUDE = Albedo.MOD_ID + ":sky_layers.glsl";
     static final int FLAG_TWINKLE = 1, FLAG_TRAILS = 2, FLAG_SPIKES = 4, FLAG_PULSE = 8, FLAG_DUST = 16, FLAG_JETS = 32;
