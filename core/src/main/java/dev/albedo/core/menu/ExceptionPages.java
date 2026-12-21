@@ -61,12 +61,7 @@ final class ExceptionPages {
         }
         List<Category> together = Places.together(place);
         int totalRules = 0;
-        boolean hasOtherCategory = false;
-        for (Category c : together) {
-            int size = session.now().get(c).rules().size();
-            totalRules += size;
-            if (size > 0 && c != place) hasOtherCategory = true;
-        }
+        for (Category c : together) totalRules += session.now().get(c).rules().size();
         Button add = Button.of(word("exception.add"), () -> add(place)).icon(Icon.PLUS);
         Button help = Button.of(word("exception.order_help"), () -> session.menu.say(word("exception.order_help"))).small(Icon.INFO);
         Block teams = teamsNotice(session, place);
@@ -82,7 +77,7 @@ final class ExceptionPages {
         if (teams != null) blocks.add(teams);
         boolean anyRows = false;
         for (Category c : together) {
-            List<Row> rows = rows(c, query, hasOtherCategory);
+            List<Row> rows = rows(c, query, c != place);
             if (rows.isEmpty()) continue;
             anyRows = true;
             if (query.isEmpty()) {
