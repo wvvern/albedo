@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.ShaderInstance;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 //? if >=1.20.5 {
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
@@ -44,15 +45,7 @@ public abstract class GlRenderSkyMixin {
     @WrapOperation(method = "renderSky", at = @At(value = "INVOKE", target = DRAW))
     private void albedo$skyBuffer(VertexBuffer buffer, Matrix4f modelView, Matrix4f projection, ShaderInstance shader,
                                   Operation<Void> original) {
-        if (buffer == skyBuffer) {
-            if (!GlSky.draw(modelView, projection)) original.call(buffer, modelView, projection, shader);
-        } else if (buffer == starBuffer) {
-            if (!ModernSky.hidesStarsThisPass()) original.call(buffer, modelView, projection, shader);
-        } else if (buffer == darkBuffer) {
-            if (!ModernSky.replacedDisc()) original.call(buffer, modelView, projection, shader);
-        } else {
-            original.call(buffer, modelView, projection, shader);
-        }
+        if (!albedo$skip(buffer, modelView, projection)) original.call(buffer, modelView, projection, shader);
     }
 
     @ModifyExpressionValue(method = "renderSky", at = @At(value = "INVOKE", target = SUNRISE))
@@ -62,15 +55,7 @@ public abstract class GlRenderSkyMixin {
     //?} else {
     /^@Redirect(method = "renderSky", at = @At(value = "INVOKE", target = DRAW))
     private void albedo$skyBuffer(VertexBuffer buffer, Matrix4f modelView, Matrix4f projection, ShaderInstance shader) {
-        if (buffer == skyBuffer) {
-            if (!GlSky.draw(modelView, projection)) buffer.drawWithShader(modelView, projection, shader);
-        } else if (buffer == starBuffer) {
-            if (!ModernSky.hidesStarsThisPass()) buffer.drawWithShader(modelView, projection, shader);
-        } else if (buffer == darkBuffer) {
-            if (!ModernSky.replacedDisc()) buffer.drawWithShader(modelView, projection, shader);
-        } else {
-            buffer.drawWithShader(modelView, projection, shader);
-        }
+        if (!albedo$skip(buffer, modelView, projection)) buffer.drawWithShader(modelView, projection, shader);
     }
 
     @Redirect(method = "renderSky", at = @At(value = "INVOKE", target = SUNRISE))
@@ -78,5 +63,12 @@ public abstract class GlRenderSkyMixin {
         return ModernSky.replacedDisc() ? null : effects.getSunriseColor(timeOfDay, partialTick);
     }
     ^///?}
+
+    @Unique
+    private boolean albedo$skip(VertexBuffer buffer, Matrix4f modelView, Matrix4f projection) {
+        if (buffer == skyBuffer) return GlSky.draw(modelView, projection);
+        if (buffer == starBuffer) return ModernSky.hidesStarsThisPass();
+        return buffer == darkBuffer && ModernSky.replacedDisc();
+    }
 }
 *///?}

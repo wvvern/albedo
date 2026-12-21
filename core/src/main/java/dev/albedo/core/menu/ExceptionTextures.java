@@ -42,36 +42,40 @@ final class ExceptionTextures {
 
     Page page(Category c, int index, Rule rule, Block head, Runnable moveToTop) {
         String pattern = TextureFilter.toPattern(typed.get());
-        Button every = Button.of(word("exception.all"), null);
-        List<Block> blocks = new ArrayList<Block>();
         String problem = Glob.problem(pattern);
         if (problem != null) {
-            blocks.add(Block.notice(Icon.ALERT, word("exception.wrong", problem)));
-        } else {
-            find(c, rule, pattern);
-            Block covered = ExceptionPages.coverageNotice(session, c, index, moveToTop);
-            if (covered != null) blocks.add(covered);
-            if (own.isEmpty() && others.isEmpty()) {
-                if (pattern.isEmpty()) {
-                    blocks.add(Block.empty(word("exception.none_loaded")));
-                } else {
-                    // The game loads the textures of a mob only when it draws one, so a name that is not there can still be right.
-                    blocks.add(Block.empty(word("exception.nothing"), Button.of(word("exception.anyway", pattern),
-                            () -> add(c, index, session.filter.covered(session.now(), c, pattern)))));
-                }
-            } else {
-                blocks.add(tiles(c, index, own, others));
-            }
-            if (all != null) {
-                Text label = all.category() != c
-                        ? word("exception.all_in", all.count(), Text.of(Places.text(all.category())))
-                        : all.count() > 1 ? word("exception.all_count", all.count()) : word("exception.all");
-                every = Button.of(label, () -> add(c, index, all));
-            } else if (others.isEmpty() && !own.isEmpty()) {
-                every = Button.of(word("exception.remove_all"), () -> remove(c, index));
-            }
+            return Page.of(Block.notice(Icon.ALERT, word("exception.wrong", problem)))
+                    .top(head, searchBar(Button.of(word("exception.all"), null)));
         }
-        return Page.of(blocks).top(head, Block.bar(Control.search(word("exception.search"), typed), every));
+        find(c, rule, pattern);
+        List<Block> blocks = new ArrayList<Block>();
+        Block covered = ExceptionPages.coverageNotice(session, c, index, moveToTop);
+        if (covered != null) blocks.add(covered);
+        if (!own.isEmpty() || !others.isEmpty()) {
+            blocks.add(tiles(c, index, own, others));
+        } else if (pattern.isEmpty()) {
+            blocks.add(Block.empty(word("exception.none_loaded")));
+        } else {
+            // The game loads the textures of a mob only when it draws one, so a name that is not there can still be right.
+            blocks.add(Block.empty(word("exception.nothing"), Button.of(word("exception.anyway", pattern),
+                    () -> add(c, index, session.filter.covered(session.now(), c, pattern)))));
+        }
+        return Page.of(blocks).top(head, searchBar(everyButton(c, index)));
+    }
+
+    private Block searchBar(Button every) {
+        return Block.bar(Control.search(word("exception.search"), typed), every);
+    }
+
+    private Button everyButton(Category c, int index) {
+        if (all != null) {
+            Text label = all.category() != c
+                    ? word("exception.all_in", all.count(), Text.of(Places.text(all.category())))
+                    : all.count() > 1 ? word("exception.all_count", all.count()) : word("exception.all");
+            return Button.of(label, () -> add(c, index, all));
+        }
+        if (others.isEmpty() && !own.isEmpty()) return Button.of(word("exception.remove_all"), () -> remove(c, index));
+        return Button.of(word("exception.all"), null);
     }
 
     private void find(Category c, Rule rule, String pattern) {

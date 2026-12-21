@@ -205,29 +205,16 @@ public final class ConfigCodec {
         boolean keeps = !fields.keepsNothing();
         for (Fields group : groups) keeps |= !group.keepsNothing();
         if (!keeps) return cs;
-        Appearance written = writtenLook(cs, true);
         for (int i = 0; i < rules.size(); i++) {
             Fields group = groups.get(i);
-            rules.set(i, rules.get(i).withKept(group.kept(encodeGroup(rules.get(i), written, true, !group.keepsNothing()))));
+            rules.set(i, rules.get(i).withKept(group.kept(encodeGroup(rules.get(i), cs.appearance(), true, !group.keepsNothing()))));
         }
         return cs.withRules(rules);
     }
 
     private static Rule decodeGroup(Category category, Fields f, Appearance categoryLook, boolean onlyGroups) {
         f.only(GROUP_KEYS);
-        Object match = f.get("match");
-        List<String> patterns = new ArrayList<String>();
-        if (match instanceof String) patterns.add((String) match);
-        else if (match instanceof List) for (Object p : (List<?>) match) if (p instanceof String) patterns.add((String) p);
-        if (!(match instanceof String) && (!(match instanceof List) || patterns.size() != ((List<?>) match).size())) {
-            f.refuse("match", "set it to \"pattern\" or [\"p1\", \"p2\"]");
-        }
-        for (String p : new ArrayList<String>(patterns)) {
-            String problem = Glob.problem(p);
-            if (problem == null) continue;
-            f.refuse("match", "\"" + p + "\" is not a valid pattern: " + problem);
-            patterns.remove(p);
-        }
+        List<String> patterns = decodePatterns(f);
         Appearance look = decodeAppearance(category, f, categoryLook, category.supportedModes());
         EnumSet<Appearance.Field> own = EnumSet.noneOf(Appearance.Field.class);
         boolean refused = false;
@@ -240,6 +227,31 @@ public final class ConfigCodec {
         // No look fields inherits the category look (live link under onlyGroups or refused look; plain copy otherwise).
         if (own.isEmpty() && !onlyGroups && !refused) own = EnumSet.allOf(Appearance.Field.class);
         return new Rule(f.string("name", ""), patterns, look, own);
+    }
+
+    private static List<String> decodePatterns(Fields f) {
+        Object match = f.get("match");
+        List<?> raw = match instanceof String ? Collections.singletonList(match) : match instanceof List ? (List<?>) match : null;
+        boolean bad = raw == null;
+        if (raw != null) {
+            for (Object item : raw) {
+                if (!(item instanceof String)) {
+                    bad = true;
+                    break;
+                }
+            }
+        }
+        if (bad) f.refuse("match", "set it to \"pattern\" or [\"p1\", \"p2\"]");
+        if (raw == null) return Collections.emptyList();
+        List<String> patterns = new ArrayList<String>();
+        for (Object item : raw) {
+            if (!(item instanceof String)) continue;
+            String p = (String) item;
+            String problem = Glob.problem(p);
+            if (problem != null) f.refuse("match", "\"" + p + "\" is not a valid pattern: " + problem);
+            else patterns.add(p);
+        }
+        return patterns;
     }
 
     static Appearance decodeAppearance(Category category, Fields f, Appearance parent, List<Appearance.Mode> modes) {
@@ -328,44 +340,42 @@ public final class ConfigCodec {
         for (Toggle t : Toggle.values()) if (p.is(t) != t.defaultOn) out.put(t.key, p.is(t));
         for (Map.Entry<Category, CategorySettings> e : p.configured().entrySet()) {
             CategorySettings cs = e.getValue();
-            boolean layers = cs.appearance().mode() == Appearance.Mode.LAYERS;
-            if (!layers && cs.withSky(SkyDesign.NONE).equals(CategorySettings.UNTOUCHED)) continue;
-            Map<String, Object> m = new LinkedHashMap<String, Object>();
-            boolean all = keeping.contains(e.getKey()) || groupsKeep(cs);
-            Appearance written = writtenLook(cs, all);
-            encodeAppearance(m, written, Appearance.ORIGINAL);
-            if (layers) SkyCodec.encode(m, cs.sky());
-            SkyCodec.encode(m, cs.ownSkies());
-            if (cs.removeTint()) m.put("removeTint", true);
-            if (cs.onlyGroups()) m.put("onlyGroups", true);
-            if (cs.itemBits()) m.put("itemBits", true);
-            if (!cs.teams().equals(Teams.OFF)) m.put(TeamsCodec.KEY, TeamsCodec.encode(cs.teams()));
-            if (!cs.rules().isEmpty()) {
-                List<Object> rules = new ArrayList<Object>();
-                for (Rule r : cs.rules()) {
-                    Map<String, Object> group = encodeGroup(r, written, all || uses(cs, Appearance::hasEffects), !r.kept().isEmpty());
-                    r.kept().addTo(group);
-                    // No look field means "the category's look", so an own look equal to it is written out.
-                    if (!r.usesGlobalLook() && Collections.disjoint(group.keySet(), LOOK_KEYS)) {
-                        group.put(Appearance.Field.MODE.key, cs.lookOf(r).mode().key());
-                    }
-                    rules.add(group);
-                }
-                m.put("groups", rules);
-            }
-            out.put(e.getKey().key(), m);
+            if (cs.appearance().mode() != Appearance.Mode.LAYERS && cs.withSky(SkyDesign.NONE).equals(CategorySettings.UNTOUCHED)) continue;
+            out.put(e.getKey().key(), encodeCategory(cs, keeping.contains(e.getKey()) || groupsKeep(cs)));
         }
         return out;
+    }
+
+    private static Map<String, Object> encodeCategory(CategorySettings cs, boolean all) {
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        boolean effects = all || uses(cs, Appearance::hasEffects);
+        Appearance written = unused(cs.appearance(), Appearance.ORIGINAL, all || uses(cs, a -> a.mode() == Appearance.Mode.RECOLOR), effects);
+        encodeAppearance(m, written, Appearance.ORIGINAL);
+        if (cs.appearance().mode() == Appearance.Mode.LAYERS) SkyCodec.encode(m, cs.sky());
+        SkyCodec.encode(m, cs.ownSkies());
+        if (cs.removeTint()) m.put("removeTint", true);
+        if (cs.onlyGroups()) m.put("onlyGroups", true);
+        if (cs.itemBits()) m.put("itemBits", true);
+        if (!cs.teams().equals(Teams.OFF)) m.put(TeamsCodec.KEY, TeamsCodec.encode(cs.teams()));
+        if (!cs.rules().isEmpty()) {
+            List<Object> rules = new ArrayList<Object>();
+            for (Rule r : cs.rules()) {
+                Map<String, Object> group = encodeGroup(r, written, effects, !r.kept().isEmpty());
+                r.kept().addTo(group);
+                // No look field means "the category's look", so an own look equal to it is written out.
+                if (!r.usesGlobalLook() && Collections.disjoint(group.keySet(), LOOK_KEYS)) {
+                    group.put(Appearance.Field.MODE.key, cs.lookOf(r).mode().key());
+                }
+                rules.add(group);
+            }
+            m.put("groups", rules);
+        }
+        return m;
     }
 
     private static boolean groupsKeep(CategorySettings cs) {
         for (Rule r : cs.rules()) if (!r.kept().isEmpty()) return true;
         return false;
-    }
-
-    private static Appearance writtenLook(CategorySettings cs, boolean all) {
-        return unused(cs.appearance(), Appearance.ORIGINAL, all || uses(cs, a -> a.mode() == Appearance.Mode.RECOLOR),
-                all || uses(cs, Appearance::hasEffects));
     }
 
     private static Map<String, Object> encodeGroup(Rule r, Appearance written, boolean effects, boolean keeps) {
@@ -393,8 +403,7 @@ public final class ConfigCodec {
             CategorySettings cs = e.getValue();
             if (groupsKeep(cs)) {
                 List<Rule> rules = new ArrayList<Rule>();
-                Appearance written = writtenLook(cs, true);
-                for (Rule r : cs.rules()) rules.add(r.withKept(r.kept().after(encodeGroup(r, written, true, !r.kept().isEmpty()))));
+                for (Rule r : cs.rules()) rules.add(r.withKept(r.kept().after(encodeGroup(r, cs.appearance(), true, !r.kept().isEmpty()))));
                 cs = cs.withRules(rules);
             }
             out = out.with(e.getKey(), cs.withSky(SkyCodec.settled(cs.sky())));

@@ -48,65 +48,44 @@ final class SkyFilters {
 
     private boolean blur(float[] buf, float degrees) {
         if (degrees <= 0) return true;
-        return rows.run(used, y -> {
+        if (!rows.run(used, y -> {
             int radius = Math.min(w / 2 - 1, Math.round(degrees / 360f * w / Math.max(0.05f, grid.cosEl[y])));
-            float[] line = new float[w * 4], out = new float[w * 4];
+            if (radius <= 0) return;
+            float[] line = new float[w * 4];
             System.arraycopy(buf, y * w * 4, line, 0, w * 4);
-            for (int pass = 0; pass < 3; pass++) {
-                boxWrap(line, out, w, radius);
-                float[] t = line;
-                line = out;
-                out = t;
-            }
+            line = boxBlur(line, w, radius, true);
             System.arraycopy(line, 0, buf, y * w * 4, w * 4);
-        }) && rows.run(w, x -> {
-            int radius = Math.round(degrees / SkyGrid.RANGE * h);
-            float[] line = new float[used * 4], out = new float[used * 4];
+        })) return false;
+        int colRadius = Math.round(degrees / SkyGrid.RANGE * h);
+        return colRadius <= 0 || rows.run(w, x -> {
+            float[] line = new float[used * 4];
             for (int y = 0; y < used; y++) System.arraycopy(buf, (y * w + x) * 4, line, y * 4, 4);
-            for (int pass = 0; pass < 3; pass++) {
-                boxClamp(line, out, used, radius);
-                float[] t = line;
-                line = out;
-                out = t;
-            }
+            line = boxBlur(line, used, colRadius, false);
             for (int y = 0; y < used; y++) System.arraycopy(line, y * 4, buf, (y * w + x) * 4, 4);
         });
     }
 
-    private static void boxWrap(float[] in, float[] out, int n, int radius) {
-        if (radius <= 0) {
-            System.arraycopy(in, 0, out, 0, n * 4);
-            return;
-        }
+    private static float[] boxBlur(float[] in, int n, int radius, boolean wrap) {
+        float[] out = new float[n * 4];
         float inv = 1f / (2 * radius + 1);
-        for (int c = 0; c < 4; c++) {
-            float sum = 0;
-            for (int k = -radius; k <= radius; k++) sum += in[Math.floorMod(k, n) * 4 + c];
-            for (int i = 0; i < n; i++) {
-                out[i * 4 + c] = sum * inv;
-                sum += in[Math.floorMod(i + radius + 1, n) * 4 + c] - in[Math.floorMod(i - radius, n) * 4 + c];
+        for (int pass = 0; pass < 3; pass++) {
+            for (int c = 0; c < 4; c++) {
+                float sum = 0;
+                for (int k = -radius; k <= radius; k++) sum += in[edgeIndex(k, n, wrap) * 4 + c];
+                for (int i = 0; i < n; i++) {
+                    out[i * 4 + c] = sum * inv;
+                    sum += in[edgeIndex(i + radius + 1, n, wrap) * 4 + c] - in[edgeIndex(i - radius, n, wrap) * 4 + c];
+                }
             }
+            float[] t = in;
+            in = out;
+            out = t;
         }
+        return in;
     }
 
-    private static void boxClamp(float[] in, float[] out, int n, int radius) {
-        if (radius <= 0) {
-            System.arraycopy(in, 0, out, 0, n * 4);
-            return;
-        }
-        float inv = 1f / (2 * radius + 1);
-        for (int c = 0; c < 4; c++) {
-            float sum = 0;
-            for (int k = -radius; k <= radius; k++) sum += in[clampIndex(k, n) * 4 + c];
-            for (int i = 0; i < n; i++) {
-                out[i * 4 + c] = sum * inv;
-                sum += in[clampIndex(i + radius + 1, n) * 4 + c] - in[clampIndex(i - radius, n) * 4 + c];
-            }
-        }
-    }
-
-    private static int clampIndex(int i, int n) {
-        return i < 0 ? 0 : i >= n ? n - 1 : i;
+    private static int edgeIndex(int i, int n, boolean wrap) {
+        return wrap ? Math.floorMod(i, n) : i < 0 ? 0 : i >= n ? n - 1 : i;
     }
 
     private boolean bloom(SkyGenerator.Layer l) {

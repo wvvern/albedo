@@ -19,6 +19,7 @@ import org.lwjgl.opengl.GLContext;
 
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
+import java.util.function.Supplier;
 
 final class LegacyChromaTarget implements ChromaFrames.Target<AbstractTexture> {
     static final class Program extends LegacyGlProgram {
@@ -173,10 +174,9 @@ final class LegacyChromaTarget implements ChromaFrames.Target<AbstractTexture> {
     }
 
     private int texture() {
-        int[] out = new int[1];
-        withState(framebuffer, () -> {
-            out[0] = GL11.glGenTextures();
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, out[0]);
+        return withState(framebuffer, () -> {
+            int id = GL11.glGenTextures();
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, id);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, size.levels - 1);
@@ -184,8 +184,8 @@ final class LegacyChromaTarget implements ChromaFrames.Target<AbstractTexture> {
                 GL11.glTexImage2D(GL11.GL_TEXTURE_2D, level, GL11.GL_RGBA8, width(level), height(level), 0, GL11.GL_RGBA,
                         GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
             }
+            return id;
         });
-        return out[0];
     }
 
     private int width(int level) {
@@ -197,6 +197,13 @@ final class LegacyChromaTarget implements ChromaFrames.Target<AbstractTexture> {
     }
 
     static void withState(int framebuffer, Runnable work) {
+        withState(framebuffer, () -> {
+            work.run();
+            return null;
+        });
+    }
+
+    private static <T> T withState(int framebuffer, Supplier<T> work) {
         int framebufferBefore = GL11.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING);
         int programBefore = LegacyGl.currentProgram();
         int unitBefore = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
@@ -210,7 +217,7 @@ final class LegacyChromaTarget implements ChromaFrames.Target<AbstractTexture> {
         OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, framebuffer);
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
         try {
-            work.run();
+            return work.get();
         } finally {
             OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, framebuffer);
             GL11.glPopAttrib();
@@ -225,14 +232,13 @@ final class LegacyChromaTarget implements ChromaFrames.Target<AbstractTexture> {
     }
 
     static ChromaFrames.Size sizeOf(int framebuffer, AbstractTexture texture) {
-        int[] out = new int[3];
-        withState(framebuffer, () -> {
+        return withState(framebuffer, () -> {
             GL13.glActiveTexture(GL13.GL_TEXTURE0);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture.getGlTextureId());
-            out[0] = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
-            out[1] = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
-            out[2] = texture instanceof TextureMap ? GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL) + 1 : 1;
+            int width = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
+            int height = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
+            int levels = texture instanceof TextureMap ? GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL) + 1 : 1;
+            return ChromaFrames.Size.clamped(width, height, levels);
         });
-        return ChromaFrames.Size.clamped(out[0], out[1], out[2]);
     }
 }

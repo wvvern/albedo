@@ -4,32 +4,33 @@ package dev.albedo.modern;
 /*import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import dev.albedo.core.Albedo;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.albedo.core.shader.ShaderSource;
 import dev.albedo.core.shader.ShaderState;
 import dev.albedo.core.texture.ChromaFrames;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.resources.Identifier;
 
 // The Chroma pass from 1.21.11 to 26.2: a render pass of its own into each mip level of an atlas, with a pipeline that the game
 // compiles from the complete shader text of the mod.
 final class PrecompiledChromaPass implements ChromaBackend, DeviceChromaTarget.Pipelines {
     // Two triangles for each moving sprite in each mip level with no blend and no depth, so that each texel of the pass replaces the atlas texel.
-    private static final RenderPipeline PIPELINE = DeviceApi.triangles(DeviceApi.sampler(DeviceApi.sampler(
-            DeviceApi.uniformBlock(DeviceApi.colorOnly(RenderPipeline.builder()), "AlbedoChroma"), "AlbedoPristine"), "AlbedoTexels")
-            .withLocation(Identifier.fromNamespaceAndPath(Albedo.MOD_ID, "pipeline/chroma"))
-            .withVertexShader(Identifier.fromNamespaceAndPath(Albedo.MOD_ID, ShaderSource.CHROMA_SPRITES))
-            .withFragmentShader(Identifier.fromNamespaceAndPath(Albedo.MOD_ID, ShaderSource.CHROMA))
-            .withCull(false), DefaultVertexFormat.POSITION_TEX)
-            .build();
+    private static final RenderPipeline PIPELINE = pipeline("pipeline/chroma", ShaderSource.CHROMA_SPRITES, ShaderSource.CHROMA,
+            DefaultVertexFormat.POSITION_TEX, "AlbedoChroma", "AlbedoPristine", "AlbedoTexels");
 
     // Copies mip levels above 0; see DeviceChromaTarget.copy().
-    private static final RenderPipeline COPY = DeviceApi.triangles(DeviceApi.sampler(DeviceApi.colorOnly(RenderPipeline.builder()), "AlbedoSource")
-            .withLocation(Identifier.fromNamespaceAndPath(Albedo.MOD_ID, "pipeline/chroma_copy"))
-            .withVertexShader(Identifier.fromNamespaceAndPath(Albedo.MOD_ID, ShaderSource.CHROMA))
-            .withFragmentShader(Identifier.fromNamespaceAndPath(Albedo.MOD_ID, ShaderSource.CHROMA_COPY))
-            .withCull(false), null)
-            .build();
+    private static final RenderPipeline COPY = pipeline("pipeline/chroma_copy", ShaderSource.CHROMA, ShaderSource.CHROMA_COPY,
+            null, null, "AlbedoSource");
+
+    private static RenderPipeline pipeline(String location, String vertex, String fragment, VertexFormat format,
+                                           String uniformBlock, String... samplers) {
+        RenderPipeline.Builder b = DeviceApi.colorOnly(RenderPipeline.builder());
+        if (uniformBlock != null) b = DeviceApi.uniformBlock(b, uniformBlock);
+        for (String sampler : samplers) b = DeviceApi.sampler(b, sampler);
+        return DeviceApi.triangles(b.withLocation(ModIds.id(location))
+                .withVertexShader(ModIds.id(vertex))
+                .withFragmentShader(ModIds.id(fragment))
+                .withCull(false), format).build();
+    }
 
     private static final Precompiled PIPELINE_SHADER = new Precompiled(PIPELINE, ShaderSource.CHROMA_SPRITES, ShaderSource.CHROMA, "",
             "Chroma shader", "Chroma is off.");
