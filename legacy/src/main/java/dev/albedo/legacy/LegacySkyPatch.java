@@ -61,37 +61,59 @@ final class LegacySkyPatch {
         Set<Part> found = EnumSet.noneOf(Part.class);
         List<MethodInsnNode> meshes = new ArrayList<>();
         String customSky = null;
-        for (MethodNode method : target.methods) {
-            if (!method.desc.equals("(FI)V") || !(method.name.equals("renderSky") || method.name.equals("func_174976_a"))) continue;
-            for (AbstractInsnNode insn : method.instructions.toArray()) {
-                if (!(insn instanceof MethodInsnNode)) continue;
-                MethodInsnNode call = (MethodInsnNode) insn;
-                if (isTessellatorDraw(call)) {
-                    meshes.add(call);
-                } else if (isDrawArrays(call) || isCallList(call)) {
-                    Part part = Part.of(fieldBefore(call));
-                    if (part == null) continue;
-                    String desc = call.getOpcode() == Opcodes.INVOKESTATIC ? "(I)V" : "(L" + VERTEX_BUFFER + ";I)V";
-                    method.instructions.set(call, hook(part.hook, desc));
-                    found.add(part);
-                } else if (isCustomSky(call, "renderSky", CUSTOM_SKY_DESC)) {
-                    customSky = call.owner;
-                    method.instructions.set(call, AsmCalls.invokeStatic(target.name, CUSTOM_SKY_BRIDGE, CUSTOM_SKY_DESC));
-                } else if (isCustomSky(call, "hasSkyLayers", "(L" + WORLD + ";)Z")) {
-                    method.instructions.insert(call, hook("customSkyLayers", "(Z)Z"));
-                }
-            }
-            if (meshes.size() == MESHES) {
-                String desc = "(L" + TESSELLATOR + ";)V";
-                method.instructions.set(meshes.get(0), hook("drawMesh", desc));
-                method.instructions.set(meshes.get(MESHES - 1), hook("drawMesh", desc));
-            }
-        }
+        MethodNode method = findRenderSky(target);
+        if (method != null) customSky = patchRenderSky(target.name, method, found, meshes);
         if (customSky != null) target.methods.add(customSkyBridge(customSky));
         hooked = found.size() == Part.values().length && meshes.size() == MESHES;
         String message = "Sky hooks in " + target.name + ": " + found + ", " + meshes.size() + " meshes, OptiFine custom sky " + (customSky != null);
         if (hooked) AsmCalls.LOG.info(message);
         else AsmCalls.LOG.warn(message + "; the custom sky is off, because renderSky is not as expected");
+    }
+
+    private static MethodNode findRenderSky(ClassNode target) {
+        for (MethodNode method : target.methods) {
+            if (method.desc.equals("(FI)V") && (method.name.equals("renderSky") || method.name.equals("func_174976_a"))) {
+                return method;
+            }
+        }
+        return null;
+    }
+
+    private static String patchRenderSky(String owner, MethodNode method, Set<Part> found, List<MethodInsnNode> meshes) {
+        String customSky = null;
+        for (AbstractInsnNode insn : method.instructions.toArray()) {
+            if (!(insn instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) insn;
+            if (isTessellatorDraw(call)) {
+                meshes.add(call);
+                continue;
+            }
+            String partDesc = partHookDesc(call);
+            if (partDesc != null) {
+                Part part = Part.of(fieldBefore(call));
+                if (part != null) {
+                    method.instructions.set(call, hook(part.hook, partDesc));
+                    found.add(part);
+                }
+            } else if (isCustomSky(call, "renderSky", CUSTOM_SKY_DESC)) {
+                customSky = call.owner;
+                method.instructions.set(call, AsmCalls.invokeStatic(owner, CUSTOM_SKY_BRIDGE, CUSTOM_SKY_DESC));
+            } else if (isCustomSky(call, "hasSkyLayers", "(L" + WORLD + ";)Z")) {
+                method.instructions.insert(call, hook("customSkyLayers", "(Z)Z"));
+            }
+        }
+        if (meshes.size() == MESHES) {
+            String desc = "(L" + TESSELLATOR + ";)V";
+            method.instructions.set(meshes.get(0), hook("drawMesh", desc));
+            method.instructions.set(meshes.get(MESHES - 1), hook("drawMesh", desc));
+        }
+        return customSky;
+    }
+
+    private static String partHookDesc(MethodInsnNode call) {
+        if (isDrawArrays(call)) return "(L" + VERTEX_BUFFER + ";I)V";
+        if (isCallList(call)) return "(I)V";
+        return null;
     }
 
     private static MethodNode customSkyBridge(String owner) {

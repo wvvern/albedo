@@ -36,15 +36,18 @@ final class TeamsCodec {
     }
 
     private static <E extends Enum<E> & FileKey> Set<E> set(Fields f, String key, Class<E> type, Set<E> def) {
-        if (!f.has(key)) return def;
-        Object list = f.get(key);
-        Set<E> out = EnumSet.noneOf(type);
-        for (E e : type.getEnumConstants()) if (list instanceof List && ((List<?>) list).contains(e.key())) out.add(e);
-        // A wrong or repeated name leaves fewer values than the list has.
-        if (!(list instanceof List) || ((List<?>) list).size() != out.size()) {
-            f.refuse(key, "use a list of " + Fields.keys(Arrays.asList(type.getEnumConstants())));
+        Object raw = f.get(key);
+        if (raw == null) return def;
+        Set<E> out = null;
+        if (raw instanceof List) {
+            List<?> list = (List<?>) raw;
+            out = EnumSet.noneOf(type);
+            for (E e : type.getEnumConstants()) if (list.contains(e.key())) out.add(e);
+            if (list.size() == out.size()) return out;
         }
-        return list instanceof List ? out : def;
+        // Not a list, or a wrong or repeated name left fewer values than the list has.
+        f.refuse(key, "use a list of " + Fields.keys(Arrays.asList(type.getEnumConstants())));
+        return out != null ? out : def;
     }
 
     static Map<String, Object> encode(Teams t) {

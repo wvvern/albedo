@@ -30,7 +30,7 @@ final class ReloadableTextureUpload {
                 //?} else {
                 /^// Loads again with the blur and clamp of the metadata file, as TextureContents.load reads them.
                 if (read[0] == null) read[0] = filters(location);
-                ((TextureUploadInvoker) registered).albedo$doLoad(image, read[0].blur, read[0].clamp);
+                ((TextureUploadInvoker) registered).albedo$doLoad(image, read[0].blur(), read[0].clamp());
                 ^///?}
             }
             return true;
@@ -39,33 +39,23 @@ final class ReloadableTextureUpload {
 
     //? if <1.21.5 {
     /^// The blur and the clamp flag of the metadata file of a texture.
-    private static final class TextureFilters {
-        final boolean blur;
-        final boolean clamp;
-
-        TextureFilters(boolean blur, boolean clamp) {
-            this.blur = blur;
-            this.clamp = clamp;
-        }
+    private record TextureFilters(boolean blur, boolean clamp) {
+        static final TextureFilters DEFAULT = new TextureFilters(false, false);
     }
 
     private static TextureFilters filters(Object location) {
-        boolean blur = false;
-        boolean clamp = false;
         java.util.Optional<net.minecraft.server.packs.resources.Resource> resource =
                 Minecraft.getInstance().getResourceManager().getResource((net.minecraft.resources.ResourceLocation) location);
+        if (resource.isEmpty()) return TextureFilters.DEFAULT;
         try {
-            java.util.Optional<net.minecraft.client.resources.metadata.texture.TextureMetadataSection> section = resource.isPresent()
-                    ? resource.get().metadata().getSection(net.minecraft.client.resources.metadata.texture.TextureMetadataSection.TYPE)
-                    : java.util.Optional.empty();
-            if (section.isPresent()) {
-                blur = section.get().blur();
-                clamp = section.get().clamp();
-            }
+            return resource.get().metadata()
+                    .getSection(net.minecraft.client.resources.metadata.texture.TextureMetadataSection.TYPE)
+                    .map(s -> new TextureFilters(s.blur(), s.clamp()))
+                    .orElse(TextureFilters.DEFAULT);
         } catch (java.io.IOException e) {
             dev.albedo.core.Albedo.get().platform().warn("Cannot read the metadata of " + location, e);
+            return TextureFilters.DEFAULT;
         }
-        return new TextureFilters(blur, clamp);
     }
     ^///?}
 }

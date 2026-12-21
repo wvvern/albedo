@@ -57,24 +57,17 @@ public final class SkyLayerSteps {
     }
 
     private static String call(float[] b, int layer) {
+        int base = SkyProgram.index(layer, 0);
+        int kind = (int) b[base + SkyProgram.KIND];
         String frame = "albedoFrame(" + layer + ", dir)";
-        int flags = flags(b, layer);
-        int kind = (int) b[SkyProgram.index(layer, SkyProgram.KIND)];
-        // A cloud or fractal layer with a field image reads its slow noise from there.
-        int slot = (int) b[SkyProgram.index(layer, SkyProgram.TERM_SLOT)];
-        String field = slot >= 0 ? "albedoField(" + slot + ", dir)" : null;
         switch (kind) {
             case SkyProgram.KIND_GRADIENT: return "albedoGradient(" + layer + ", " + frame + ")";
             case SkyProgram.KIND_GLOW: return "albedoGlow(" + layer + ", " + frame + ")";
-            case SkyProgram.KIND_STARS: return "albedoStars(" + layer + ", " + frame + ", footprint, " + flags + ")";
-            case SkyProgram.KIND_NOISE:
-                if (field == null) field = "albedoCloudsField(" + layer + ", " + frame + ", " + flags + ")";
-                return "albedoClouds(" + layer + ", " + frame + ", " + field + ", " + flags + ")";
-            case SkyProgram.KIND_FRACTAL:
-                if (field == null) field = "albedoFractalField(" + layer + ", " + frame + ", " + flags + ")";
-                return "albedoFractal(" + layer + ", " + frame + ", " + field + ", " + flags + ")";
-            case SkyProgram.KIND_GALAXY: return "albedoGalaxy(" + layer + ", " + frame + ", footprint, " + flags + ")";
-            case SkyProgram.KIND_DEEP_FIELD: return "albedoDeepField(" + layer + ", " + frame + ", footprint, " + flags + ")";
+            case SkyProgram.KIND_STARS: return "albedoStars(" + layer + ", " + frame + ", footprint, " + flags(b, base, kind) + ")";
+            case SkyProgram.KIND_NOISE: return fieldCall("albedoClouds", b, base, layer, frame, flags(b, base, kind));
+            case SkyProgram.KIND_FRACTAL: return fieldCall("albedoFractal", b, base, layer, frame, flags(b, base, kind));
+            case SkyProgram.KIND_GALAXY: return "albedoGalaxy(" + layer + ", " + frame + ", footprint, " + flags(b, base, kind) + ")";
+            case SkyProgram.KIND_DEEP_FIELD: return "albedoDeepField(" + layer + ", " + frame + ", footprint, " + flags(b, base, kind) + ")";
             // The layers in the air take the world direction, so that they do not turn with the sky.
             case SkyProgram.KIND_METEORS: return "albedoMeteors(" + layer + ", world, footprint)";
             case SkyProgram.KIND_AURORA: return "albedoAurora(" + layer + ", albedoFrame(" + layer + ", world), footprint)";
@@ -91,22 +84,36 @@ public final class SkyLayerSteps {
         }
     }
 
-    private static int flags(float[] b, int layer) {
-        int kind = (int) b[SkyProgram.index(layer, SkyProgram.KIND)];
+    private static String fieldCall(String fn, float[] b, int base, int layer, String frame, int flags) {
+        // A cloud or fractal layer with a field image reads its slow noise from there.
+        int slot = (int) b[base + SkyProgram.TERM_SLOT];
+        String field = slot >= 0 ? "albedoField(" + slot + ", dir)" : fn + "Field(" + layer + ", " + frame + ", " + flags + ")";
+        return fn + "(" + layer + ", " + frame + ", " + field + ", " + flags + ")";
+    }
+
+    private static int flags(float[] b, int base, int kind) {
         int flags = 0;
-        if (kind == SkyProgram.KIND_STARS) {
-            if (b[SkyProgram.index(layer, SkyProgram.TWINKLE)] > 0) flags |= FLAG_TWINKLE;
-            if (b[SkyProgram.index(layer, SkyProgram.TRAIL)] > 0) flags |= FLAG_TRAILS;
-            if (b[SkyProgram.index(layer, SkyProgram.HEIGHT)] > 0) flags |= FLAG_SPIKES;
-        } else if (kind == SkyProgram.KIND_NOISE || kind == SkyProgram.KIND_FRACTAL) {
-            if (b[SkyProgram.index(layer, SkyProgram.PULSE)] > 0) flags |= FLAG_PULSE;
-        } else if (kind == SkyProgram.KIND_GALAXY) {
-            if (b[SkyProgram.index(layer, SkyProgram.DUST)] > 0) flags |= FLAG_DUST;
-            if (b[SkyProgram.index(layer, SkyProgram.JETS)] > 0) flags |= FLAG_JETS;
-            if (b[SkyProgram.index(layer, SkyProgram.DETAIL)] > 0) flags |= FLAG_DETAIL;
-            if (b[SkyProgram.index(layer, SkyProgram.MOTION)] > 0) flags |= FLAG_MOTION;
-        } else if (kind == SkyProgram.KIND_DEEP_FIELD) {
-            if (b[SkyProgram.index(layer, SkyProgram.HEIGHT)] > 0) flags |= FLAG_CLOUD;
+        switch (kind) {
+            case SkyProgram.KIND_STARS:
+                if (b[base + SkyProgram.TWINKLE] > 0) flags |= FLAG_TWINKLE;
+                if (b[base + SkyProgram.TRAIL] > 0) flags |= FLAG_TRAILS;
+                if (b[base + SkyProgram.HEIGHT] > 0) flags |= FLAG_SPIKES;
+                break;
+            case SkyProgram.KIND_NOISE:
+            case SkyProgram.KIND_FRACTAL:
+                if (b[base + SkyProgram.PULSE] > 0) flags |= FLAG_PULSE;
+                break;
+            case SkyProgram.KIND_GALAXY:
+                if (b[base + SkyProgram.DUST] > 0) flags |= FLAG_DUST;
+                if (b[base + SkyProgram.JETS] > 0) flags |= FLAG_JETS;
+                if (b[base + SkyProgram.DETAIL] > 0) flags |= FLAG_DETAIL;
+                if (b[base + SkyProgram.MOTION] > 0) flags |= FLAG_MOTION;
+                break;
+            case SkyProgram.KIND_DEEP_FIELD:
+                if (b[base + SkyProgram.HEIGHT] > 0) flags |= FLAG_CLOUD;
+                break;
+            default:
+                break;
         }
         return flags;
     }

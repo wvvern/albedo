@@ -107,22 +107,28 @@ public final class Policy {
         }
         CategorySettings s = profile.get(c);
         Rule group = s.ruleFor(key.id());
-        TextureKey sheet = group == null ? Layout.sheetOf(key) : null;
-        // A group for a full 1.8.9 sheet, such as "particles", covers each tile that no group names.
-        if (sheet != null) group = s.ruleFor(sheet.id());
         if (group == null) {
+            // A group for a full 1.8.9 sheet, such as "particles", covers each tile that no group names.
+            TextureKey sheet = Layout.sheetOf(key);
+            if (sheet != null) group = s.ruleFor(sheet.id());
+        }
+        if (group != null) return s.lookOf(group);
+        if (c == Category.SKY) {
             // Groups win; otherwise the two sky decisions come before the category's look.
-            if (c == Category.SKY && overridesSky() && !key.id().contains("end_sky")) {
-                // A flat sky has no sun, moon or stars; the End's sky texture takes the flat color instead.
-                return Appearance.of(Appearance.Mode.HIDDEN);
-            }
-            if (c == Category.SKY && skyStyle() == SkyStyle.LAYERS) {
-                // The layers are drawn by the sky hooks, so the textures only show or hide the sun and moon.
-                boolean hide = s.sky().celestial() == SkyDesign.Celestial.HIDE && !key.id().contains("end_sky");
-                return hide ? Appearance.of(Appearance.Mode.HIDDEN) : Appearance.ORIGINAL;
+            switch (skyStyle()) {
+                case FLAT:
+                    // A flat sky has no sun, moon or stars; the End's sky texture takes the flat color instead.
+                    if (!key.id().contains("end_sky")) return Appearance.of(Appearance.Mode.HIDDEN);
+                    break;
+                case LAYERS:
+                    // The layers are drawn by the sky hooks, so the textures only show or hide the sun and moon.
+                    boolean hide = s.sky().celestial() == SkyDesign.Celestial.HIDE && !key.id().contains("end_sky");
+                    return hide ? Appearance.of(Appearance.Mode.HIDDEN) : Appearance.ORIGINAL;
+                default:
+                    break;
             }
         }
-        return s.lookOf(group);
+        return s.lookOf(null);
     }
 
     public boolean cloudsHidden() {

@@ -17,6 +17,7 @@ import dev.albedo.settingsui.api.Value;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.BiFunction;
 
 import static dev.albedo.core.menu.AlbedoMenu.word;
 
@@ -90,43 +91,36 @@ final class SkyPages {
             Row row = sky().style() == Appearance.Mode.SOLID ? Row.of(name, rows.control(COLOR), kind) : Row.of(name, kind);
             return Block.card(row.id("sky.style"));
         }
-        Skies.Choice active = Skies.chosen(session.now());
+        Profile now = session.now();
+        Skies.Choice active = Skies.chosen(now);
         Text shown = active == null ? word("sky.ready") : Skies.label(active);
-        boolean own = Skies.isOwn(session.now()), hasLayers = !sky().sky().isEmpty();
-        String currentName = active == null ? "" : shown.get();
+        boolean own = active != null && active.kind() == Skies.Kind.OWN;
         Button pick = Button.opens(shown, this::skies);
-        Button saveAs = hasLayers ? Button.opens(word("sky.save_as"),
-                () -> Popup.askChecked(word("sky.save_as"), word("name_hint"), Skies.copyLabel(session.now()), this::saveAs))
-                : Button.of(word("sky.save_as"), null);
+        Button saveAs = now.get(Category.SKY).sky().isEmpty() ? Button.of(word("sky.save_as"), null)
+                : Button.opens(word("sky.save_as"), () -> Popup.askChecked(word("sky.save_as"), word("name_hint"),
+                        Skies.copyLabel(session.now()), raw -> editName(raw, Skies::copied)));
         Row styleRow = Row.of(name, kind).id("sky.style");
         Row designRow;
         if (own) {
-            Button rename = Button.opens(word("rename"), () -> Popup.askChecked(word("rename"), word("name_hint"), currentName, this::rename))
+            Button rename = Button.opens(word("rename"),
+                    () -> Popup.askChecked(word("rename"), word("name_hint"), shown.get(), raw -> editName(raw, Skies::renamed)))
                     .small(Icon.PENCIL);
             Button delete = Button.of(word("sky.delete"), () -> {
                 session.edit(Skies::removed);
                 session.menu.sayWithUndo(word("sky.deleted"));
             }).icon(Icon.TRASH).red().gap();
-            designRow = Row.of(word("sky.design"), pick, rename, Button.more(saveAs.icon(Icon.COPY), delete)).id("sky.design");
+            designRow = Row.of(word("sky.design"), pick, rename, Button.more(saveAs.icon(Icon.COPY), delete));
         } else {
-            designRow = Row.of(word("sky.design"), pick, saveAs.small(Icon.COPY)).id("sky.design");
+            designRow = Row.of(word("sky.design"), pick, saveAs.small(Icon.COPY));
         }
-        return Block.card(styleRow, designRow);
+        return Block.card(styleRow, designRow.id("sky.design"));
     }
 
-    private Text rename(String raw) {
+    private Text editName(String raw, BiFunction<Profile, String, Profile> change) {
         String clean = raw == null ? "" : raw.trim();
         if (clean.isEmpty()) return word("name_empty");
         if (clean.length() > MOST_NAME) return word("name_long", MOST_NAME);
-        session.edit(p -> Skies.renamed(p, clean));
-        return null;
-    }
-
-    private Text saveAs(String raw) {
-        String clean = raw == null ? "" : raw.trim();
-        if (clean.isEmpty()) return word("name_empty");
-        if (clean.length() > MOST_NAME) return word("name_long", MOST_NAME);
-        session.edit(p -> Skies.copied(p, clean));
+        session.edit(p -> change.apply(p, clean));
         return null;
     }
 

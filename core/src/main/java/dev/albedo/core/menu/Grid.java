@@ -13,20 +13,24 @@ final class Grid {
         gap = Math.round(GAP * scale);
         boolean high = height > HIGH * scale, tall = tile > TILE;
         int across = width - Math.round(SIDE * scale), down = height - Math.round((tall ? TALL_TOP : TOP) * scale);
+        int maxRows = high ? MOST_ROWS : tall ? 1 : 2;
+        int maxStep = (int) (LARGEST * scale);
         int lines = 1, best = 0;
-        for (int n = 1; n <= (high ? MOST_ROWS : tall ? 1 : 2) && n <= Math.max(1, count); n++) {
+        for (int n = 1; n <= maxRows && n <= Math.max(1, count); n++) {
             int in = Math.max(1, lines(count, n));
-            int fits = Math.min(Math.min(stepFor(down, n, tile), (across - (in - 1) * gap) / (in * TILE)), (int) (LARGEST * scale));
-            if (fits <= best) continue;
-            best = fits;
-            lines = n;
+            int fits = Math.min(Math.min(stepFor(down, n, tile), (across - (in - 1) * gap) / (in * TILE)), maxStep);
+            if (fits > best) {
+                best = fits;
+                lines = n;
+            }
         }
         int full = high ? LEAST_STEP : tall ? stepFor(down, 1, tile) : Math.max(stepFor(down, 2, tile), LEAST_STEP);
-        boolean cut = best < Math.min(full, (int) (LARGEST * scale));
+        boolean cut = best < Math.min(full, maxStep);
         if (cut) {
-            lines = high ? MOST_ROWS : tall ? 1 : 2;
+            lines = maxRows;
             while (lines > 1 && stepFor(down, lines, tile) < LEAST_STEP) lines--;
-            best = Math.min(high ? LEAST_STEP : stepFor(down, lines, tile), Math.max(1, stepFor(down, lines, tile)));
+            int rowStep = stepFor(down, lines, tile);
+            best = high ? Math.min(LEAST_STEP, rowStep) : rowStep;
         }
         step = Math.max(1, best);
         tileWidth = TILE * step;

@@ -40,11 +40,41 @@ final class SpriteFrames implements TextureStore.Upload {
         int h = sprite.getIconHeight();
         if (w <= 0 || h <= 0) throw new IllegalStateException("Invalid sprite size: " + w + "x" + h);
         int mipLevels = mipLevels(sprite);
-        int[] strip = PixelBuffer.Heap.copyOf(pixels).argb();
+        BuiltFrames built = buildBaseFrames(sprite, PixelBuffer.Heap.copyOf(pixels).argb(), w, h, mipLevels);
+
+        TextureAtlasSprite single = OptiFine.spriteSingle(sprite);
+        if (built.triple) {
+            for (int i = 0; i < built.frames.size(); i++) {
+                int[][] baseMips = built.frames.get(i);
+                if (baseMips != null) SpriteSlices.spliceBaseMips(baseMips, sprite.getFrameTextureData(i), w, h, mipLevels);
+            }
+        } else {
+            sprite.setFramesTextureData(built.frames);
+            if (single != null) single.setFramesTextureData(new ArrayList<int[][]>(built.frames));
+        }
+
+        uploadCurrentFrame(baseId, sprite, built.frames, false);
+        if (!built.triple && single != null && !OptiFine.shaders() && OptiFine.multiTexture()) {
+            int singleTexId = OptiFine.spriteTextureId(sprite);
+            if (singleTexId > 0) uploadCurrentFrame(singleTexId, single, built.frames, true);
+        }
+        return true;
+    }
+
+    private static final class BuiltFrames {
+        final List<int[][]> frames;
+        final boolean triple;
+
+        BuiltFrames(List<int[][]> frames, boolean triple) {
+            this.frames = frames;
+            this.triple = triple;
+        }
+    }
+
+    private static BuiltFrames buildBaseFrames(TextureAtlasSprite sprite, int[] strip, int w, int h, int mipLevels) {
         int count = sprite.getFrameCount();
         List<int[][]> baseFrames = new ArrayList<int[][]>(count);
-        boolean triple = false;
-        boolean sawFrame = false;
+        Boolean triple = null;
         for (int i = 0; i < count; i++) {
             int[][] existing = sprite.getFrameTextureData(i);
             if (existing == null) {
@@ -52,10 +82,8 @@ final class SpriteFrames implements TextureStore.Upload {
                 continue;
             }
             boolean frameTriple = SpriteSlices.isTripleLayout(existing, w, h, mipLevels);
-            if (!sawFrame) {
-                triple = frameTriple;
-                sawFrame = true;
-            } else if (triple != frameTriple) {
+            if (triple == null) triple = frameTriple;
+            else if (triple != frameTriple) {
                 throw new IllegalStateException("Sprite " + sprite.getIconName() + " mixes 1x and 3x frames");
             }
             int[][] oneX = new int[mipLevels + 1][];
@@ -64,36 +92,17 @@ final class SpriteFrames implements TextureStore.Upload {
             validateBaseMips(baseMips, w, h, mipLevels);
             baseFrames.add(baseMips);
         }
-        if (!sawFrame) throw new IllegalStateException("sprite " + sprite.getIconName() + " has no frames");
+        if (triple == null) throw new IllegalStateException("sprite " + sprite.getIconName() + " has no frames");
+        return new BuiltFrames(baseFrames, triple);
+    }
 
-        TextureAtlasSprite single = OptiFine.spriteSingle(sprite);
-        if (triple) {
-            for (int i = 0; i < count; i++) {
-                int[][] baseMips = baseFrames.get(i);
-                if (baseMips != null) SpriteSlices.spliceBaseMips(baseMips, sprite.getFrameTextureData(i), w, h, mipLevels);
-            }
-        } else {
-            sprite.setFramesTextureData(baseFrames);
-            if (single != null) single.setFramesTextureData(new ArrayList<int[][]>(baseFrames));
-        }
-
-        int[][] current = frameAt(baseFrames, currentFrameIndex(sprite));
-        LegacyGl.withTexture0(baseId, () -> {
+    private static void uploadCurrentFrame(int textureId, TextureAtlasSprite target, List<int[][]> frames, boolean clamp) {
+        int[][] current = frameAt(frames, currentFrameIndex(target));
+        LegacyGl.withTexture0(textureId, () -> {
             LegacyGl.resetUnpack();
-            TextureUtil.uploadTextureMipmap(current, w, h, sprite.getOriginX(), sprite.getOriginY(), false, false);
+            TextureUtil.uploadTextureMipmap(current, target.getIconWidth(), target.getIconHeight(),
+                    target.getOriginX(), target.getOriginY(), false, clamp);
         });
-        if (!triple && single != null && !OptiFine.shaders() && OptiFine.multiTexture()) {
-            int singleTexId = OptiFine.spriteTextureId(sprite);
-            if (singleTexId > 0) {
-                int[][] singleCurrent = frameAt(baseFrames, currentFrameIndex(single));
-                LegacyGl.withTexture0(singleTexId, () -> {
-                    LegacyGl.resetUnpack();
-                    TextureUtil.uploadTextureMipmap(singleCurrent, single.getIconWidth(), single.getIconHeight(),
-                            single.getOriginX(), single.getOriginY(), false, true);
-                });
-            }
-        }
-        return true;
     }
 
     private static TextureMap atlas(TextureAtlasSprite sprite) {

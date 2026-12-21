@@ -98,48 +98,57 @@ final class ExceptionPages {
     }
 
     private List<Row> rows(Category c, String query, boolean labelPlace) {
-        CategorySettings cs = session.now().get(c);
+        Profile now = session.now();
+        List<Rule> rules = now.get(c).rules();
         List<Row> rows = new ArrayList<Row>();
         Set<String> ids = new HashSet<String>();
-        int count = cs.rules().size();
-        boolean showOrder = query.isEmpty() && count > 1;
-        for (int i = 0; i < count; i++) {
-            int index = i;
-            Rule rule = cs.rules().get(i);
+        boolean unfiltered = query.isEmpty();
+        for (int i = 0; i < rules.size(); i++) {
+            Rule rule = rules.get(i);
             String id = Places.id(c) + "/" + rule.displayName();
             while (!ids.add(id)) id += "+";
-            if (!query.isEmpty() && !matchesQuery(c, i, rule, query)) continue;
-            Runnable edit = () -> open(c, index);
-            Style style = Style.of(cs, rule);
-            List<Button> more = new ArrayList<Button>();
-            if (index > (query.isEmpty() ? 1 : 0)) {
-                more.add(Button.of(word("exception.to_top"), () -> session.edit(p -> new Exceptions.At(p, c, index).movedTo(0))).icon(Icon.UP));
-            }
-            more.add(Button.of(word("copy"), () -> session.edit(p -> new Exceptions.At(p, c, index).copied())).icon(Icon.COPY));
-            more.add(Button.of(word("delete"), () -> delete(c, index)).icon(Icon.TRASH).red().gap());
-            int owned = session.owners.textures(session.now(), c, i).size();
-            int shadowed = session.owners.shadowed(session.now(), c, i);
-            Text blocker = blockerOf(session, c, i);
-            Text status = statusOf(rule, owned, shadowed, blocker);
-            Text sub = labelPlace ? word("exception.in_place", Text.of(Places.text(c)), status) : status;
-            List<Control> controls = new ArrayList<Control>();
-            controls.add(Control.pictures(pictures(c, i)));
-            controls.add(Control.word(Look.of(session, c, i).name(style)));
-            if (showOrder) {
-                controls.add(Button.of(word("exception.move_up"),
-                        index > 0 ? () -> session.edit(p -> new Exceptions.At(p, c, index).movedTo(index - 1)) : null).small(Icon.UP));
-                controls.add(Button.of(word("exception.move_down"),
-                        index + 1 < count ? () -> session.edit(p -> new Exceptions.At(p, c, index).movedTo(index + 1)) : null).small(Icon.DOWN));
-            }
-            controls.add(Button.of(word("edit"), edit).small(Icon.PENCIL));
-            controls.add(Button.more(more.toArray(new Button[0])));
-            Row row = Row.of(shownName(rule), controls.toArray(new Control[0])).id(id).opens(edit).subtitle(sub);
-            Text tip = tipOf(rule, owned, shadowed, blocker);
-            if (tip != null) row.tip(tip);
-            if (rule.patterns().isEmpty() || owned == 0 && shadowed > 0) row.quiet();
-            rows.add(row);
+            if (!unfiltered && !matchesQuery(c, i, rule, query)) continue;
+            rows.add(row(now, c, i, id, unfiltered, labelPlace));
         }
         return rows;
+    }
+
+    private Row row(Profile now, Category c, int index, String id, boolean unfiltered, boolean labelPlace) {
+        CategorySettings cs = now.get(c);
+        int count = cs.rules().size();
+        Rule rule = cs.rules().get(index);
+        Runnable edit = () -> open(c, index);
+        int owned = session.owners.textures(now, c, index).size();
+        int shadowed = session.owners.shadowed(now, c, index);
+        Text blocker = blockerOf(session, c, index);
+        Text status = statusOf(rule, owned, shadowed, blocker);
+        Text sub = labelPlace ? word("exception.in_place", Text.of(Places.text(c)), status) : status;
+        List<Control> controls = new ArrayList<Control>();
+        controls.add(Control.pictures(pictures(c, index)));
+        controls.add(Control.word(Look.of(session, c, index).name(Style.of(cs, rule))));
+        if (unfiltered && count > 1) {
+            controls.add(Button.of(word("exception.move_up"), index > 0 ? () -> move(c, index, index - 1) : null).small(Icon.UP));
+            controls.add(Button.of(word("exception.move_down"), index + 1 < count ? () -> move(c, index, index + 1) : null).small(Icon.DOWN));
+        }
+        controls.add(Button.of(word("edit"), edit).small(Icon.PENCIL));
+        controls.add(Button.more(moreActions(c, index, index > (unfiltered ? 1 : 0))));
+        Row row = Row.of(shownName(rule), controls.toArray(new Control[0])).id(id).opens(edit).subtitle(sub);
+        Text tip = tipOf(rule, owned, shadowed, blocker);
+        if (tip != null) row.tip(tip);
+        if (rule.patterns().isEmpty() || owned == 0 && shadowed > 0) row.quiet();
+        return row;
+    }
+
+    private Button[] moreActions(Category c, int index, boolean canMoveToTop) {
+        List<Button> more = new ArrayList<Button>();
+        if (canMoveToTop) more.add(Button.of(word("exception.to_top"), () -> move(c, index, 0)).icon(Icon.UP));
+        more.add(Button.of(word("copy"), () -> session.edit(p -> new Exceptions.At(p, c, index).copied())).icon(Icon.COPY));
+        more.add(Button.of(word("delete"), () -> delete(c, index)).icon(Icon.TRASH).red().gap());
+        return more.toArray(new Button[0]);
+    }
+
+    private void move(Category c, int from, int to) {
+        session.edit(p -> new Exceptions.At(p, c, from).movedTo(to));
     }
 
     private boolean matchesQuery(Category c, int index, Rule rule, String query) {

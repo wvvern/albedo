@@ -74,36 +74,33 @@ final class SharpSky {
     static int pipelines;
 
     // The sky on the sphere, added to a black frame only where the depth is still the far depth of the clear, with no cull.
-    private static final SkyShaderCache<PearlPipeline> SHARP = new SkyShaderCache<PearlPipeline>(SkyShaderCache.SIZE, steps -> new PearlPipeline(RenderPipeline.builder()
-            .withBindGroupLayout(BindGroupLayouts.GLOBALS)
-            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
-            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
-            .withBindGroupLayout(SKY_BLOCK)
-            .withLocation(ModIds.id("pipeline/sky_sharp_" + pipelines++))
-            .withVertexShader(ModIds.id("core/sky_sharp"))
-            .withFragmentShader(ModIds.id("core/sky_sharp"))
-            .withColorTargetState(new ColorTargetState(BlendFunction.ADDITIVE))
-            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
-            .withCull(false)
-            .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
-            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-            .build(), Util.backgroundExecutor(), steps), PearlPipeline::close);
+    private static final SkyShaderCache<PearlPipeline> SHARP = new SkyShaderCache<PearlPipeline>(SkyShaderCache.SIZE,
+            steps -> new PearlPipeline(spherePipeline("pipeline/sky_sharp_" + pipelines++, "core/sky_sharp",
+                    new ColorTargetState(BlendFunction.ADDITIVE), true), Util.backgroundExecutor(), steps),
+            PearlPipeline::close);
 
     // Black on the sphere with no blend where the depth is still the far depth of the clear, which resets only the sky of this
     // level view, compiled on the render thread at its first use.
-    private static final PearlPipeline BLACK = new PearlPipeline(RenderPipeline.builder()
-            .withBindGroupLayout(BindGroupLayouts.GLOBALS)
-            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
-            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
-            .withLocation(ModIds.id("pipeline/sky_black"))
-            .withVertexShader(ModIds.id("core/sky_sharp"))
-            .withFragmentShader(ModIds.id("core/sky_black"))
-            .withColorTargetState(ColorTargetState.DEFAULT)
-            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
-            .withCull(false)
-            .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
-            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-            .build(), Runnable::run, "black sky shader", "The sky draws from the baked image.");
+    private static final PearlPipeline BLACK = new PearlPipeline(
+            spherePipeline("pipeline/sky_black", "core/sky_black", ColorTargetState.DEFAULT, false),
+            Runnable::run, "black sky shader", "The sky draws from the baked image.");
+
+    private static RenderPipeline spherePipeline(String location, String fragment, ColorTargetState color, boolean skyBlock) {
+        RenderPipeline.Builder b = RenderPipeline.builder()
+                .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+                .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+                .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS);
+        if (skyBlock) b = b.withBindGroupLayout(SKY_BLOCK);
+        return b.withLocation(ModIds.id(location))
+                .withVertexShader(ModIds.id("core/sky_sharp"))
+                .withFragmentShader(ModIds.id(fragment))
+                .withColorTargetState(color)
+                .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+                .withCull(false)
+                .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
+                .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+                .build();
+    }
 
     private static final ByteBuffer FRAME_BYTES = MemoryUtil.memAlloc(SkyProgram.FLOATS * 4);
     private static GpuBuffer block;

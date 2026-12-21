@@ -51,18 +51,21 @@ final class Effects {
         if (!a.changesPixels() || a.bevel() == 0 && a.outline() == 0 && !chroma || img.width() == 0 || img.height() == 0) return false;
         int w = img.width(), frameH = faces == null ? img.height() : faces.frameHeight(img);
         int frames = img.height() / frameH;
-        ChromaTarget target = chroma ? new ChromaTarget(c, !a.chromaMoves()) : null;
+        boolean canLine = faces != null && w >= MIN_LINE_FRAME && frameH >= MIN_LINE_FRAME;
+        boolean doBevel = canLine && tile && a.bevel() > 0;
+        boolean doOutline = canLine && a.outline() > 0;
         boolean edgeOn = chroma && c.edge();
-        boolean lined = w >= MIN_LINE_FRAME && frameH >= MIN_LINE_FRAME;
-        boolean[] line = faces != null && lined && (edgeOn || a.outline() > 0) ? edgeMask(img, faces, frameH) : null;
+        boolean[] line = canLine && (edgeOn || doOutline) ? edgeMask(img, faces, frameH) : null;
         boolean[] edge = edgeOn ? line : null;
+        ChromaTarget target = chroma ? new ChromaTarget(c, !a.chromaMoves()) : null;
+        double turns = chroma ? HueKey.turns(id) : 0;
         for (int f = 0; f < frames; f++) {
             int y0 = f * frameH;
-            if (chroma) chroma(img, y0, frameH, HueKey.turns(id), tile ? TAU * f / frames : 0, edge, faces, target);
-            if (faces == null || !lined) continue;
+            if (chroma) chroma(img, y0, frameH, turns, tile ? TAU * f / frames : 0, edge, faces, target);
+            if (!doBevel && !doOutline) continue;
             double tileL = meanLightness(img, y0, frameH);
-            if (tile && a.bevel() > 0) bevel(img, y0, frameH, tileL, a.bevel() / 100.0);
-            if (a.outline() > 0) outline(img, line, y0, tileL, a.outline() / 100.0);
+            if (doBevel) bevel(img, y0, frameH, tileL, a.bevel() / 100.0);
+            if (doOutline) outline(img, line, y0, tileL, a.outline() / 100.0);
         }
         return true;
     }
@@ -104,9 +107,9 @@ final class Effects {
 
     private static void chroma(PixelBuffer img, int y0, int frameH, double turns, double offset, boolean[] edge, Faces faces,
                                ChromaTarget target) {
-        double hue = hueAt(turns) + offset;
-        ColorCache cache = new ColorCache(img.width() * frameH);
         int w = img.width();
+        double hue = edge == null ? hueAt(turns) + offset : 0;
+        ColorCache cache = edge == null ? new ColorCache(w * frameH) : null;
         for (int y = y0; y < y0 + frameH; y++) {
             for (int x = 0; x < w; x++) {
                 int p = img.getArgb(x, y);
