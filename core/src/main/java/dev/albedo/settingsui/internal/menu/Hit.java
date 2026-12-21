@@ -57,4 +57,18 @@ final class Hit {
     boolean isSeen() { return left < right && top < bottom; }
 
     void click() { click.at(x + w / 2, y + h / 2); }
+
+    void disable() {
+        click = null;
+        drag = null;
+        release = null;
+        tap = null;
+        step = null;
+        step2d = null;
+        group = null;
+        groupColumns = 0;
+        more = null;
+        hasFocus = false;
+        isField = false;
+    }
 }

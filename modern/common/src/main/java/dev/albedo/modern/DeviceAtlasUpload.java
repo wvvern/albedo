@@ -129,12 +129,16 @@ final class DeviceAtlasUpload {
 
         static {
             Method get = null, set = null;
-            try {
-                Class<?> extended = Class.forName("me.flashyreese.mods.sodiumextra.common.util.AnimationStateExtended");
-                get = extended.getMethod("sodium_extra$getSprite");
-                set = extended.getMethod("sodium_extra$setSprite", TextureAtlasSprite.class);
-            } catch (ReflectiveOperationException | LinkageError e) {
-                get = set = null;
+            if (ModernPlatform.isModLoaded("sodium-extra")
+                    || ModernPlatform.isModLoaded("sodium_extra")
+                    || ModernPlatform.isModLoaded("sodiumextra")) {
+                try {
+                    Class<?> extended = Class.forName("me.flashyreese.mods.sodiumextra.common.util.AnimationStateExtended");
+                    get = extended.getMethod("sodium_extra$getSprite");
+                    set = extended.getMethod("sodium_extra$setSprite", TextureAtlasSprite.class);
+                } catch (ReflectiveOperationException | LinkageError e) {
+                    get = set = null;
+                }
             }
             GET = get;
             SET = set;

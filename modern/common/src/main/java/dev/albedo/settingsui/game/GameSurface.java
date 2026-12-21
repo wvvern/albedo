@@ -224,40 +224,32 @@ public final class GameSurface implements Surface {
     }
 
     //? if >=26.1 {
-    private static final java.lang.reflect.Field STATE = stateOf(net.minecraft.client.gui.GuiGraphicsExtractor.class,
-        net.minecraft.client.renderer.state.gui.GuiRenderState.class);
+    private static java.util.function.Function<net.minecraft.client.gui.GuiGraphicsExtractor,
+        net.minecraft.client.renderer.state.gui.GuiRenderState> renderState;
+
+    public static void renderState(java.util.function.Function<net.minecraft.client.gui.GuiGraphicsExtractor,
+            net.minecraft.client.renderer.state.gui.GuiRenderState> reader) {
+        renderState = reader;
+    }
 
     private static net.minecraft.client.renderer.state.gui.GuiRenderState stateOf(net.minecraft.client.gui.GuiGraphicsExtractor graphics) {
-        return (net.minecraft.client.renderer.state.gui.GuiRenderState) read(graphics);
+        if (renderState == null) throw new IllegalStateException("GameSurface.renderState was not installed");
+        return renderState.apply(graphics);
     }
     //?} elif >=1.21.6 {
-    /*private static final java.lang.reflect.Field STATE = stateOf(net.minecraft.client.gui.GuiGraphics.class,
-        net.minecraft.client.gui.render.state.GuiRenderState.class);
+    /*private static java.util.function.Function<net.minecraft.client.gui.GuiGraphics,
+        net.minecraft.client.gui.render.state.GuiRenderState> renderState;
+
+    public static void renderState(java.util.function.Function<net.minecraft.client.gui.GuiGraphics,
+            net.minecraft.client.gui.render.state.GuiRenderState> reader) {
+        renderState = reader;
+    }
 
     private static net.minecraft.client.gui.render.state.GuiRenderState stateOf(net.minecraft.client.gui.GuiGraphics graphics) {
-        return (net.minecraft.client.gui.render.state.GuiRenderState) read(graphics);
+        if (renderState == null) throw new IllegalStateException("GameSurface.renderState was not installed");
+        return renderState.apply(graphics);
     }
     *///?}
-
-    //? if >=1.21.6 {
-    // The game has no call for many rectangles at once, so they go into its private list. Found by its type, because names differ between loaders.
-    private static java.lang.reflect.Field stateOf(Class<?> graphics, Class<?> state) {
-        for (java.lang.reflect.Field field : graphics.getDeclaredFields()) {
-            if (field.getType() != state) continue;
-            field.setAccessible(true);
-            return field;
-        }
-        throw new IllegalStateException("no " + state + " in " + graphics);
-    }
-
-    private static Object read(Object graphics) {
-        try {
-            return STATE.get(graphics);
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-    //?}
 
     static void corners(VertexConsumer buffer, float[] at, int[] argb, int count, float unit, float z, boolean isUpsideDown) {
         for (int i = 0; i < count; i++) {

@@ -13,7 +13,9 @@ import dev.albedo.core.texture.TextureClassifier;
 import dev.albedo.core.texture.TextureStore;
 import dev.albedo.modern.mixin.HudAccessor;
 //? if >=1.21.6 {
+import dev.albedo.modern.mixin.GuiGraphicsAccessor;
 import dev.albedo.modern.mixin.ItemLayerAccessor;
+import dev.albedo.settingsui.game.GameSurface;
 //?}
 import dev.albedo.settingsui.game.SettingsMenu;
 import net.minecraft.client.Minecraft;
@@ -30,6 +32,7 @@ import net.minecraft.world.entity.player.PlayerSkin;
 
 import java.io.File;
 import java.util.Arrays;
+import java.util.function.Predicate;
 
 /** Thin adapter translating Minecraft types for core hooks. */
 public final class ModernHooks {
@@ -55,6 +58,10 @@ public final class ModernHooks {
 
     private ModernHooks() {}
 
+    public static void configure(String loader, Predicate<String> modLoaded) {
+        ModernPlatform.configure(loader, modLoaded);
+    }
+
     public static void bootstrap() {
         bootstrap(null);
     }
@@ -64,6 +71,8 @@ public final class ModernHooks {
         if (bootstrapped) return;
         synchronized (BOOTSTRAP_LOCK) {
             if (bootstrapped) return;
+            //? if >=1.21.6
+            GameSurface.renderState(graphics -> ((GuiGraphicsAccessor) graphics).albedo$guiRenderState());
             Albedo albedo = Albedo.init(new ModernPlatform(loaderConfigDir));
             SettingsMenu.join(new AlbedoMenu(albedo), albedo.platform()::warn);
             bootstrapped = true;

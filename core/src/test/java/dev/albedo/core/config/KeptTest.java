@@ -62,7 +62,7 @@ class KeptTest {
         assertEquals(old, ConfigCodec.encode(ConfigCodec.settled(c)));
         assertEquals(old, ConfigCodec.encode(c.withEnabled(!c.enabled()).withEnabled(c.enabled())));
         assertEquals(1, c.format());
-        for (Profile p : c.userProfiles().values()) assertNull(p.base(), "nobody knows what an older profile began as");
+        for (Profile p : c.customProfiles().values()) assertNull(p.base(), "nobody knows what an older profile began as");
     }
 
     @Test

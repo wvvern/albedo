@@ -72,45 +72,34 @@ final class PageView {
     }
 
     private void tabs(float x, float y, float w) {
-        List<PageData.Tab> main = new ArrayList<>(), aside = new ArrayList<>(), ordered = new ArrayList<>();
-        List<Text> mainNames = new ArrayList<>(), asideNames = new ArrayList<>(), orderedNames = new ArrayList<>();
-        for (PageData.Tab tab : page.tabs) {
-            if (tab.aside) {
-                aside.add(tab);
-                asideNames.add(tab.name);
-            } else {
-                main.add(tab);
-                mainNames.add(tab.name);
-            }
-        }
-        ordered.addAll(main);
-        ordered.addAll(aside);
-        orderedNames.addAll(mainNames);
-        orderedNames.addAll(asideNames);
+        List<PageData.Tab> ordered = new ArrayList<>(page.tabs.size());
+        for (PageData.Tab tab : page.tabs) if (!tab.aside) ordered.add(tab);
+        int split = ordered.size();
+        for (PageData.Tab tab : page.tabs) if (tab.aside) ordered.add(tab);
+        List<Text> names = new ArrayList<>(ordered.size());
         int chosen = -1;
         for (int i = 0; i < ordered.size(); i++) {
             PageData.Tab tab = ordered.get(i);
-            boolean isOpen = MenuView.beginsWith(view.path(), tab.path);
-            if (isOpen && (chosen < 0 || tab.path.size() > ordered.get(chosen).path.size())) chosen = i;
+            names.add(tab.name);
+            if (MenuView.beginsWith(view.path(), tab.path) && (chosen < 0 || tab.path.size() > ordered.get(chosen).path.size())) chosen = i;
         }
         float actionW = page.tabAction == null ? 0 : controls.width(page.tabAction, "tab/action", w, true);
         float actionSpace = actionW > 0 ? actionW + Sizes.NEAR : 0;
-        if (aside.isEmpty() || main.isEmpty()) {
-            controls.tabs("tab", orderedNames, chosen, x, y, Math.max(0, w - actionSpace), index -> view.go(ordered.get(index).path));
-            drawTabAction(x + w - actionW, y, actionW);
-            return;
+        if (split > 0 && split < ordered.size()) {
+            List<Text> mainNames = names.subList(0, split), asideNames = names.subList(split, names.size());
+            float asideW = controls.tabsWidth(asideNames);
+            if (controls.tabsWidth(mainNames) + Sizes.GAP + actionSpace + asideW <= w + 1) {
+                int mainChosen = chosen < split ? chosen : -1;
+                int asideChosen = chosen >= split ? chosen - split : -1;
+                controls.tabGroup("tab", mainNames, mainChosen, 0, chosen < 0, x, y, index -> view.go(ordered.get(index).path));
+                drawTabAction(x + w - asideW - actionSpace, y, actionW);
+                controls.tabGroup("tab", asideNames, asideChosen, split, false, x + w - asideW, y,
+                    index -> view.go(ordered.get(split + index).path));
+                return;
+            }
         }
-        float mainW = controls.tabsWidth(mainNames), asideW = controls.tabsWidth(asideNames);
-        if (mainW + Sizes.GAP + actionSpace + asideW <= w + 1) {
-            int mainChosen = chosen >= 0 && chosen < main.size() ? chosen : -1;
-            int asideChosen = chosen >= main.size() ? chosen - main.size() : -1;
-            controls.tabGroup("tab", mainNames, mainChosen, 0, chosen < 0, x, y, index -> view.go(main.get(index).path));
-            drawTabAction(x + w - asideW - actionSpace, y, actionW);
-            controls.tabGroup("tab", asideNames, asideChosen, main.size(), false, x + w - asideW, y, index -> view.go(aside.get(index).path));
-        } else {
-            controls.tabs("tab", orderedNames, chosen, x, y, Math.max(0, w - actionSpace), index -> view.go(ordered.get(index).path));
-            drawTabAction(x + w - actionW, y, actionW);
-        }
+        controls.tabs("tab", names, chosen, x, y, Math.max(0, w - actionSpace), index -> view.go(ordered.get(index).path));
+        drawTabAction(x + w - actionW, y, actionW);
     }
 
     private void drawTabAction(float x, float y, float w) {

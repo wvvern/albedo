@@ -17,8 +17,8 @@ ext.node = node
 ext.unobfuscated = unobfuscated
 ext.javaVersion = javaVersion
 ext.modImplementation = unobfuscated ? 'implementation' : 'modImplementation'
-// Mixin 0.8 caps compatibilityLevel at JAVA_21; configs may declare a lower level than their classes.
-ext.mixinCompatibilityLevel = "JAVA_${Math.min(javaVersion, 21)}".toString()
+// Match the compiled Java bytecode target (Fabric Loader and NeoForge 26.1+ ship sponge-mixin with JAVA_25).
+ext.mixinCompatibilityLevel = "JAVA_${javaVersion}".toString()
 
 group = "${rootProject.maven_group}.${loader}"
 version = "${rootProject.mod_version}+${project.minecraft_version}"

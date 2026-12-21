@@ -125,7 +125,7 @@ public final class Config {
         return Presets.all().containsKey(name);
     }
 
-    public Map<String, Profile> userProfiles() {
+    public Map<String, Profile> customProfiles() {
         Map<String, Profile> out = new LinkedHashMap<String, Profile>(profiles);
         out.keySet().removeAll(Presets.all().keySet());
         return out;

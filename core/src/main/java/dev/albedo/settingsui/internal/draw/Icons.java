@@ -37,24 +37,26 @@ final class Icons {
         List<float[]> lines = new ArrayList<>();
         float x = 0, y = 0;
         for (int i = 1; i < words.length;) {
-            boolean isCurve = words[i].equals("C"), isMove = words[i].equals("M");
-            float[] coords = new float[isCurve ? 6 : 2];
-            for (int n = 0; n < coords.length; n++) coords[n] = Float.parseFloat(words[i + 1 + n]);
-            i += 1 + coords.length;
-            float startX = x, startY = y;
-            int steps = isMove ? 0 : isCurve ? CURVE_STEPS : 1;
-            for (int step = 1; step <= steps; step++) {
-                float t = (float) step / steps, inv = 1 - t;
-                float w0 = inv * inv * inv, w1 = 3 * inv * inv * t, w2 = 3 * inv * t * t, w3 = t * t * t;
-                float nextX = isCurve ? w0 * startX + w1 * coords[0] + w2 * coords[2] + w3 * coords[4] : coords[0];
-                float nextY = isCurve ? w0 * startY + w1 * coords[1] + w2 * coords[3] + w3 * coords[5] : coords[1];
-                lines.add(new float[] {x, y, nextX, nextY});
+            String cmd = words[i++];
+            if (cmd.equals("C")) {
+                float c1x = Float.parseFloat(words[i++]), c1y = Float.parseFloat(words[i++]);
+                float c2x = Float.parseFloat(words[i++]), c2y = Float.parseFloat(words[i++]);
+                float endX = Float.parseFloat(words[i++]), endY = Float.parseFloat(words[i++]);
+                float startX = x, startY = y;
+                for (int step = 1; step <= CURVE_STEPS; step++) {
+                    float t = (float) step / CURVE_STEPS, inv = 1 - t;
+                    float w0 = inv * inv * inv, w1 = 3 * inv * inv * t, w2 = 3 * inv * t * t, w3 = t * t * t;
+                    float nextX = w0 * startX + w1 * c1x + w2 * c2x + w3 * endX;
+                    float nextY = w0 * startY + w1 * c1y + w2 * c2y + w3 * endY;
+                    lines.add(new float[] {x, y, nextX, nextY});
+                    x = nextX;
+                    y = nextY;
+                }
+            } else {
+                float nextX = Float.parseFloat(words[i++]), nextY = Float.parseFloat(words[i++]);
+                if (!cmd.equals("M")) lines.add(new float[] {x, y, nextX, nextY});
                 x = nextX;
                 y = nextY;
-            }
-            if (isMove) {
-                x = coords[0];
-                y = coords[1];
             }
         }
         return lines;

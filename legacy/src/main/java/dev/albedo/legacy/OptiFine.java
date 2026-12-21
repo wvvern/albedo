@@ -13,17 +13,18 @@ final class OptiFine {
         UNKNOWN
     }
 
-    private static final Class<?> CONFIG = firstType("Config", "net.minecraft.src.Config", "net.optifine.Config");
-    private static final Class<?> SHADERS = firstType("net.optifine.shaders.Shaders", "shadersmod.client.Shaders");
+    private static final boolean PRESENT = OptiFine.class.getClassLoader().getResource("optifine/OptiFineForgeTweaker.class") != null;
+    private static final Class<?> CONFIG = PRESENT ? firstType("Config", "net.minecraft.src.Config", "net.optifine.Config") : null;
+    private static final Class<?> SHADERS = PRESENT ? firstType("net.optifine.shaders.Shaders", "shadersmod.client.Shaders") : null;
     private static final Method IS_SHADERS = method(CONFIG, "isShaders");
     private static final Method IS_SKY_ENABLED = method(CONFIG, "isSkyEnabled");
     private static final Method IS_MULTI_TEXTURE = method(CONFIG, "isMultiTexture");
     private static final Field IS_SHADOW_PASS = field(SHADERS, "isShadowPass");
-    private static final Field IS_SHADERS_SPRITE = field(TextureAtlasSprite.class, "isShadersSprite");
-    private static final Field MULTI_TEX = field(AbstractTexture.class, "multiTex");
+    private static final Field IS_SHADERS_SPRITE = PRESENT ? field(TextureAtlasSprite.class, "isShadersSprite") : null;
+    private static final Field MULTI_TEX = PRESENT ? field(AbstractTexture.class, "multiTex") : null;
     private static final Field MULTI_TEX_BASE = field(MULTI_TEX == null ? null : MULTI_TEX.getType(), "base");
-    private static final Field SPRITE_SINGLE = field(TextureAtlasSprite.class, "spriteSingle");
-    private static final Field SPRITE_TEXTURE = field(TextureAtlasSprite.class, "glSpriteTextureId");
+    private static final Field SPRITE_SINGLE = PRESENT ? field(TextureAtlasSprite.class, "spriteSingle") : null;
+    private static final Field SPRITE_TEXTURE = PRESENT ? field(TextureAtlasSprite.class, "glSpriteTextureId") : null;
 
     private OptiFine() {}
 
