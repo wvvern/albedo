@@ -55,7 +55,7 @@ screenshot 06-sky
 # A server, and Albedo off there.
 menu open servers
 wait 10
-menu click albedo.server.add/0
+menu click empty/0
 wait 5
 type play.example.com
 wait 5
