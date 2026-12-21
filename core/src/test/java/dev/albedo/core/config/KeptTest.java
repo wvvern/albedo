@@ -269,13 +269,13 @@ class KeptTest {
     @Test
     void theActiveProfileAndTheServersOfANewerVersionStay() {
         Config c = read("{'activeProfile': 'neon', 'servers': {'a.net': 'neon', 'b.net': 'minimal'}, 'profiles': {'odd': 5}}");
-        assertEquals("quake-white", c.activeProfileName());
+        assertEquals("blue-hour", c.activeProfileName());
         assertEquals("neon", at(c.withEnabled(false), "activeProfile"));
         assertEquals("neon", at(c, "servers/a.net"));
         assertEquals(5.0, at(c, "profiles/odd"));
-        assertEquals("neon", at(c.withActiveProfile("minimal").withActiveProfile("quake-white"), "activeProfile"));
-        Config chosen = ConfigCodec.settled(c.withActiveProfile("minimal")).withActiveProfile("quake-white");
-        assertEquals("quake-white", at(chosen, "activeProfile"));
+        assertEquals("neon", at(c.withActiveProfile("minimal").withActiveProfile("blue-hour"), "activeProfile"));
+        Config chosen = ConfigCodec.settled(c.withActiveProfile("minimal")).withActiveProfile("blue-hour");
+        assertEquals("blue-hour", at(chosen, "activeProfile"));
         assertEquals(false, at(c.withServer(new ServerRule("a.net", null)), "servers/a.net"));
     }
 

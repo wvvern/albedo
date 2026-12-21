@@ -43,6 +43,9 @@ public interface Row {
     /** Something is wrong with it, such as a file that is gone. */
     Row wrong();
 
+    /** Slants the name. */
+    Row italic();
+
     /** The name as a picture, such as that of a font in its own letters. */
     Row drawn(Drawn name);
 

@@ -25,7 +25,10 @@ final class Session {
         @Override
         public void edit(UnaryOperator<Profile> change) {
             String before = store.get().activeProfileName();
-            store.edit(config -> config.withProfile(change.apply(config.activeProfile())));
+            store.edit(config -> {
+                Profile current = config.activeProfile(), next = change.apply(current);
+                return next.equals(current) ? config : config.withProfile(next).withEnabled(true);
+            });
             String after = store.get().activeProfileName();
             if (!after.equals(before)) menu.say(AlbedoMenu.word("profile.new", ProfileNames.of(after)));
         }

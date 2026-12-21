@@ -187,7 +187,7 @@ final class Rows {
         float extra = plan.nameExtra();
         boolean twoLine = extra > 0;
         float line = twoLine ? Writer.LINE : h, top = twoLine ? y + (h - Writer.LINE - extra) / 2 : y;
-        Weight weight = isChosen || place == Place.MODS ? Weight.STRONG : Weight.TEXT;
+        Weight weight = nameWeight(isChosen || place == Place.MODS, row.italic);
         float words = picture(row.drawn, NAME_SIZE, x, top, w, line, ink) ? w : ui.text(row.name, weight, x, top, w, line, ink);
         if (row.subtitle != null) ui.text(row.subtitle, Weight.SMALL, x, top + Writer.LINE, w, RowPlan.SUBTITLE, ui.theme.quiet);
         if (row.sample != null) {
@@ -197,6 +197,11 @@ final class Rows {
             if (row.detail != null) ui.tipBeside(row.detail, x, top, w, line, words);
             else if (row.tip != null) ui.tip(row.tip.get(), x, top, w, line);
         }
+    }
+
+    private static Weight nameWeight(boolean strong, boolean italic) {
+        if (italic) return strong ? Weight.STRONG_ITALIC : Weight.ITALIC;
+        return strong ? Weight.STRONG : Weight.TEXT;
     }
 
     private int nameInk(RowData row, Place place, boolean picks, boolean isChosen, boolean isOver) {

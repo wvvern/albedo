@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 
 public final class Config {
+    public static final String DEFAULT_PROFILE = "blue-hour";
     public static final class KeyBinds {
         public enum Action { TOGGLE, CYCLE_PROFILE }
 
@@ -89,7 +90,7 @@ public final class Config {
         this.enabled = enabled;
         this.keys = keys;
         this.profiles = Collections.unmodifiableMap(all);
-        this.activeProfile = all.containsKey(active) ? active : all.keySet().iterator().next();
+        this.activeProfile = all.containsKey(active) ? active : DEFAULT_PROFILE;
         this.servers = validRules(rules, all);
         this.kept = kept;
     }
@@ -118,7 +119,7 @@ public final class Config {
     }
 
     public static Config defaults() {
-        return new Config(true, "quake-white", KeyBinds.DEFAULT, Collections.<String, Profile>emptyMap());
+        return new Config(false, DEFAULT_PROFILE, KeyBinds.DEFAULT, Collections.<String, Profile>emptyMap());
     }
 
     public static boolean isBuiltIn(String name) {

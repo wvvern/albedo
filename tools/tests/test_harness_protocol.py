@@ -23,4 +23,5 @@ class ProtocolTest(unittest.TestCase):
         self.assertEqual(([], False), protocol.images_of("screenshot 02-missing", present))
         self.assertEqual((["trail-0.png", "trail-1.png"], True), protocol.images_of("frames 2 trail", present))
         self.assertEqual((["trail-0.png", "trail-1.png"], False), protocol.images_of("frames 3 trail", present))
+        self.assertEqual(([], False), protocol.images_of("frames 2 c03-far", ("c03-far-prismatic-00.png", "c03-far-prismatic-01.png")))
         self.assertEqual(([], True), protocol.images_of("wait 10", present))

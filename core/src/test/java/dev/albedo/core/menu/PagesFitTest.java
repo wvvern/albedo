@@ -44,7 +44,7 @@ class PagesFitTest {
         p = p.with(Category.PLAYERS, p.get(Category.PLAYERS).withTeams(p.get(Category.PLAYERS).teams().withOn(true)));
         p = p.with(Category.WEATHER, p.get(Category.WEATHER).withAppearance(Appearance.solid(0xFFE53935)));
         p = LookSetting.RAINBOW.in(Category.BLOCKS).with(Exceptions.added(p, Category.BLOCKS).profile(), 40);
-        return c.withActiveProfile("blue-hour").withProfile(p).withServer(new ServerRule("mc.example.com", null))
+        return c.withEnabled(true).withActiveProfile("blue-hour").withProfile(p).withServer(new ServerRule("mc.example.com", null))
                 .withServer(new ServerRule("play.example.com", "pastel"));
     }
 
@@ -76,6 +76,12 @@ class PagesFitTest {
             measure(pages.get(i), width, problems);
         }
         assertTrue(pages.size() > 20, pages.toString());
+        albedo.settings().edit(c -> Config.defaults());
+        menu.open(Albedo.MOD_ID, "profiles");
+        measure(Arrays.asList("profiles"), width, problems);
+        albedo.settings().edit(c -> Config.defaults().withEnabled(true));
+        menu.open(Albedo.MOD_ID, "profiles");
+        measure(Arrays.asList("profiles"), width, problems);
         assertEquals(Collections.emptySet(), problems);
         assertEquals(Collections.emptyList(), menu.log);
     }

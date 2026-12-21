@@ -69,6 +69,9 @@ class ExpectationsTest(unittest.TestCase):
     def test_a_renderer_mod_changes_the_hooks(self):
         self.assertEqual(verdict.MODERN_HOOKS, devrun.expectations(FABRIC, RunOptions()).hooks)
         self.assertIn("particleTint", devrun.expectations(FABRIC, RunOptions(suite="bits")).hooks)
+        self.assertTrue(devrun.expectations(FABRIC, RunOptions(suite="shots")).repaints)
+        self.assertFalse(devrun.expectations(FABRIC, RunOptions(suite="mod-list")).repaints)
+        self.assertTrue(devrun.expectations(FABRIC, RunOptions(suite="teams")).repaints)
         expected = devrun.expectations(FABRIC, RunOptions(compat="sodium", backend="vulkan", loader=Loader.QUILT))
         self.assertEqual(
             (verdict.RENDERER_MOD_HOOKS, "vulkan", Loader.QUILT, True, False),

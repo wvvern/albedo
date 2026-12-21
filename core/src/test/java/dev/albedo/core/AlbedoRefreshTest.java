@@ -37,6 +37,8 @@ class AlbedoRefreshTest {
 
     @Test
     void settingsChangesRepaintInsteadOfReloading() {
+        albedo.apply(Config.defaults().withEnabled(true).withActiveProfile("quake-white"));
+        p.resetCounters();
         Config c = albedo.config();
 
         RefreshResult r = null;
@@ -109,7 +111,7 @@ class AlbedoRefreshTest {
     @Test
     void aRepaintThatCannotReachTheGpuReloads() {
         p.flushFails = true;
-        RefreshResult r = albedo.apply(albedo.config().withEnabled(false));
+        RefreshResult r = albedo.apply(albedo.config().withEnabled(true));
         assertEquals(RefreshResult.Outcome.RELOADED, r.outcome);
         assertNotNull(r.reason);
         assertEquals(1, p.reloads, "the core reloads, the adapter does not");

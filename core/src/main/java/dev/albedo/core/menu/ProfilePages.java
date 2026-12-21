@@ -8,6 +8,7 @@ import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.ServerRule;
 import dev.albedo.settingsui.api.Block;
 import dev.albedo.settingsui.api.Button;
+import dev.albedo.settingsui.api.Control;
 import dev.albedo.settingsui.api.Icon;
 import dev.albedo.settingsui.api.Page;
 import dev.albedo.settingsui.api.Popup;
@@ -34,6 +35,9 @@ final class ProfilePages {
     Page page() {
         Config config = session.store.get();
         List<Row> rows = new ArrayList<Row>();
+        rows.add(Row.of(word("profile.off")).id("profile.off")
+                .chosen(!config.enabled())
+                .opens(() -> session.store.edit(now -> now.withEnabled(false))));
         for (Profile p : config.profiles().values()) {
             String name = p.name();
             List<Button> more = new ArrayList<Button>();
@@ -45,9 +49,12 @@ final class ProfilePages {
             more.add(Button.of(word("copy"), () -> session.store.edit(now -> copied(now, name))).icon(Icon.COPY));
             more.add(Button.of(word("profile.export"), () -> export(p)).icon(Icon.SHARE));
             if (own) more.add(Button.of(word("delete"), () -> delete(name)).icon(Icon.TRASH).red().gap());
-            rows.add(Row.of(ProfileNames.of(name), Button.more(more.toArray(new Button[0]))).id("profile/" + name)
-                    .chosen(name.equals(config.activeProfileName()))
-                    .opens(() -> session.store.edit(now -> now.withActiveProfile(name))));
+            Button menuButton = Button.more(more.toArray(new Button[0]));
+            Row row = own ? Row.of(ProfileNames.of(name), menuButton)
+                    : Row.of(ProfileNames.of(name), Control.word(word("profile.built_in")), menuButton).italic();
+            rows.add(row.id("profile/" + name)
+                    .chosen(config.enabled() && name.equals(config.activeProfileName()))
+                    .opens(() -> session.store.edit(now -> now.withState(new Config.State(true, name)))));
         }
         Popup paste = Popup.pasteChecked(word("profile.import"), word("profile.paste"), this::load);
         return Page.of(Block.list(rows)).bottom(Block.bar(Button.of(word("profile.add"), this::add).icon(Icon.PLUS),
@@ -64,14 +71,14 @@ final class ProfilePages {
 
     private static Config copied(Config config, String from) {
         String name = config.freeProfileName(from + ProfileNames.COPY);
-        return config.withProfile(config.profiles().get(from).renamed(name)).withActiveProfile(name);
+        return config.withProfile(config.profiles().get(from).renamed(name)).withState(new Config.State(true, name));
     }
 
     private void add() {
         session.store.edit(config -> {
             String name = config.freeProfileName(Config.normalizeName(word("profile.my").get()));
             return config.withProfile(new Profile(name, Collections.<Category, CategorySettings>emptyMap(), Profile.defaultToggles()))
-                    .withActiveProfile(name);
+                    .withState(new Config.State(true, name));
         });
     }
 
@@ -102,7 +109,7 @@ final class ProfilePages {
         try {
             if (text.trim().isEmpty()) throw new IllegalArgumentException("empty");
             Profile profile = session.mod.importProfile(text);
-            session.store.edit(config -> config.withImportedProfile(profile));
+            session.store.edit(config -> config.withImportedProfile(profile).withEnabled(true));
             return null;
         } catch (IllegalArgumentException e) {
             return word("profile.no_profile");

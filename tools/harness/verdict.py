@@ -52,6 +52,10 @@ class Loader(StrEnum):
         return self is Loader.QUILT
 
 
+# Suites whose commands never trigger an atlas repaint (mod starts disabled).
+NO_REPAINT_SUITES = frozenset({"mod-list"})
+
+
 @dataclass(frozen=True)
 class Expectations:
     hooks: tuple[str, ...]
@@ -59,11 +63,17 @@ class Expectations:
     loader: Loader = Loader.FABRIC
     renderer_mod: bool = False
     shader_pack: bool = False
+    repaints: bool = True
+
+
+def expects_repaint(suites: Iterable[str]) -> bool:
+    named = [suite.removesuffix(".txt") for suite in suites if not suite.startswith("scene-")]
+    return not named or any(suite not in NO_REPAINT_SUITES for suite in named)
 
 
 def required_hooks(target: Target, renderer_mod: bool, suites: Iterable[str] = ()) -> tuple[str, ...]:
     hooks = LEGACY_HOOKS if target.legacy else RENDERER_MOD_HOOKS if renderer_mod else MODERN_HOOKS
-    return hooks + tuple(hook for suite in suites for hook in SUITE_HOOKS.get(suite, ()))
+    return hooks + tuple(hook for suite in suites for hook in SUITE_HOOKS.get(suite.removesuffix(".txt"), ()))
 
 
 def size_text(size: tuple[int, int] | None) -> str:
@@ -101,7 +111,7 @@ def game_log_failures(evidence: Evidence, expected: Expectations) -> list[str]:
         failures.append("the mod table of the game log does not have the release jar of Albedo")
     if "Albedo ready" not in game:
         failures.append("the game log does not have 'Albedo ready'")
-    if not REPAINTED.search(game):
+    if expected.repaints and not REPAINTED.search(game):
         failures.append("the game log does not have 'Repainted N textures'")
     # Without a renderer mod, textures must repaint in place; a full reload masks upload failures in screenshots.
     if not expected.renderer_mod:

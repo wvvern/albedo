@@ -57,6 +57,7 @@ def images_of(command: str, present: Iterable[str]) -> tuple[list[str], bool]:
         found = [image] if image in present else []
         return found, bool(found)
     if name == FRAMES and len(arguments) >= 2:
-        found = sorted(image for image in present if image.startswith(f"{arguments[1]}-") and image.endswith(".png"))
+        pattern = re.compile(rf"^{re.escape(arguments[1])}-\d+\.png$")
+        found = sorted(image for image in present if pattern.match(image))
         return found, len(found) >= int(arguments[0])
     return [], True

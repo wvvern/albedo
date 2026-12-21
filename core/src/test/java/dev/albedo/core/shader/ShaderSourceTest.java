@@ -34,6 +34,26 @@ class ShaderSourceTest {
     }
 
     @Test
+    void chromaClassicSelectsChromaLevelOnlyForPlainUniformGlsl130Plus() throws IOException {
+        String raw = ShaderSource.read("core/chroma_classic.fsh");
+        assertTrue(raw.contains("uniform int ChromaLevel;"));
+        assertTrue(raw.contains("texelFetch(s, ivec2(gl_FragCoord.xy), ChromaLevel)"));
+        assertTrue(raw.contains("#ifdef ALBEDO_PLAIN_UNIFORMS"));
+        assertTrue(raw.contains("uniform vec2 ChromaSize;"));
+        for (ShaderSource.Dialect d : new ShaderSource.Dialect[]{ShaderSource.Dialect.FIXED_130, ShaderSource.Dialect.UNIFORMS_150}) {
+            assertTrue(d.header().contains("ALBEDO_PLAIN_UNIFORMS"), d.name());
+        }
+        for (ShaderSource.Dialect d : new ShaderSource.Dialect[]{
+            ShaderSource.Dialect.BLOCKS_330,
+            ShaderSource.Dialect.BLOCKS_330_REVERSED,
+            ShaderSource.Dialect.BLOCKS_330_REVERSED_ZERO_TO_ONE,
+        }) {
+            assertFalse(d.header().contains("ALBEDO_PLAIN_UNIFORMS"), d.name());
+        }
+        assertFalse(ShaderSource.Dialect.FIXED_120.header().contains("#version 130"));
+    }
+
+    @Test
     void aMissingFileIsAnError() {
         assertThrows(IOException.class, () -> ShaderSource.read("core/none.fsh"));
         assertThrows(IOException.class, () -> ShaderSource.readInclude("minecraft:projection.glsl"));

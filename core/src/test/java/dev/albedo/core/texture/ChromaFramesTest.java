@@ -33,6 +33,7 @@ class ChromaFramesTest {
     private int stops;
     private int warnings;
     private int failTexture;
+    private boolean failCreate;
 
     private final ChromaFrames.Host host = new ChromaFrames.Host() {
         @Override public boolean running() { return running; }
@@ -84,6 +85,7 @@ class ChromaFramesTest {
         @Override public ChromaFrames.Size size(Atlas a) { return a.size; }
 
         @Override public ChromaFrames.Target<Atlas> create(Atlas a, ChromaFrames.Size size) {
+            if (failCreate) throw new IllegalStateException("incomplete framebuffer");
             events.add("create " + a.texture);
             return new Target(a.texture);
         }
@@ -208,6 +210,23 @@ class ChromaFramesTest {
         start();
         assertEquals(Collections.singletonList("close 1"), events);
         assertFalse(frames.moving());
+    }
+
+    @Test
+    void aCreateFailureLatchesBrokenWithoutCallingTargetMethods() {
+        failCreate = true;
+        start();
+        assertTrue(frames.broken());
+        assertFalse(frames.gpuHue());
+        assertFalse(frames.moving());
+        assertEquals(1, stops);
+        assertEquals(1, warnings);
+        assertEquals(Collections.emptyList(), events);
+        failCreate = false;
+        start();
+        frames.frameEnd();
+        assertEquals(Collections.singletonList("drawn"), events);
+        assertEquals(1, stops);
     }
 
     @Test

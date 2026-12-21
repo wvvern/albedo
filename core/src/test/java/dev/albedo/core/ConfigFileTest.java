@@ -43,19 +43,19 @@ class ConfigFileTest {
         assertEquals(Config.defaults(), file.loadOrCreate());
         assertEquals("{ not json", read(configJson()), "a read changes nothing");
         assertFalse(Files.exists(first));
-        Config off = Config.defaults().withEnabled(false);
-        assertTrue(file.save(off));
-        assertTrue(file.save(off));
+        Config on = Config.defaults().withEnabled(true);
+        assertTrue(file.save(on));
+        assertTrue(file.save(on));
         assertEquals("{ not json", read(first));
         assertFalse(Files.exists(second), "one copy for one file");
-        assertEquals(off, file().loadOrCreate());
+        assertEquals(on, file().loadOrCreate());
 
         write("{ \"enabled\": true");
         touch(-10000);
-        assertTrue(file.save(off));
+        assertTrue(file.save(on));
         assertEquals("{ not json", read(first), "an older copy stays");
         assertEquals("{ \"enabled\": true", read(second));
-        assertEquals(off, file.load());
+        assertEquals(on, file.load());
     }
 
     @Test
@@ -139,7 +139,7 @@ class ConfigFileTest {
     void aChangeOnDiskThatAFailedSaveFindsIsStillRead() throws IOException {
         ConfigFile file = file();
         Config c = file.loadOrCreate();
-        write("{ \"enabled\": false }");
+        write("{ \"enabled\": true }");
         touch(-10000);
         File folder = configJson().getParent().toFile(), json = configJson().toFile();
         assumeTrue(folder.setWritable(false) && json.setWritable(false) && !Files.isWritable(configJson()), "the root user writes everywhere");
@@ -158,11 +158,11 @@ class ConfigFileTest {
         Path folder = configJson().getParent();
         assumeTrue(folder.toFile().setWritable(false) && !Files.isWritable(folder), "the root user writes everywhere");
         try {
-            assertTrue(file.save(c.withEnabled(false)));
+            assertTrue(file.save(c.withEnabled(true)));
         } finally {
             assertTrue(folder.toFile().setWritable(true));
         }
-        assertFalse(file.load().enabled());
+        assertTrue(file.load().enabled());
     }
 
     @Test
@@ -187,7 +187,7 @@ class ConfigFileTest {
     @Test
     void aSavedConfigLoadsAgain() throws IOException {
         ConfigFile file = file();
-        Config c = Config.defaults().withEnabled(false);
+        Config c = Config.defaults().withEnabled(true);
         file.save(c);
         assertFalse(file.changedOnDisk());
         assertEquals(c, file.load());
@@ -201,7 +201,7 @@ class ConfigFileTest {
         Files.write(target, new byte[0]);
         Files.createDirectories(configJson().getParent());
         Files.createSymbolicLink(configJson(), target);
-        Config c = Config.defaults().withEnabled(false);
+        Config c = Config.defaults().withEnabled(true);
         file().save(c);
         assertTrue(Files.isSymbolicLink(configJson()));
         assertEquals(c, ConfigCodec.decode(read(target)));
@@ -222,7 +222,7 @@ class ConfigFileTest {
         ConfigFile file = file();
         file.loadOrCreate();
         Files.createDirectories(dir.resolve("albedo/config.json.tmp/full"));
-        Config c = Config.defaults().withEnabled(false);
+        Config c = Config.defaults().withEnabled(true);
         file.save(c);
         assertEquals(c, file.load());
     }
