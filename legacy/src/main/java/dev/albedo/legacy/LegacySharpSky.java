@@ -12,13 +12,14 @@ import net.minecraft.client.renderer.GlStateManager;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.ContextCapabilities;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GLContext;
 
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
+import java.nio.IntBuffer;
 
 final class LegacySharpSky {
     private static final SkyProgram.Uniform[] UNIFORMS = SkyProgram.Uniform.values();
@@ -56,15 +57,12 @@ final class LegacySharpSky {
             color = uniform("ColorModulator");
         }
 
-        void use(Block block, int termTexture, float brightness) {
+        void use(Block block, float brightness) {
             GL20.glUseProgram(id());
             for (int i = 0; i < parts.length; i++) GL20.glUniform4(parts[i], block.parts[i]);
             // GlStateManager.color has no effect on a program, so the brightness is a uniform.
             GL20.glUniform4f(color, brightness, brightness, brightness, 1f);
             GL20.glUniform1i(terms, 0);
-            // Unit 1 holds the lightmap, so the terms go on unit 0.
-            GlStateManager.setActiveTexture(GL13.GL_TEXTURE0);
-            GlStateManager.bindTexture(termTexture);
         }
     }
 
@@ -106,6 +104,7 @@ final class LegacySharpSky {
 
     private static final Block BLOCK = new Block();
     private static final TermTexture TERMS = new TermTexture();
+    private static final IntBuffer COLOR_MASK = BufferUtils.createIntBuffer(16);
 
     private LegacySharpSky() {}
 
@@ -126,21 +125,43 @@ final class LegacySharpSky {
 
     static void draw(Prepared sky, int sphere, float brightness) {
         int programBefore = LegacyGl.currentProgram();
-        try {
-            sky.program.use(BLOCK.set(sky.block), sky.terms, brightness);
-            GlStateManager.enableDepth();
-            GlStateManager.depthFunc(GL11.GL_LEQUAL);
-            GlStateManager.depthMask(false);
-            GlStateManager.enableBlend();
-            GlStateManager.blendFunc(GL11.GL_ONE, GL11.GL_ONE);
-            GlStateManager.disableCull();
-            GlStateManager.callList(sphere);
-        } finally {
-            GlStateManager.enableCull();
-            GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-            GlStateManager.disableBlend();
-            LegacyGl.restoreProgram(programBefore);
-        }
+        boolean depthBefore = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        int depthFuncBefore = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
+        boolean depthMaskBefore = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+        COLOR_MASK.clear();
+        GL11.glGetInteger(GL11.GL_COLOR_WRITEMASK, COLOR_MASK);
+        boolean maskR = COLOR_MASK.get(0) != 0, maskG = COLOR_MASK.get(1) != 0, maskB = COLOR_MASK.get(2) != 0, maskA = COLOR_MASK.get(3) != 0;
+        boolean blendBefore = GL11.glIsEnabled(GL11.GL_BLEND);
+        int srcRgb = GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB);
+        int dstRgb = GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
+        int srcAlpha = GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
+        int dstAlpha = GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA);
+        boolean cullBefore = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        LegacyGl.withTexture0(sky.terms, () -> {
+            try {
+                sky.program.use(BLOCK.set(sky.block), brightness);
+                GlStateManager.enableDepth();
+                GlStateManager.depthFunc(GL11.GL_LEQUAL);
+                GlStateManager.depthMask(false);
+                GlStateManager.colorMask(true, true, true, true);
+                GlStateManager.enableBlend();
+                GlStateManager.tryBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE);
+                GlStateManager.disableCull();
+                GlStateManager.callList(sphere);
+            } finally {
+                if (cullBefore) GlStateManager.enableCull();
+                else GlStateManager.disableCull();
+                GlStateManager.tryBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
+                if (blendBefore) GlStateManager.enableBlend();
+                else GlStateManager.disableBlend();
+                GlStateManager.colorMask(maskR, maskG, maskB, maskA);
+                GlStateManager.depthMask(depthMaskBefore);
+                GlStateManager.depthFunc(depthFuncBefore);
+                if (depthBefore) GlStateManager.enableDepth();
+                else GlStateManager.disableDepth();
+                LegacyGl.restoreProgram(programBefore);
+            }
+        });
     }
 
     static int uploadTerms(SkyImage img) {

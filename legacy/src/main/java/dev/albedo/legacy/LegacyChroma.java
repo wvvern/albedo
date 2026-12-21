@@ -87,7 +87,7 @@ public final class LegacyChroma {
 
         @Override
         public ChromaFrames.Size size(AbstractTexture texture) {
-            return LegacyChromaTarget.sizeOf(program == null ? 0 : program.framebuffer(), texture);
+            return LegacyChromaTarget.sizeOf(texture);
         }
 
         @Override

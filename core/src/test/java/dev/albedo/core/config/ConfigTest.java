@@ -17,7 +17,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ConfigTest {
     @Test
     void editingOperations() {
-        Config c = Config.defaults();
+        Config fresh = Config.defaults();
+        assertFalse(fresh.enabled());
+        assertEquals("blue-hour", fresh.activeProfileName());
+        assertEquals("bedwars", fresh.profileNameAt(1));
+        assertEquals("prismatic", fresh.profileNameAt(-1));
+        assertEquals(fresh, ConfigCodec.decode(ConfigCodec.encode(fresh)));
+
+        Config c = fresh.withEnabled(true).withActiveProfile("quake-white");
         assertEquals("quake-black", c.profileNameAt(1));
         assertEquals("october", c.profileNameAt(-1));
         assertEquals(c, ConfigCodec.decode(ConfigCodec.encode(c)));

@@ -39,6 +39,9 @@ class ConfigCodecTest {
         Config c = ConfigCodec.decode("{ \"enabled\": null, \"activeProfile\": null, \"keys\": { \"toggle\": null },"
                 + " \"profiles\": { \"x\": { \"fullbright\": null, \"blocks\": { \"mode\": null, \"detail\": null } } } }");
         assertTrue(c.enabled());
+        assertEquals(Config.DEFAULT_PROFILE, c.activeProfileName());
+        assertTrue(ConfigCodec.decode("{}").enabled());
+        assertFalse(ConfigCodec.decode(ConfigCodec.encode(Config.defaults())).enabled());
         assertEquals(Config.KeyBinds.DEFAULT, c.keys());
         assertEquals(Appearance.ORIGINAL.detail(), c.profiles().get("x").get(Category.BLOCKS).appearance().detail());
     }
@@ -79,8 +82,8 @@ class ConfigCodecTest {
 
         Config twice = Config.defaults().withImportedProfile(imported).withImportedProfile(imported);
         assertEquals("mine-2", twice.activeProfileName(), "an import never replaces a profile");
-        assertEquals(Config.defaults().profiles().get("quake-white"),
-                Config.defaults().withImportedProfile(Config.defaults().activeProfile()).profiles().get("quake-white"));
+        assertEquals(Config.defaults().profiles().get("blue-hour"),
+                Config.defaults().withImportedProfile(Config.defaults().activeProfile()).profiles().get("blue-hour"));
 
         String[][] bad = {
             {"{ \"enabled\": true }", "not an Albedo profile"},

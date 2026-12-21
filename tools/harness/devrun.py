@@ -95,10 +95,12 @@ def gradle_properties(target: Target, harness: Path, options: RunOptions) -> dic
 
 
 def expectations(target: Target, options: RunOptions) -> Expectations:
+    suites = options.suites(target)
     return Expectations(
-        hooks=verdict.required_hooks(target, bool(options.compat), options.suites(target)),
+        hooks=verdict.required_hooks(target, bool(options.compat), suites),
         backend=options.forced_backend(target),
         loader=options.loader,
         renderer_mod=bool(options.compat),
         shader_pack=bool(options.shader_pack) and options.shader_mod(target) is not None,
+        repaints=verdict.expects_repaint(suites),
     )

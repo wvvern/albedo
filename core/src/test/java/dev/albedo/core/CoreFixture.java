@@ -2,6 +2,7 @@ package dev.albedo.core;
 
 import dev.albedo.core.config.Config;
 import dev.albedo.core.config.ConfigCodec;
+import dev.albedo.core.config.Presets;
 import dev.albedo.core.texture.TextureStore;
 
 import java.io.File;
@@ -78,8 +79,7 @@ public final class CoreFixture {
     }
 
     public static Config withOwnProfile() {
-        Config c = Config.defaults();
-        return c.withImportedProfile(c.activeProfile().renamed("test"));
+        return Config.defaults().withEnabled(true).withImportedProfile(Presets.all().get("quake-white").renamed("test"));
     }
 
     public static Config saved() throws IOException {

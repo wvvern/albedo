@@ -302,7 +302,9 @@ public final class Albedo {
 
     public void turn(boolean on) { choose(new Config.State(on, effective.activeProfileName())); }
 
-    private void cycleProfile() { choose(new Config.State(true, effective.profileNameAt(1))); }
+    public void cycleProfile() {
+        choose(new Config.State(true, effective.enabled() ? effective.profileNameAt(1) : effective.activeProfileName()));
+    }
 
     private void choose(Config.State next) {
         boolean open = held;

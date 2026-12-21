@@ -112,7 +112,8 @@ public final class Writer {
         if (letter.isEmpty()) return;
         int quarters = Math.round(x * SHIFTS), shift = Math.floorMod(quarters, SHIFTS);
         long key = Images.key(Images.LETTER, weight.ordinal(), shift, code);
-        Letters.Picture picture = pictures.computeIfAbsent(key, unknown -> Letters.draw(letter, weight.size * pen.scale, (float) shift / SHIFTS));
+        Letters.Picture picture = pictures.computeIfAbsent(key,
+            unknown -> Letters.draw(letter, weight.size * pen.scale, (float) shift / SHIFTS, weight.italic));
         Spot spot = pen.images.spot(key, picture.width, picture.height, () -> picture.mask);
         pen.images.part(target, spot, Math.floorDiv(quarters, SHIFTS) + picture.x, baseline + picture.y, argb);
     }

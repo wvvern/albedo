@@ -77,22 +77,24 @@ class AlbedoPagesTest {
 
     private static SkyLayer top() { return sky().layers().get(sky().layers().size() - 1); }
 
-    private static void use(String profile) { albedo.settings().edit(c -> c.withActiveProfile(profile)); }
+    private static void use(String profile) { albedo.settings().edit(c -> c.withEnabled(true).withActiveProfile(profile)); }
 
     private List<String> ids() { return ids(menu); }
 
     @Test
     void aChangeOfABuiltInProfileMakesACopyAndUndoTakesItAway() {
-        menu.choose("blocks.style", "Tint");
-        assertEquals("quake-white-custom", albedo.config().activeProfileName());
-        assertEquals("New profile: My Quake White", menu.said);
-        assertEquals(Appearance.Mode.RECOLOR, now().get(Category.BLOCKS).style());
+        menu.choose("blocks.style", "Flat");
+        assertTrue(albedo.config().enabled());
+        assertEquals("blue-hour-custom", albedo.config().activeProfileName());
+        assertEquals("New profile: My Blue Hour", menu.said);
+        assertEquals(Appearance.Mode.SOLID, now().get(Category.BLOCKS).style());
         menu.undo();
         assertEquals(Config.defaults(), albedo.config());
     }
 
     @Test
     void theWorldWaitsForTheEndOfTheMenu() {
+        use("quake-white");
         menu.choose("blocks.style", "Tint");
         platform.resetCounters();
         menu.set("blocks.detail", 0.0);
@@ -104,6 +106,7 @@ class AlbedoPagesTest {
 
     @Test
     void onlyRowsThatDoSomethingAreThere() {
+        use("quake-white");
         assertTrue(menu.has("blocks.color") && menu.has("blocks.opacity") && menu.has("blocks.see_through"), "glass has see-through parts");
         assertEquals(Arrays.asList("blocks.style", "blocks.biome_colors"), ids(menu.choose("blocks.style", "Vanilla")), "they are off");
         assertEquals(Arrays.asList("blocks.style"), ids(menu.set("blocks.biome_colors", true)));
@@ -270,6 +273,7 @@ class AlbedoPagesTest {
 
     @Test
     void emptyUnloadedCategoryDoesNotOfferBlankPatternAdd() {
+        use("quake-white");
         menu.open("mobs/exceptions").press("empty", "Add group");
         assertEquals("No loaded textures", menu.page().blocks.get(0).text.get());
         assertTrue(menu.row("empty").controls.isEmpty());
@@ -302,6 +306,7 @@ class AlbedoPagesTest {
 
     @Test
     void aReadyMadeSkyBecomesNamedCustomAndCanBeRenamedAndDeleted() {
+        use("quake-white");
         menu.open("sky").choose("sky.style", "Custom");
         assertEquals(Arrays.asList("Sky", "Sun and horizon", "Turning", "Clouds and rain"), menu.tabs());
         menu.press("sky.design", "Galaxy");
@@ -430,6 +435,63 @@ class AlbedoPagesTest {
     }
 
     @Test
+    void freshInstanceStartsOffWithNoneChosenAndBuiltInsMarked() {
+        assertFalse(albedo.config().enabled());
+        assertEquals("blue-hour", albedo.config().activeProfileName());
+        menu.open("profiles");
+        RowData off = menu.row("profile.off");
+        assertEquals("None (Vanilla)", off.name.get());
+        assertTrue(off.chosen);
+        assertFalse(off.italic);
+        RowData builtIn = menu.row("profile/blue-hour");
+        assertFalse(builtIn.chosen);
+        assertTrue(builtIn.italic);
+        assertTrue(builtIn.controls.stream().anyMatch(
+                c -> c instanceof ControlData && ((ControlData) c).name != null && "Built-in".equals(((ControlData) c).name.get())));
+        menu.press("albedo.profile.add", "New profile");
+        assertTrue(albedo.config().enabled());
+        RowData custom = menu.row("profile/my-profile");
+        assertTrue(custom.chosen);
+        assertFalse(custom.italic);
+        assertFalse(custom.controls.stream().anyMatch(
+                c -> c instanceof ControlData && ((ControlData) c).name != null && "Built-in".equals(((ControlData) c).name.get())));
+        assertFalse(menu.row("profile.off").chosen);
+        assertNull(menu.button("profile/my-profile", "Rename").popup().get().check().apply("off"));
+        assertNotEquals(menu.row("profile.off").id, menu.row("profile/off").id);
+    }
+
+    @Test
+    void profileActionsEnableAlbedoAndNoneTurnsItOff() {
+        menu.open("profiles").row("profile/blue-hour").open.run();
+        assertTrue(albedo.config().enabled());
+        assertEquals("blue-hour", albedo.config().activeProfileName());
+        menu.row("profile.off").open.run();
+        assertFalse(albedo.config().enabled());
+        assertEquals("blue-hour", albedo.config().activeProfileName());
+        menu.press("profile/pastel", "Copy");
+        assertTrue(albedo.config().enabled());
+        assertEquals("pastel-copy", albedo.config().activeProfileName());
+        menu.row("profile.off").open.run();
+        assertFalse(albedo.config().enabled());
+        menu.press("profile/pastel", "Export");
+        assertNull(menu.button("albedo.profile.add", "Import").popup().get().check().apply(platform.clipboard));
+        assertTrue(albedo.config().enabled());
+        assertEquals("pastel-2", albedo.config().activeProfileName());
+    }
+
+    @Test
+    void cycleProfileActivatesDefaultWhenOffAndNoOpEditStaysOff() {
+        menu.choose("blocks.style", "Tint");
+        assertFalse(albedo.config().enabled());
+        assertEquals("blue-hour", albedo.config().activeProfileName());
+        albedo.cycleProfile();
+        assertTrue(albedo.config().enabled());
+        assertEquals("blue-hour", albedo.config().activeProfileName());
+        albedo.cycleProfile();
+        assertEquals("bedwars", albedo.config().activeProfileName());
+    }
+
+    @Test
     void anExportedProfileCanBeImported() {
         menu.open("profiles").press("profile/pastel", "Export");
         assertEquals("Pastel copied and saved", menu.said);
@@ -445,7 +507,7 @@ class AlbedoPagesTest {
     void aServerGetsAProfileOrNoAlbedo() {
         CoreFixture.playOn("play.example.com");
         menu.open("servers").press("empty", "Add server");
-        assertEquals("quake-white", albedo.storedConfig().servers().get("play.example.com").profile());
+        assertEquals("blue-hour", albedo.storedConfig().servers().get("play.example.com").profile());
         assertEquals("server/0", menu.editing);
         menu.choose("server/0", "Albedo off");
         assertNull(albedo.storedConfig().servers().get("play.example.com").profile());
@@ -463,9 +525,9 @@ class AlbedoPagesTest {
 
     @Test
     void anEmptyRowOfAServerTakesANewProfileWhenItsOwnIsGone() {
-        menu.choose("blocks.style", "Tint").open("servers").press("empty", "Add server");
+        menu.choose("blocks.style", "Flat").open("servers").press("empty", "Add server");
         menu.page();
-        albedo.settings().edit(c -> c.withRenamedProfile("quake-white-custom", "other"));
+        albedo.settings().edit(c -> c.withRenamedProfile("blue-hour-custom", "other"));
         menu.set("server/0", "x.net");
         assertTrue(menu.has("server/0"), "the row stays while the player types in it");
         assertEquals("other", albedo.config().servers().get("x.net").profile());
@@ -487,7 +549,7 @@ class AlbedoPagesTest {
         use("quake-white");
         Config before = albedo.config();
         menu.open("servers").press("server/0", "Delete");
-        assertEquals("quake-white", albedo.config().activeProfileName());
+        assertEquals("blue-hour", albedo.config().activeProfileName());
         menu.undo();
         assertEquals(before, albedo.config());
         menu.undo();
@@ -506,12 +568,12 @@ class AlbedoPagesTest {
             if (profile == null) menu.press("server/0", "Delete");
             else menu.choose("server/0", ProfileNames.of(profile).get());
             assertNotEquals(before, albedo.config());
-            assertEquals(profile == null ? "quake-white" : profile, albedo.config().activeProfileName(), "it shows at once");
+            assertEquals(profile == null ? "blue-hour" : profile, albedo.config().activeProfileName(), "it shows at once");
             menu.undo();
             assertEquals(before, albedo.config());
             menu.undo();
             assertEquals("pastel", albedo.config().activeProfileName());
-            assertEquals("quake-white", albedo.storedConfig().activeProfileName());
+            assertEquals("blue-hour", albedo.storedConfig().activeProfileName());
         }
     }
 

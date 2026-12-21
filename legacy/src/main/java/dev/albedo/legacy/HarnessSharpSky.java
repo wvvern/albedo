@@ -31,13 +31,15 @@ final class HarnessSharpSky {
         GlStateManager.disableCull();
         GlStateManager.disableAlpha();
         int programBefore = LegacyGl.currentProgram();
-        long nanos;
-        try {
-            equirect.use(new LegacySharpSky.Block().set(d.block), texture, 1f);
-            nanos = timedDraws(d);
-        } finally {
-            LegacyGl.restoreProgram(programBefore);
-        }
+        long[] nanos = new long[1];
+        LegacyGl.withTexture0(texture, () -> {
+            try {
+                equirect.use(new LegacySharpSky.Block().set(d.block), 1f);
+                nanos[0] = timedDraws(d);
+            } finally {
+                LegacyGl.restoreProgram(programBefore);
+            }
+        });
         IntBuffer pixels = target.readBgra();
         GlStateManager.enableAlpha();
         GlStateManager.enableCull();
@@ -45,7 +47,7 @@ final class HarnessSharpSky {
         target.close();
         GlStateManager.deleteTexture(texture);
         int[] argb = GlReadback.argbTopDown(pixels, d.width, d.height);
-        done.accept(argb, nanos);
+        done.accept(argb, nanos[0]);
         return true;
     }
 

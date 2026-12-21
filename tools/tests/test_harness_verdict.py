@@ -81,8 +81,14 @@ class JudgeTest(unittest.TestCase):
     def test_zero_repainted_textures_fails(self):
         zero = replace(GOOD, game_log="[main] Albedo ready\n[main] Repainted 0 textures in 4 ms\n")
         self.assertEqual(["the game log does not have 'Repainted N textures'"], judge(zero, EXPECTED))
+        self.assertEqual([], judge(zero, replace(EXPECTED, repaints=False)))
         one = replace(GOOD, game_log="[main] Albedo ready\n[main] Repainted 1 textures in 4 ms\n")
         self.assertEqual([], judge(one, EXPECTED))
+        self.assertFalse(verdict.expects_repaint(["scene-modern", "mod-list"]))
+        self.assertFalse(verdict.expects_repaint(["scene-modern", "mod-list.txt"]))
+        self.assertTrue(verdict.expects_repaint(["scene-modern", "teams"]))
+        self.assertTrue(verdict.expects_repaint(["scene-modern", "shots"]))
+        self.assertTrue(verdict.expects_repaint(["scene-modern", "mod-list", "shots"]))
 
     def test_each_reload_reason_fails_once_with_no_renderer_mod(self):
         reasons = (

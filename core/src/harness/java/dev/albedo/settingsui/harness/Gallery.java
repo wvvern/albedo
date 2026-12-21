@@ -219,9 +219,10 @@ public final class Gallery implements InstalledMod {
                     all.edit(list -> with(list, next -> next.set(next.indexOf(each), name)));
                     return true;
                 })).icon(Icon.PENCIL);
-                rows.add(Row.of(Text.data(each), Button.more(rename, Button.of(word("Export"), () -> menu.say(word("Copied"))).icon(Icon.SHARE),
+                Row row = Row.of(Text.data(each), Button.more(rename, Button.of(word("Export"), () -> menu.say(word("Copied"))).icon(Icon.SHARE),
                     remove))
-                    .chosen(each.equals(current.get())).opens(() -> current.set(each)));
+                    .chosen(each.equals(current.get())).opens(() -> current.set(each));
+                rows.add(each.equals("Vanilla") ? row.italic() : row);
             }
             return Page.of(Block.list(rows)).bottom(Block.bar(
                 Button.of(word("New profile"), () -> all.edit(list -> with(list, next -> next.add("Profile " + made++)))).icon(Icon.PLUS),

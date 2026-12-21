@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class SkyCodecTest {
     private static Config withSky(CategorySettings sky) {
         Config c = Config.defaults();
-        Profile p = c.activeProfile().renamed("night").with(Category.SKY, sky);
+        Profile p = Presets.all().get("quake-white").renamed("night").with(Category.SKY, sky);
         return c.withImportedProfile(p);
     }
 

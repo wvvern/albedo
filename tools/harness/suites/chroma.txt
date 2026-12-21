@@ -23,6 +23,16 @@ run tp @p 0.5 ~2 5.5 180 4
 wait 40
 frames 6 c03-far
 wait 20
+# Prismatic uses edge-only Chroma across all mip levels; capture 30 frames spanning multiple ticks to verify distant-terrain stability.
+profile prismatic
+wait 40
+frames 30 c03-far-prismatic
+wait 20
+profile pastel
+effects blocks chroma 100 speed 100
+effects fluids chroma 100 speed 100
+effects items chroma 100 speed 100
+wait 40
 # Back to the place of the scene, from which the player falls to the ground next to the barrier on 1.8.9.
 run tp @p 0.5 ~ 4.5 180 12
 wait 60

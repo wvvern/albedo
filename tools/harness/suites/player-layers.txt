@@ -23,6 +23,7 @@ legacy: run replaceitem entity @e[type=ArmorStand] slot.armor.chest minecraft:di
 legacy: run replaceitem entity @e[type=Zombie] slot.armor.head minecraft:diamond_helmet
 legacy: run replaceitem entity @e[type=Zombie] slot.armor.chest minecraft:diamond_chestplate
 # The front view: F5 twice from first person.
+profile quake-white
 key F5
 key F5
 wait 40

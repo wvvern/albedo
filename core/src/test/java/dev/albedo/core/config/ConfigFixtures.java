@@ -9,7 +9,7 @@ public final class ConfigFixtures {
     }
 
     public static Config with(Category category, CategorySettings settings) {
-        Config c = Config.defaults();
+        Config c = Config.defaults().withEnabled(true).withActiveProfile("quake-white");
         return c.withProfile(c.activeProfile().with(category, settings));
     }
 

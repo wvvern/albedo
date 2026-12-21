@@ -29,6 +29,7 @@ final class GlChromaPass implements ChromaBackend {
     // copies, the second also for the draws, and an empty vertex array for the triangle.
     private static final class Program extends GlProgram {
         int turns;
+        int level;
         int readFbo;
         int drawFbo;
         int vertexArray;
@@ -40,6 +41,7 @@ final class GlChromaPass implements ChromaBackend {
         @Override
         void linked() {
             turns = uniform("ChromaTurns");
+            level = uniform("ChromaLevel");
             int previous = GlState.program();
             GlStateManager._glUseProgram(id());
             GL20.glUniform1i(uniform("AlbedoPristine"), 0);
@@ -60,22 +62,24 @@ final class GlChromaPass implements ChromaBackend {
 
     @Override
     public ChromaFrames.Size size(TextureAtlas atlas) {
-        ChromaFrames.Size size = sizeOf(atlas);
+        int id = glId(atlas);
+        if (id == 0) return null;
+        ChromaFrames.Size size = sizeOf(id);
         return size.present() ? size : null;
     }
 
-    // The width, height and number of mip levels of the GL texture of an atlas, on texture unit 0.
-    private static ChromaFrames.Size sizeOf(TextureAtlas atlas) {
-        int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+    // The width, height and number of mip levels of the GL texture of an atlas.
+    private static ChromaFrames.Size sizeOf(int texture) {
         int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        GlStateManager._bindTexture(glId(atlas));
-        int[] size = {GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH),
-            GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT),
-            GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL) + 1};
-        GlStateManager._bindTexture(previous);
-        GlStateManager._activeTexture(active);
-        return ChromaFrames.Size.clamped(size[0], size[1], size[2]);
+        if (previous != texture) GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+        try {
+            int width = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
+            int height = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
+            int levels = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL) + 1;
+            return ChromaFrames.Size.clamped(width, height, levels);
+        } finally {
+            if (previous != texture) GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
+        }
     }
 
     // The GL name of the texture of an atlas, or 0 while a reload has not made its GPU texture.
@@ -117,18 +121,28 @@ final class GlChromaPass implements ChromaBackend {
                 heights[level] = ChromaTexels.levelSize(size.height, level);
             }
             GlState saved = GlState.ofAll();
-            pristine = texture();
-            texels = texture();
-            saved.restore();
+            try {
+                pristine = texture();
+                texels = texture();
+                try {
+                    withLiveMipFilter(this::verifyComplete);
+                } catch (RuntimeException e) {
+                    close();
+                    throw e;
+                }
+            } finally {
+                saved.restore();
+            }
         }
 
-        // A texture with the mip levels of the atlas and no filter, whose base level each draw sets to the level it reads.
+        // A mipmap-complete texture with the mip levels of the atlas.
         private int texture() {
             int texture = GlStateManager._genTexture();
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);
             GlStateManager._bindTexture(texture);
-            GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+            GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST_MIPMAP_NEAREST);
             GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+            GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_BASE_LEVEL, 0);
             GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, widths.length - 1);
             for (int level = 0; level < widths.length; level++) {
                 GL11.glTexImage2D(GL11.GL_TEXTURE_2D, level, GL11.GL_RGBA8, widths[level], heights[level], 0, GL11.GL_RGBA,
@@ -140,34 +154,36 @@ final class GlChromaPass implements ChromaBackend {
         @Override
         public boolean sameTexture(TextureAtlas atlas) {
             // A reload or a change of the mip levels gives the atlas new storage under the same GL name.
-            return glId(atlas) == live && size.equals(sizeOf(atlas));
+            return glId(atlas) == live && size.equals(sizeOf(live));
         }
 
         @Override
         public void texels(ChromaTexels.Level[] levels) {
             GlState saved = GlState.ofAll();
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-            GlStateManager._bindTexture(texels);
-            GlStateManager._pixelStore(GL11.GL_UNPACK_ROW_LENGTH, 0);
-            GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_ROWS, 0);
-            GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_PIXELS, 0);
-            GlStateManager._pixelStore(GL11.GL_UNPACK_ALIGNMENT, 4);
-            for (int level = 0; level < widths.length; level++) {
-                ByteBuffer bytes = MemoryUtil.memAlloc(widths[level] * heights[level] * 4);
-                try {
-                    ChromaTexels.rgba(levels[level].texels, bytes);
-                    GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, level, 0, 0, widths[level], heights[level], GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, bytes);
-                } finally {
-                    MemoryUtil.memFree(bytes);
+            try {
+                GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+                GlStateManager._bindTexture(texels);
+                GlStateManager._pixelStore(GL11.GL_UNPACK_ROW_LENGTH, 0);
+                GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_ROWS, 0);
+                GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+                GlStateManager._pixelStore(GL11.GL_UNPACK_ALIGNMENT, 4);
+                for (int level = 0; level < widths.length; level++) {
+                    ByteBuffer bytes = MemoryUtil.memAlloc(widths[level] * heights[level] * 4);
+                    try {
+                        ChromaTexels.rgba(levels[level].texels, bytes);
+                        GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, level, 0, 0, widths[level], heights[level], GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, bytes);
+                    } finally {
+                        MemoryUtil.memFree(bytes);
+                    }
                 }
+            } finally {
+                saved.restore();
             }
-            saved.restore();
         }
 
         @Override
         public void recolor(float[] turns) {
-            GlState saved = GlState.ofAll();
-            try {
+            withLiveMips(() -> {
                 GlStateManager._disableBlend();
                 GlStateManager._disableDepthTest();
                 GlStateManager._disableScissorTest();
@@ -179,27 +195,71 @@ final class GlChromaPass implements ChromaBackend {
                 GL20.nglUniform4fv(PROGRAM.turns, Chroma.TURN_FLOATS / 4, MemoryUtil.memAddress(turnBytes));
                 GlStateManager._glBindVertexArray(PROGRAM.vertexArray);
                 GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, PROGRAM.drawFbo);
-                for (int level = 0; level < widths.length; level++) {
-                    GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, live, level);
-                    GlStateManager._viewport(0, 0, widths[level], heights[level]);
-                    baseLevel(GL13.GL_TEXTURE0, pristine, level);
-                    baseLevel(GL13.GL_TEXTURE1, texels, level);
-                    GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
+                GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+                GlStateManager._bindTexture(pristine);
+                GlStateManager._activeTexture(GL13.GL_TEXTURE1);
+                GlStateManager._bindTexture(texels);
+                try {
+                    for (int level = 0; level < widths.length; level++) {
+                        GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, live, level);
+                        GlStateManager._viewport(0, 0, widths[level], heights[level]);
+                        GL20.glUniform1i(PROGRAM.level, level);
+                        GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
+                    }
+                } finally {
+                    GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, 0, 0);
                 }
+            });
+        }
+
+        private void withLiveMips(Runnable work) {
+            GlState saved = GlState.ofAll();
+            try {
+                withLiveMipFilter(work);
             } finally {
-                GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, 0, 0);
-                // A framebuffer cannot read a level below the base level, so the copies need base level 0.
-                baseLevel(GL13.GL_TEXTURE1, texels, 0);
-                baseLevel(GL13.GL_TEXTURE0, pristine, 0);
                 saved.restore();
             }
         }
 
-        // Binds a texture to a unit with one level as its base level, which the shader reads with texelFetch at level 0.
-        private static void baseLevel(int unit, int texture, int level) {
-            GlStateManager._activeTexture(unit);
-            GlStateManager._bindTexture(texture);
-            GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_BASE_LEVEL, level);
+        private void withLiveMipFilter(Runnable work) {
+            if (widths.length <= 1) {
+                work.run();
+                return;
+            }
+            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+            GlStateManager._bindTexture(live);
+            int filter = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER);
+            if (filter != GL11.GL_NEAREST && filter != GL11.GL_LINEAR) {
+                work.run();
+                return;
+            }
+            GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST_MIPMAP_NEAREST);
+            try {
+                work.run();
+            } finally {
+                GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+                GlStateManager._bindTexture(live);
+                GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, filter);
+            }
+        }
+
+        private void verifyComplete() {
+            GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, PROGRAM.drawFbo);
+            try {
+                for (int texture : new int[]{live, pristine}) {
+                    for (int level = 0; level < widths.length; level++) {
+                        GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0,
+                                GL11.GL_TEXTURE_2D, texture, level);
+                        int status = GL30.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER);
+                        if (status != GL30.GL_FRAMEBUFFER_COMPLETE) {
+                            throw new IllegalStateException("Chroma framebuffer incomplete at mip " + level + ": 0x"
+                                    + Integer.toHexString(status));
+                        }
+                    }
+                }
+            } finally {
+                GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, 0, 0);
+            }
         }
 
         @Override
@@ -213,22 +273,24 @@ final class GlChromaPass implements ChromaBackend {
         }
 
         private void copyAll(int from, int to) {
-            GlState saved = GlState.ofAll();
-            GlStateManager._disableScissorTest();
-            for (int level = 0; level < widths.length; level++) copy(from, to, level);
-            saved.restore();
-        }
-
-        // Copies one mip level of a texture into the same level of a texture of the same size, through two framebuffers.
-        private void copy(int from, int to, int level) {
-            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, PROGRAM.readFbo);
-            GlStateManager._glFramebufferTexture2D(GL30.GL_READ_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, from, level);
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, PROGRAM.drawFbo);
-            GlStateManager._glFramebufferTexture2D(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, to, level);
-            int w = widths[level], h = heights[level];
-            GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
-            GlStateManager._glFramebufferTexture2D(GL30.GL_READ_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, 0, 0);
-            GlStateManager._glFramebufferTexture2D(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, 0, 0);
+            withLiveMips(() -> {
+                GlStateManager._disableScissorTest();
+                GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, PROGRAM.readFbo);
+                GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, PROGRAM.drawFbo);
+                try {
+                    for (int level = 0; level < widths.length; level++) {
+                        int w = widths[level], h = heights[level];
+                        GlStateManager._glFramebufferTexture2D(GL30.GL_READ_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0,
+                                GL11.GL_TEXTURE_2D, from, level);
+                        GlStateManager._glFramebufferTexture2D(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0,
+                                GL11.GL_TEXTURE_2D, to, level);
+                        GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
+                    }
+                } finally {
+                    GlStateManager._glFramebufferTexture2D(GL30.GL_READ_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, 0, 0);
+                    GlStateManager._glFramebufferTexture2D(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, 0, 0);
+                }
+            });
         }
 
         @Override

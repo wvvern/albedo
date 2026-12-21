@@ -20,7 +20,7 @@ public final class RowData implements Row {
     public Text subtitle, tip, disabledReason;
     public Icon icon;
     public Runnable open;
-    public boolean chosen, quiet, wrong;
+    public boolean chosen, quiet, wrong, italic;
     public List<RowData> inside;
     public Drawn drawn, sample;
     public IntFunction<Image> picture;
@@ -101,6 +101,12 @@ public final class RowData implements Row {
     @Override
     public Row wrong() {
         wrong = true;
+        return this;
+    }
+
+    @Override
+    public Row italic() {
+        italic = true;
         return this;
     }
 

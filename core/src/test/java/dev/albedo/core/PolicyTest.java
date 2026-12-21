@@ -50,7 +50,7 @@ class PolicyTest {
         assertTrue(p.shows(Toggle.SHADOWS), "toggles not mentioned keep their defaults");
         assertTrue(p.overridesSky());
         assertArrayEquals(new float[]{0f, 0f, 0f}, p.skyRgb(), 0f);
-        assertFalse(Policy.of(Config.defaults().withActiveProfile("minimal")).shows(Toggle.FULLBRIGHT));
+        assertFalse(Policy.of(Config.defaults().withEnabled(true).withActiveProfile("minimal")).shows(Toggle.FULLBRIGHT));
         assertFalse(Policy.DISABLED.shows(Toggle.FULLBRIGHT));
         assertEquals(Appearance.Mode.HIDDEN, p.appearanceFor(TextureClassifier.classify("minecraft:textures/environment/sun.png")).mode());
         assertEquals(Appearance.Mode.SOLID, p.appearanceFor(TextureClassifier.classify("minecraft:textures/environment/end_sky.png")).mode());
@@ -67,7 +67,7 @@ class PolicyTest {
 
     @Test
     void lightingAndShadowsDoNotChangeTextures() {
-        Config c = Config.defaults();
+        Config c = Config.defaults().withEnabled(true).withActiveProfile("quake-white");
         Rule ground = new Rule("Ground", Arrays.asList("dirt", "grass_block*", "gravel"), Appearance.solid(0xFF7A5C3A), false);
         CategorySettings blocks = c.activeProfile().get(Category.BLOCKS).withRules(Collections.singletonList(ground));
         Policy p = Policy.of(c);
@@ -81,7 +81,7 @@ class PolicyTest {
 
     @Test
     void shadingAndTheTintsOfBlocksAndFluidsChangeMeshes() {
-        Config c = Config.defaults();
+        Config c = Config.defaults().withEnabled(true).withActiveProfile("quake-white");
         Profile profile = c.activeProfile();
         Policy p = Policy.of(c);
         assertTrue(p.sameMeshes(Policy.of(c.withProfile(profile.with(Toggle.FULLBRIGHT, false)))));
@@ -95,7 +95,7 @@ class PolicyTest {
 
     @Test
     void foliageHidesPlantsButNotLeavesOrGrassBlocks() {
-        Policy hidden = Policy.of(Config.defaults()); // quake-white hides foliage
+        Policy hidden = Policy.of(Presets.all().get("quake-white"));
         for (String plant : new String[]{"block/short_grass", "block/tall_grass_top", "block/poppy", "block/oak_sapling",
                 "block/large_fern_bottom", "blocks/tallgrass", "blocks/flower_rose", "blocks/double_plant_grass_top"}) {
             assertEquals(Appearance.Mode.HIDDEN, hidden.appearanceFor(TextureClassifier.classify("minecraft:" + plant)).mode(), plant);
@@ -103,7 +103,7 @@ class PolicyTest {
         for (String block : new String[]{"block/grass_block_top", "block/oak_leaves", "blocks/grass_side", "block/stone"}) {
             assertNotEquals(Appearance.Mode.HIDDEN, hidden.appearanceFor(TextureClassifier.classify("minecraft:" + block)).mode(), block);
         }
-        Policy shown = Policy.of(Config.defaults().withActiveProfile("minimal"));
+        Policy shown = Policy.of(Presets.all().get("minimal"));
         assertEquals(Appearance.Mode.AVERAGE, shown.appearanceFor(TextureClassifier.classify("minecraft:block/poppy")).mode());
         assertTrue(shown.shows(Toggle.SHADING));
     }
@@ -156,7 +156,7 @@ class PolicyTest {
 
     @Test
     void shaderPackYieldsSkyFogAndCelestialsWhileKeepingBlockRecoloring() {
-        Profile flat = Config.defaults().activeProfile(); // quake-white has SOLID sky
+        Profile flat = Presets.all().get("quake-white");
         Policy noShader = Policy.of(flat, false);
         Policy withShader = Policy.of(flat, true);
         assertEquals(Policy.SkyStyle.FLAT, noShader.skyStyle());

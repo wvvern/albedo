@@ -75,7 +75,10 @@ def run_variant(variant: str, target: Target, release: Path, options: OptiFineOp
     evidence = session.read_evidence(finished.harness, finished.launch.log, game, finished.hung)
     has_optifine = variant != "none" or options.mods is not None
     shader_expected = bool(options.shader_pack) and has_optifine
-    failures = verdict.judge(evidence, Expectations(hooks=(), renderer_mod=has_optifine, shader_pack=shader_expected))
+    failures = verdict.judge(
+        evidence,
+        Expectations(hooks=(), renderer_mod=has_optifine, shader_pack=shader_expected, repaints=verdict.expects_repaint(suites)),
+    )
     result = "FAIL" if failures else "PASS"
     summary = [
         result,

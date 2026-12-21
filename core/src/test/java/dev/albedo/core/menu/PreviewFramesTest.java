@@ -64,7 +64,7 @@ class PreviewFramesTest {
     private static Config withException(Config c) {
         Profile p = c.withActiveProfile("blue-hour").activeProfile();
         CategorySettings blocks = p.get(Category.BLOCKS).withRules(Arrays.asList(ExceptionsTest.rule("Stone", "stone")));
-        return c.withImportedProfile(p.with(Category.BLOCKS, blocks).renamed("test"));
+        return c.withImportedProfile(p.with(Category.BLOCKS, blocks).renamed("test")).withEnabled(true);
     }
 
     private int[] pixels() {

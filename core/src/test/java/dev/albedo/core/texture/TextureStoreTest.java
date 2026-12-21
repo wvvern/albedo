@@ -5,7 +5,7 @@ import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.Policy;
 import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.Chroma;
-import dev.albedo.core.config.Config;
+import dev.albedo.core.config.Presets;
 import dev.albedo.core.config.Rule;
 import dev.albedo.core.texture.TextureFixtures.FakeUpload;
 import dev.albedo.core.texture.TextureFixtures.GpuUpload;
@@ -519,7 +519,7 @@ class TextureStoreTest {
         String grass = "minecraft:textures/colormap/grass.png";
         store.record(grass, Layout.of(grass), new PixelBuffer.Heap(2, 1, game), TextureStore.intoArray(game),
                 Collections.singletonList(Appearance.ORIGINAL));
-        assertEquals(1, store.repaint(Policy.of(Config.defaults())).repainted);
+        assertEquals(1, store.repaint(Policy.of(Presets.all().get("quake-white"))).repainted);
         assertArrayEquals(new int[]{WHITE, WHITE}, game, "quake-white removes biome tint");
     }
 }
