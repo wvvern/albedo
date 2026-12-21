@@ -1,6 +1,6 @@
 {
-  "version": "v0.2.0-2-g46ff304",
-  "commit": "46ff30493e06e0f3157d7383d17bd9d972185d43",
+  "version": "v0.2.1",
+  "commit": "cca9207fe2b9fa946e7dd64227e99da58b2aef14",
   "files": {
     "core/src/harness/java/dev/albedo/settingsui/harness/Gallery.java": "430fa3f7a2ca0daba923a51857873d3df8931aabcb227aa33c26c137027d80e5",
     "core/src/harness/java/dev/albedo/settingsui/harness/MenuCommands.java": "bea527d5b361312e02ec0d7f83deff2f53e7f7ba2795545b99f0d98a71ac19ae",
@@ -41,7 +41,7 @@
     "core/src/main/java/dev/albedo/settingsui/internal/draw/Writer.java": "09c00b1631d7bfec210839894c64df91557fa54ea8988c738bb71e920d855ee2",
     "core/src/main/java/dev/albedo/settingsui/internal/meet/Family.java": "4a74e0c6436bcb69de9681d7a491479794e4bbe12c6027ee12f2e42f89a2501f",
     "core/src/main/java/dev/albedo/settingsui/internal/meet/KeyPress.java": "f256c3414a9877073c771acf5729d9e8235b7e53584dd81b3497c942555c3603",
-    "core/src/main/java/dev/albedo/settingsui/internal/meet/Meeting.java": "7580e266e0b49ebecca3fcea043d2719b57cc3273c10a4fbe580496302299f0d",
+    "core/src/main/java/dev/albedo/settingsui/internal/meet/Meeting.java": "34535b773e02c45a09c57784f756f58cbae5724acc7b6db7837bee96e97feb70",
     "core/src/main/java/dev/albedo/settingsui/internal/meet/SharedPlace.java": "7647078572513ce119d63c5189bdc8d801aae0577c421d3835c6f5c3a335f3aa",
     "core/src/main/java/dev/albedo/settingsui/internal/menu/Blocks.java": "30e095fd6d49bbfc6231bd94ef3980fb2d5739013b7b8bffee69e2f9faec6e5a",
     "core/src/main/java/dev/albedo/settingsui/internal/menu/ColorPicker.java": "fab56c0cefb751eb758cfb19d165f71bd810f12ac08ad1f1ca8cb3b39b706eab",
