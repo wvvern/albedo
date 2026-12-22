@@ -115,7 +115,7 @@ final class SkyPages {
         } else {
             designRow = Row.of(word("sky.design"), pick, saveAs.small(Icon.COPY));
         }
-        Value<SkyRender> quality = session.store.part(Config::skyRender, Config::withSkyRender).withBase(() -> SkyRender.SHARP);
+        Value<SkyRender> quality = session.store.part(Config::skyRender, Config::withSkyRender).withBase(() -> SkyRender.DEFAULT);
         Row qualityRow = Row.of(word("sky.quality"),
                 Control.choice(quality, Arrays.asList(SkyRender.values()), v -> Text.of(Texts.value(v)))).id("sky.quality");
         return Block.card(styleRow, designRow.id("sky.design"), qualityRow);

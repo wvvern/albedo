@@ -120,25 +120,25 @@ class ConfigTest {
     @Test
     void skyRenderPersistsAcrossEditsAndDoesNotForkBuiltInProfiles() {
         Config fresh = Config.defaults();
-        assertEquals(SkyRender.SHARP, fresh.skyRender());
-        Config fast8k = fresh.withSkyRender(SkyRender.FAST_8K);
-        assertEquals(SkyRender.FAST_8K, fast8k.skyRender());
-        assertEquals("blue-hour", fast8k.activeProfileName());
-        assertTrue(fast8k.customProfiles().isEmpty());
-        assertFalse(fresh.equals(fast8k));
-        assertEquals(SkyRender.FAST_8K, fast8k.withActiveProfile("pastel").skyRender());
-        assertEquals(SkyRender.FAST_8K, fast8k.withEnabled(true).skyRender());
-        assertEquals(SkyRender.FAST_8K, fast8k.withKeys(new Config.KeyBinds("G", "H")).skyRender());
-        assertEquals(SkyRender.FAST_8K, fast8k.withServer(new ServerRule("a.net", "minimal")).skyRender());
-        assertEquals(SkyRender.FAST_8K, fast8k.withoutServer("a.net").skyRender());
-        Config custom = fast8k.withProfile(fast8k.activeProfile().with(Toggle.SHADOWS, false));
-        assertEquals(SkyRender.FAST_8K, custom.skyRender());
-        assertEquals(SkyRender.FAST_8K, custom.withRenamedProfile(custom.activeProfileName(), "mine").skyRender());
-        assertEquals(SkyRender.FAST_8K, custom.withoutProfile(custom.activeProfileName()).skyRender());
-        assertEquals(fast8k, ConfigCodec.decode(ConfigCodec.encode(fast8k)));
-        assertTrue(Policy.of(fresh.withEnabled(true)).sameTextures(Policy.of(fast8k.withEnabled(true))));
-        assertTrue(Policy.of(fresh.withEnabled(true)).sameMeshes(Policy.of(fast8k.withEnabled(true))));
-        assertEquals(SkyRender.FAST_8K, Policy.of(fast8k.withEnabled(true)).skyRender());
+        assertEquals(SkyRender.FAST_8K, fresh.skyRender());
+        Config sharp = fresh.withSkyRender(SkyRender.SHARP);
+        assertEquals(SkyRender.SHARP, sharp.skyRender());
+        assertEquals("blue-hour", sharp.activeProfileName());
+        assertTrue(sharp.customProfiles().isEmpty());
+        assertFalse(fresh.equals(sharp));
+        assertEquals(SkyRender.SHARP, sharp.withActiveProfile("pastel").skyRender());
+        assertEquals(SkyRender.SHARP, sharp.withEnabled(true).skyRender());
+        assertEquals(SkyRender.SHARP, sharp.withKeys(new Config.KeyBinds("G", "H")).skyRender());
+        assertEquals(SkyRender.SHARP, sharp.withServer(new ServerRule("a.net", "minimal")).skyRender());
+        assertEquals(SkyRender.SHARP, sharp.withoutServer("a.net").skyRender());
+        Config custom = sharp.withProfile(sharp.activeProfile().with(Toggle.SHADOWS, false));
+        assertEquals(SkyRender.SHARP, custom.skyRender());
+        assertEquals(SkyRender.SHARP, custom.withRenamedProfile(custom.activeProfileName(), "mine").skyRender());
+        assertEquals(SkyRender.SHARP, custom.withoutProfile(custom.activeProfileName()).skyRender());
+        assertEquals(sharp, ConfigCodec.decode(ConfigCodec.encode(sharp)));
+        assertTrue(Policy.of(fresh.withEnabled(true)).sameTextures(Policy.of(sharp.withEnabled(true))));
+        assertTrue(Policy.of(fresh.withEnabled(true)).sameMeshes(Policy.of(sharp.withEnabled(true))));
+        assertEquals(SkyRender.SHARP, Policy.of(sharp.withEnabled(true)).skyRender());
     }
 
     private static Appearance look(CategorySettings settings, String id) {

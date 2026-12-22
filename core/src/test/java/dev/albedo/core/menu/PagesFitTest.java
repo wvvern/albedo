@@ -77,7 +77,7 @@ class PagesFitTest {
             measure(pages.get(i), width, problems);
         }
         assertTrue(pages.size() > 20, pages.toString());
-        albedo.settings().edit(c -> full(c).withSkyRender(SkyRender.FAST_8K));
+        albedo.settings().edit(c -> full(c).withSkyRender(SkyRender.SHARP));
         menu.open(Albedo.MOD_ID, "sky");
         measure(Arrays.asList("sky"), width, problems);
         menu.open(Albedo.MOD_ID, "sky", "lights");

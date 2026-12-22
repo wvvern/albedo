@@ -615,29 +615,30 @@ class AlbedoPagesTest {
         menu.open("sky");
         List<String> skyIds = ids();
         assertTrue(skyIds.indexOf("sky.quality") == skyIds.indexOf("sky.design") + 1, skyIds.toString());
-        menu.choose("sky.quality", "Fast 8K");
         assertEquals(SkyRender.FAST_8K, albedo.config().skyRender());
-        assertEquals("blue-hour", albedo.config().activeProfileName());
-        assertNull(menu.said);
-        assertTrue(menu.control("sky.quality").value().isChanged());
+        assertFalse(menu.control("sky.quality").value().isChanged());
 
         menu.open("sky/lights");
         assertFalse(menu.has("sky.quality"));
         assertFalse(menu.has("sky.rays"));
 
-        menu.open("sky").choose("sky.quality", "Sharp");
+        menu.open("sky").choose("sky.quality", "Shader");
+        assertEquals(SkyRender.SHARP, albedo.config().skyRender());
+        assertEquals("blue-hour", albedo.config().activeProfileName());
+        assertNull(menu.said);
+        assertTrue(menu.control("sky.quality").value().isChanged());
+
         menu.open("sky/lights");
         assertTrue(menu.has("sky.rays"));
 
-        menu.open("sky").choose("sky.quality", "Fast 8K");
         menu.open("profiles").row("profile/october").open.run();
-        assertEquals(SkyRender.FAST_8K, albedo.config().skyRender());
+        assertEquals(SkyRender.SHARP, albedo.config().skyRender());
 
         menu.open("sky");
         menu.control("sky.quality").value().reset();
-        assertEquals(SkyRender.SHARP, albedo.config().skyRender());
-        menu.undo();
         assertEquals(SkyRender.FAST_8K, albedo.config().skyRender());
+        menu.undo();
+        assertEquals(SkyRender.SHARP, albedo.config().skyRender());
     }
 
     @Test

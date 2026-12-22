@@ -7,6 +7,7 @@ profile minimal
 run time set 6000
 wait 40
 sky dusk
+skyrender sharp
 wait 160
 # The wall of glass and leaves of the scene in front of the sharp sky and of the baked sky, with the time of the sky held.
 skyclock 0

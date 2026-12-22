@@ -102,7 +102,7 @@ public final class Presets {
         Chroma edges = new Chroma(47, Chroma.MAX_SPEED, 59, Chroma.DEFAULT_BRIGHTNESS, true);
         return white.renamed("prismatic")
                 .with(Category.BLOCKS, blocks.withAppearance(blocks.appearance().withEffects(0, 0, edges)))
-                .with(Category.SKY, plain(Appearance.of(Appearance.Mode.LAYERS), false).withSky(SkyPresets.DUSK));
+                .with(Category.SKY, plain(Appearance.of(Appearance.Mode.LAYERS), false).withSky(SkyPresets.METEORS));
     }
 
     private static Profile theme(String name) {
