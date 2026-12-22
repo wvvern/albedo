@@ -95,7 +95,7 @@ class ProfileSettingsTest {
         Profile prismatic = Presets.all().get("prismatic");
         assertTrue(working(prismatic, "blocks").contains("blocks.rainbow_on"));
         assertTrue(working(prismatic, "sky").contains("sky.turning"));
-        assertFalse(working(prismatic, "sky").contains("sky.speed"), "Dusk stands still");
+        assertTrue(working(prismatic, "sky").contains("sky.speed"), "Meteors turns by default");
     }
 
     private static Skies.Choice choice(Profile p, Skies.Kind kind, String name) {
@@ -146,6 +146,6 @@ class ProfileSettingsTest {
                 assertEquals(sky.design(), p.get(Category.SKY).sky(), sky.key() + " after " + before.key());
             }
         }
-        for (Skies.Choice c : Skies.of(Presets.all().get("prismatic"))) assertNotEquals(Skies.Kind.BASE, c.kind(), "Dusk is there once");
+        for (Skies.Choice c : Skies.of(Presets.all().get("prismatic"))) assertNotEquals(Skies.Kind.BASE, c.kind(), "Meteors is there once");
     }
 }

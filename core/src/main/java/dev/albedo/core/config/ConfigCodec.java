@@ -118,7 +118,7 @@ public final class ConfigCodec {
             report.accept(newer(FORMAT_KEY, (int) ((Number) number).doubleValue()));
         }
         boolean hasSkyRender = root.has("skyRender");
-        SkyRender skyRender = root.choice("skyRender", SkyRender.SHARP);
+        SkyRender skyRender = root.choice("skyRender", SkyRender.DEFAULT);
         Fields keys = root.object("keys");
         Config.KeyBinds binds = Config.KeyBinds.DEFAULT;
         if (keys != null) {
@@ -159,9 +159,9 @@ public final class ConfigCodec {
         SkyRender activeLegacy = legacy.get(key);
         if (activeLegacy != null) return activeLegacy;
         Profile activeProf = profiles.getOrDefault(key, Presets.all().get(key));
-        if (activeProf != null && activeProf.get(Category.SKY).style() == Appearance.Mode.LAYERS) return SkyRender.SHARP;
-        for (SkyRender r : legacy.values()) if (r != SkyRender.SHARP) return r;
-        return SkyRender.SHARP;
+        if (activeProf != null && activeProf.get(Category.SKY).style() == Appearance.Mode.LAYERS) return SkyRender.DEFAULT;
+        for (SkyRender r : legacy.values()) if (r != SkyRender.DEFAULT) return r;
+        return SkyRender.DEFAULT;
     }
 
     private static void decodeServer(Map<String, ServerRule> out, Fields servers, String server, Set<String> profiles) {
@@ -320,7 +320,7 @@ public final class ConfigCodec {
         Map<String, Object> root = new LinkedHashMap<String, Object>();
         root.put("enabled", config.enabled());
         root.put("activeProfile", config.activeProfileName());
-        if (config.skyRender() != SkyRender.SHARP) root.put("skyRender", config.skyRender().key());
+        if (config.skyRender() != SkyRender.DEFAULT) root.put("skyRender", config.skyRender().key());
         Map<String, Object> keys = new LinkedHashMap<String, Object>();
         keys.put(TOGGLE_KEY, config.keys().toggle);
         keys.put(CYCLE_KEY, config.keys().cycleProfile);

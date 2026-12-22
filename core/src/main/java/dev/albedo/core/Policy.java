@@ -19,7 +19,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class Policy {
-    public static final Policy DISABLED = new Policy(null, false, SkyRender.SHARP);
+    public static final Policy DISABLED = new Policy(null, false, SkyRender.DEFAULT);
 
     private final Profile profile; // null when disabled
     private final boolean shaderPack;
@@ -45,7 +45,7 @@ public final class Policy {
     }
 
     public static Policy of(Profile profile, boolean shaderPack) {
-        return new Policy(profile, shaderPack, SkyRender.SHARP);
+        return new Policy(profile, shaderPack, SkyRender.DEFAULT);
     }
 
     public enum SkyStyle {

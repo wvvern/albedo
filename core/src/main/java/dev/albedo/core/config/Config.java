@@ -76,7 +76,7 @@ public final class Config {
     }
 
     public Config(boolean enabled, String activeProfile, KeyBinds keys, Map<String, Profile> profiles, Collection<ServerRule> servers) {
-        this(enabled, activeProfile, keys, profiles, servers, SkyRender.SHARP);
+        this(enabled, activeProfile, keys, profiles, servers, SkyRender.DEFAULT);
     }
 
     public Config(boolean enabled, String activeProfile, KeyBinds keys, Map<String, Profile> profiles, Collection<ServerRule> servers,

@@ -82,10 +82,10 @@ class KeptTest {
         Config c = read("{'skyRender': 'ultra', 'activeProfile': 'x', 'profiles': {'x': {'sky': {'mode': 'layers', 'render': 'fast',"
                 + " 'layers': [{'id': 1, 'kind': 'stars'}]}}}}");
         assertEquals(1, problems.size(), problems.toString());
-        assertEquals(SkyRender.SHARP, c.skyRender());
+        assertEquals(SkyRender.FAST_8K, c.skyRender());
         assertEquals("ultra", at(c, "skyRender"));
-        Config edited = ConfigCodec.settled(c.withSkyRender(SkyRender.FAST_8K));
-        assertEquals("fast_8k", at(edited, "skyRender"));
+        Config edited = ConfigCodec.settled(c.withSkyRender(SkyRender.SHARP));
+        assertEquals("sharp", at(edited, "skyRender"));
     }
 
     @Test
