@@ -7,6 +7,7 @@ import dev.albedo.core.texture.ChromaFrames;
 
 import java.util.Map;
 
+/** Calls for the in-game tests. In a release jar nothing implements them, and each one is empty. */
 public interface DevHooks {
     DevHooks NONE = new DevHooks() {};
 

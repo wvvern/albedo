@@ -9,6 +9,8 @@ import java.util.Map;
 
 public final class Json {
     private static final int MAX_DEPTH = 64;
+    // BigDecimal hangs on a number with a million digits.
+    private static final int MOST_DIGITS = 100;
 
     private final String s;
     private int i;
@@ -111,6 +113,7 @@ public final class Json {
     private Number number() {
         int start = i;
         while (i < s.length() && "+-0123456789.eE".indexOf(s.charAt(i)) >= 0) i++;
+        if (i - start > MOST_DIGITS) throw error("a number with more than " + MOST_DIGITS + " characters");
         try {
             BigDecimal exact = new BigDecimal(s.substring(start, i));
             double d = exact.doubleValue();

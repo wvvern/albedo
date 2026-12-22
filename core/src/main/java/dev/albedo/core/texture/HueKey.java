@@ -15,6 +15,7 @@ final class HueKey {
 
     static double turns(String id) {
         String s = of(id);
+        // FNV-1a hash of the name, so that a texture has the same hue in each session.
         int h = 0x811C9DC5;
         for (int i = 0; i < s.length(); i++) {
             h ^= s.charAt(i);

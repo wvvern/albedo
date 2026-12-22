@@ -1,6 +1,7 @@
 package dev.albedo.modern;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import dev.albedo.core.LogText;
 import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.Platform;
 import dev.albedo.settingsui.game.SettingsMenu;
@@ -61,9 +62,9 @@ final class ModernPlatform implements Platform {
         return mc != null && mc.gameDirectory != null ? new File(mc.gameDirectory, "config") : new File("config");
     }
 
-    @Override public void info(String message) { LOG.info(message); }
+    @Override public void info(String message) { LOG.info(LogText.plain(message)); }
 
-    @Override public void warn(String message, Throwable error) { LOG.warn(message, error); }
+    @Override public void warn(String message, Throwable error) { LOG.warn(LogText.plain(message), error); }
 
     @Override
     public void reloadResources() {
@@ -134,11 +135,6 @@ final class ModernPlatform implements Platform {
         Minecraft mc = Minecraft.getInstance();
         ServerData data = mc.getCurrentServer();
         return mc.level == null || mc.isLocalServer() || data == null ? null : data.ip;
-    }
-
-    @Override
-    public String clipboard() {
-        return Minecraft.getInstance().keyboardHandler.getClipboard();
     }
 
     @Override

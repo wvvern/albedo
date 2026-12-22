@@ -3,10 +3,13 @@ package dev.albedo.core;
 import dev.albedo.core.config.ConfigCodec;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
+
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GlobTest {
@@ -29,5 +32,24 @@ class GlobTest {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> ConfigCodec.decode(
                 "{ \"profiles\": { \"x\": { \"particles\": { \"groups\": [ { \"match\": \"/(open/\" } ] } } } }"));
         assertTrue(e.getMessage().contains("not a valid pattern"), e.getMessage());
+    }
+
+    @Test
+    void globsMatchTheWholeName() {
+        String[][] match = {{"*", ""}, {"a*", "a"}, {"*a*b", "xaaybb"}, {"a?c", "abc"}, {"**", "x"}, {"a*b*c", "abbbc"}};
+        String[][] no = {{"a?", "a"}, {"a*b", "abc"}, {"", "a"}, {"a", ""}, {"a.c", "abc"}};
+        for (String[] m : match) assertTrue(Glob.compile(m[0]).matches(m[1]), m[0] + " " + m[1]);
+        for (String[] m : no) assertFalse(Glob.compile(m[0]).matches(m[1]), m[0] + " " + m[1]);
+    }
+
+    @Test
+    void aSharedPatternCannotHangTheGame() {
+        String id = "minecraft:textures/block/polished_blackstone_brick_wall_side_tall.png";
+        StringBuilder many = new StringBuilder();
+        for (int i = 0; i < 14; i++) many.append("*?");
+        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {
+            assertFalse(Glob.compile(many + "*0").matches(id));
+            assertFalse(Glob.compile("/^([a-z_/]+)+$/").matches(id));
+        });
     }
 }

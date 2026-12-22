@@ -12,6 +12,8 @@ import java.util.Set;
 
 public final class Config {
     public static final String DEFAULT_PROFILE = "blue-hour";
+    public static final int MOST_NAME = 32;
+
     public static final class KeyBinds {
         public enum Action { TOGGLE, CYCLE_PROFILE }
 

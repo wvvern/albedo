@@ -32,7 +32,5 @@ public interface Platform {
 
     String currentServer();
 
-    String clipboard();
-
     void setClipboard(String text);
 }

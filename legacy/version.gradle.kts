@@ -92,6 +92,8 @@ tasks.withType(JavaCompile::class) {
 }
 
 tasks.withType(org.gradle.jvm.tasks.Jar::class) {
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
     archiveBaseName.set("$modid-forge")
     manifest.attributes.run {
         this["FMLCorePluginContainsFMLMod"] = "true"

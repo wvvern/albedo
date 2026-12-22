@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
+/** Reads the state of an installed OptiFine, which has no public API, so it looks the names up. */
 final class OptiFine {
     private enum ShadersState {
         OFF,
