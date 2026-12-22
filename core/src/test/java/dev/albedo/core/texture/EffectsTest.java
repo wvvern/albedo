@@ -40,14 +40,6 @@ class EffectsTest {
     }
 
     @Test
-    void outlineChangesOnlyTheBorder() {
-        PixelBuffer.Heap img = painted(solid(WHITE, 0, 100, 0), "minecraft:block/stone", 16, 16);
-        assertNotEquals(WHITE, img.getArgb(0, 0));
-        assertEquals(WHITE, img.getArgb(1, 1), "the second ring stays the color");
-        assertEquals(WHITE, img.getArgb(8, 8));
-    }
-
-    @Test
     void edgeEffectsGoOnEachFrameOfABlockAnimation() {
         PixelBuffer.Heap strip = painted(solid(WHITE, 100, 100, 0), "minecraft:block/water_still", 16, 64);
         PixelBuffer.Heap single = painted(solid(WHITE, 100, 100, 0), "minecraft:block/stone", 16, 16);

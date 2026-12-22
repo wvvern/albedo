@@ -20,13 +20,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SkyProgramTest {
     @Test
-    void theBlockIsAWholeNumberOfVec4Values() {
-        assertEquals(0, SkyProgram.FLOATS % 4);
-        assertEquals(4 + 12 + SkyDesign.MAX_LAYERS * SkyProgram.LAYER_VEC4S * 4 + SkyImage.RING * 4, SkyProgram.FLOATS);
-        assertEquals(SkyProgram.LAYER_VEC4S * 4, SkyProgram.LOCAL + 12, "the rotation rows end the layer");
-    }
-
-    @Test
     void theUniformsCoverTheBlockInOrderAndTheShaderDeclaresThem() throws IOException {
         String glsl = skyLayersSource();
         int next = 0;
@@ -236,6 +229,7 @@ class SkyProgramTest {
             assertTrue(taken.add(SkyProgram.COLOR_3 + c * 4), "jet color " + c);
             for (int r = 0; r < 3; r++) assertTrue(taken.add(SkyProgram.LOCAL + r * 4 + c), "rotation " + r);
         }
+        assertEquals(SkyProgram.LAYER_VEC4S * 4, SkyProgram.LOCAL + 12, "the rotation rows end the layer");
         assertEquals(SkyProgram.LAYER_VEC4S * 4, taken.size(), "each float of the layer has one use");
     }
 

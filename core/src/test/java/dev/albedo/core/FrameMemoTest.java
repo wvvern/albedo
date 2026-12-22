@@ -27,13 +27,12 @@ class FrameMemoTest {
     }
 
     @Test
-    void aCrowdLargerThanAFrameStartsAgain() {
+    void aCrowdLargerThanTheMemoStartsItAgain() {
         AtomicInteger asked = new AtomicInteger();
-        FrameMemo<Object, Object> memo = new FrameMemo<Object, Object>(o -> {
-            asked.incrementAndGet();
-            return o;
-        });
+        FrameMemo<Object, Integer> memo = new FrameMemo<Object, Integer>(o -> asked.incrementAndGet());
+        Object first = new Object();
+        memo.get(first);
         for (int i = 0; i < 5000; i++) memo.get(new Object());
-        assertEquals(5000, asked.get());
+        assertEquals(5002, memo.get(first));
     }
 }

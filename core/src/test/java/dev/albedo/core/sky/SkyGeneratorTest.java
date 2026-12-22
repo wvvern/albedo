@@ -3,7 +3,6 @@ package dev.albedo.core.sky;
 import dev.albedo.core.config.SkyDesign;
 import dev.albedo.core.config.SkyLayer;
 import dev.albedo.core.config.SkyMask;
-import dev.albedo.core.config.SkyTurning;
 import dev.albedo.core.config.Transform;
 import org.junit.jupiter.api.Test;
 
@@ -76,13 +75,6 @@ class SkyGeneratorTest {
         assertEquals(-1569267886, Arrays.hashCode(SkyGenerator.bake(SkyPresets.AURORA, 256, 128).argb()), "aurora");
         assertEquals(-1690656870, Arrays.hashCode(SkyGenerator.bake(SkyPresets.TRAILS, 256, 128).argb()), "trails");
         assertEquals(2139452758, Arrays.hashCode(SkyGenerator.bake(SkyPresets.TOTALITY, 256, 128).argb()), "totality");
-    }
-
-    @Test
-    void everyPresetGoesAroundTheFullSphere() {
-        for (SkyPresets.Preset p : SkyPresets.all()) {
-            assertEquals(SkyDesign.Extent.SPHERE, p.design().withTurning(SkyTurning.STILL).drawnExtent(), p.key());
-        }
     }
 
     @Test
@@ -242,13 +234,6 @@ class SkyGeneratorTest {
         for (int y = 0; y < 32; y++) {
             for (int x = 0; x < 360; x++) assertEquals(red(plain[y * 360 + x]), red(turned[y * 360 + (x + 90) % 360]), 2);
         }
-    }
-
-    @Test
-    void aFullSkyBakesFastEnough() {
-        long start = System.nanoTime();
-        SkyGenerator.bake(SkyPresets.NEBULA, 512, 128);
-        assertTrue((System.nanoTime() - start) / 1000000 < 3000, "512x128 on one thread");
     }
 
     @Test

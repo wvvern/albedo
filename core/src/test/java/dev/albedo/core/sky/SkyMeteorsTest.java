@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 
 import static dev.albedo.core.sky.SkyFixtures.direction;
 import static dev.albedo.core.sky.SkyFixtures.glslFloat;
@@ -40,20 +42,9 @@ class SkyMeteorsTest {
     }
 
     @Test
-    void theSameSlotGivesTheSameMeteor() {
-        int slot = 0;
-        while (SkyMeteors.of(PROGRAM.block(), LAYER, slot, 0) == null) slot++;
-        SkyMeteors.Meteor a = SkyMeteors.of(PROGRAM.block(), LAYER, slot, 0), b = SkyMeteors.of(PROGRAM.block(), LAYER, slot, 0);
-        assertEquals(a.birth, b.birth);
-        assertArrayEquals(a.start, b.start);
-        assertArrayEquals(a.motion, b.motion);
-        SkyMeteors.Meteor other = SkyMeteors.of(PROGRAM.block(), LAYER, slot + 1000, 0);
-        assertTrue(other == null || other.start[0] != a.start[0], "another slot gives another meteor");
-    }
-
-    @Test
-    void theMeteorsInTheSkyGoOnAcrossTheWrapOfTheClock() {
+    void eachSlotHasItsOwnMeteorAlsoAcrossTheWrapOfTheClock() {
         int period = SkyMeteors.PERIOD_SLOTS, found = 0;
+        Set<Float> starts = new HashSet<Float>();
         assertEquals(SkyClock.PERIOD_MS / 1000, period * (long) SkyMeteors.SLOT, "the slots fill one period of the clock");
         for (int back = 1; back <= 600; back++) {
             for (int channel = 0; channel < SkyMeteors.CHANNELS; channel++) {
@@ -62,6 +53,7 @@ class SkyMeteorsTest {
                 assertEquals(before == null, after == null, "slot " + -back + " has the meteor of slot " + (period - back));
                 if (before == null) continue;
                 found++;
+                assertTrue(starts.add(before.start[0]), "another slot gives another meteor");
                 assertEquals(before.birth - period * SkyMeteors.SLOT, after.birth, 1e-3f);
                 assertArrayEquals(before.start, after.start);
                 assertArrayEquals(before.motion, after.motion);

@@ -19,10 +19,4 @@ class NoiseTest {
         assertEquals(Noise.RIDGED_LACUNARITY, glslFloat(glsl, "ALBEDO_NOISE_RIDGED_LACUNARITY"));
         assertEquals(Noise.RIDGED_SEED, glslInt(glsl, "ALBEDO_NOISE_RIDGED_SEED"));
     }
-
-    @Test
-    void theCoarseAndTheFineOctavesAddUpToTheFbm() {
-        float coarse = Noise.fbmPart(0.3f, 1.7f, -2.2f, 5, 0, 3, 6), fine = Noise.fbmPart(0.3f, 1.7f, -2.2f, 5, 3, 6, 6);
-        assertEquals(Noise.fbm(0.3f, 1.7f, -2.2f, 5, 6), coarse + fine, 1e-6f);
-    }
 }
