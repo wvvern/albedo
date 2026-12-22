@@ -26,7 +26,7 @@ class ConfigTest {
 
         Config c = fresh.withEnabled(true).withActiveProfile("quake-white");
         assertEquals("quake-black", c.profileNameAt(1));
-        assertEquals("october", c.profileNameAt(-1));
+        assertEquals("totality", c.profileNameAt(-1));
         assertEquals(c, ConfigCodec.decode(ConfigCodec.encode(c)));
 
         Rule ground = new Rule("Ground", Arrays.asList("dirt", "grass_block*", "gravel"), Appearance.solid(0xFF7A5C3A), false);

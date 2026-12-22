@@ -1,6 +1,8 @@
 package dev.albedo.core.sky;
 
 final class SkyMath {
+    static final float PI = (float) Math.PI, TAU = 2 * PI;
+
     private SkyMath() {
     }
 
@@ -19,6 +21,18 @@ final class SkyMath {
 
     static float clamp01(float v) {
         return v < 0 ? 0 : v > 1 ? 1 : v;
+    }
+
+    static float exp(float v) {
+        return (float) Math.exp(v);
+    }
+
+    static float length(float x, float y) {
+        return (float) Math.sqrt(x * x + y * y);
+    }
+
+    static float fract(float v) {
+        return v - (float) Math.floor(v);
     }
 
     static double clamp(double v, double lo, double hi) {

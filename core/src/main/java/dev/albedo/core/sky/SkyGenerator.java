@@ -291,6 +291,7 @@ public final class SkyGenerator {
             case STARS: stars(l, p, out); break;
             case DEEP_FIELD: DeepField.sample(l.block, l.index, p, grid.texel, out); break;
             case AURORA: Aurora.sample(l.block, l.index, p, grid.texel, out); break;
+            case ECLIPSE: Eclipse.sample(l.block, l.index, p, grid.texel, 0, out); break;
             default: out[3] = 0; // only the sky shader draws the meteors
         }
     }

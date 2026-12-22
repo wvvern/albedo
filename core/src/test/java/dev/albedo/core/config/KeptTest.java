@@ -130,10 +130,11 @@ class KeptTest {
             }
             assertEquals(expected, c.profiles().get(name + "-custom"));
         }
-        for (SkyPresets.Preset p : SkyPresets.all()) {
-            boolean dusk = p.key().equals("dusk");
-            String name = dusk ? "evening-walk" : "sky-" + p.key();
-            SkyDesign then = dusk ? p.design().withLight(SkyDesign.Light.DAY_NIGHT).withCelestial(SkyDesign.Celestial.SHOW) : p.design();
+        for (String key : new String[]{"dusk", "nebula", "galaxy", "meteors", "aurora", "trails"}) {
+            boolean dusk = key.equals("dusk");
+            String name = dusk ? "evening-walk" : "sky-" + key;
+            SkyDesign now = SkyPresets.byName(key);
+            SkyDesign then = dusk ? now.withLight(SkyDesign.Light.DAY_NIGHT).withCelestial(SkyDesign.Celestial.SHOW) : now;
             assertEquals(then, c.profiles().get(name).get(Category.SKY).sky(), name);
         }
     }

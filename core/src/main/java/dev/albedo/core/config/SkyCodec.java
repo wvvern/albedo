@@ -5,7 +5,6 @@ import dev.albedo.core.Colors;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
-import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,16 +20,19 @@ final class SkyCodec {
     static final String OWN = "ownSkies", OWN_AT = "ownSkyAt";
     private static final List<String> TURNING_KEYS = Arrays.asList("amount", "speed", "clock", "height", "direction", "pole", "trails",
             "trailLight");
-    private static final List<String> LAYER_KEYS = Arrays.asList("id", "kind", "blend", "opacity", "output", "mask", "color1", "color2",
-            "color3", "amount", "height", "tilt", "dust", "jets", "detail", "motion", "seed", "speed", "length", "shower", "twinkle",
-            "pulse", "transform");
+    private static final List<String> LAYER_KEYS = layerKeys();
     private static final String MASK = "mask";
     private static final List<String> MASK_KEYS = Arrays.asList("layer", "mode");
-    private static final Set<SkyLayer.Param> OPTIONAL_PARAMS =
-            EnumSet.of(SkyLayer.Param.TWINKLE, SkyLayer.Param.PULSE, SkyLayer.Param.DETAIL, SkyLayer.Param.MOTION);
     private static final List<String> TRANSFORM_KEYS = keys(Arrays.asList(Transform.Axis.values()));
 
     private SkyCodec() {}
+
+    private static List<String> layerKeys() {
+        List<String> out = new ArrayList<String>(Arrays.asList("id", "kind", "blend", "opacity", "output", "mask"));
+        for (SkyLayer.Param p : SkyLayer.Param.values()) out.add(p.key);
+        out.add("transform");
+        return out;
+    }
 
     static SkyDesign decode(Fields category, boolean layersStyle, Consumer<SkyRender> legacyRender) {
         if (!layersStyle) {
@@ -207,7 +209,7 @@ final class SkyCodec {
             m.put(MASK, mask);
         }
         for (SkyLayer.Param p : l.kind().params()) {
-            if (OPTIONAL_PARAMS.contains(p) && l.param(p) == 0) continue;
+            if (l.param(p) == 0 && l.kind().defaultValue(p) == 0) continue;
             m.put(p.key, p.isColor() ? (Object) Colors.format(l.param(p)) : l.param(p));
         }
         Map<String, Object> t = new LinkedHashMap<String, Object>();

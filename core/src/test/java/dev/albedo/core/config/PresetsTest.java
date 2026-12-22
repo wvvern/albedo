@@ -2,6 +2,7 @@ package dev.albedo.core.config;
 
 import dev.albedo.core.Category;
 import dev.albedo.core.ModFiles;
+import dev.albedo.core.sky.SkyPresets;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -40,6 +41,11 @@ class PresetsTest {
         assertEquals(null, Presets.baseOf(old.renamed("mine")));
         assertEquals(null, Presets.baseOf(old.renamed("mine").withBase("gone")));
         assertEquals(Presets.all().get("pastel"), Presets.baseOf(old.withBase("pastel")), "the note counts more than the name");
+    }
+
+    @Test
+    void theTotalityThemeHasTheReadyMadeSkyOfTheSameName() {
+        assertEquals(SkyPresets.TOTALITY, Presets.all().get("totality").get(Category.SKY).sky());
     }
 
     @Test

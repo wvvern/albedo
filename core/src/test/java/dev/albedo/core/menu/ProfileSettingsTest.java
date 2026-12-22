@@ -146,6 +146,10 @@ class ProfileSettingsTest {
                 assertEquals(sky.design(), p.get(Category.SKY).sky(), sky.key() + " after " + before.key());
             }
         }
-        for (Skies.Choice c : Skies.of(Presets.all().get("prismatic"))) assertNotEquals(Skies.Kind.BASE, c.kind(), "Meteors is there once");
+        for (String name : new String[]{"prismatic", "totality"}) {
+            Profile p = Presets.all().get(name);
+            assertEquals(Skies.Kind.READY, Skies.chosen(p).kind(), name);
+            for (Skies.Choice c : Skies.of(p)) assertNotEquals(Skies.Kind.BASE, c.kind(), "the sky of " + name + " is there once");
+        }
     }
 }

@@ -178,6 +178,8 @@ vec4 albedoFractal(int layer, vec3 p, vec4 field, int flags) {
 
 #include <albedo:sky_aurora.glsl>
 
+#include <albedo:sky_eclipse.glsl>
+
 vec3 albedoBlend(int blend, vec3 b, vec3 v, float k) {
     if (blend == ALBEDO_BLEND_ADD) return b + v * k;
     if (blend == ALBEDO_BLEND_SCREEN) {

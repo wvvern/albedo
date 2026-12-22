@@ -166,4 +166,17 @@ sky aurora
 wait 160
 skycompare
 wait 40
+# The eclipse of Totality, which covers the stars behind it. Yaw 0 and pitch -36 look at the moon.
+sky totality
+wait 160
+run tp @p 0 3000 0 0 -36
+wait 40
+screenshot sharp-19-totality-on-fov30
+skycompare
+wait 40
+skytime
+wait 40
+skyrender fast
+wait 160
+screenshot sharp-20-totality-off-fov30
 quit

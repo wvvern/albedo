@@ -1,0 +1,572 @@
+{
+  "albedoProfile": 1,
+  "name": "totality",
+  "profile": {
+    "blocks": {
+      "mode": "recolor",
+      "color": "#5C6874",
+      "keepLight": 35,
+      "removeTint": true,
+      "groups": [
+        {
+          "name": "Redstone dust",
+          "match": "redstone_dust*",
+          "color": "#E0402E",
+          "detail": 60,
+          "keepLight": 0
+        },
+        {
+          "name": "Beds",
+          "match": "/^bed_(head|feet|down)|_bed_(head|foot)_|^straw_bed/",
+          "mode": "original"
+        },
+        {
+          "name": "Lamps",
+          "match": "/^(glowstone|redstone_lamp_on|shroomlight|ochre_froglight.*)$/",
+          "color": "#FFC362",
+          "keepColors": 60,
+          "keepLight": 25
+        },
+        {
+          "name": "Flames",
+          "match": "/^(torch(_on)?|copper_torch|(.*copper_)?lantern|pumpkin_face_on|jack_o_lantern|campfire_fire|campfire_log_lit|(.*_)?candle_lit|.*copper_bulb_lit.*)$/",
+          "mode": "original"
+        },
+        {
+          "name": "Signals",
+          "match": "/^(tnt_.*|(mob_)?spawner|trial_spawner.*|vault_.*|(nether_)?portal|end_portal_frame_eye|endframe_eye|magma|fire_(0|1|layer_.)|soul_.*(fire|torch|lantern).*|sea_lantern|.*froglight.*|end_rod|beacon|glow_lichen|cave_vines_(plant_)?lit|crying_obsidian|respawn_anchor_top|cactus_.*|sweet_berry_.*|wither_rose|powder_snow|cobweb|web|redstone_block|redstone_torch.*|repeater.*|comparator.*|(powered_|detector_|activator_)?rail.*|lever|observer_.*|sculk.*)$/",
+          "mode": "original"
+        },
+        {
+          "name": "Ripe wheat",
+          "match": "wheat_stage*7",
+          "color": "#BA8733",
+          "keepColors": 70,
+          "keepLight": 0
+        },
+        {
+          "name": "Beetroots",
+          "match": "beetroots_stage*3",
+          "mode": "original"
+        },
+        {
+          "name": "Growing crops",
+          "match": "/^(wheat_|carrots_|potatoes_|beetroots_)/",
+          "color": "#6B7942",
+          "keepColors": 35,
+          "keepLight": 0
+        },
+        {
+          "name": "Farmland",
+          "match": "/^farmland/",
+          "color": "#4A3629",
+          "detail": 90,
+          "keepColors": 10,
+          "keepLight": 60
+        },
+        {
+          "name": "Hay",
+          "match": "/^hay_block/",
+          "color": "#BE8A34",
+          "keepColors": 50,
+          "keepLight": 0
+        },
+        {
+          "name": "Crops",
+          "match": "/^(nether_wart_stage|cocoa_|melon_(side|top)|pumpkin_(side|top|face_off)|carved_pumpkin|cake_|torchflower_crop|pitcher_crop)/",
+          "mode": "original"
+        },
+        {
+          "name": "White flowers",
+          "match": "/^(flower_)?(oxeye_daisy|azure_bluet|houstonia)$/",
+          "color": "#A5B790",
+          "detail": 95,
+          "keepColors": 100,
+          "keepLight": 0
+        },
+        {
+          "name": "Yellow flowers",
+          "match": "/^(flower_)?dandelion$/",
+          "color": "#A69636",
+          "detail": 95,
+          "keepColors": 100,
+          "keepLight": 0
+        },
+        {
+          "name": "Red flowers",
+          "match": "/^((flower_rose|poppy)$|rose_bush_top|double_plant_rose_top)/",
+          "color": "#7D4220",
+          "detail": 95,
+          "keepColors": 100,
+          "keepLight": 0
+        },
+        {
+          "name": "Rose stems",
+          "match": "/^(rose_bush|double_plant_rose)_bottom/",
+          "color": "#67522A",
+          "detail": 95,
+          "keepColors": 100,
+          "keepLight": 0
+        },
+        {
+          "name": "Purple flowers",
+          "match": "/^((flower_)?allium$|lilac_|double_plant_syringa_)/",
+          "color": "#966FA3",
+          "detail": 95,
+          "keepColors": 100,
+          "keepLight": 0
+        },
+        {
+          "name": "Warm tulips",
+          "match": "/^(flower_tulip_(red|orange)|(red|orange)_tulip)$/",
+          "color": "#697B27",
+          "detail": 95,
+          "keepColors": 100,
+          "keepLight": 0
+        },
+        {
+          "name": "Pale tulips",
+          "match": "/^(flower_tulip_(pink|white)|(pink|white)_tulip|lily_of_the_valley)$/",
+          "color": "#658559",
+          "detail": 95,
+          "keepColors": 100,
+          "keepLight": 0
+        },
+        {
+          "name": "Cornflower",
+          "match": "cornflower",
+          "color": "#577093",
+          "detail": 95,
+          "keepColors": 100,
+          "keepLight": 0
+        },
+        {
+          "name": "Orchid",
+          "match": "*blue_orchid",
+          "color": "#4891AA",
+          "detail": 95,
+          "keepColors": 100,
+          "keepLight": 0
+        },
+        {
+          "name": "Peony",
+          "match": "/^(peony|double_plant_paeonia)_top/",
+          "color": "#867386",
+          "detail": 95,
+          "keepColors": 100,
+          "keepLight": 0
+        },
+        {
+          "name": "Peony stems",
+          "match": "/^(peony|double_plant_paeonia)_bottom/",
+          "color": "#5B5A61",
+          "detail": 95,
+          "keepColors": 100,
+          "keepLight": 0
+        },
+        {
+          "name": "Sunflower stems",
+          "match": "/^(sunflower|double_plant_sunflower)_(top|bottom)/",
+          "color": "#4C6E3F",
+          "detail": 95,
+          "keepColors": 100,
+          "keepLight": 0
+        },
+        {
+          "name": "Flowers",
+          "match": "/^(flower_(?!pot)|dandelion|golden_dandelion|poppy|allium|azure_bluet|blue_orchid|.*_tulip|oxeye_daisy|cornflower|lily_of|torchflower$|double_plant_(rose|syringa|paeonia|sunflower)|(rose_bush|lilac|peony|sunflower)_|pink_petals$|wildflowers$|spore_blossom|(open|closed)_eyeblossom)/",
+          "mode": "original"
+        },
+        {
+          "name": "Red mushroom block",
+          "match": "/^(red_mushroom_block|mushroom_block_skin_red)$/",
+          "color": "#A42B24",
+          "keepColors": 100,
+          "keepLight": 0
+        },
+        {
+          "name": "Mushrooms",
+          "match": "/^((red|brown)_mushroom|mushroom_(red|brown)|shelf_mushroom_.*)$/",
+          "mode": "original"
+        },
+        {
+          "name": "Dyed things",
+          "match": "/(^|_)(shulker_box|glazed_terracotta|candle|candle_lit)$|^(glazed_terracotta_|shulker_top_)/",
+          "mode": "original"
+        },
+        {
+          "name": "Team blocks",
+          "match": "/^(wool_colored_|hardened_clay_stained_|concrete_|glass_(?!pane_top$)[a-z_]+$)|_(wool|concrete|concrete_powder|(?<!glazed_)terracotta|stained_glass|stained_glass_pane_top)$/",
+          "mode": "original"
+        },
+        {
+          "name": "Nether ores",
+          "match": ["nether_gold_ore", "nether_quartz_ore", "quartz_ore", "ancient_debris*"],
+          "color": "#64382F",
+          "keepLight": 0
+        },
+        {
+          "name": "Lapis ore",
+          "match": "*lapis_ore",
+          "color": "#717C87",
+          "keepLight": 0,
+          "outline": 35
+        },
+        {
+          "name": "Deep iron ore",
+          "match": "deepslate_iron_ore",
+          "color": "#554F4D",
+          "keepColors": 100,
+          "keepLight": 0,
+          "outline": 35
+        },
+        {
+          "name": "Iron ore",
+          "match": "iron_ore",
+          "color": "#837A73",
+          "keepColors": 100,
+          "keepLight": 0,
+          "outline": 35
+        },
+        {
+          "name": "Deep ores",
+          "match": "deepslate_*_ore",
+          "color": "#414C56",
+          "keepLight": 0,
+          "outline": 35
+        },
+        {
+          "name": "Ores",
+          "match": "*_ore",
+          "color": "#68737D",
+          "keepLight": 0,
+          "outline": 35
+        },
+        {
+          "name": "Rich blocks",
+          "match": "/^((gold|diamond|emerald|lapis|iron|netherite|coal|raw_gold|raw_iron|raw_copper)_block|.*copper.*|amethyst.*|budding_amethyst|prismarine.*|dark_prismarine|purpur.*|sponge|.*_sponge|sponge_wet|slime.*|honey.*|.*command_block.*|dragon_egg|.*coral.*|enchanting_table_.*|.*resin_.*|respawn_anchor_.*|(small|medium|large)_amethyst_bud|.*lightning_rod.*|chorus_.*|target_.*|sniffer_egg.*|turtle_egg.*|frogspawn|sea_pickle|dried_ghast.*|creaking_heart.*|(jigsaw|structure_block|test_).*)$/",
+          "mode": "original"
+        },
+        {
+          "name": "Brick",
+          "match": "/^(bricks?|flower_pot|hardened_clay|terracotta|.*cinnabar.*)$/",
+          "color": "#8A4C38",
+          "keepColors": 20,
+          "keepLight": 15
+        },
+        {
+          "name": "Sulfur",
+          "match": "*sulfur*",
+          "color": "#A8925A",
+          "keepColors": 20,
+          "keepLight": 15
+        },
+        {
+          "name": "Quartz",
+          "match": "/^(quartz_(block|pillar|bricks).*|chiseled_quartz_block.*|bone_block_.*)$/",
+          "color": "#C9C8C4",
+          "keepLight": 20
+        },
+        {
+          "name": "Snow",
+          "match": "/^(snow|powder_snow|grass_side_snowed|grass_block_snow|calcite)$/",
+          "color": "#CBD3DB",
+          "keepLight": 0
+        },
+        {
+          "name": "Ice",
+          "match": "/^(ice.*|.*_ice|frosted_ice.*)$/",
+          "color": "#8FA9BC",
+          "keepColors": 20,
+          "keepLight": 20
+        },
+        {
+          "name": "Red sand",
+          "match": "/^(red_sand|red_sandstone.*|(chiseled|cut|smooth)_red_sandstone.*)$/",
+          "color": "#9A5F3C",
+          "keepLight": 10
+        },
+        {
+          "name": "Sand",
+          "match": "/^(sand|suspicious_sand_.*|sandstone.*|(chiseled|cut|smooth)_sandstone.*)$/",
+          "color": "#AEA083",
+          "keepLight": 10
+        },
+        {
+          "name": "Grass",
+          "match": "/^(grass_(block_)?(top|side_overlay)|moss_block|moss_carpet)$/",
+          "color": "#566155",
+          "keepLight": 0
+        },
+        {
+          "name": "Dry plants",
+          "match": "/^(leaf_litter|dead_?bush|.*dry_grass|hanging_roots|(orange|yellow)_poplar_leaves|poplar_sapling)$/",
+          "color": "#9A6E3A",
+          "keepColors": 30,
+          "keepLight": 20
+        },
+        {
+          "name": "Red leaves",
+          "match": "/^(red_poplar_leaves|red_shrub)$/",
+          "color": "#83402E",
+          "keepColors": 30,
+          "keepLight": 20
+        },
+        {
+          "name": "Saplings",
+          "match": "/^(.*_sapling|sapling_.*|mangrove_propagule.*)$/",
+          "color": "#5E6942",
+          "keepColors": 60,
+          "keepLight": 20
+        },
+        {
+          "name": "Plants",
+          "match": "/^(short_grass|tall_?grass.*|grass|.*fern.*|double_plant_(grass|fern).*|vine|cave_vines(_plant)?|lily_pad|waterlily|reeds|sugar_cane|bush|leaf_litter|.*dry_grass|(pink_petals|wildflowers)_stem|(attached_)?(melon|pumpkin)_stem.*|.*_sapling|sapling_.*|.*seagrass.*|kelp.*|azalea_(plant|side|top)|(big|small)_dripleaf.*|bamboo_(stalk|stage0|.*leaves)|firefly_bush|bamboo_singleleaf|pale_(hanging_)?moss.*|potted_azalea_.*)$/",
+          "color": "#939C8E",
+          "keepLight": 0
+        },
+        {
+          "name": "Blossoms",
+          "match": "/^(cherry_leaves|(potted_)?flowering_azalea_.*)$/",
+          "color": "#C9B4B8",
+          "keepColors": 25,
+          "keepLight": 0
+        },
+        {
+          "name": "Birch leaves",
+          "match": "/^(leaves_birch.*|birch_leaves)$/",
+          "color": "#A18D5C",
+          "keepLight": 0
+        },
+        {
+          "name": "Dark needles",
+          "match": "/^(leaves_(spruce|big_oak).*|(spruce|dark_oak|mangrove)_leaves)$/",
+          "color": "#283438",
+          "keepLight": 0
+        },
+        {
+          "name": "Leaves",
+          "match": "*leaves*",
+          "color": "#4A564E",
+          "keepLight": 0
+        },
+        {
+          "name": "Path",
+          "match": ["*_path_top", "*_path_side"],
+          "color": "#5F4C3C",
+          "keepLight": 0
+        },
+        {
+          "name": "Dirt",
+          "match": "/^(dirt.*|coarse_dirt|rooted_dirt|grass_block_side|grass_side|podzol.*|grass_path_.*|mud|packed_mud|mud_bricks|mycelium_side)$/",
+          "color": "#483A33",
+          "keepLight": 10
+        },
+        {
+          "name": "Birch bark",
+          "match": "/^(log_birch|birch_log)$/",
+          "color": "#B4B1AA",
+          "keepColors": 30,
+          "keepLight": 0
+        },
+        {
+          "name": "Dark wood",
+          "match": "/^(planks_(spruce|big_oak)|door_(spruce|dark_oak).*|(spruce|dark_oak)_(planks|door_(top|bottom)|trapdoor|shelf)|stripped_(spruce|dark_oak)_log(_top)?)$/",
+          "color": "#563A28",
+          "keepColors": 30,
+          "keepLight": 50
+        },
+        {
+          "name": "Pale wood",
+          "match": "/^(planks_birch|door_birch.*|(birch|pale_oak|cherry|bamboo)_(planks|mosaic|door_(top|bottom)|trapdoor|shelf|block(_top)?)|stripped_(birch|pale_oak|cherry|bamboo)_(log|block)(_top)?|mushroom_stem|mushroom_block_(inside|skin_stem)|bee.*|scaffolding_.*)$/",
+          "color": "#AF9770",
+          "keepColors": 35,
+          "keepLight": 45
+        },
+        {
+          "name": "Bark",
+          "match": "/^(log_.*(?<!_top)|(?!crimson|warped|stripped).*_log|(muddy_)?mangrove_roots_.*)$/",
+          "color": "#554840",
+          "keepColors": 30,
+          "keepLight": 45
+        },
+        {
+          "name": "Wood",
+          "match": "/^(planks_|log_|door_(?!iron)|trapdoor$|bookshelf|chiseled_bookshelf|crafting_table|barrel|ladder|scaffolding_.*|bamboo_fence.*|composter|lectern|loom|jukebox|note_?block)|^(?!crimson|warped|stripped_crimson|stripped_warped|iron|.*copper).*(_planks|_log(_top)?|_door_(top|bottom)|_trapdoor|_shelf|bamboo_block(_top)?|bamboo_mosaic)$|^bee|^(cartography|fletching|smithing)_table|^(brown_mushroom_block|mushroom_stem|mushroom_block_(inside|skin_(brown|stem)))$|^(piston_top|daylight_detector_)/",
+          "color": "#90663C",
+          "keepColors": 55,
+          "keepLight": 65
+        },
+        {
+          "name": "End stone",
+          "match": "/^(end_stone.*|end_bricks|endframe_(side|top)|end_portal_frame_(side|top))$/",
+          "color": "#B3B098",
+          "keepLight": 0
+        },
+        {
+          "name": "Obsidian",
+          "match": "/^obsidian$/",
+          "color": "#1B1D2A",
+          "keepColors": 30,
+          "keepLight": 0,
+          "outline": 30
+        },
+        {
+          "name": "Netherrack",
+          "match": "netherrack",
+          "color": "#64382F",
+          "detail": 90,
+          "keepLight": 0
+        },
+        {
+          "name": "Nether brick",
+          "match": "*nether_brick*",
+          "color": "#33262A",
+          "keepColors": 20,
+          "keepLight": 20
+        },
+        {
+          "name": "Crimson",
+          "match": "/^(crimson_.*|.*crimson_stem.*|nether_wart_block|weeping_vines.*)$/",
+          "color": "#7C3532",
+          "keepColors": 20,
+          "keepLight": 25
+        },
+        {
+          "name": "Warped",
+          "match": "/^(.*warped_.*|nether_sprouts|twisting_vines.*)$/",
+          "color": "#2F5E62",
+          "keepColors": 10,
+          "keepLight": 30
+        },
+        {
+          "name": "Soul sand",
+          "match": "/^soul_s(and|oil)$/",
+          "color": "#4C4038",
+          "keepLight": 0
+        },
+        {
+          "name": "Nether rock",
+          "match": "/^(.*basalt.*|.*blackstone.*)$/",
+          "color": "#3E434C",
+          "keepColors": 5
+        },
+        {
+          "name": "Deepslate",
+          "match": "/^(.*deepslate.*|.*tuff.*)$/",
+          "color": "#36404C",
+          "keepLight": 20
+        },
+        {
+          "name": "Warm stone",
+          "match": "/^(stone_granite(_smooth)?|(polished_)?granite|dripstone_block|pointed_dripstone.*)$/",
+          "color": "#7A5F52",
+          "keepColors": 20,
+          "keepLight": 20
+        },
+        {
+          "name": "Masonry",
+          "match": "/^(stonebrick.*|(mossy_|cracked_|chiseled_)?stone_bricks|(mossy_)?cobblestone(_mossy)?|stone_slab_.*|smooth_stone.*|stone_(andesite|diorite|granite)_smooth|polished_(andesite|diorite|granite))$/",
+          "color": "#65707B"
+        }
+      ]
+    },
+    "fluids": {
+      "mode": "recolor",
+      "color": "#DB224B63",
+      "removeTint": true,
+      "groups": [
+        {
+          "name": "Lava",
+          "match": "*lava*",
+          "mode": "original"
+        }
+      ]
+    },
+    "block_entities": {
+      "mode": "recolor",
+      "color": "#B47A36",
+      "keepColors": 40,
+      "keepLight": 25,
+      "groups": [
+        {
+          "name": "Beds",
+          "match": "bed/*",
+          "mode": "original"
+        },
+        {
+          "name": "Ender chest",
+          "match": "chest/ender*",
+          "mode": "original"
+        },
+        {
+          "name": "Portals and beams",
+          "match": "/(end_portal|end_gateway|beacon_beam)/",
+          "mode": "original"
+        }
+      ]
+    },
+    "decorations": {
+      "mode": "recolor",
+      "color": "#A8855C",
+      "keepColors": 80,
+      "keepLight": 55,
+      "groups": [
+        {
+          "name": "Banners",
+          "match": "banner*",
+          "mode": "original"
+        }
+      ]
+    },
+    "sky": {
+      "mode": "layers",
+      "celestial": "hide",
+      "extent": "sphere",
+      "turning": {},
+      "layers": [
+        {
+          "id": 1,
+          "kind": "gradient",
+          "color1": "#0E141C",
+          "color2": "#04060A",
+          "height": 22,
+          "amount": 40
+        },
+        {
+          "id": 2,
+          "kind": "stars",
+          "blend": "add",
+          "opacity": 55,
+          "color1": "#E6ECF6",
+          "amount": 38,
+          "height": 30,
+          "twinkle": 40,
+          "seed": 12
+        },
+        {
+          "id": 3,
+          "kind": "eclipse",
+          "color1": "#F4F1EA",
+          "color2": "#E8A048",
+          "amount": 60,
+          "phases": 100,
+          "detail": 80,
+          "motion": 60,
+          "seed": 1,
+          "transform": {
+            "yaw": 180,
+            "pitch": 36
+          }
+        }
+      ]
+    },
+    "clouds": {
+      "mode": "hidden"
+    },
+    "weather": {
+      "mode": "solid",
+      "color": "#A9B4C0"
+    }
+  }
+}

@@ -18,7 +18,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class Presets {
-    static final List<String> THEMES = Collections.unmodifiableList(Arrays.asList("blue-hour", "bedwars", "woodblock", "october"));
+    static final List<String> THEMES = Collections.unmodifiableList(Arrays.asList("blue-hour", "bedwars", "woodblock", "october", "totality"));
     private static final Pattern COPY_NAME = Pattern.compile("(.+)-custom(-[0-9]+)?");
     private static final Map<String, Profile> ALL;
 
