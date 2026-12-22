@@ -21,7 +21,7 @@ Albedo starts off. Press `F9` in-game and select Albedo, or open it from Mod Men
 - Some multiplayer servers ban Fullbright or team coloring. Check server rules; you can disable Albedo per server. Fullbright is off by default, but some built-in profiles turn it on.
 - Solid blocks stay solid: a hidden one turns black, not see-through.
 - When using a shader pack, the shader usually overrides sky and lighting.
-- OptiFine is supported on 1.8.9 and 1.12.2 (enable OptiFine's Sky option for custom skies).
+- With OptiFine, turn on its Sky option to see custom skies.
 - Clouds can be hidden but not recolored.
 
 ## Versions
