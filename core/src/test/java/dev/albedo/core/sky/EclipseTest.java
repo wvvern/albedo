@@ -54,11 +54,33 @@ class EclipseTest {
     }
 
     @Test
-    void theCoronaAndThePhasesHaveTheirOwnSettings() {
+    void theCoronaAndTheOtherMoonsHaveTheirOwnSettings() {
+        assertEquals(0, eclipse().param(SkyLayer.Param.PHASES), "only the main moon until the player asks for more");
         SkyLayer bare = eclipse().withParam(SkyLayer.Param.AMOUNT, 0).withParam(SkyLayer.Param.PHASES, 0);
         assertEquals(0f, sum(bare, 2.5f, 8f), 0.01f, "far from the moon nothing is left");
         assertTrue(sum(bare.withParam(SkyLayer.Param.AMOUNT, 60), 2.5f, 8f) > 5, "the corona and its clouds");
         assertTrue(sum(bare.withParam(SkyLayer.Param.PHASES, 100), 2.5f, 8f) > 5, "the row of crescents");
+        assertEquals(sum(bare, 1.05f, 8f), sum(bare.withParam(SkyLayer.Param.AMOUNT, 60).withParam(SkyLayer.Param.BRIGHTNESS, 0), 1.05f, 8f), 0.01f);
+    }
+
+    @Test
+    void theSizeOfTheCoronaStretchesItAndItsBrightnessDoesNot() {
+        SkyLayer small = eclipse().withParam(SkyLayer.Param.AMOUNT, 30), large = eclipse().withParam(SkyLayer.Param.AMOUNT, 100);
+        float near = sum(eclipse(), 1f, 1.1f);
+        assertEquals(near, sum(small, 1f, 1.1f), 0.1f * near, "at the moon each size is as bright");
+        assertEquals(near, sum(large, 1f, 1.1f), 0.1f * near, "at the moon each size is as bright");
+        assertTrue(sum(small, 2.5f, 3.5f) < 0.6f * sum(eclipse(), 2.5f, 3.5f));
+        assertTrue(sum(large, 2.5f, 3.5f) > 1.3f * sum(eclipse(), 2.5f, 3.5f));
+        SkyLayer dim = eclipse().withParam(SkyLayer.Param.BRIGHTNESS, 20), bright = eclipse().withParam(SkyLayer.Param.BRIGHTNESS, 100);
+        assertTrue(sum(dim, 1.3f, 1.4f) < 0.7f * sum(eclipse(), 1.3f, 1.4f));
+        assertTrue(sum(bright, 1.3f, 1.4f) > sum(eclipse(), 1.3f, 1.4f));
+    }
+
+    @Test
+    void theFullAnimationIsThreeTimesAsFastAsTheOneBeforeIt() {
+        SkyLayer full = eclipse().withParam(SkyLayer.Param.MOTION, 100);
+        assertEquals(3f, program(full).block()[SkyProgram.index(0, SkyProgram.MOTION)], 0f);
+        assertEquals(0.6f, program(eclipse()).block()[SkyProgram.index(0, SkyProgram.MOTION)], 1e-6f);
     }
 
     @Test

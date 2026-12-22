@@ -65,6 +65,7 @@ public final class SkyProgram {
     static final int KIND_AURORA = 16;
     static final int KIND_DEEP_FIELD = 17;
     static final int KIND_ECLIPSE = 18;
+    private static final int ECLIPSE_MOST_MOTION = 3;
     static final int BLEND_NORMAL = 0, BLEND_ADD = 1, BLEND_SCREEN = 2, BLEND_MULTIPLY = 3;
     static final int USE_NONE = 0, USE_MASK = 1, USE_SHOW = 2;
 
@@ -74,7 +75,7 @@ public final class SkyProgram {
     static final int COLOR_2 = 16, LAB_1 = 20, LAB_2 = 24;
     static final int TILT = 19, DUST = 23, JETS = 27;
     static final int DETAIL = HEIGHT, MOTION = LAB_1;
-    static final int PHASES = DUST;
+    static final int BRIGHTNESS = TILT, PHASES = DUST;
     static final int SPEED = 19, LENGTH = 23, SHOWER = 27;
     static final int TWINKLE = 19, PULSE = 19;
     static final int LOCAL = 28;
@@ -176,9 +177,10 @@ public final class SkyProgram {
             float[] jet = Oklab.linear(l.param(SkyLayer.Param.COLOR_3));
             for (int c = 0; c < 3; c++) block[base + COLOR_3 + c * 4] = jet[c];
         } else if (l.kind() == SkyLayer.Kind.ECLIPSE) {
+            block[base + BRIGHTNESS] = l.param(SkyLayer.Param.BRIGHTNESS) / 100f;
             block[base + PHASES] = l.param(SkyLayer.Param.PHASES) / 100f;
             block[base + DETAIL] = l.param(SkyLayer.Param.DETAIL) / 100f;
-            block[base + MOTION] = l.param(SkyLayer.Param.MOTION) / 100f;
+            block[base + MOTION] = l.param(SkyLayer.Param.MOTION) * ECLIPSE_MOST_MOTION / 100f;
         } else if (l.kind() == SkyLayer.Kind.METEORS) {
             block[base + SPEED] = l.param(SkyLayer.Param.SPEED) / 100f;
             block[base + LENGTH] = l.param(SkyLayer.Param.LENGTH) / 100f;

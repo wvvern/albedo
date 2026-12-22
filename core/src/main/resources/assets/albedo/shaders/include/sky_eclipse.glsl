@@ -1009,7 +1009,8 @@ int albedoEclipseCoronaBit(int s, int seed, float theta, float x, float bend, fl
     return abs(foot) > (s < ALBEDO_ECLIPSE_CORONA_ARCADE ? 1.5 : 1.0) * place.y || rr > 1.0 + 1.8 * look.x ? 0 : 1 << s;
 }
 
-vec3 albedoEclipseCorona(vec2 q, float fp, float detail, float motion, float time, int seed, vec3 silver, vec3 gold) {
+// tall: how much longer the footprint is along the radius than across it.
+vec3 albedoEclipseCorona(vec2 q, float fp, float tall, float detail, float motion, float time, int seed, vec3 silver, vec3 gold) {
     float r = length(q);
     if (r > ALBEDO_ECLIPSE_CORONA_REACH) return vec3(0.0);
     float rr = max(r, 1.0), x0 = log(rr), theta = atan(q.y, q.x);
@@ -1038,7 +1039,7 @@ vec3 albedoEclipseCorona(vec2 q, float fp, float detail, float motion, float tim
         bool rays = s == 0, arcade = s >= ALBEDO_ECLIPSE_CORONA_ARCADE;
         float x = x0, d = place.x, wide = place.y, reach = look.x, foot = d * squeeze, level = 0.0;
         float turn = (place.w * d - place.z) * bendSlope - 4.0 * look.w * x * x * x;
-        float line = fp * squeeze / rr * sqrt(1.0 + turn * turn) / ALBEDO_ECLIPSE_CORONA_TAU;
+        float line = fp * squeeze / rr * sqrt(1.0 + tall * tall * turn * turn) / ALBEDO_ECLIPSE_CORONA_TAU;
         float phase = albedoUnit(albedoHash(ivec3(s, 9, 0), seed));
         if (arcade) {
             // field lines over a dipole: level is 0 at the middle of the base and 1 on the open lines at the sides
@@ -1061,7 +1062,7 @@ vec3 albedoEclipseCorona(vec2 q, float fp, float detail, float motion, float tim
         // the bend levels off, or the far lines would fold back over themselves like marble
         float give = rays ? 0.25 * x : arcade ? 0.25 : 0.55 * x / (0.55 + x), lay = foot, base = line, deep = min(x, 1.0);
         // how the lines are stretched by the bends below: slopes of foot across and along the lines, for the footprint
-        vec2 slope = vec2(1.0, 0.0), spread = vec2(base, fp / (rr * ALBEDO_ECLIPSE_CORONA_TAU));
+        vec2 slope = vec2(1.0, 0.0), spread = vec2(base, fp * tall / (rr * ALBEDO_ECLIPSE_CORONA_TAU));
         vec4 wave = albedoEclipseCoronaWave(vec3(15.0, 1.5, 0.0), foot, x, lane, line, motion, time, key);
         float open = wave.x;
         foot += 0.20 * give * open;
@@ -1323,14 +1324,19 @@ vec4 albedoEclipse(int layer, vec3 p, float footprint) {
     float time = max(SkyHeader.w, 0.0);
     int seed = int(shape.y);
     vec3 inner = albedoLayer(layer, 3).rgb * shape.z, outer = albedoLayer(layer, 4).rgb * shape.w;
-    float corona = values.z / ALBEDO_ECLIPSE_CORONA;
+    float size = values.z / ALBEDO_ECLIPSE_CORONA, bright = albedoLayer(layer, 4).w / ALBEDO_ECLIPSE_CORONA;
     vec4 moon = albedoEclipseLimb(q, fp, detail, motion, time, seed, inner, outer);
     vec3 light = vec3(0.0);
     float cover = 0.0;
     // the parts below count on this test and do not look for the moon themselves
     if (moon.a < 1.0) {
-        light = corona * (albedoEclipseAir(q, fp, detail, motion, time, seed, inner, outer)
-                + albedoEclipseCorona(q, fp, detail, motion, time, seed, inner, outer));
+        if (size > 0.0 && bright > 0.0) {
+            // The size stretches the rays away from the limb, where they stay as bright as they are.
+            float pull = r > 1.0 ? (1.0 + (r - 1.0) / size) / r : 1.0;
+            // a small corona lights less of the clouds
+            light = bright * (min(size, 1.0) * albedoEclipseAir(q, fp, detail, motion, time, seed, inner, outer)
+                    + albedoEclipseCorona(q * pull, fp * pull, 1.0 / (size * pull), detail, motion, time, seed, inner, outer));
+        }
         if (phases > 0.0) {
             vec4 row = albedoEclipsePhases(q, fp, detail, motion, time, seed, inner, outer) * phases;
             light = light * (1.0 - row.a) + row.rgb;
