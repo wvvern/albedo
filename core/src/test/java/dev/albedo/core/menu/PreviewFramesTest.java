@@ -86,25 +86,26 @@ class PreviewFramesTest {
     @ParameterizedTest
     @ValueSource(strings = {"blocks", "blocks/fluids", "items", "sky", "blocks/exceptions/blocks.0"})
     void theFirstFrameOfAStyleIsTheLastOne(String page) {
+        menu.stopBlur();
         menu.open(Albedo.MOD_ID, page.split("/"));
         menu.time += 1000;
         menu.tick();
         int styles = styles().size();
         assertTrue(styles > 2, page + " has " + menu.menu().parts().keySet());
+        menu.click(styles().get(styles - 1)); // leaving a style can change what a later one shows, so all rounds begin from the last one
         int[][] pictures = new int[styles][];
-        for (int i = 0; i < 2 * styles; i++) {
-            int style = i % styles;
+        for (int style = 0; style < styles; style++) {
             press(style);
             int[] first = pixels();
             for (int tick = 0; tick < 3; tick++) menu.tick();
             assertArrayEquals(pixels(), first, page + " changed after the first frame of style " + style);
-            assertFalse(Arrays.equals(pictures[(style + styles - 1) % styles], first), page + " looks the same in style " + style);
             pictures[style] = first;
             menu.release();
         }
         for (int style = 0; style < styles; style++) {
             press(style);
             assertArrayEquals(pictures[style], pixels(), page + " is late at style " + style);
+            assertFalse(Arrays.equals(pictures[(style + styles - 1) % styles], pictures[style]), page + " looks the same in style " + style);
             menu.release();
         }
     }

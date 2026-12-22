@@ -6,9 +6,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -271,6 +269,7 @@ class SkyStarsTest {
         for (float scale : new float[] {0.6f, 1f, 2f}) {
             SkyStars stars = trails(scale, 70);
             float n = SkyStars.Tier.BRIGHT.cells / scale;
+            List<float[]> sky = brightStars(stars, n);
             for (int cell = 0; cell < 400; cell++) {
                 float y = 1 - (cell + 0.5f) / 200, r = (float) Math.sqrt(Math.max(0, 1 - y * y)), turn = cell * 2.3999632f;
                 int hx = (int) Math.floor(r * Math.cos(turn) * n), hy = (int) Math.floor(y * n), hz = (int) Math.floor(r * Math.sin(turn) * n);
@@ -280,10 +279,12 @@ class SkyStarsTest {
                     float angle = (i - 0.5f) * 10.5f * DEGREE, across = (i % 3 - 1) * 0.004f * DEGREE * (i + 1);
                     float[] on = back(s, angle);
                     float[] p = unit(on[0] + across * AXIS[0], on[1] + across * AXIS[1], on[2] + across * AXIS[2]);
+                    List<float[]> near = near(sky, p);
                     for (float footprint : new float[] {0.02f * DEGREE, 0.08f * DEGREE, 0.4f * DEGREE}) {
                         float[] search = new float[3];
                         stars.trails(p, footprint, star, work, search);
-                        float[] all = allTrails(stars, n, p, footprint);
+                        float[] all = new float[3];
+                        for (float[] each : near) stars.addTrail(each, p, footprint, work, all);
                         for (int c = 0; c < 3; c++) assertEquals(all[c], search[c], 1e-6f + all[c] * 1e-5f, "scale " + scale + " cell " + cell);
                         checked++;
                         if (all[1] > 1e-3f) lit++;
@@ -295,24 +296,27 @@ class SkyStarsTest {
         assertTrue(lit > checked / 4, "many points are on a trail: " + lit + " of " + checked);
     }
 
-    private static float[] allTrails(SkyStars stars, float n, float[] p, float footprint) {
-        float[] light = new float[3], star = new float[SkyStars.STAR_FLOATS], work = new float[SkyStars.WORK_FLOATS];
-        Set<Long> seen = new HashSet<Long>();
-        for (int i = 0; i <= 180; i++) {
-            float[] q = back(p, -i * 0.5f * DEGREE);
-            int cx = (int) Math.floor(q[0] * n), cy = (int) Math.floor(q[1] * n), cz = (int) Math.floor(q[2] * n);
-            for (int a = -2; a <= 2; a++) {
-                for (int b = -2; b <= 2; b++) {
-                    for (int c = -2; c <= 2; c++) {
-                        long key = ((long) (cx + a) * 4096 + cy + b) * 4096 + cz + c;
-                        if (seen.add(key) && stars.star(SkyStars.Tier.BRIGHT, cx + a, cy + b, cz + c, star)) {
-                            stars.addTrail(star, p, footprint, work, light);
-                        }
-                    }
-                }
+    private static List<float[]> brightStars(SkyStars stars, float n) {
+        List<float[]> out = new ArrayList<float[]>();
+        float[] star = new float[SkyStars.STAR_FLOATS];
+        int most = (int) Math.ceil(n);
+        for (int x = -most; x <= most; x++) {
+            for (int y = -most; y <= most; y++) {
+                for (int z = -most; z <= most; z++) if (stars.star(SkyStars.Tier.BRIGHT, x, y, z, star)) out.add(star.clone());
             }
         }
-        return light;
+        return out;
+    }
+
+    private static float height(float[] v) {
+        return AXIS[0] * v[0] + AXIS[1] * v[1] + AXIS[2] * v[2];
+    }
+
+    private static List<float[]> near(List<float[]> stars, float[] p) {
+        List<float[]> out = new ArrayList<float[]>();
+        float h = height(p);
+        for (float[] s : stars) if (Math.abs(height(s) - h) < 0.05f) out.add(s);
+        return out;
     }
 
     @Test

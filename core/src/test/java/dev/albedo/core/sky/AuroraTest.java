@@ -161,21 +161,18 @@ class AuroraTest {
         assertTrue(columns > 10 && edges > columns * 0.7, edges + " of " + columns + " columns are brightest at a lower edge");
     }
 
-    private static float nearLight(SkyProgram program, double azimuth, double elevation, float footprint, double time) {
-        return lightAt(program.at(time, SkyTurn.STILL), azimuth, elevation, footprint, 1);
-    }
-
     @Test
     void theLowerEdgeOfACurtainIsOneSmoothLineAcrossTheSky() {
         SkyProgram b = block(SkyLayer.of(1, SkyLayer.Kind.AURORA).withTransform(Transform.IDENTITY));
         for (double time : new double[] {0, 40, 77}) {
+            float[] at = b.at(time, SkyTurn.STILL);
             int columns = 0;
             double last = Double.NaN, worst = 0;
-            float[] l = new float[600];
+            float[] l = new float[120];
             for (double az = -60; az <= 60; az += 0.05) {
                 float best = 0;
                 for (int i = 0; i < l.length; i++) {
-                    l[i] = nearLight(b, az, 1 + i * 0.1, 0.0015f, time);
+                    l[i] = lightAt(at, az, 1 + i * 0.5, 0.0015f, 1);
                     best = Math.max(best, l[i]);
                 }
                 if (best < 0.15f) {
@@ -184,7 +181,7 @@ class AuroraTest {
                 }
                 int i = 0;
                 while (l[i] <= 0.25f * best) i++;
-                double edge = 1 + i * 0.1 - 0.1 * (l[i] - 0.25f * best) / Math.max(1e-6f, l[i] - (i > 0 ? l[i - 1] : 0));
+                double edge = edge(at, az, 0.5 + i * 0.5, 0.25f * best);
                 if (!Double.isNaN(last)) {
                     columns++;
                     worst = Math.max(worst, Math.abs(edge - last));
@@ -196,13 +193,24 @@ class AuroraTest {
         }
     }
 
+    private static double edge(float[] block, double azimuth, double from, float light) {
+        float under = 0, l = lightAt(block, azimuth, from, 0.0015f, 1);
+        double elevation = from;
+        while (l <= light) {
+            under = l;
+            elevation += 0.1;
+            l = lightAt(block, azimuth, elevation, 0.0015f, 1);
+        }
+        return elevation - 0.1 * (l - light) / Math.max(1e-6f, l - under);
+    }
+
     @Test
     void theFarCurtainIsAFainterArcUnderTheNearOne() {
-        SkyProgram b = block(SkyLayer.of(1, SkyLayer.Kind.AURORA).withTransform(Transform.IDENTITY));
+        float[] b = block(SkyLayer.of(1, SkyLayer.Kind.AURORA).withTransform(Transform.IDENTITY)).at(0, SkyTurn.STILL);
         double far = 0, farHeight = 0, near = 0, nearHeight = 0;
         for (double az = -60; az <= 60; az += 0.5) {
             for (double el = 1; el <= 70; el += 0.25) {
-                float n = nearLight(b, az, el, 0.001f, 0), f = light(b, az, el, 0.001f, 0) - n;
+                float n = lightAt(b, az, el, 0.001f, 1), f = lightAt(b, az, el, 0.001f, BOTH) - n;
                 near += n;
                 nearHeight += n * el;
                 far += f;
@@ -243,14 +251,9 @@ class AuroraTest {
     }
 
     @Test
-    void theShaderSearchesTheSameSteps() throws IOException {
-        String glsl = skyLayersSource();
-        assertTrue(glsl.contains("#define ALBEDO_AURORA_STEPS " + Aurora.STEPS + "\n"));
-    }
-
-    @Test
     void theShaderHasTheSameNumbers() throws IOException {
         String glsl = skyLayersSource();
+        assertTrue(glsl.contains("#define ALBEDO_AURORA_STEPS " + Aurora.STEPS + "\n"));
         String[] names = {"EARTH", "BASE", "FAR_TOP", "THICK", "PERIOD", "LOOP", "MAX_AZIMUTH", "DRIFT", "SHORT", "SOFT", "SKIRT", "TOP", "BAND",
             "GAP", "EDGE_ON"};
         float[] values = {Aurora.EARTH, Aurora.BASE, Aurora.FAR_TOP, Aurora.THICK, Aurora.PERIOD, Aurora.LOOP, Aurora.MAX_AZIMUTH, Aurora.DRIFT,
@@ -306,10 +309,11 @@ class AuroraTest {
     void theCurtainsMoveWithoutJumpsWhereTheyFoldOrEnd() {
         SkyProgram b = block(SkyLayer.of(1, SkyLayer.Kind.AURORA));
         for (float time : new float[] {40, 77}) {
+            float[] now = b.at(time, SkyTurn.STILL).clone(), next = b.at(time + 0.0005, SkyTurn.STILL).clone();
             float worst = 0;
             for (double el = 2; el <= 40; el += 0.5) {
                 for (double az = -60; az <= 60; az += 0.1) {
-                    worst = Math.max(worst, Math.abs(light(b, az, el, 0.0015f, time + 0.0005) - light(b, az, el, 0.0015f, time)));
+                    worst = Math.max(worst, Math.abs(lightAt(next, az, el, 0.0015f, BOTH) - lightAt(now, az, el, 0.0015f, BOTH)));
                 }
             }
             assertTrue(worst < 0.005f, "the largest change in 0.5 ms after " + time + " s is " + worst);
