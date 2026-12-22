@@ -265,7 +265,7 @@ final class ExceptionPages {
             open = id(c, 0);
             open(c, 0);
         };
-        if (showsTextures) return textures.page(c, index, rule, head, moveToTop).title(name(rule));
+        if (showsTextures) return textures.page(c, index, rule, head, moveToTop).bottom(toLook(c, index, rule)).title(name(rule));
         Look look = Look.of(session, c, index);
         List<Block> body = new ArrayList<Block>();
         Block teams = teamsNotice(session, c);
@@ -280,6 +280,13 @@ final class ExceptionPages {
         body.addAll(looks.cards(look));
         return Page.of(body).title(name(rule))
                 .top(head, LookPages.style(look), session.previews.exception(c, session.owners.textures(session.now(), c, index)));
+    }
+
+    private Block toLook(Category c, int index, Rule rule) {
+        int owned = session.owners.textures(session.now(), c, index).size(), shadowed = session.owners.shadowed(session.now(), c, index);
+        Button look = Button.of(word("exception.edit_look"), rule.patterns().isEmpty() ? null : () -> showsTextures = false);
+        // A note takes only the room that is left, because the name of the group that covers this one can be a long pattern.
+        return Block.bar(look.icon(Icon.PALETTE).main(), Control.note(null, statusOf(rule, owned, shadowed, blockerOf(session, c, index))));
     }
 
     private Value<Boolean> part() {

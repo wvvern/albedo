@@ -193,6 +193,16 @@ class AlbedoPagesTest {
     }
 
     @Test
+    void theTexturesOfAnExceptionLeadToItsLook() {
+        menu.open("blocks/exceptions").press("albedo.exception.add", "Add group");
+        assertTrue(menu.button("albedo.exception.edit_look", "Edit look").isOff(), "there is nothing to edit without a texture");
+        menu.set("albedo.exception.search", "wool").tile("Red wool").set("albedo.exception.search", "[");
+        menu.press("albedo.exception.edit_look", "Edit look");
+        assertTrue(menu.has("blocks.style"));
+        assertFalse(menu.has("albedo.exception.search"));
+    }
+
+    @Test
     void aTextureOfATabTakesTheNewExceptionWithIt() {
         menu.open("blocks/exceptions").press("albedo.exception.add", "Add group")
                 .set("albedo.exception.search", "water_still").tile("Water still");

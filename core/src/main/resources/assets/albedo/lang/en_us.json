@@ -33,6 +33,7 @@
   "albedo.exception.clear_find": "Clear search",
   "albedo.exception.covered": "Covered by %s",
   "albedo.exception.covered_tip": "All textures claimed by %s above. Move higher to win.",
+  "albedo.exception.edit_look": "Edit look",
   "albedo.exception.find": "Find group",
   "albedo.exception.find_none": "No group matches that search",
   "albedo.exception.in_place": "%s - %s",

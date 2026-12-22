@@ -6,6 +6,7 @@ import dev.albedo.core.CoreFixture;
 import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.Config;
 import dev.albedo.core.config.Profile;
+import dev.albedo.core.config.Rule;
 import dev.albedo.core.config.ServerRule;
 import dev.albedo.core.config.SkyRender;
 import dev.albedo.settingsui.testing.TestMenu;
@@ -90,5 +91,22 @@ class PagesFitTest {
         measure(Arrays.asList("profiles"), width, problems);
         assertEquals(Collections.emptySet(), problems);
         assertEquals(Collections.emptyList(), menu.log);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"640,480,2", "854,480,2", "1280,720,3", "1600,900,1"})
+    void theLongPatternOfACoveringGroupStaysInsideTheMenu(int width, int height, int scale) {
+        Rule covering = ExceptionsTest.rule("",
+                "/^(stone|granite|diorite|andesite|cobblestone|smooth_stone|stone_bricks|mossy_cobblestone)$/");
+        Rule covered = ExceptionsTest.rule("Mine", "stone");
+        albedo.settings().edit(c -> {
+            Profile p = c.withActiveProfile("minimal").activeProfile().renamed("mine");
+            p = p.with(Category.BLOCKS, p.get(Category.BLOCKS).withRules(Arrays.asList(covering, covered)));
+            return c.withEnabled(true).withProfile(p).withActiveProfile("mine");
+        });
+        menu = new TestMenu(folder, width, height, scale, new AlbedoMenu(albedo)).open(Albedo.MOD_ID, "blocks", "exceptions", "blocks.1");
+        menu.click("albedo.exceptions/2/1");
+        assertTrue(menu.menu().parts().containsKey("albedo.exception.edit_look/0"), menu.menu().parts().keySet().toString());
+        assertEquals(Collections.emptyList(), menu.menu().overlaps());
     }
 }
