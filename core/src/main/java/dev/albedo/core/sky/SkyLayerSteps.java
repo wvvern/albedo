@@ -14,6 +14,7 @@ public final class SkyLayerSteps {
     public static final String MIP_PEARL = "core/sky_mip";
 
     public static final String LAYERS_INCLUDE = Albedo.MOD_ID + ":sky_layers.glsl";
+    static final String ECLIPSE_INCLUDE = Albedo.MOD_ID + ":sky_eclipse.glsl";
     static final int FLAG_TWINKLE = 1, FLAG_TRAILS = 2, FLAG_SPIKES = 4, FLAG_PULSE = 8, FLAG_DUST = 16, FLAG_JETS = 32;
     static final int FLAG_DETAIL = 64, FLAG_MOTION = 128, FLAG_CLOUD = 256;
     static final String SCREEN_SPIKES = "#define ALBEDO_SCREEN_SPIKES\n";
@@ -22,6 +23,8 @@ public final class SkyLayerSteps {
 
     public static ShaderSource.Includes includes(String steps) {
         return id -> {
+            // The eclipse is as long as all other kinds together, so only a sky that draws it compiles it.
+            if (id.equals(ECLIPSE_INCLUDE) && !steps.contains("albedoEclipse(")) return "";
             String text = ShaderSource.readInclude(id);
             return id.equals(LAYERS_INCLUDE) ? steps + text : text;
         };
@@ -72,6 +75,7 @@ public final class SkyLayerSteps {
             case SkyProgram.KIND_FRACTAL: return fieldCall("albedoFractal", b, base, layer, frame, flags(b, base, kind));
             case SkyProgram.KIND_GALAXY: return "albedoGalaxy(" + layer + ", " + frame + ", footprint, " + flags(b, base, kind) + ")";
             case SkyProgram.KIND_DEEP_FIELD: return "albedoDeepField(" + layer + ", " + frame + ", footprint, " + flags(b, base, kind) + ")";
+            case SkyProgram.KIND_ECLIPSE: return "albedoEclipse(" + layer + ", " + frame + ", footprint)";
             // The layers in the air take the world direction, so that they do not turn with the sky.
             case SkyProgram.KIND_METEORS: return "albedoMeteors(" + layer + ", world, footprint)";
             case SkyProgram.KIND_AURORA: return "albedoAurora(" + layer + ", albedoFrame(" + layer + ", world), footprint)";

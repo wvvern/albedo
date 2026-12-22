@@ -315,11 +315,11 @@ final class Galaxy {
         out[3] = a;
     }
 
-    private static float turns(float perHour, float motion, float time) {
+    static float turns(float perHour, float motion, float time) {
         return (float) Math.floor(perHour * motion + 0.5f) * time / 3600f;
     }
 
-    private static float loop(float u, float turns, float lane, int seed) {
+    static float loop(float u, float turns, float lane, int seed) {
         double a = u / LOOP - 2 * Math.PI * (turns - Math.floor(turns));
         return Noise.noise(LOOP * (float) Math.cos(a), LOOP * (float) Math.sin(a), lane, seed);
     }

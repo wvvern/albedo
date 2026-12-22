@@ -20,11 +20,10 @@ float albedoUnit(uint h) {
 }
 
 float albedoGrad(uint h, vec3 f) {
-    int g = int(h & 15u);
-    if (g >= 12) g = g == 12 ? 0 : g == 13 ? 1 : g == 14 ? 9 : 11;
-    float u = g < 8 ? f.x : f.y;
-    float v = g < 4 ? f.y : f.z;
-    return ((g & 1) == 0 ? u : -u) + ((g & 2) == 0 ? v : -v);
+    // Four tables of the 16 directions, the first one in bit 15: the shift moves the bit of this direction into the sign.
+    int g = int(h & 15u) + 16;
+    float u = 0xFF0C << g < 0 ? f.x : f.y, v = 0xF00C << g < 0 ? f.y : f.z;
+    return (0x5557 << g < 0 ? -u : u) + (0x3331 << g < 0 ? -v : v);
 }
 
 float albedoLerp(float a, float b, float t) {

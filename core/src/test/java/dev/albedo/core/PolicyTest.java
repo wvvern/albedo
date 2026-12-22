@@ -132,7 +132,7 @@ class PolicyTest {
 
     @Test
     void foliageOverridesBlockGroupsInThemesAndCustomProfiles() {
-        for (String name : new String[]{"bedwars", "blue-hour", "woodblock", "october"}) {
+        for (String name : Presets.all().keySet()) {
             Profile hidden = Presets.all().get(name).with(Toggle.FOLIAGE, false);
             Policy policy = Policy.of(hidden);
             for (String plant : new String[]{

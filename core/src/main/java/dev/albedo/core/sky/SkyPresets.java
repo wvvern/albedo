@@ -86,13 +86,24 @@ public final class SkyPresets {
             .build(SkyDesign.Celestial.HIDE, SkyDesign.Light.FIXED, SkyDesign.Extent.SPHERE)
             .withTurning(new SkyTurning(100, 1, SkyTurning.Clock.REAL, 40, SkyTurning.Direction.NORMAL, 0, 45, 60));
 
+    public static final SkyDesign TOTALITY = new Builder()
+            .add(Kind.GRADIENT).param(Param.COLOR_1, 0xFF0E141C).param(Param.COLOR_2, 0xFF04060A).param(Param.HEIGHT, 22)
+                    .param(Param.AMOUNT, 40)
+            .add(Kind.STARS).param(Param.COLOR_1, 0xFFE6ECF6).param(Param.AMOUNT, 38).param(Param.HEIGHT, 30).param(Param.TWINKLE, 40)
+                    .param(Param.SEED, 12)
+            .blend(SkyLayer.Blend.ADD).opacity(55)
+            .add(Kind.ECLIPSE)
+            .build(SkyDesign.Celestial.HIDE, SkyDesign.Light.FIXED, SkyDesign.Extent.SPHERE)
+            .withTurning(SkyTurning.STILL);
+
     private static final List<Preset> ALL = Collections.unmodifiableList(Arrays.asList(
             new Preset("dusk", 270, DUSK),
             new Preset("nebula", 180, NEBULA),
             new Preset("galaxy", 135, GALAXY),
             new Preset("meteors", 45, METEORS),
             new Preset("aurora", 0, AURORA),
-            new Preset("trails", 0, TRAILS)));
+            new Preset("trails", 0, TRAILS),
+            new Preset("totality", 180, TOTALITY)));
 
     private SkyPresets() {}
 

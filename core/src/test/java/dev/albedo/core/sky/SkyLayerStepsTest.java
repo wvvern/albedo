@@ -125,6 +125,15 @@ class SkyLayerStepsTest {
     }
 
     @Test
+    void onlyASkyWithAnEclipseCompilesItsShader() throws IOException {
+        for (SkyPresets.Preset p : SkyPresets.all()) {
+            String steps = SkyLayerSteps.layerSteps(SkyGenerator.bake(p.design(), 64, 32).program());
+            String text = ShaderSource.classic(SkyLayerSteps.SHARP, false, ShaderSource.Dialect.UNIFORMS_150, SkyLayerSteps.includes(steps));
+            assertEquals(p.design() == SkyPresets.TOTALITY, text.contains("vec4 albedoEclipse("), p.key());
+        }
+    }
+
+    @Test
     void eachSharpShaderOf26HasNoIncludeLineAfterInline() throws IOException {
         Map<String, String> game = new HashMap<String, String>();
         game.put("minecraft:dynamictransforms.glsl", "uniform DynamicTransforms;\n");

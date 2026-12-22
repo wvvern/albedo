@@ -15,6 +15,7 @@ enum ShaderKind {
     METEORS(SkyLayer.Kind.METEORS, SkyProgram.KIND_METEORS, SkyProgram.Path.PIXEL),
     AURORA(SkyLayer.Kind.AURORA, SkyProgram.KIND_AURORA, SkyProgram.Path.PIXEL),
     DEEP_FIELD(SkyLayer.Kind.DEEP_FIELD, SkyProgram.KIND_DEEP_FIELD, SkyProgram.Path.PIXEL),
+    ECLIPSE(SkyLayer.Kind.ECLIPSE, SkyProgram.KIND_ECLIPSE, SkyProgram.Path.PIXEL),
     BLOOM(SkyLayer.Kind.BLOOM, SkyProgram.KIND_BLOOM, SkyProgram.Path.TERM),
     BLUR(SkyLayer.Kind.BLUR, SkyProgram.KIND_BLUR, SkyProgram.Path.TERM),
     PIXELATE(SkyLayer.Kind.PIXELATE, SkyProgram.KIND_PIXELATE, SkyProgram.Path.TERM),

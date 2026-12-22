@@ -168,6 +168,8 @@ class SkyCodecTest {
             SkyDesign d = p.design();
             if (d == SkyPresets.DUSK || d == SkyPresets.AURORA) {
                 assertEquals(SkyTurning.STILL, d.turning(), p.key() + " has layers along the horizon, which a turn would carry up");
+            } else if (d == SkyPresets.TOTALITY) {
+                assertEquals(SkyTurning.STILL, d.turning(), "a turn would carry the eclipse below the horizon");
             } else if (d != SkyPresets.TRAILS) {
                 assertEquals(SkyTurning.DEFAULT, d.turning(), "the other presets but Trails have the default turning");
             }
@@ -277,6 +279,16 @@ class SkyCodecTest {
         assertEquals(d, roundTrip(d));
         assertTrue(error("{\"mode\": \"layers\", \"layers\": [{\"id\": 1, \"kind\": \"deep_field\", \"detail\": 3}]}")
                 .startsWith("night.sky.layers[0].detail: has no meaning for deep_field"));
+    }
+
+    @Test
+    void anEclipseWithItsPartsTurnedOffStaysSoInTheFile() {
+        SkyDesign eclipse = SkyDesign.NONE.withAdded(SkyLayer.Kind.ECLIPSE);
+        SkyDesign off = eclipse.withLayer(0, eclipse.layers().get(0).withParam(SkyLayer.Param.DETAIL, 0)
+                .withParam(SkyLayer.Param.MOTION, 0).withParam(SkyLayer.Param.PHASES, 0));
+        assertEquals(off, roundTrip(off), "zero is not the default of an eclipse, so the file has it");
+        assertEquals(eclipse,
+                decodeSky("{\"mode\": \"layers\", \"layers\": [{\"id\": 1, \"kind\": \"eclipse\", \"transform\": {\"yaw\": 180, \"pitch\": 36}}]}"));
     }
 
     @Test
