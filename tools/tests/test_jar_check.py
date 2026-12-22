@@ -104,18 +104,15 @@ class ModernJarTest(unittest.TestCase):
         self.assertEqual(["the jar has albedo.forge.mixins.json, which only a Forge jar below 1.19 needs"], examine(subject(FORGE_1_20_1, entries)))
 
     def test_entries_with_no_release_source_fail(self):
-        planted = ("dev/albedo/core/dev/Harness.class", "dev/albedo/core/ATest$1.class", "assets/albedo/probe.fsh", "META-INF/jars/a.jar", "run.log")
+        planted = (
+            *("dev/albedo/core/dev/Harness.class", "dev/albedo/core/ATest$1.class", "org/spongepowered/asm/launch/A.class"),
+            *("assets/albedo/probe.fsh", "META-INF/jars/a.jar", "run.log"),
+        )
         for name in planted:
             with self.subTest(name):
                 self.assertEqual(
                     [f"the jar has 1 entries with no release source, such as {name}"], examine(subject(FABRIC, fabric_jar({name: class_file(17)})))
                 )
-
-    def test_what_a_legacy_build_makes_has_no_place_in_a_modern_jar(self):
-        entries = fabric_jar({"org/spongepowered/asm/launch/A.class": b""})
-        self.assertEqual(
-            ["the jar has 1 entries with no release source, such as org/spongepowered/asm/launch/A.class"], examine(subject(FABRIC, entries))
-        )
 
     def test_a_name_of_the_harness_in_a_class_fails(self):
         for word in (b"albedo.harness", b"startHarness"):

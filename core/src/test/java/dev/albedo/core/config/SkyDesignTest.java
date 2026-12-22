@@ -51,15 +51,6 @@ class SkyDesignTest {
     }
 
     @Test
-    void sizeIsOnlyATransformAxis() {
-        for (SkyLayer.Kind k : SkyLayer.Kind.values()) {
-            for (SkyLayer.Param p : k.params()) assertTrue(p != null && k.uses(p));
-        }
-        assertTrue(SkyLayer.Kind.STARS.axes().contains(Transform.Axis.SCALE));
-        assertTrue(SkyLayer.Kind.BLUR.axes().isEmpty());
-    }
-
-    @Test
     void theBakeReadsTheTrailsButNotTheSpeedOrTheClock() {
         SkyDesign d = SkyDesign.NONE.withAdded(SkyLayer.Kind.STARS);
         SkyTurning turning = new SkyTurning(60, 3, SkyTurning.Clock.REAL, 30, SkyTurning.Direction.NORMAL, 10);

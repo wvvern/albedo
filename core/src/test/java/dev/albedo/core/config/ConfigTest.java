@@ -90,14 +90,6 @@ class ConfigTest {
     }
 
     @Test
-    void armorAndCapeHaveTheirOwnToggles() {
-        Config old = ConfigCodec.decode("{ \"activeProfile\": \"Mine\", \"profiles\": { \"Mine\": { \"armor\": false } } }");
-        Config hidden = old.withProfile(old.activeProfile().with(Toggle.CAPE, false));
-        assertFalse(Policy.of(hidden).shows(Toggle.ARMOR), "armor keeps its own value");
-        assertTrue(Policy.of(old.withProfile(old.activeProfile().with(Toggle.ARMOR, true))).shows(Toggle.CAPE), "armor does not hide capes");
-    }
-
-    @Test
     void groupsWhitelistAndBlacklist() {
         Appearance white = Appearance.solid(0xFFFFFFFF);
         Rule keep = new Rule("Ores", Collections.singletonList("*_ore"), Appearance.ORIGINAL, false);

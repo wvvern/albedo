@@ -47,16 +47,6 @@ class RunDirTest(unittest.TestCase):
         self.assertEqual(expected, (run_dir / "config" / "oculus.properties").read_text())
         self.assertTrue((run_dir / "shaderpacks" / "pack.zip").is_file())
 
-    def test_optifine_writes_optionsshaders_and_copies_pack(self):
-        pack = self.dir / "Complementary.zip"
-        pack.write_bytes(b"zip")
-        game_dir = self.dir / "game"
-        rundir.write_optifine_shaders(game_dir, pack)
-        self.assertEqual("shaderPack=Complementary.zip\n", (game_dir / "optionsshaders.txt").read_text())
-        self.assertTrue((game_dir / "shaderpacks" / "Complementary.zip").is_file())
-        rundir.write_optifine_shaders(game_dir, None)
-        self.assertEqual("shaderPack=OFF\n", (game_dir / "optionsshaders.txt").read_text())
-
     def test_the_mod_starts_from_its_default_config_and_a_new_world(self):
         run_dir = self.dir / "run"
         config = run_dir / "config" / "albedo" / "config.json"

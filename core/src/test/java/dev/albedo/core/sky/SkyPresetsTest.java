@@ -6,6 +6,7 @@ import dev.albedo.core.config.CategorySettings;
 import dev.albedo.core.config.Presets;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.SkyDesign;
+import dev.albedo.core.config.SkyTurning;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -22,13 +23,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SkyPresetsTest {
     @Test
-    void eachPresetHasItsOwnKeyAndADesign() {
+    void eachPresetHasItsOwnKeyAndADesignForTheFullSphere() {
         Set<String> keys = new HashSet<String>();
         for (SkyPresets.Preset p : SkyPresets.all()) {
             assertTrue(p.key().matches("[a-z0-9]+"), p.key());
             assertTrue(keys.add(p.key()), "two presets with the key " + p.key());
             assertTrue(p.facing() >= 0 && p.facing() < 360, p.key());
             assertFalse(p.design().layers().isEmpty(), p.key());
+            assertEquals(SkyDesign.Extent.SPHERE, p.design().withTurning(SkyTurning.STILL).drawnExtent(), p.key());
             assertSame(p.design(), SkyPresets.byName(" " + p.key().toUpperCase(Locale.ROOT) + " "), "the key finds the preset in any case");
         }
         assertNull(SkyPresets.byName("none"));

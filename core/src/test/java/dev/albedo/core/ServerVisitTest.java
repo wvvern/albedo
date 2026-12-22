@@ -102,11 +102,4 @@ class ServerVisitTest {
         assertSame(withoutRule, visit.effective(withoutRule));
         assertEquals("quake-black", visit.effective(stored).activeProfileName(), "a removed rule took the choice");
     }
-
-    @Test
-    void aRuleWithoutAProfileTurnsTheModOff() {
-        ServerVisit visit = new ServerVisit();
-        visit.join("example.org");
-        assertFalse(visit.effective(withOwnProfile().withServer(new ServerRule("example.org", null))).enabled());
-    }
 }

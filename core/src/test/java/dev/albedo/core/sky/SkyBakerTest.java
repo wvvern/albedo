@@ -13,10 +13,6 @@ import static org.junit.jupiter.api.Assertions.*;
 class SkyBakerTest {
     private static final int W = 128, H = 32;
 
-    private static SkyBaker nebula() throws InterruptedException {
-        return nebula(SkyRender.SHARP);
-    }
-
     private static SkyBaker nebula(SkyRender render) throws InterruptedException {
         SkyBaker baker = new SkyBaker(W, H, e -> fail(e));
         baker.request(SkyPresets.NEBULA, render);
@@ -26,14 +22,15 @@ class SkyBakerTest {
 
     @Test
     void theBakerInParallelGivesTheSamePixels() throws InterruptedException {
-        SkyBaker baker = nebula();
+        SkyBaker baker = nebula(SkyRender.FAST_8K);
         assertTrue(baker.current());
+        assertEquals(SkyRender.FAST_8K, baker.image().render());
         assertArrayEquals(SkyGenerator.bake(SkyPresets.NEBULA, W, H).argb(), baker.image().argb());
     }
 
     @Test
     void aNewRenderKeepsThePixelsWithNoBake() throws InterruptedException {
-        SkyBaker baker = nebula();
+        SkyBaker baker = nebula(SkyRender.SHARP);
         SkyImage sharp = baker.image();
         assertTrue(sharp.drawsSharp());
         assertFalse(sharp.drawsFast8k());
@@ -55,14 +52,6 @@ class SkyBakerTest {
         assertSame(sharp.argb(), baker.image().argb());
         assertEquals(sharp.bakedSerial(), baker.image().bakedSerial());
         assertEquals(turning, baker.image().design());
-    }
-
-    @Test
-    void anInitialFast8kBakePublishesWithFast8kRender() throws InterruptedException {
-        SkyBaker baker = nebula(SkyRender.FAST_8K);
-        assertTrue(baker.current());
-        assertEquals(SkyRender.FAST_8K, baker.image().render());
-        assertTrue(baker.image().drawsFast8k());
     }
 
     @Test

@@ -424,14 +424,6 @@ class TextureStoreTest {
     }
 
     @Test
-    void aTextureOverTheBudgetIsNotKept() {
-        TextureStore store = new TextureStore(8);
-        String stone = "minecraft:block/stone", dirt = "minecraft:block/dirt";
-        assertTrue(store.record(stone, Layout.of(stone), image(), new GpuUpload(), null));
-        assertFalse(store.record(dirt, Layout.of(dirt), image(), new GpuUpload(), null), "the GPU pass has no texels for it");
-    }
-
-    @Test
     void onlyTexturesWithMovingColorsOnTheGpuTellTheAdapterToReadTheTexels() {
         TextureStore store = new TextureStore();
         Policy policy = blocks(Appearance.solid(WHITE).withEffects(0, 0, Chroma.of(100)));

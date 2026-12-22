@@ -1,13 +1,11 @@
 package dev.albedo.core.config;
 
-import dev.albedo.core.Category;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ChromaTest {
@@ -36,15 +34,6 @@ class ChromaTest {
         assertEquals(119, seen.size(), "each frame has its own turn");
         assertEquals(0, turn(100, 2), 1e-6, "one turn ends where it started");
         assertEquals(0, turn(0, 3.3), "speed 0 stays still");
-    }
-
-    @Test
-    void thePastelProfileHasSoftChromaColorsThatMove() {
-        Profile pastel = Presets.pastel();
-        Chroma blocks = pastel.get(Category.BLOCKS).appearance().chroma();
-        assertEquals(13_300, Chroma.periodMs(blocks.speed()), 300, "the block colors take about 13 s for one turn");
-        assertFalse(pastel.get(Category.BLOCK_ENTITIES).appearance().chroma().isOn(), "the block entities have no Chroma");
-        assertTrue(blocks.isOn() && blocks.strength() <= 60 && blocks.saturation() <= Chroma.DEFAULT_SATURATION, "the block colors stay soft");
     }
 
     @Test

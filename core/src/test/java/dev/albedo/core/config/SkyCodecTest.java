@@ -306,7 +306,7 @@ class SkyCodecTest {
     }
 
     @Test
-    void theReadmeExampleLoads() {
+    void aHandWrittenSkyLoadsWithItsMaskAndTransform() {
         SkyDesign d = decodeSky("{\"mode\": \"layers\", \"celestial\": \"hide\", \"light\": \"day_night\", \"layers\": ["
                 + "{\"id\": 1, \"kind\": \"gradient\", \"color1\": \"#F08A4B\", \"color2\": \"#1A1F4D\", \"height\": 22, \"amount\": 45},"
                 + "{\"id\": 2, \"kind\": \"noise\", \"output\": \"mask_only\", \"amount\": 55, \"seed\": 12},"

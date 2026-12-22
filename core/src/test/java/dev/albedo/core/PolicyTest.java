@@ -94,21 +94,6 @@ class PolicyTest {
     }
 
     @Test
-    void foliageHidesPlantsButNotLeavesOrGrassBlocks() {
-        Policy hidden = Policy.of(Presets.all().get("quake-white"));
-        for (String plant : new String[]{"block/short_grass", "block/tall_grass_top", "block/poppy", "block/oak_sapling",
-                "block/large_fern_bottom", "blocks/tallgrass", "blocks/flower_rose", "blocks/double_plant_grass_top"}) {
-            assertEquals(Appearance.Mode.HIDDEN, hidden.appearanceFor(TextureClassifier.classify("minecraft:" + plant)).mode(), plant);
-        }
-        for (String block : new String[]{"block/grass_block_top", "block/oak_leaves", "blocks/grass_side", "block/stone"}) {
-            assertNotEquals(Appearance.Mode.HIDDEN, hidden.appearanceFor(TextureClassifier.classify("minecraft:" + block)).mode(), block);
-        }
-        Policy shown = Policy.of(Presets.all().get("minimal"));
-        assertEquals(Appearance.Mode.AVERAGE, shown.appearanceFor(TextureClassifier.classify("minecraft:block/poppy")).mode());
-        assertTrue(shown.shows(Toggle.SHADING));
-    }
-
-    @Test
     void skyEditsDoNotRepaintTexturesButTheSunSwitchDoes() {
         Profile base = Config.defaults().activeProfile();
         CategorySettings sky = ConfigFixtures.layers(SkyPresets.DUSK);
@@ -131,27 +116,37 @@ class PolicyTest {
     }
 
     @Test
-    void foliageOverridesBlockGroupsInThemesAndCustomProfiles() {
+    void foliageHidesOnlyPlantsInEachThemeAndOverridesBlockGroups() {
         for (String name : Presets.all().keySet()) {
             Profile hidden = Presets.all().get(name).with(Toggle.FOLIAGE, false);
             Policy policy = Policy.of(hidden);
             for (String plant : new String[]{
                 "block/short_grass", "block/tall_grass_top", "block/poppy", "block/dandelion",
                 "block/torchflower", "block/pink_petals", "blocks/flower_rose", "blocks/tallgrass",
+                "block/oak_sapling", "block/large_fern_bottom", "blocks/double_plant_grass_top",
             }) {
                 assertEquals(Appearance.Mode.HIDDEN, policy.appearanceFor(TextureClassifier.classify("minecraft:" + plant)).mode(),
                         name + ":" + plant);
             }
-            assertNotEquals(Appearance.Mode.HIDDEN,
-                    policy.appearanceFor(TextureClassifier.classify("minecraft:block/flower_pot")).mode(), name + ":flower_pot");
+            for (String block : new String[]{
+                "block/flower_pot", "block/grass_block_top", "block/oak_leaves", "blocks/grass_side", "block/stone",
+            }) {
+                assertNotEquals(Appearance.Mode.HIDDEN, policy.appearanceFor(TextureClassifier.classify("minecraft:" + block)).mode(),
+                        name + ":" + block);
+            }
         }
+        TextureKey poppy = TextureClassifier.classify("minecraft:block/poppy");
+        assertEquals(Appearance.Mode.HIDDEN, Policy.of(Presets.all().get("quake-white")).appearanceFor(poppy).mode());
+        Policy minimal = Policy.of(Presets.all().get("minimal"));
+        assertEquals(Appearance.Mode.AVERAGE, minimal.appearanceFor(poppy).mode());
+        assertTrue(minimal.shows(Toggle.SHADING));
         Rule keepPoppy = new Rule("Poppy", Collections.singletonList("poppy"), Appearance.ORIGINAL, false);
         Profile base = Config.defaults().activeProfile()
                 .with(Category.BLOCKS, CategorySettings.UNTOUCHED.withRules(Collections.singletonList(keepPoppy)));
         assertEquals(Appearance.Mode.HIDDEN,
-                Policy.of(base.with(Toggle.FOLIAGE, false)).appearanceFor(TextureClassifier.classify("minecraft:block/poppy")).mode());
+                Policy.of(base.with(Toggle.FOLIAGE, false)).appearanceFor(poppy).mode());
         assertEquals(Appearance.Mode.ORIGINAL,
-                Policy.of(base.with(Toggle.FOLIAGE, true)).appearanceFor(TextureClassifier.classify("minecraft:block/poppy")).mode());
+                Policy.of(base.with(Toggle.FOLIAGE, true)).appearanceFor(poppy).mode());
     }
 
     @Test
