@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.2.0
+
+- feat: Add the Totality theme with a moving solar eclipse sky
+- feat: Add an eclipse layer to the sky editor
+- feat: Combine sky quality into one Sky tab setting with Low, High, and Shader options, defaulting to High
+- feat: Rename Sharp sky quality to Shader and switch existing Sharp users to High
+- feat: Add a 10% to 100% resolution slider for Shader quality
+- feat: Start fresh installs with the mod off and turn it on when picking a profile
+- feat: Add a None (Vanilla) entry to the profile list and mark built-in profiles
+- feat: Use the Meteors sky for the Prismatic theme
+- feat: Add an Edit look button when choosing textures for a group
+- fix: Correct rainbow colors on distant blocks (1.8.9-1.21.10)
+- fix: Prevent broken or malicious imported profiles from freezing the game
+
 ## 1.1.2
 
 - fix: Replace JMX cross-mod menu sharing with Fabric `ObjectShare`, Mixin `IGlobalPropertyService`, and legacy `Launch.blackboard`, remove reflective `GuiGraphics` field lookup in favor of a Mixin accessor, and store the bundled settings-ui font table uncompressed
