@@ -42,7 +42,7 @@ wait 10
 screenshot 04-textures
 menu click albedo.exception.search/1
 wait 10
-menu click albedo.exceptions/2/0
+menu click albedo.exception.edit_look/0
 wait 20
 screenshot 05-look
 menu click albedo.exceptions/3
