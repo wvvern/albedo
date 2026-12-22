@@ -35,6 +35,7 @@ public final class PrecompiledSky {
 
     static void frameStart() {
         DEFER.frameStart();
+        PrecompiledSharpSky.SCALE.frameStart();
         PrecompiledSharpSky.releaseIfInactive(ModernSky.image());
     }
 
@@ -47,7 +48,7 @@ public final class PrecompiledSky {
     // A render pass that draws into the color and the depth of the frame.
     private static RenderPass pass() {
         RenderTarget target = DeviceApi.mainTarget();
-        return DeviceApi.pass("Albedo sky", target.getColorTextureView(), target.getDepthTextureView());
+        return DeviceApi.pass("Albedo sky", target.getColorTextureView(), target.getDepthTextureView(), false);
     }
 
     // Draws the sky in its own render pass in place of the vanilla disc, and returns false when there is no custom sky.
@@ -86,8 +87,11 @@ public final class PrecompiledSky {
         DevMode.hookRan(ModernHooks.AFTER_SOLID);
         GpuBufferSlice waiting = DEFER.take();
         if (waiting == null) return;
+        boolean scaled = PrecompiledSharpSky.SCALE.draw(DeviceApi.mainTarget(), sphere,
+                small -> PrecompiledSharpSky.draw(small, waiting, sphere, vertexCount));
         try (RenderPass pass = pass()) {
-            PrecompiledSharpSky.draw(pass, waiting, sphere, vertexCount);
+            if (scaled) PrecompiledSharpSky.SCALE.enlarge(pass, sphere);
+            else PrecompiledSharpSky.draw(pass, waiting, sphere, vertexCount);
         }
     }
 }

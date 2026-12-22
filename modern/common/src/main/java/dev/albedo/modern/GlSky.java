@@ -73,6 +73,7 @@ public final class GlSky {
 
     static void frameStart() {
         DEFER.frameStart();
+        GlSkyScale.frameStart();
         GlSharpSky.releaseIfInactive(ModernSky.image());
     }
 
@@ -203,7 +204,8 @@ public final class GlSky {
         Waiting waiting = DEFER.take();
         if (waiting == null) return;
         try (Bound ignored = mainTarget()) {
-            GlSharpSky.draw(sphere, waiting.modelView, waiting.projection, waiting.brightness);
+            Runnable sharp = () -> GlSharpSky.draw(sphere, waiting.modelView, waiting.projection, waiting.brightness);
+            if (!GlSkyScale.draw(sphere, sharp)) sharp.run();
         }
     }
 }

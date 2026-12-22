@@ -46,6 +46,7 @@ public final class FixedSky {
 
     static void frameStart() {
         DEFER.frameStart();
+        FixedSkyScale.frameStart();
         FixedSharpSky.releaseIfInactive(ModernSky.image());
     }
 
@@ -67,7 +68,7 @@ public final class FixedSky {
         if (sharp != null) {
             drawBlack(camera, turn);
             Waiting waiting = new Waiting(new Matrix4f(camera), turn, sharp, k);
-            if (!DEFER.defer(waiting)) drawSharp(waiting);
+            if (!DEFER.defer(waiting)) drawSharp(waiting, false);
             return true;
         }
         int baked8k = FixedSharpSky.bakeStep(img);
@@ -122,11 +123,13 @@ public final class FixedSky {
         RenderSystem.popMatrix();
     }
 
-    private static void drawSharp(Waiting sky) {
+    private static void drawSharp(Waiting sky, boolean afterSolid) {
         RenderSystem.pushMatrix();
         RenderSystem.multMatrix(sky.camera);
         turnMatrix(sky.turn);
-        FixedSharpSky.draw(sky.sharp, sphere, sky.brightness);
+        if (!afterSolid || !FixedSkyScale.draw(sky.sharp, sphere, sky.brightness)) {
+            FixedSharpSky.draw(sky.sharp, sphere, sky.brightness);
+        }
         RenderSystem.popMatrix();
     }
 
@@ -140,7 +143,7 @@ public final class FixedSky {
         DevMode.hookRan(ModernHooks.AFTER_SOLID);
         Waiting waiting = DEFER.take();
         if (waiting == null) return;
-        drawSharp(waiting);
+        drawSharp(waiting, true);
     }
 
     private static int ensureTexture(SkyImage img) {

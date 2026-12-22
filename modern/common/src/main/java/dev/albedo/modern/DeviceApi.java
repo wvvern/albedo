@@ -23,7 +23,6 @@ import net.minecraft.client.Minecraft;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
-import java.util.OptionalDouble;
 //? if >=26.2 {
 import com.mojang.blaze3d.GpuFormat;
 import com.mojang.blaze3d.PrimitiveTopology;
@@ -72,12 +71,14 @@ import org.joml.Vector4fc;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
+import java.util.OptionalDouble;
 //?}
 
 // The calls of the GPU device that changed from 1.21.5 to 26.3, for GL unwrapping, the sky and the Chroma pass.
 final class DeviceApi {
     //? if >=26.2 {
     private static final Vector4fc CLEAR_BLACK = new Vector4f(0f, 0f, 0f, 1f);
+    private static final Vector4fc CLEAR_EMPTY = new Vector4f(0f, 0f, 0f, 0f);
     //?}
 
     private DeviceApi() {}
@@ -98,19 +99,23 @@ final class DeviceApi {
     *///?}
 
     //? if device_sky {
-    /*// The blend and the depth test of a pipeline that never writes depth, which the builder takes in other calls from 26.1, and
-    // with a reversed depth buffer from 26.2, where the test passes the far depth 0 of the sky.
-    static RenderPipeline.Builder state(RenderPipeline.Builder builder, boolean additive, boolean depthTest) {
+    /*static RenderPipeline.Builder state(RenderPipeline.Builder builder, boolean additive, boolean depthTest) {
+        return state(builder, additive, depthTest, false);
+    }
+
+    // The blend and the depth state of a pipeline, which the builder takes in other calls from 26.1, and with a reversed depth
+    // buffer from 26.2, where the test passes the far depth 0 of the sky. The GL writes no depth without the depth test.
+    static RenderPipeline.Builder state(RenderPipeline.Builder builder, boolean additive, boolean depthTest, boolean depthWrite) {
         //? if >=26.2 {
         return builder.withColorTargetState(additive ? new ColorTargetState(BlendFunction.ADDITIVE) : ColorTargetState.DEFAULT)
-                .withDepthStencilState(new DepthStencilState(depthTest ? CompareOp.GREATER_THAN_OR_EQUAL : CompareOp.ALWAYS_PASS, false));
+                .withDepthStencilState(new DepthStencilState(depthTest ? CompareOp.GREATER_THAN_OR_EQUAL : CompareOp.ALWAYS_PASS, depthWrite));
         //?} elif >=26.1 {
         /^return builder.withColorTargetState(additive ? new ColorTargetState(BlendFunction.ADDITIVE) : ColorTargetState.DEFAULT)
-                .withDepthStencilState(new DepthStencilState(depthTest ? CompareOp.LESS_THAN_OR_EQUAL : CompareOp.ALWAYS_PASS, false));
+                .withDepthStencilState(new DepthStencilState(depthTest ? CompareOp.LESS_THAN_OR_EQUAL : CompareOp.ALWAYS_PASS, depthWrite));
         ^///?} else {
         /^if (additive) builder.withBlend(BlendFunction.ADDITIVE);
         else builder.withoutBlend();
-        return builder.withDepthWrite(false)
+        return builder.withDepthWrite(depthWrite)
                 .withDepthTestFunction(depthTest ? DepthTestFunction.LEQUAL_DEPTH_TEST : DepthTestFunction.NO_DEPTH_TEST);
         ^///?}
     }
@@ -195,17 +200,6 @@ final class DeviceApi {
         ^///?}
     }
 
-    // A render pass that keeps the colors and the depth of the views.
-    static RenderPass pass(String label, GpuTextureView color, GpuTextureView depth) {
-        //? if >=26.2 {
-        return RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> label, color, Optional.empty(), depth,
-                OptionalDouble.empty());
-        //?} else {
-        /^return RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> label, color, OptionalInt.empty(), depth,
-                OptionalDouble.empty());
-        ^///?}
-    }
-
     static void draw(RenderPass pass, GpuBuffer vertices, int count) {
         draw(pass, vertices, 0, count);
     }
@@ -263,6 +257,17 @@ final class DeviceApi {
         *///?}
     }
 
+    // Binds a texture with no mipmaps to a sampler of the pass, with a clamp at the edges.
+    static void bindClamped(RenderPass pass, String sampler, GpuTextureView view, FilterMode filter) {
+        //? if device_chroma {
+        bindTexture(pass, sampler, view, RenderSystem.getSamplerCache().getClampToEdge(filter));
+        //?} else {
+        /*view.texture().setAddressMode(AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE);
+        view.texture().setTextureFilter(filter, false);
+        pass.bindSampler(sampler, view);
+        *///?}
+    }
+
     static int maxTextureSize() {
         //? if >=26.2 {
         return RenderSystem.getDevice().getDeviceInfo().limits().maxTextureSizeForFormat(GpuFormat.RGBA8_UNORM);
@@ -286,6 +291,17 @@ final class DeviceApi {
         *///?}
     }
 
+    // A render pass that keeps the colors and the depth of the views, or clears them to black with no alpha and to the far depth.
+    static RenderPass pass(String label, GpuTextureView color, GpuTextureView depth, boolean clear) {
+        //? if >=26.2 {
+        return RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> label, color,
+                clear ? Optional.of(CLEAR_EMPTY) : Optional.empty(), depth, clear ? OptionalDouble.of(0.0) : OptionalDouble.empty());
+        //?} else {
+        /*return RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> label, color,
+                clear ? OptionalInt.of(0) : OptionalInt.empty(), depth, clear ? OptionalDouble.of(1.0) : OptionalDouble.empty());
+        *///?}
+    }
+
     // Draws a part of the triangles in a vertex buffer.
     static void draw(RenderPass pass, GpuBuffer vertices, int first, int count) {
         //? if >=26.2 {
@@ -303,6 +319,16 @@ final class DeviceApi {
         pass.draw(count, 1, 0, 0);
         //?} else {
         /*pass.draw(0, count);
+        *///?}
+    }
+
+    // Draws one triangle over the whole target, which the vertex shader makes from the vertex number alone. Before 1.21.11 the game
+    // draws nothing without a vertex buffer, so the pass then gets one that no shader reads.
+    static void drawFull(RenderPass pass, GpuBuffer unread) {
+        //? if device_chroma {
+        draw(pass, 3);
+        //?} else {
+        /*draw(pass, unread, 0, 3);
         *///?}
     }
 

@@ -13,6 +13,11 @@ public final class SkyLayerSteps {
     public static final String MIP = "core/sky_mip_classic";
     public static final String MIP_PEARL = "core/sky_mip";
 
+    public static final String MASK = "core/sky_mask_classic";
+    public static final String MASK_PEARL = "core/sky_mask";
+    public static final String SCALED = "core/sky_scaled_classic";
+    public static final String SCALED_PEARL = "core/sky_scaled";
+
     public static final String LAYERS_INCLUDE = Albedo.MOD_ID + ":sky_layers.glsl";
     static final String ECLIPSE_INCLUDE = Albedo.MOD_ID + ":sky_eclipse.glsl";
     static final int FLAG_TWINKLE = 1, FLAG_TRAILS = 2, FLAG_SPIKES = 4, FLAG_PULSE = 8, FLAG_DUST = 16, FLAG_JETS = 32;

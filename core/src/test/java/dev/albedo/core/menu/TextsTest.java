@@ -44,6 +44,7 @@ class TextsTest {
             for (Object o : v.getClass().getEnumConstants()) has(Texts.value(o));
         }
         has("albedo.sky.quality");
+        has("albedo.sky.resolution");
         for (SkyRender r : SkyRender.values()) has(Texts.value(r));
         has(Texts.rainbowOn(true));
         has(Texts.rainbowOn(false));

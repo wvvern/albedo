@@ -21,7 +21,7 @@ import java.util.Arrays;
 import java.util.Locale;
 
 public final class LegacyHooks {
-    static final String AFTER_SOLID = "afterSolid", BEFORE_CLOUDS = "beforeClouds", RELOAD_STEP = "reloadStep";
+    static final String AFTER_SOLID = "afterSolid", SKY_SCALED = "skyScaled", BEFORE_CLOUDS = "beforeClouds", RELOAD_STEP = "reloadStep";
     static final String TEXTURE_UPLOAD = "textureUpload";
     static final String TINT = "tint";
     static final String SHADE = "shade";

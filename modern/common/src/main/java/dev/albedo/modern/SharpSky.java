@@ -108,6 +108,44 @@ final class SharpSky {
             spherePipeline("pipeline/sky_black", "core/sky_black", ColorTargetState.DEFAULT, false),
             Runnable::run, "black sky shader", "The sky draws from the baked image.");
 
+    static final DeviceSkyScale SCALE = new DeviceSkyScale(new DeviceSkyScale.Backend() {
+        private final PearlPipeline mask = fullPipeline("pipeline/sky_mask", SkyLayerSteps.MASK_PEARL, "AlbedoDepth",
+                ColorTargetState.DEFAULT, true);
+        private final PearlPipeline enlarge = fullPipeline("pipeline/sky_scaled", SkyLayerSteps.SCALED_PEARL, "AlbedoScaled",
+                new ColorTargetState(BlendFunction.ADDITIVE), false);
+
+        @Override
+        public boolean ready() {
+            return mask.get() != null && enlarge.get() != null;
+        }
+
+        @Override
+        public void mask(RenderPass pass) {
+            pass.setPipeline(mask.get());
+        }
+
+        @Override
+        public void enlarge(RenderPass pass) {
+            pass.setPipeline(enlarge.get());
+        }
+    });
+
+    private static PearlPipeline fullPipeline(String location, String fragment, String sampler, ColorTargetState color, boolean writesDepth) {
+        return new PearlPipeline(RenderPipeline.builder()
+                .withBindGroupLayout(BindGroupLayout.builder()
+                        .withUniform("AlbedoScale", UniformType.UNIFORM_BUFFER)
+                        .withUniform(sampler, UniformType.COMBINED_IMAGE_SAMPLER)
+                        .build())
+                .withLocation(ModIds.id(location))
+                .withVertexShader(ModIds.id(SkyLayerSteps.SCALED_PEARL))
+                .withFragmentShader(ModIds.id(fragment))
+                .withColorTargetState(color)
+                .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, writesDepth))
+                .withCull(false)
+                .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+                .build(), Runnable::run, "scaled sky shader", "The sky draws at full resolution.");
+    }
+
     private static RenderPipeline spherePipeline(String location, String fragment, ColorTargetState color, boolean skyBlock) {
         RenderPipeline.Builder b = RenderPipeline.builder()
                 .withBindGroupLayout(BindGroupLayouts.GLOBALS)

@@ -652,6 +652,24 @@ class AlbedoPagesTest {
     }
 
     @Test
+    void skyResolutionShowsOnlyWithTheShaderAndStaysOverProfiles() {
+        menu.open("sky");
+        assertFalse(menu.has("sky.resolution"));
+        menu.choose("sky.quality", "Shader").open("sky");
+        List<String> skyIds = ids();
+        assertEquals(skyIds.indexOf("sky.quality") + 1, skyIds.indexOf("sky.resolution"), skyIds.toString());
+        assertFalse(menu.control("sky.resolution").value().isChanged());
+        menu.set("sky.resolution", 35.0);
+        assertEquals(35, albedo.config().skyScale());
+        assertTrue(menu.control("sky.resolution").value().isChanged());
+        assertEquals("blue-hour", albedo.config().activeProfileName());
+        menu.open("profiles").row("profile/october").open.run();
+        assertEquals(35, albedo.config().skyScale());
+        menu.open("sky").control("sky.resolution").value().reset();
+        assertEquals(100, albedo.config().skyScale());
+    }
+
+    @Test
     void everyPageAndEveryTabHasRowsWithDifferentIds() {
         use("blue-hour");
         albedo.settings().edit(c -> {

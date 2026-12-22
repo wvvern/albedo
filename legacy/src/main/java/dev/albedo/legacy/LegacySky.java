@@ -50,6 +50,7 @@ public final class LegacySky {
     public static void frameStart(float partialTicks) {
         DEFER.frameStart();
         fogHidesSky = Game.specialFog(partialTicks);
+        LegacySkyScale.frameStart();
         LegacySharpSky.releaseIfInactive(OptiFine.shaders() ? null : Albedo.skyImage());
     }
 
@@ -102,7 +103,7 @@ public final class LegacySky {
         if (sharp != null) {
             drawBlack();
             Waiting waiting = new Waiting(turn, sharp, k);
-            if (!DEFER.defer(waiting)) drawSharp(waiting);
+            if (!DEFER.defer(waiting)) drawSharp(waiting, false);
             return true;
         }
         int baked8k = LegacySharpSky.bakeStep(img);
@@ -148,10 +149,12 @@ public final class LegacySky {
         GlStateManager.enableFog();
     }
 
-    private static void drawSharp(Waiting sky) {
+    private static void drawSharp(Waiting sky, boolean afterSolid) {
         GlStateManager.pushMatrix();
         turnMatrix(sky.turn);
-        LegacySharpSky.draw(sky.sharp, sphere, sky.brightness);
+        if (!afterSolid || !LegacySkyScale.draw(sky.sharp, sphere, sky.brightness)) {
+            LegacySharpSky.draw(sky.sharp, sphere, sky.brightness);
+        }
         GlStateManager.popMatrix();
     }
 
@@ -172,7 +175,7 @@ public final class LegacySky {
     private static void drawWaiting() {
         Waiting waiting = DEFER.take();
         if (waiting == null) return;
-        drawSharp(waiting);
+        drawSharp(waiting, true);
         GlStateManager.depthMask(true);
         // The sky shader left its term texture on the unit of the block textures.
         Minecraft.getMinecraft().getTextureManager().bindTexture(Game.blocksTexture());

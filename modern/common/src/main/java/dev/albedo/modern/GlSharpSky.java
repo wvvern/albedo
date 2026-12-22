@@ -228,6 +228,13 @@ final class GlSharpSky {
         GlState saved = GlState.ofDraw();
         ready.use(BLOCK, termTexture, brightness);
         ready.use(modelView, projection);
+        addAtFarDepth();
+        sphere.draw();
+        saved.restore();
+    }
+
+    // The state of a draw at the far depth that adds its color, only where the depth is still the far depth of the clear.
+    static void addAtFarDepth() {
         GlStateManager._enableDepthTest();
         GlStateManager._depthFunc(GL11.GL_LEQUAL);
         GlStateManager._depthMask(false);
@@ -235,8 +242,6 @@ final class GlSharpSky {
         GlStateManager._enableBlend();
         GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE);
         GlStateManager._disableCull();
-        sphere.draw();
-        saved.restore();
     }
 
     // The sharp sky adds its color to the frame, so this draws black below it on the sphere at the far depth with no blend,

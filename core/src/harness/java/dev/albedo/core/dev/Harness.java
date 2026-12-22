@@ -213,6 +213,7 @@ public final class Harness implements DevHooks {
         put(v, "sky", profileVerb(HarnessConfigCommands::withSky));
         put(v, "skyadd", profileVerb(HarnessConfigCommands::withSkyLayer));
         put(v, "skyrender", configVerb(HarnessConfigCommands::withSkyRender));
+        put(v, "skyscale", configVerb((config, arg) -> config.withSkyScale(Integer.parseInt(arg))));
         put(v, "skyturn", profileVerb((profile, arg) -> HarnessConfigCommands.withSkyTurning(profile, arg.split("\\s+"))));
         v.put("skycompare", (h, command) -> h.sky.compare(command));
         v.put("skytime", (h, command) -> h.sky.time(command));

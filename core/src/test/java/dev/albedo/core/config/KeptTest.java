@@ -89,6 +89,17 @@ class KeptTest {
     }
 
     @Test
+    void aSkyScaleOutOfRangeIsReportedAndStaysKeptUntilAnEdit() {
+        for (String bad : new String[] {"0", "101", "12.5", "'half'"}) {
+            Config c = read("{'skyScale': " + bad + "}");
+            assertEquals(1, problems.size(), problems.toString());
+            assertEquals(100, c.skyScale());
+            assertEquals(json("[" + bad + "]"), Arrays.asList(at(c, "skyScale")));
+            assertEquals("35", String.valueOf(at(ConfigCodec.settled(c.withSkyScale(35)), "skyScale")).replace(".0", ""));
+        }
+    }
+
+    @Test
     void aFileOfVersion100LoadsTheSame() throws IOException {
         Config c = ConfigCodec.decode(resource("/config-1.0.0.json"));
         assertFalse(c.enabled());
