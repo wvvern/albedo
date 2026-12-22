@@ -24,7 +24,6 @@ import static dev.albedo.core.menu.AlbedoMenu.word;
 
 final class ProfilePages {
     static final String PROFILES = "profiles";
-    private static final int MOST_NAME = 32;
 
     private final Session session;
 
@@ -64,7 +63,7 @@ final class ProfilePages {
     private Text rename(String from, String to) {
         String name = Config.normalizeName(to);
         if (name.isEmpty()) return word("name_empty");
-        if (name.length() > MOST_NAME) return word("name_long", MOST_NAME);
+        if (name.length() > Config.MOST_NAME) return word("name_long", Config.MOST_NAME);
         session.store.edit(now -> now.withRenamedProfile(from, name));
         return null;
     }

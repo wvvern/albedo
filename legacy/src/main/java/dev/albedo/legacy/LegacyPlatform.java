@@ -1,5 +1,6 @@
 package dev.albedo.legacy;
 
+import dev.albedo.core.LogText;
 import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.Platform;
 import dev.albedo.settingsui.game.SettingsMenu;
@@ -29,9 +30,9 @@ final class LegacyPlatform implements Platform {
         return Minecraft.getMinecraft() != null && Game.gameDir() != null ? new File(Game.gameDir(), "config") : new File("config");
     }
 
-    @Override public void info(String message) { AsmCalls.LOG.info(message); }
+    @Override public void info(String message) { AsmCalls.LOG.info(LogText.plain(message)); }
 
-    @Override public void warn(String message, Throwable error) { AsmCalls.LOG.warn(message, error); }
+    @Override public void warn(String message, Throwable error) { AsmCalls.LOG.warn(LogText.plain(message), error); }
 
     @Override
     public boolean shaderPackInUse() {
@@ -82,11 +83,6 @@ final class LegacyPlatform implements Platform {
     public String currentServer() {
         Minecraft mc = Minecraft.getMinecraft();
         return Game.world() == null || mc.isSingleplayer() ? null : LegacyHooks.connectedHost();
-    }
-
-    @Override
-    public String clipboard() {
-        return GuiScreen.getClipboardString();
     }
 
     @Override

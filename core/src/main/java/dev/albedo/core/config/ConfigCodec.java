@@ -6,6 +6,7 @@ import dev.albedo.core.Glob;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -39,6 +40,9 @@ public final class ConfigCodec {
     private static final String PROFILE_FILE = "albedoProfile";
     private static final int PROFILE_FILE_VERSION = 1;
     private static final List<String> PROFILE_FILE_KEYS = Arrays.asList(PROFILE_FILE, "name", "profile");
+
+    // Limits for a shared profile, far above the built-in ones, which have up to 160 entries and 694 letters.
+    private static final int MOST_ENTRIES = 2000, LONGEST_TEXT = 2000;
 
     private ConfigCodec() {}
 
@@ -83,11 +87,23 @@ public final class ConfigCodec {
                     + PROFILE_FILE_VERSION);
         }
         if (((Number) version).doubleValue() > PROFILE_FILE_VERSION) report.accept(newer(PROFILE_FILE, version));
-        String name = Config.normalizeName(root.string("name", ""));
+        checkSize(asMap(parsed), 0);
+        String name = Config.normalizeName(root.string("name", "").replaceAll("\\p{Cntrl}", " "));
+        if (name.length() > Config.MOST_NAME) name = name.substring(0, Config.MOST_NAME);
         if (name.isEmpty()) throw new IllegalArgumentException("the profile file has no \"name\"");
         Object profile = root.get("profile");
         if (profile != null && !(profile instanceof Map)) throw new IllegalArgumentException("profile: use a JSON object");
         return decodeProfile(name, new Fields(name, profile == null ? Collections.<String, Object>emptyMap() : asMap(profile), report), r -> {});
+    }
+
+    private static int checkSize(Object value, int entries) {
+        if (value instanceof String && ((String) value).length() > LONGEST_TEXT) throw new IllegalArgumentException("a text is too long");
+        Collection<?> inside = value instanceof Map ? ((Map<?, ?>) value).values() : value instanceof List ? (List<?>) value
+                : Collections.emptyList();
+        if (value instanceof List) entries += inside.size();
+        if (entries > MOST_ENTRIES) throw new IllegalArgumentException("the profile has too many list entries");
+        for (Object each : inside) entries = checkSize(each, entries);
+        return entries;
     }
 
     private static String newer(String key, Object number) {

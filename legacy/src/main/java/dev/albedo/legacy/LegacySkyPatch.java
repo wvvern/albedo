@@ -18,6 +18,10 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * Sends the sky draw calls of RenderGlobal.renderSky to LegacySky. OptiFine rewrites this method, so a mixin with a fixed
+ * target does not fit both forms of it. If the calls are not as expected, the custom sky stays off.
+ */
 final class LegacySkyPatch {
     private enum Part {
         SKY("drawSky", "skyVBO", "field_175012_t", "glSkyList", "field_72771_w"),

@@ -1,5 +1,6 @@
 package dev.albedo.core;
 
+/** The release form of the test switch: always off. The test code is not in the jar. */
 public final class DevMode {
     private DevMode() {}
 

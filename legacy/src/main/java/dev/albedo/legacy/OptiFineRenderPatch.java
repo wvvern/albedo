@@ -9,6 +9,7 @@ import org.spongepowered.asm.lib.tree.MethodNode;
 import java.util.EnumSet;
 import java.util.Set;
 
+/** Adds the tint, shading and quad hooks to the block renderers of OptiFine, which draw with other calls than the ones of the game. */
 final class OptiFineRenderPatch {
     private enum Hook {
         QUAD,

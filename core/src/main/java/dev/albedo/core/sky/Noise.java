@@ -8,6 +8,7 @@ final class Noise {
 
     private Noise() {}
 
+    // An integer hash for the noise pattern. sky_noise.glsl has the same one, so that both draw the same sky.
     static int hash(int x, int y, int z, int seed) {
         int h = seed * 0x27D4EB2D ^ x * 0x165667B1 ^ y * 0x1B873593 ^ z * 0x6C8E9CF5;
         h ^= h >>> 15;

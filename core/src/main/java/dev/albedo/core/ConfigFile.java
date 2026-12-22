@@ -15,6 +15,8 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 final class ConfigFile {
+    private static final int MOST_LINES = 20;
+
     private final Platform platform;
     private final File dir;
     private final File file;
@@ -68,8 +70,10 @@ final class ConfigFile {
 
     void warnNotUnderstood(String source, Set<String> settings) {
         if (settings.isEmpty()) return;
-        platform.warn("Unrecognized settings in " + source + " (ignored and preserved):\n  "
-                + String.join("\n  ", settings), null);
+        StringBuilder text = new StringBuilder("Unrecognized settings in " + source + " (ignored and preserved):");
+        settings.stream().limit(MOST_LINES).forEach(setting -> text.append("\n  ").append(LogText.line(setting)));
+        if (settings.size() > MOST_LINES) text.append("\n  and ").append(settings.size() - MOST_LINES).append(" more");
+        platform.warn(text.toString(), null);
     }
 
     boolean changedOnDisk() {
