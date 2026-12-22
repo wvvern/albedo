@@ -252,6 +252,7 @@
   "albedo.sky.quality": "Quality",
   "albedo.sky.rays": "Star spikes",
   "albedo.sky.ready": "Ready-made",
+  "albedo.sky.resolution": "Resolution",
   "albedo.sky.save_as": "Save copy",
   "albedo.sky.speed": "Speed",
   "albedo.sky.times": "%sx",

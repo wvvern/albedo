@@ -1,5 +1,7 @@
 package dev.albedo.core.config;
 
+import dev.albedo.core.sky.SkyScale;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -71,6 +73,7 @@ public final class Config {
     private final Map<String, Profile> profiles;
     private final Map<String, ServerRule> servers;
     private final SkyRender skyRender;
+    private final int skyScale;
     private final Kept kept;
 
     public Config(boolean enabled, String activeProfile, KeyBinds keys, Map<String, Profile> profiles) {
@@ -83,11 +86,11 @@ public final class Config {
 
     public Config(boolean enabled, String activeProfile, KeyBinds keys, Map<String, Profile> profiles, Collection<ServerRule> servers,
                   SkyRender skyRender) {
-        this(enabled, activeProfile, keys, profiles, servers, skyRender, Kept.NONE);
+        this(enabled, activeProfile, keys, profiles, servers, skyRender, SkyScale.FULL, Kept.NONE);
     }
 
     private Config(boolean enabled, String activeProfile, KeyBinds keys, Map<String, Profile> profiles, Collection<ServerRule> servers,
-                   SkyRender skyRender, Kept kept) {
+                   SkyRender skyRender, int skyScale, Kept kept) {
         Map<String, Profile> presets = Presets.all();
         Map<String, Profile> all = new LinkedHashMap<String, Profile>(presets);
         for (Profile p : profiles.values()) if (!presets.containsKey(p.name())) all.put(p.name(), p);
@@ -101,6 +104,7 @@ public final class Config {
         this.activeProfile = all.containsKey(active) ? active : DEFAULT_PROFILE;
         this.servers = validRules(rules, all);
         this.skyRender = skyRender;
+        this.skyScale = SkyScale.clamp(skyScale);
         this.kept = kept;
     }
 
@@ -148,6 +152,7 @@ public final class Config {
     public Map<String, Profile> profiles() { return profiles; }
     public Map<String, ServerRule> servers() { return servers; }
     public SkyRender skyRender() { return skyRender; }
+    public int skyScale() { return skyScale; }
     public State state() { return new State(enabled, activeProfile); }
 
     public Config withEnabled(boolean value) {
@@ -155,11 +160,15 @@ public final class Config {
     }
 
     public Config withKeys(KeyBinds value) {
-        return new Config(enabled, activeProfile, value, profiles, servers.values(), skyRender, kept);
+        return new Config(enabled, activeProfile, value, profiles, servers.values(), skyRender, skyScale, kept);
     }
 
     public Config withSkyRender(SkyRender value) {
-        return new Config(enabled, activeProfile, keys, profiles, servers.values(), value, kept);
+        return new Config(enabled, activeProfile, keys, profiles, servers.values(), value, skyScale, kept);
+    }
+
+    public Config withSkyScale(int percent) {
+        return new Config(enabled, activeProfile, keys, profiles, servers.values(), skyRender, percent, kept);
     }
 
     public Config withActiveProfile(String name) {
@@ -167,13 +176,13 @@ public final class Config {
     }
 
     public Config withState(State s) {
-        return new Config(s.enabled, s.profile, keys, profiles, servers.values(), skyRender, kept);
+        return new Config(s.enabled, s.profile, keys, profiles, servers.values(), skyRender, skyScale, kept);
     }
 
     Kept kept() { return kept; }
 
     Config withKept(Map<String, Profile> nextProfiles, Kept k) {
-        return new Config(enabled, activeProfile, keys, nextProfiles, servers.values(), skyRender, k);
+        return new Config(enabled, activeProfile, keys, nextProfiles, servers.values(), skyRender, skyScale, k);
     }
 
     public int format() {
@@ -184,7 +193,7 @@ public final class Config {
     public Config withProfile(Profile p) {
         Map<String, Profile> next = new LinkedHashMap<String, Profile>(profiles);
         next.put(p.name(), p);
-        return new Config(enabled, activeProfile, keys, next, servers.values(), skyRender, kept);
+        return new Config(enabled, activeProfile, keys, next, servers.values(), skyRender, skyScale, kept);
     }
 
     public ServerRule serverRule(String address) {
@@ -201,13 +210,13 @@ public final class Config {
     public Config withServer(ServerRule rule) {
         Map<String, ServerRule> next = new LinkedHashMap<String, ServerRule>(servers);
         next.put(rule.server(), rule);
-        return new Config(enabled, activeProfile, keys, profiles, next.values(), skyRender, kept);
+        return new Config(enabled, activeProfile, keys, profiles, next.values(), skyRender, skyScale, kept);
     }
 
     public Config withoutServer(String server) {
         Map<String, ServerRule> next = new LinkedHashMap<String, ServerRule>(servers);
         next.remove(ServerRule.host(server));
-        return new Config(enabled, activeProfile, keys, profiles, next.values(), skyRender, kept);
+        return new Config(enabled, activeProfile, keys, profiles, next.values(), skyRender, skyScale, kept);
     }
 
     public static String normalizeName(String name) {
@@ -221,7 +230,7 @@ public final class Config {
         Map<String, Profile> next = new LinkedHashMap<String, Profile>();
         for (Profile p : profiles.values()) next.put(p.name().equals(from) ? to : p.name(), p.name().equals(from) ? p.renamed(to) : p);
         return new Config(enabled, activeProfile.equals(from) ? to : activeProfile, keys, next, moved(servers.values(), from, to), skyRender,
-                kept);
+                skyScale, kept);
     }
 
     private static List<ServerRule> moved(Collection<ServerRule> rules, String from, String to) {
@@ -241,7 +250,7 @@ public final class Config {
         if (isBuiltIn(name)) return this;
         Map<String, Profile> next = new LinkedHashMap<String, Profile>(profiles);
         next.remove(name);
-        return new Config(enabled, activeProfile, keys, next, servers.values(), skyRender, kept);
+        return new Config(enabled, activeProfile, keys, next, servers.values(), skyRender, skyScale, kept);
     }
 
     public String profileNameAt(int step) {
@@ -266,9 +275,9 @@ public final class Config {
         if (!(o instanceof Config)) return false;
         Config c = (Config) o;
         return c.enabled == enabled && c.activeProfile.equals(activeProfile) && c.keys.equals(keys)
-                && c.skyRender == skyRender && c.profiles.equals(profiles) && c.servers.equals(servers);
+                && c.skyRender == skyRender && c.skyScale == skyScale && c.profiles.equals(profiles) && c.servers.equals(servers);
     }
 
     @Override
-    public int hashCode() { return (profiles.hashCode() * 31 + activeProfile.hashCode()) * 31 + skyRender.ordinal(); }
+    public int hashCode() { return ((profiles.hashCode() * 31 + activeProfile.hashCode()) * 31 + skyRender.ordinal()) * 31 + skyScale; }
 }

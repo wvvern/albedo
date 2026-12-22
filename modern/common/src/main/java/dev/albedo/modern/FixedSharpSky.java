@@ -248,7 +248,7 @@ final class FixedSharpSky {
     }
 
     // The GLSL dialect that the GPU can compile, or null when it has none with unsigned integers and half float textures.
-    private static ShaderSource.Dialect sharpDialect() {
+    static ShaderSource.Dialect sharpDialect() {
         GLCapabilities caps = GL.getCapabilities();
         return ShaderSource.Dialect.sharp(caps.OpenGL30, caps.GL_EXT_gpu_shader4, caps.GL_ARB_texture_float, caps.GL_ARB_half_float_pixel);
     }
@@ -267,6 +267,23 @@ final class FixedSharpSky {
     static void draw(Prepared sky, int sphere, float brightness) {
         GlState saved = GlState.ofFixedDraw();
         sky.program.use(BLOCK.set(sky.block), sky.terms, brightness);
+        addAtFarDepth();
+        GL11.glCallList(sphere);
+        saved.restore();
+    }
+
+    // The draw into a framebuffer of the mod, where the caller keeps the state and has the depth test on with no cull.
+    static void drawRaw(Prepared sky, int sphere, float brightness) {
+        sky.program.useRaw(BLOCK.set(sky.block), sky.terms, brightness);
+        GL11.glDepthFunc(GL11.GL_LEQUAL);
+        GL11.glDepthMask(false);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE);
+        GL11.glCallList(sphere);
+    }
+
+    // The state of a draw at the far depth that adds its color, only where the depth is still the far depth of the clear.
+    static void addAtFarDepth() {
         GlStateManager._enableDepthTest();
         GlStateManager._depthFunc(GL11.GL_LEQUAL);
         GlStateManager._depthMask(false);
@@ -274,8 +291,6 @@ final class FixedSharpSky {
         GlStateManager._enableBlend();
         GlStateManager._blendFunc(GL11.GL_ONE, GL11.GL_ONE);
         GlStateManager._disableCull();
-        GL11.glCallList(sphere);
-        saved.restore();
     }
 
     // A new half float texture with the term images of a sky one under the other, or one texel of 0 when the sky has no terms.

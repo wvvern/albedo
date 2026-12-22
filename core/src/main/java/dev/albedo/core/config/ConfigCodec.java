@@ -3,6 +3,7 @@ package dev.albedo.core.config;
 import dev.albedo.core.Category;
 import dev.albedo.core.Colors;
 import dev.albedo.core.Glob;
+import dev.albedo.core.sky.SkyScale;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -27,7 +28,8 @@ public final class ConfigCodec {
     private static final List<String> CHROMA_KEYS = Arrays.asList("chromaSpeed", "chromaSaturation", "chromaBrightness", "chromaEdge");
     private static final Map<String, Appearance.Field> FIELD_KEYS = fieldKeys();
     private static final List<String> LOOK_KEYS = Collections.unmodifiableList(new ArrayList<String>(FIELD_KEYS.keySet()));
-    private static final List<String> ROOT_KEYS = Arrays.asList("enabled", "activeProfile", "skyRender", "keys", "servers", "profiles", FORMAT_KEY);
+    private static final List<String> ROOT_KEYS = Arrays.asList("enabled", "activeProfile", "skyRender", "skyScale", "keys", "servers", "profiles",
+            FORMAT_KEY);
     private static final List<String> PROFILE_KEYS = profileKeys();
     private static final String TOGGLE_KEY = "toggle", CYCLE_KEY = "cycleProfile";
     private static final List<String> KEY_KEYS = Arrays.asList(TOGGLE_KEY, CYCLE_KEY);
@@ -165,7 +167,8 @@ public final class ConfigCodec {
         if (!hasSkyRender && !legacyRenders.isEmpty()) {
             skyRender = migratedSkyRender(active, profileNames, profiles, legacyRenders);
         }
-        Config config = new Config(root.bool("enabled", true), active, binds, profiles, servers.values(), skyRender);
+        Config config = new Config(root.bool("enabled", true), active, binds, profiles, servers.values(), skyRender)
+                .withSkyScale(root.number("skyScale", SkyScale.MIN, SkyScale.FULL, SkyScale.FULL));
         return config.withKept(config.profiles(), root.kept(encodeRoot(config)));
     }
 
@@ -337,6 +340,7 @@ public final class ConfigCodec {
         root.put("enabled", config.enabled());
         root.put("activeProfile", config.activeProfileName());
         if (config.skyRender() != SkyRender.DEFAULT) root.put("skyRender", config.skyRender().key());
+        if (config.skyScale() != SkyScale.FULL) root.put("skyScale", config.skyScale());
         Map<String, Object> keys = new LinkedHashMap<String, Object>();
         keys.put(TOGGLE_KEY, config.keys().toggle);
         keys.put(CYCLE_KEY, config.keys().cycleProfile);

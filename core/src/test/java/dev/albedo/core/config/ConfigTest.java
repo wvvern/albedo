@@ -11,6 +11,7 @@ import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -131,6 +132,29 @@ class ConfigTest {
         assertTrue(Policy.of(fresh.withEnabled(true)).sameTextures(Policy.of(sharp.withEnabled(true))));
         assertTrue(Policy.of(fresh.withEnabled(true)).sameMeshes(Policy.of(sharp.withEnabled(true))));
         assertEquals(SkyRender.SHARP, Policy.of(sharp.withEnabled(true)).skyRender());
+    }
+
+    @Test
+    void skyScalePersistsAcrossEditsAndIsWrittenOnlyBelowFull() {
+        Config fresh = Config.defaults();
+        assertEquals(100, fresh.skyScale());
+        assertFalse(ConfigCodec.encode(fresh).contains("skyScale"));
+        assertEquals(10, fresh.withSkyScale(0).skyScale());
+        assertEquals(100, fresh.withSkyScale(250).skyScale());
+        Config half = fresh.withSkyScale(50);
+        assertNotEquals(fresh, half);
+        assertTrue(half.customProfiles().isEmpty());
+        assertTrue(ConfigCodec.encode(half).contains("\"skyScale\": 50"), ConfigCodec.encode(half));
+        assertEquals(half, ConfigCodec.decode(ConfigCodec.encode(half)));
+        Config custom = half.withProfile(half.activeProfile().with(Toggle.SHADOWS, false));
+        for (Config c : Arrays.asList(half.withActiveProfile("pastel"), half.withEnabled(true), half.withKeys(new Config.KeyBinds("G", "H")),
+                half.withSkyRender(SkyRender.SHARP), half.withServer(new ServerRule("a.net", "minimal")), half.withoutServer("a.net"), custom,
+                custom.withRenamedProfile(custom.activeProfileName(), "mine"), custom.withoutProfile(custom.activeProfileName()))) {
+            assertEquals(50, c.skyScale());
+        }
+        assertEquals(50, Policy.of(half.withEnabled(true)).skyScale());
+        assertEquals(100, Policy.of(half.withEnabled(false)).skyScale());
+        assertEquals(100, Policy.of(half.activeProfile()).skyScale(), "a preview");
     }
 
     private static Appearance look(CategorySettings settings, String id) {

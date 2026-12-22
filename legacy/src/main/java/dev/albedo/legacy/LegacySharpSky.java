@@ -51,6 +51,7 @@ final class LegacySharpSky {
 
         Program(String name, String steps) {
             super(name, steps, dialect(), "sharp sky shader", "The sky draws from the baked image.");
+            if (dialect() == null) Albedo.get().platform().info(ShaderSource.Dialect.NO_SHARP_DIALECT);
         }
 
         @Override
@@ -211,12 +212,10 @@ final class LegacySharpSky {
         bakedPlan = null;
     }
 
-    private static ShaderSource.Dialect dialect() {
+    static ShaderSource.Dialect dialect() {
         ContextCapabilities caps = GLContext.getCapabilities();
-        ShaderSource.Dialect dialect = ShaderSource.Dialect.sharp(caps.OpenGL30, caps.GL_EXT_gpu_shader4, caps.GL_ARB_texture_float,
+        return ShaderSource.Dialect.sharp(caps.OpenGL30, caps.GL_EXT_gpu_shader4, caps.GL_ARB_texture_float,
                 caps.GL_ARB_half_float_pixel);
-        if (dialect == null) Albedo.get().platform().info(ShaderSource.Dialect.NO_SHARP_DIALECT);
-        return dialect;
     }
 
     static Prepared prepare(SkyImage img, SkyTurn turn) {
@@ -227,8 +226,27 @@ final class LegacySharpSky {
     }
 
     static void draw(Prepared sky, int sphere, float brightness) {
-        LegacyGl.withDrawState(sky.terms, () -> {
+        addAtFarDepth(sky.terms, () -> {
             sky.program.use(BLOCK.set(sky.block), brightness);
+            GlStateManager.callList(sphere);
+        });
+    }
+
+    // The draw into a framebuffer of the mod, where the caller keeps the state and has the depth test on with no cull.
+    static void drawRaw(Prepared sky, int sphere, float brightness) {
+        sky.program.use(BLOCK.set(sky.block), brightness);
+        GL13.glActiveTexture(GL13.GL_TEXTURE0);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, sky.terms);
+        GL11.glDepthFunc(GL11.GL_LEQUAL);
+        GL11.glDepthMask(false);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE);
+        GL11.glCallList(sphere);
+    }
+
+    // A draw at the far depth that adds its color, only where the depth is still the far depth of the clear.
+    static void addAtFarDepth(int texture0, Runnable draw) {
+        LegacyGl.withDrawState(texture0, () -> {
             GlStateManager.enableDepth();
             GlStateManager.depthFunc(GL11.GL_LEQUAL);
             GlStateManager.depthMask(false);
@@ -236,7 +254,7 @@ final class LegacySharpSky {
             GlStateManager.enableBlend();
             GlStateManager.tryBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE);
             GlStateManager.disableCull();
-            GlStateManager.callList(sphere);
+            draw.run();
         });
     }
 

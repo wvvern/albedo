@@ -110,10 +110,10 @@ public final class ModernHarnessHost implements HarnessHost {
 
     @Override
     public List<String> hookNames() {
-        return Arrays.asList(ModernHooks.AFTER_SOLID, ModernHooks.TINT, ModernHooks.SODIUM_TINT, ModernHooks.SODIUM_WATER, ModernHooks.SODIUM_SHADE,
-                ModernHooks.ITEM_ICON, ModernHooks.CLOUDS, ModernHooks.DRY_FOLIAGE, ModernHooks.FULLBRIGHT, ModernHooks.SHADOW, ModernHooks.ELYTRA,
-                ModernHooks.HEAD_SLOT, ModernHooks.SKY_PASS, ModernHooks.PARTICLE_BITS, ModernHooks.PARTICLE_TINT, ModernHooks.TEAM_SKIN,
-                ModernHooks.TEAM_ARMOR, ModernHooks.TEAM_DYE, Toggle.CAPE.key, Toggle.NAME_TAGS.key, Toggle.TITLES.key,
+        return Arrays.asList(ModernHooks.AFTER_SOLID, ModernHooks.SKY_SCALED, ModernHooks.TINT, ModernHooks.SODIUM_TINT, ModernHooks.SODIUM_WATER,
+                ModernHooks.SODIUM_SHADE, ModernHooks.ITEM_ICON, ModernHooks.CLOUDS, ModernHooks.DRY_FOLIAGE, ModernHooks.FULLBRIGHT,
+                ModernHooks.SHADOW, ModernHooks.ELYTRA, ModernHooks.HEAD_SLOT, ModernHooks.SKY_PASS, ModernHooks.PARTICLE_BITS, ModernHooks.PARTICLE_TINT,
+                ModernHooks.TEAM_SKIN, ModernHooks.TEAM_ARMOR, ModernHooks.TEAM_DYE, Toggle.CAPE.key, Toggle.NAME_TAGS.key, Toggle.TITLES.key,
                 Toggle.ACTION_BAR.key, Toggle.BOSS_BARS.key, Toggle.SCOREBOARD.key);
     }
 

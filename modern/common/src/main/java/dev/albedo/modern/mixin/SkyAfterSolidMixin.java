@@ -1,5 +1,9 @@
 package dev.albedo.modern.mixin;
 
+//? if >=26.3 {
+import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.sugar.ref.LocalRef;
+//?}
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -13,6 +17,16 @@ public abstract class SkyAfterSolidMixin {
                                       net.minecraft.client.renderer.feature.FeatureRenderDispatcher.PreparedFrame frame,
                                       com.mojang.renderpearl.api.commands.RenderPass pass, CallbackInfo ci) {
         dev.albedo.modern.PearlSky.afterSolid(pass);
+    }
+
+    // The solid world and the classic transparency share one pass, and no pass can open inside it.
+    @Inject(method = "lambda$addMainPass$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;executeSolid"
+            + "(Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;"
+            + "Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;"
+            + "Lcom/mojang/renderpearl/api/commands/RenderPass;)V", shift = At.Shift.AFTER), require = 0)
+    private void albedo$splitMainPass(CallbackInfo ci, @Local com.mojang.blaze3d.pipeline.RenderTarget main,
+                                      @Local LocalRef<com.mojang.renderpearl.api.commands.RenderPass> pass) {
+        pass.set(dev.albedo.modern.PearlSky.splitPass(pass.get(), main));
     }
 }
 //?} elif >=1.21.6 {

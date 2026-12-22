@@ -24,6 +24,7 @@ SUITE_HOOKS = {
     "bits": ("particleTint",),
     "name-tags": ("nameTags",),
     "player-layers": ("headSlot",),
+    "sky-sharp": ("skyScaled",),
     "teams": ("teamSkin", "teamArmor", "teamDye"),
 }
 

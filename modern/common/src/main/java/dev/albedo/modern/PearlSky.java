@@ -1,6 +1,7 @@
 package dev.albedo.modern;
 
 //? if renderpearl {
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
@@ -27,6 +28,8 @@ public final class PearlSky {
     private static int vertexCount;
     private static SkyImage shown;
     private static final SkyDefer<GpuBufferSlice> DEFER = new SkyDefer<>();
+    // The scaled sky needs passes of its own, so it waits on for the end of the solid part of the main pass.
+    private static final SkyDefer<GpuBufferSlice> SPLIT = new SkyDefer<>();
     private static final PearlPipeline PIPELINE = new PearlPipeline(RenderPipeline.builder()
             .withBindGroupLayout(BindGroupLayouts.GLOBALS)
             .withBindGroupLayout(BindGroupLayouts.PROJECTION)
@@ -46,6 +49,8 @@ public final class PearlSky {
 
     static void frameStart() {
         DEFER.frameStart();
+        SPLIT.frameStart();
+        SharpSky.SCALE.frameStart();
         if (ModernSky.shaderPackInUse()) {
             shown = null;
         } else {
@@ -75,8 +80,21 @@ public final class PearlSky {
     public static void afterSolid(RenderPass pass) {
         DevMode.hookRan(ModernHooks.AFTER_SOLID);
         GpuBufferSlice waiting = DEFER.take();
-        if (waiting == null) return;
+        if (waiting == null || SharpSky.SCALE.wanted() && SPLIT.defer(waiting)) return;
         SharpSky.draw(pass, waiting, sphere, vertexCount);
+    }
+
+    /** Ends the main pass for a scaled sky and gives the pass that the frame goes on with, or the same pass when none waits. */
+    public static RenderPass splitPass(RenderPass pass, RenderTarget main) {
+        GpuBufferSlice waiting = SPLIT.take();
+        if (waiting == null) return pass;
+        pass.close();
+        boolean scaled = SharpSky.SCALE.draw(main, sphere, small -> SharpSky.draw(small, waiting, sphere, vertexCount));
+        RenderPass next = DeviceApi.pass("Albedo main", main.getColorTextureView(), main.getDepthTextureView(), false);
+        RenderSystem.bindDefaultUniforms(next);
+        if (scaled) SharpSky.SCALE.enlarge(next, sphere);
+        else SharpSky.draw(next, waiting, sphere, vertexCount);
+        return next;
     }
 
     public static boolean draw(RenderPass pass) {

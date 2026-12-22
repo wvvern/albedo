@@ -6,6 +6,7 @@ import dev.albedo.core.config.CategorySettings;
 import dev.albedo.core.config.Config;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.SkyRender;
+import dev.albedo.core.sky.SkyScale;
 import dev.albedo.settingsui.api.Block;
 import dev.albedo.settingsui.api.Button;
 import dev.albedo.settingsui.api.Control;
@@ -118,7 +119,12 @@ final class SkyPages {
         Value<SkyRender> quality = session.store.part(Config::skyRender, Config::withSkyRender).withBase(() -> SkyRender.DEFAULT);
         Row qualityRow = Row.of(word("sky.quality"),
                 Control.choice(quality, Arrays.asList(SkyRender.values()), v -> Text.of(Texts.value(v)))).id("sky.quality");
-        return Block.card(styleRow, designRow.id("sky.design"), qualityRow);
+        if (quality.get() != SkyRender.SHARP) return Block.card(styleRow, designRow.id("sky.design"), qualityRow);
+        Value<Double> resolution = session.store.part(c -> (double) c.skyScale(), (c, percent) -> c.withSkyScale((int) Math.round(percent)))
+                .withBase(() -> (double) SkyScale.FULL);
+        Row resolutionRow = Row.of(word("sky.resolution"),
+                Control.slider(resolution, SkyScale.MIN, SkyScale.FULL, SkyScale.STEP, Text::percent)).id("sky.resolution");
+        return Block.card(styleRow, designRow.id("sky.design"), qualityRow, resolutionRow);
     }
 
     private Text editName(String raw, BiFunction<Profile, String, Profile> change) {

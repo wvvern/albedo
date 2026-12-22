@@ -40,7 +40,8 @@ class SkyLayerStepsTest {
                 String text = ShaderSource.classic(name, true, dialect);
                 assertFalse(text.contains("fragColor") || text.contains("ALBEDO_FRAG_COLOR"), dialect + " " + name + ".vsh");
             }
-            for (String name : new String[] {SkyLayerSteps.SHARP, EQUIRECT, ShaderSource.CHROMA, SkyLayerSteps.BLACK, SkyLayerSteps.MIP}) {
+            for (String name : new String[] {SkyLayerSteps.SHARP, EQUIRECT, ShaderSource.CHROMA, SkyLayerSteps.BLACK, SkyLayerSteps.MIP,
+                SkyLayerSteps.MASK, SkyLayerSteps.SCALED}) {
                 String text = ShaderSource.classic(name, false, dialect);
                 assertEquals(1, count(text, "out vec4 fragColor;"), dialect + " " + name + ".fsh");
                 assertFalse(text.contains("#include"), dialect + " " + name + ".fsh");
@@ -140,10 +141,11 @@ class SkyLayerStepsTest {
         game.put("minecraft:projection.glsl", "uniform Projection;\n");
         ShaderSource.Includes mod = SkyLayerSteps.includes("#define ALBEDO_LAYER_STEPS\n");
         for (String path : new String[] {"core/sky_sharp.vsh", "core/sky_sharp.fsh", "core/sky_equirect.vsh", "core/sky_equirect.fsh",
-            "core/sky_mip.fsh"}) {
+            "core/sky_mip.fsh", "core/sky_mask.fsh", "core/sky_scaled.vsh", "core/sky_scaled.fsh"}) {
             String text = ShaderSource.inline(ShaderSource.read(path), id -> game.containsKey(id) ? game.get(id) : mod.read(id));
             assertFalse(text.contains("#include"), path);
-            assertEquals(path.endsWith(".fsh") && !path.contains("sky_mip"), text.contains("vec3 albedoSky(vec3 dir, float footprint)"), path);
+            boolean drawsSky = path.equals("core/sky_sharp.fsh") || path.equals("core/sky_equirect.fsh");
+            assertEquals(drawsSky, text.contains("vec3 albedoSky(vec3 dir, float footprint)"), path);
         }
         assertTrue(ShaderSource.read("core/sky_equirect.vsh").contains("UV0.y * 2.0 - 1.0"));
         assertTrue(ShaderSource.read("core/sky_equirect_classic.vsh").contains("UV0.y * 2.0 - 1.0"));

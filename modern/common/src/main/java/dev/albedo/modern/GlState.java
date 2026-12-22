@@ -137,6 +137,14 @@ final class GlState {
         return program != 0 && GL20.glGetProgrami(program, GL20.GL_DELETE_STATUS) == GL11.GL_TRUE ? 0 : program;
     }
 
+    // Whether the draws go to the whole of this framebuffer, which an other mod can change.
+    static boolean drawsInto(int framebuffer, int width, int height) {
+        if (GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) != framebuffer) return false;
+        int[] viewport = new int[4];
+        GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
+        return viewport[0] == 0 && viewport[1] == 0 && viewport[2] == width && viewport[3] == height;
+    }
+
     void restore() {
         if (targets) {
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFramebuffer);

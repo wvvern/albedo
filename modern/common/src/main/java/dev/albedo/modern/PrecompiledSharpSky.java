@@ -124,6 +124,26 @@ final class PrecompiledSharpSky {
             "The sky draws from the baked image.");
     //?}
 
+    static final DeviceSkyScale SCALE = new DeviceSkyScale(new DeviceSkyScale.Backend() {
+        private final Precompiled mask = fullPipeline("pipeline/sky_mask", SkyLayerSteps.MASK, "AlbedoDepth", false, true);
+        private final Precompiled enlarge = fullPipeline("pipeline/sky_scaled", SkyLayerSteps.SCALED, "AlbedoScaled", true, false);
+
+        @Override
+        public boolean ready() {
+            return mask.ready() && enlarge.ready();
+        }
+
+        @Override
+        public void mask(RenderPass pass) {
+            pass.setPipeline(mask.pipeline);
+        }
+
+        @Override
+        public void enlarge(RenderPass pass) {
+            pass.setPipeline(enlarge.pipeline);
+        }
+    });
+
     // The bytes of the block of a frame for writeFrame, which the write copies at once, so one buffer serves all frames.
     private static final ByteBuffer FRAME_BYTES = MemoryUtil.memAlloc(SkyProgram.FLOATS * 4);
     //? if >=26.2 {
@@ -216,6 +236,17 @@ final class PrecompiledSharpSky {
                 .withFragmentShader(ModIds.id(fragment + "/" + n))
                 .withCull(false), DefaultVertexFormat.POSITION_TEX).build();
         return new Precompiled(pipeline, name, fragment, steps, "sharp sky shader", "The sky draws from the baked image.");
+    }
+
+    // A pipeline that fills the whole target from one texture, where the far depth of the target passes.
+    private static Precompiled fullPipeline(String location, String fragment, String sampler, boolean additive, boolean writesDepth) {
+        RenderPipeline.Builder b = DeviceApi.state(RenderPipeline.builder(), additive, true, writesDepth);
+        return new Precompiled(DeviceApi.triangles(DeviceApi.uniformBlock(DeviceApi.sampler(b, sampler), "AlbedoScale")
+                .withLocation(ModIds.id(location))
+                .withVertexShader(ModIds.id(SkyLayerSteps.SCALED))
+                .withFragmentShader(ModIds.id(fragment))
+                .withCull(false), null).build(), SkyLayerSteps.SCALED, fragment, "", "scaled sky shader",
+                "The sky draws at full resolution.");
     }
 
     // Compiles the pipeline and sends the numbers and the term images of a new image to the GPU, before the sky pass opens, and returns true when the sky shader draws this image.

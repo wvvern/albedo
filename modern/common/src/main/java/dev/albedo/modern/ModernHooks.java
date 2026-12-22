@@ -37,7 +37,7 @@ import java.util.function.Predicate;
 /** Thin adapter translating Minecraft types for core hooks. */
 public final class ModernHooks {
     /** The names of the hooks that can miss their target with no error, which {@link DevMode#hookRan} counts for the harness. */
-    static final String AFTER_SOLID = "afterSolid", SODIUM_SHADE = "sodiumShade", DRY_FOLIAGE = "dryFoliage", TINT = "tint";
+    static final String AFTER_SOLID = "afterSolid", SKY_SCALED = "skyScaled", SODIUM_SHADE = "sodiumShade", DRY_FOLIAGE = "dryFoliage", TINT = "tint";
     static final String SODIUM_TINT = "sodiumTint", SODIUM_WATER = "sodiumWater", ITEM_ICON = "itemIcon", CLOUDS = "clouds";
     static final String FULLBRIGHT = "fullbright", SHADOW = "shadow";
     /** The elytra layer, which runs only while a player or a mob with that layer is in view. */

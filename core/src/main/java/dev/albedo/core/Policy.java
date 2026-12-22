@@ -10,6 +10,7 @@ import dev.albedo.core.config.SkyDesign;
 import dev.albedo.core.config.SkyRender;
 import dev.albedo.core.config.Teams;
 import dev.albedo.core.config.Toggle;
+import dev.albedo.core.sky.SkyScale;
 import dev.albedo.core.texture.Foliage;
 import dev.albedo.core.texture.Layout;
 import dev.albedo.core.texture.TextureKey;
@@ -19,17 +20,19 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class Policy {
-    public static final Policy DISABLED = new Policy(null, false, SkyRender.DEFAULT);
+    public static final Policy DISABLED = new Policy(null, false, SkyRender.DEFAULT, SkyScale.FULL);
 
     private final Profile profile; // null when disabled
     private final boolean shaderPack;
     private final SkyRender skyRender;
+    private final int skyScale;
     private final ConcurrentHashMap<TextureKey, Appearance> cache = new ConcurrentHashMap<TextureKey, Appearance>();
 
-    private Policy(Profile profile, boolean shaderPack, SkyRender skyRender) {
+    private Policy(Profile profile, boolean shaderPack, SkyRender skyRender, int skyScale) {
         this.profile = profile;
         this.shaderPack = shaderPack;
         this.skyRender = skyRender;
+        this.skyScale = skyScale;
     }
 
     public static Policy of(Config config) {
@@ -37,7 +40,7 @@ public final class Policy {
     }
 
     public static Policy of(Config config, boolean shaderPack) {
-        return config.enabled() ? new Policy(config.activeProfile(), shaderPack, config.skyRender()) : DISABLED;
+        return config.enabled() ? new Policy(config.activeProfile(), shaderPack, config.skyRender(), config.skyScale()) : DISABLED;
     }
 
     public static Policy of(Profile profile) {
@@ -45,7 +48,7 @@ public final class Policy {
     }
 
     public static Policy of(Profile profile, boolean shaderPack) {
-        return new Policy(profile, shaderPack, SkyRender.DEFAULT);
+        return new Policy(profile, shaderPack, SkyRender.DEFAULT, SkyScale.FULL);
     }
 
     public enum SkyStyle {
@@ -178,6 +181,10 @@ public final class Policy {
 
     public SkyRender skyRender() {
         return skyRender;
+    }
+
+    public int skyScale() {
+        return skyScale;
     }
 
     public float[] skyRgb() {

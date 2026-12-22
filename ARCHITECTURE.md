@@ -40,6 +40,7 @@ flowchart LR
 ## Good to know
 
 - Sky rendering is implemented in both Java (CPU fallback) and GLSL; update both and verify with the `sky-sharp` suite.
+- The sky resolution setting (`*SkyScale`) shades the sky into a small target after the solid world. Above 20 %, `sky_mask` skips the texels that terrain hides, and `sky_scaled` divides by the alpha to leave them out of the filter.
 - Animated chroma mutates the live texture atlas; any atlas write must happen after `ChromaFrames` restores the base pixels.
 - Config updates generally avoid full resource reloads, so resource reload listeners must not depend on `Policy`.
 - Sodium/Embeddium/Rubidium mixins are optional (`require = 0`) and fail silently if signatures change; test them with `--compat`.
