@@ -67,7 +67,7 @@ final class EclipseCorona {
     private static final ThreadLocal<Parts> PARTS = ThreadLocal.withInitial(Parts::new);
 
     private static final class Parts {
-        float r, rr, x0, theta, gild, fp;
+        float r, rr, x0, theta, gild, fp, tall;
         float detail, motion, time;
         int seed;
         float bend, bendSlope;
@@ -85,8 +85,9 @@ final class EclipseCorona {
 
     private EclipseCorona() {}
 
-    static void light(float x, float y, float fp, float detail, float motion, float time, int seed, float[] inner, float[] outer,
-            float[] out) {
+    // tall: how much longer the footprint is along the radius than across it.
+    static void light(float x, float y, float fp, float tall, float detail, float motion, float time, int seed, float[] inner,
+            float[] outer, float[] out) {
         Arrays.fill(out, 0f);
         float r = length(x, y);
         if (r > REACH || r < 0.96f - 2 * fp) return;
@@ -97,6 +98,7 @@ final class EclipseCorona {
         g.x0 = x0;
         g.gild = (x * GILD[0] + y * GILD[1]) / rr;
         g.fp = fp;
+        g.tall = tall;
         g.detail = detail;
         g.motion = motion;
         g.time = time;
@@ -141,7 +143,7 @@ final class EclipseCorona {
         float squeeze = exp(place[3] * g.bend), foot = d * squeeze;
         if (Math.abs(foot) > (g.arcade ? wide : 1.5f * wide) || g.r > 1 + 1.8f * reach) return;
         float slope = (place[3] * d - curve) * g.bendSlope - 4 * look[3] * x * x * x;
-        float line = g.fp * squeeze / g.rr * (float) Math.sqrt(1 + slope * slope) / TAU;
+        float line = g.fp * squeeze / g.rr * (float) Math.sqrt(1 + g.tall * g.tall * slope * slope) / TAU;
         float phase = Noise.unit(Noise.hash(s, 9, 0, g.seed));
         if (g.arcade) {
             // Field lines over a dipole: level is 0 at the middle of the base and 1 on the open lines at the sides.
@@ -176,7 +178,7 @@ final class EclipseCorona {
         float lane = 1.3f * (float) Math.sin(5 * foot + 9 * phase) + 0.9f * (float) Math.sin(11 * foot + 23 * phase) + 16;
         float laneSlope = 6.5f * (float) Math.cos(5 * foot + 9 * phase) + 9.9f * (float) Math.cos(11 * foot + 23 * phase);
         // How the lines are stretched by the bends: slopes of foot across and along the lines, for the footprint.
-        float along = g.fp / (g.rr * TAU), slopeA = 1, slopeB = 0, fine = 0;
+        float along = g.fp * g.tall / (g.rr * TAU), slopeA = 1, slopeB = 0, fine = 0;
         // The bend levels off, or the far lines would fold back over themselves like marble.
         float give = g.rays || g.arcade ? 0.25f * (g.rays ? x : 1f) : 0.55f * x / (0.55f + x);
         float[] wave = g.wave, gas = g.gas;

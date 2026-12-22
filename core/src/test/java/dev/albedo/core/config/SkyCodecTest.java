@@ -285,7 +285,7 @@ class SkyCodecTest {
     void anEclipseWithItsPartsTurnedOffStaysSoInTheFile() {
         SkyDesign eclipse = SkyDesign.NONE.withAdded(SkyLayer.Kind.ECLIPSE);
         SkyDesign off = eclipse.withLayer(0, eclipse.layers().get(0).withParam(SkyLayer.Param.DETAIL, 0)
-                .withParam(SkyLayer.Param.MOTION, 0).withParam(SkyLayer.Param.PHASES, 0));
+                .withParam(SkyLayer.Param.MOTION, 0).withParam(SkyLayer.Param.BRIGHTNESS, 0));
         assertEquals(off, roundTrip(off), "zero is not the default of an eclipse, so the file has it");
         assertEquals(eclipse,
                 decodeSky("{\"mode\": \"layers\", \"layers\": [{\"id\": 1, \"kind\": \"eclipse\", \"transform\": {\"yaw\": 180, \"pitch\": 36}}]}"));

@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.UnaryOperator;
@@ -32,6 +33,7 @@ final class LayerBlocks {
 
     private final Session session;
     private int chosen;
+    private boolean moons;
 
     LayerBlocks(Session session) {
         this.session = session;
@@ -51,13 +53,55 @@ final class LayerBlocks {
         SkyDesign sky = sky();
         List<SkyLayer> layers = sky.layers();
         int top = layers.size() - 1, at = sky.indexOf(chosen) < 0 ? top : sky.indexOf(chosen);
+        boolean atMoons = moons && sky.indexOf(chosen) >= 0 && hasMoons(layers.get(at));
         List<Row> rows = new ArrayList<Row>();
-        for (int i = top; i >= 0; i--) rows.add(row(sky, i).chosen(i == at));
+        List<Integer> owners = new ArrayList<Integer>();
+        for (int i = top; i >= 0; i--) {
+            rows.add(row(sky, i).chosen(i == at && !atMoons));
+            owners.add(i);
+            if (!hasMoons(layers.get(i))) continue;
+            rows.add(moons(layers.get(i)).chosen(i == at && atMoons));
+            owners.add(i);
+        }
         Button add = sky.isFull() ? Button.of(word("layer.add"), null) : Button.opens(word("layer.add"), this::kinds);
         List<Block> list = new ArrayList<Block>();
-        if (!rows.isEmpty()) list.add(Block.ordered(rows, (from, to) -> move(layers.get(top - from).id(), top - to)));
+        if (!rows.isEmpty()) list.add(Block.ordered(rows, (from, to) -> move(layers.get(owners.get(from)).id(), target(owners, from, to))));
         list.add(Block.bar(add.icon(Icon.PLUS)));
-        return Block.split(list, at < 0 ? Collections.<Block>emptyList() : settings(sky, at));
+        return Block.split(list, at < 0 ? Collections.<Block>emptyList()
+                : atMoons ? Collections.singletonList(Block.card(strength(value(layers.get(at))))) : settings(sky, at));
+    }
+
+    private void choose(int id, boolean itsMoons) {
+        chosen = id;
+        moons = itsMoons;
+    }
+
+    // The moons are a part of the eclipse, so that they stay in line with it, but the list shows them like a layer.
+    private static boolean hasMoons(SkyLayer layer) { return layer.kind().uses(SkyLayer.Param.PHASES); }
+
+    // An eclipse and its moons are two rows that move as one, and each move goes past at least one other layer.
+    private static int target(List<Integer> owners, int from, int to) {
+        int owner = owners.get(from), by = Integer.compare(to, from);
+        Set<Integer> passed = new HashSet<Integer>();
+        for (int i = from; i != to; i += by) passed.add(owners.get(i + by));
+        passed.remove(owner);
+        return Math.max(0, Math.min(owners.get(0), owner - by * Math.max(1, passed.size())));
+    }
+
+    private Row moons(SkyLayer layer) {
+        int id = layer.id();
+        boolean shows = layer.param(SkyLayer.Param.PHASES) > 0;
+        Text word = word(shows ? "layer.hide" : "layer.show");
+        Runnable turn = () -> edit(id, now -> now.withParam(SkyLayer.Param.PHASES, shows ? 0 : SkyLayer.Param.PHASES.max()));
+        Icon icon = shows ? Icon.EYE : Icon.EYE_OFF;
+        Row row = Row.of(Text.of(Texts.param(layer.kind(), SkyLayer.Param.PHASES)), Button.of(word, turn).small(icon),
+                Button.more(Button.of(word, turn).icon(icon))).id("layer/" + id + "/moons").opens(() -> choose(id, true));
+        return shows && layer.output() == SkyLayer.Output.SHOW ? row : row.quiet();
+    }
+
+    private static Row strength(Value<SkyLayer> eclipse) {
+        SkyLayer.Param p = SkyLayer.Param.PHASES;
+        return Row.of(word("layer.strength"), SettingRows.percent(eclipse.part(l -> l.param(p), (l, v) -> l.withParam(p, v)))).id(p.key);
     }
 
     private Row row(SkyDesign sky, int index) {
@@ -73,14 +117,14 @@ final class LayerBlocks {
                     now -> now.withParam(SkyLayer.Param.SEED, (int) ((now.param(SkyLayer.Param.SEED) * 7919L + 17) % SEEDS)))).icon(Icon.SPARKLES));
         }
         more.add(Button.of(word("copy"), sky.isFull() ? null : () -> {
-            chosen = sky().nextId();
+            choose(sky().nextId(), false);
             edit(now -> now.withCopied(now.indexOf(id)));
         }).icon(Icon.COPY));
         more.add(Button.of(word("delete"), () -> {
             edit(now -> now.withoutLayer(now.indexOf(id)));
             session.menu.sayWithUndo(word("deleted", name(sky, layer)));
         }).icon(Icon.TRASH).red().gap());
-        Row row = Row.of(name(sky, layer), eye, Button.more(more.toArray(new Button[0]))).id("layer/" + id).opens(() -> chosen = id);
+        Row row = Row.of(name(sky, layer), eye, Button.more(more.toArray(new Button[0]))).id("layer/" + id).opens(() -> choose(id, false));
         return shows ? row : row.quiet();
     }
 
@@ -107,7 +151,7 @@ final class LayerBlocks {
     }
 
     private void add(SkyLayer.Kind kind) {
-        chosen = sky().nextId();
+        choose(sky().nextId(), false);
         edit(sky -> {
             SkyDesign next = sky.withAdded(kind);
             int last = next.layers().size() - 1;
@@ -153,7 +197,7 @@ final class LayerBlocks {
         List<Control> colors = new ArrayList<Control>();
         List<Row> rows = new ArrayList<Row>();
         for (SkyLayer.Param p : kind.params()) {
-            if (p == SkyLayer.Param.SEED) continue;
+            if (p == SkyLayer.Param.SEED || p == SkyLayer.Param.PHASES) continue;
             Text name = Text.of(Texts.param(kind, p));
             Value<Integer> number = value.part(l -> l.param(p), (l, v) -> l.withParam(p, v));
             if (p.isColor()) {

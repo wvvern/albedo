@@ -360,6 +360,40 @@ class AlbedoPagesTest {
     }
 
     @Test
+    void theOtherMoonsOfAnEclipseAreARowThatStaysWithIt() {
+        use("totality");
+        menu.open("sky");
+        int eclipse = top().id(), stars = sky().layers().get(1).id();
+        String row = "layer/" + eclipse, moons = row + "/moons";
+        assertTrue(menu.row(moons).quiet, "hidden at first");
+        assertFalse(menu.has("phases"));
+        menu.press(moons, "Show");
+        assertEquals(100, top().param(SkyLayer.Param.PHASES));
+        menu.row(moons).open.run();
+        assertTrue(menu.row(moons).chosen && !menu.row(row).chosen);
+        menu.set("phases", 40.0);
+        assertEquals(40, top().param(SkyLayer.Param.PHASES));
+        assertFalse(menu.has("amount"), "the corona belongs to the eclipse");
+        menu.press(moons, "Hide");
+        assertEquals(0, top().param(SkyLayer.Param.PHASES));
+        menu.row(row).open.run();
+        assertTrue(menu.has("amount") && menu.has("brightness") && menu.row(row).chosen);
+        menu.move(row, 1);
+        assertEquals(Arrays.asList(stars, eclipse), Arrays.asList(top().id(), sky().layers().get(1).id()), "one step goes past its moons");
+        menu.move(moons, 0);
+        assertEquals(eclipse, top().id(), "the moons take their eclipse along");
+        menu.move("layer/" + stars, 1);
+        assertEquals(stars, top().id());
+        menu.move("layer/" + stars, 3);
+        assertEquals(stars, sky().layers().get(0).id());
+        menu.press(row, "Copy");
+        String copy = "layer/" + top().id();
+        menu.row(copy + "/moons").open.run();
+        menu.press(copy, "Delete");
+        assertTrue(menu.row(row).chosen, "not the moons of another eclipse");
+    }
+
+    @Test
     void aMaskNeverPointsUp() {
         use("blue-hour");
         menu.open("sky").press("albedo.layer.add", "Noise");

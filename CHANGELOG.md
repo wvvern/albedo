@@ -3,7 +3,7 @@
 ## 1.2.0
 
 - feat: Add the Totality theme with a moving solar eclipse sky
-- feat: Add an eclipse layer to the sky editor
+- feat: Add an eclipse layer to the sky editor with corona size, corona brightness, and optional extra moons
 - feat: Combine sky quality into one Sky tab setting with Low, High, and Shader options, defaulting to High
 - feat: Rename Sharp sky quality to Shader and switch existing Sharp users to High
 - feat: Add a 10% to 100% resolution slider for Shader quality

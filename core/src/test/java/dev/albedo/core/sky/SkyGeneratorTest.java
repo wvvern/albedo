@@ -74,7 +74,7 @@ class SkyGeneratorTest {
         assertEquals(1234912268, Arrays.hashCode(SkyGenerator.bake(SkyPresets.METEORS, 256, 128).argb()), "meteors");
         assertEquals(-1569267886, Arrays.hashCode(SkyGenerator.bake(SkyPresets.AURORA, 256, 128).argb()), "aurora");
         assertEquals(-1690656870, Arrays.hashCode(SkyGenerator.bake(SkyPresets.TRAILS, 256, 128).argb()), "trails");
-        assertEquals(2139452758, Arrays.hashCode(SkyGenerator.bake(SkyPresets.TOTALITY, 256, 128).argb()), "totality");
+        assertEquals(-479312775, Arrays.hashCode(SkyGenerator.bake(SkyPresets.TOTALITY, 256, 128).argb()), "totality");
     }
 
     @Test

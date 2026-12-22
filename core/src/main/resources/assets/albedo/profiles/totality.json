@@ -550,9 +550,9 @@
           "color1": "#F4F1EA",
           "color2": "#E8A048",
           "amount": 60,
-          "phases": 100,
+          "brightness": 60,
           "detail": 80,
-          "motion": 60,
+          "motion": 20,
           "seed": 1,
           "transform": {
             "yaw": 180,

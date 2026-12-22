@@ -33,7 +33,7 @@ final class Eclipse {
         float fp = footprint / radius;
         float phases = block[base + SkyProgram.PHASES], detail = block[base + SkyProgram.DETAIL];
         float motion = block[base + SkyProgram.MOTION];
-        float corona = block[base + SkyProgram.AMOUNT] / CORONA;
+        float size = block[base + SkyProgram.AMOUNT] / CORONA, bright = block[base + SkyProgram.BRIGHTNESS] / CORONA;
         int seed = (int) block[base + SkyProgram.SEED];
         Scratch s = SCRATCH.get();
         for (int c = 0; c < 3; c++) {
@@ -41,11 +41,15 @@ final class Eclipse {
             s.outer[c] = block[base + SkyProgram.COLOR_2 + c] * block[base + SkyProgram.ALPHA_2];
             s.light[c] = 0;
         }
-        if (corona > 0) {
+        if (size > 0 && bright > 0) {
+            // A small corona lights less of the clouds.
+            float haze = bright * Math.min(size, 1f);
             EclipseAir.light(x, y, fp, detail, motion, time, seed, s.inner, s.outer, s.part);
-            for (int c = 0; c < 3; c++) s.light[c] += corona * s.part[c];
-            EclipseCorona.light(x, y, fp, detail, motion, time, seed, s.inner, s.outer, s.part);
-            for (int c = 0; c < 3; c++) s.light[c] += corona * s.part[c];
+            for (int c = 0; c < 3; c++) s.light[c] += haze * s.part[c];
+            // The size stretches the rays away from the limb, where they stay as bright as they are.
+            float pull = r > 1 ? (1 + (r - 1) / size) / r : 1;
+            EclipseCorona.light(x * pull, y * pull, fp * pull, 1 / (size * pull), detail, motion, time, seed, s.inner, s.outer, s.part);
+            for (int c = 0; c < 3; c++) s.light[c] += bright * s.part[c];
         }
         float cover = 0;
         if (phases > 0) {
