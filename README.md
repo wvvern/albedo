@@ -6,7 +6,7 @@ Repaint Minecraft. Give blocks, water, mobs, players, particles, and the sky any
 
 ## Install
 
-Download the jar for your Minecraft version and loader from [Modrinth](https://modrinth.com/mod/albedo) or [GitHub Releases](https://github.com/wvvern/albedo/releases) and drop it in your `mods` folder. Fabric API is not required.
+Download the jar for your Minecraft version and loader from [Modrinth](https://modrinth.com/mod/albedo), [CurseForge](https://www.curseforge.com/minecraft/mc-mods/albedo-world-painter), or [GitHub Releases](https://github.com/wvvern/albedo/releases) and drop it in your `mods` folder. Fabric API is not required.
 
 | Loader | Minecraft |
 |--------|-----------|
