@@ -3,7 +3,6 @@ package dev.albedo.modern;
 import dev.albedo.core.ChromaHost;
 import dev.albedo.core.texture.ChromaFrames;
 import dev.albedo.modern.mixin.TextureAtlasAccessor;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
@@ -101,8 +100,8 @@ final class ChromaAtlases {
     private static Map<Object, TextureAtlas> atlases() {
         Map<Object, TextureAtlas> out = new LinkedHashMap<>();
         for (Object id : ATLASES) {
-            AbstractTexture texture = TextureUploads.registered(id);
-            if (texture instanceof TextureAtlas) out.put(id, (TextureAtlas) texture);
+            TextureAtlas atlas = TextureUploads.registeredAtlas(id);
+            if (atlas != null) out.put(id, atlas);
         }
         return out;
     }

@@ -10,8 +10,8 @@ import dev.albedo.core.texture.ChromaFrames;
 import dev.albedo.core.texture.ParticleTints;
 import dev.albedo.core.texture.TextureKey;
 import dev.albedo.modern.mixin.TextureAtlasAccessor;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+//? if <26.4
+/*import net.minecraft.client.renderer.texture.DynamicTexture;*/
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
@@ -70,8 +70,8 @@ final class ParticleBits {
     }
 
     private static void add(Map<Object, TextureAtlas> out, Object location) {
-        AbstractTexture texture = TextureUploads.registered(location);
-        if (texture instanceof TextureAtlas) out.put(location, (TextureAtlas) texture);
+        TextureAtlas atlas = TextureUploads.registeredAtlas(location);
+        if (atlas != null) out.put(location, atlas);
     }
 
     private static final class Backend implements BitAtlases.Backend<TextureAtlas> {
@@ -106,7 +106,14 @@ final class ParticleBits {
         @Override
         public void upload(Object id, int width, int height, int[] argb) {
             PixelBuffer.Heap pixels = new PixelBuffer.Heap(width, height, argb);
-            DynamicTexture texture = (DynamicTexture) TextureUploads.registered(COPIES.get(id));
+            //? if >=26.4 {
+            if (!TextureUploads.updateOwned(COPIES.get(id), pixels)) {
+                drop(id);
+                COPIES.put(id, TextureUploads.register(path(id), pixels));
+                TINTS.clear();
+            }
+            //?} else {
+            /*DynamicTexture texture = (DynamicTexture) TextureUploads.registered(COPIES.get(id));
             if (texture == null || texture.getPixels().getWidth() != width || texture.getPixels().getHeight() != height) {
                 drop(id);
                 COPIES.put(id, TextureUploads.register(path(id), pixels));
@@ -115,6 +122,7 @@ final class ParticleBits {
                 TextureUploads.write(pixels, texture.getPixels());
                 texture.upload();
             }
+            *///?}
         }
 
         private static String path(Object id) {

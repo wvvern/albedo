@@ -3,6 +3,7 @@ import unittest
 
 from tools import ci_matrix, project
 from tools.project import Node
+from tools.report import ToolError
 from tools.tests.fixtures import FABRIC_26_1, LEGACY_1_8_9, NEOFORGE_26_1
 
 MODERN = Node("26.1", False, (FABRIC_26_1, NEOFORGE_26_1))
@@ -71,3 +72,28 @@ class RepositoryTest(unittest.TestCase):
         for row in self.outputs["uploads"]:
             self.assertIn(row["mc"], row["game_versions"].split())
             self.assertIn(row["loader"], row["modrinth_loaders"].split())
+
+
+class TagScopeTest(unittest.TestCase):
+    def test_empty_tag_selects_all_nodes_unscoped(self):
+        out = ci_matrix.outputs((LEGACY, MODERN), "")
+        self.assertEqual(("", False, "", 3), (out["mod_version"], out["scoped"], out["scope_label"], out["jars"]))
+
+    def test_full_release_tag_selects_all_nodes_with_mod_version(self):
+        out = ci_matrix.outputs((LEGACY, MODERN), "v1.2.0")
+        self.assertEqual(("1.2.0", False, "", 3), (out["mod_version"], out["scoped"], out["scope_label"], out["jars"]))
+
+    def test_scoped_tag_selects_only_requested_nodes(self):
+        out = ci_matrix.outputs((LEGACY, MODERN), "v1.2.0+mc26.1")
+        self.assertEqual(("1.2.0", True, "26.1", 2), (out["mod_version"], out["scoped"], out["scope_label"], out["jars"]))
+        self.assertEqual(["26.1.2"], [row["mc"] for row in out["nodes"]])
+        self.assertEqual(["fabric", "neoforge"], [row["loader"] for row in out["uploads"]])
+
+    def test_scoped_tag_supports_multiple_nodes_in_repository_order(self):
+        out = ci_matrix.outputs((LEGACY, MODERN), "v1.2.0+mc26.1+1.8.9")
+        self.assertEqual(("1.2.0", True, "1.8.9, 26.1", 3), (out["mod_version"], out["scoped"], out["scope_label"], out["jars"]))
+
+    def test_invalid_or_unknown_tags_fail(self):
+        for bad in ("1.2.0", "v1.2.0+foo", "v1.2.0+mc", "v1.2.0+mc26.1+26.1", "v1.2.0+mc99.9"):
+            with self.subTest(tag=bad), self.assertRaises(ToolError):
+                ci_matrix.outputs((LEGACY, MODERN), bad)

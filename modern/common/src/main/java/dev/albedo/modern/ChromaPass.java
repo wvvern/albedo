@@ -7,7 +7,11 @@ import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+//? if >=26.4 {
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+//?} else {
+/*import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+*///?}
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import dev.albedo.core.shader.ShaderState;
 import dev.albedo.core.texture.ChromaFrames;
@@ -62,7 +66,7 @@ final class ChromaPass implements ChromaBackend, DeviceChromaTarget.Pipelines {
 
     @Override
     public ChromaBackend.Target create(TextureAtlas atlas, ChromaFrames.Size size) {
-        return new DeviceChromaTarget(atlas.getTexture(), size.levels, this);
+        return new DeviceChromaTarget(DeviceChromaTarget.texture(atlas), size.levels, this);
     }
 
     @Override

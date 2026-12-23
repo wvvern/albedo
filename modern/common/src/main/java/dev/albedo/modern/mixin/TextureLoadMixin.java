@@ -1,7 +1,8 @@
 package dev.albedo.modern.mixin;
 
 import dev.albedo.modern.ModernHooks;
-import net.minecraft.server.packs.resources.ResourceManager;
+//? if <26.4
+/*import net.minecraft.server.packs.resources.ResourceManager;*/
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -11,12 +12,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(net.minecraft.client.renderer.texture.TextureContents.class)
 public abstract class TextureLoadMixin {
     @Inject(method = "load", at = @At("RETURN"))
-    private static void albedo$flatten(ResourceManager manager,
-                                            //? if >=1.21.11 {
+    //? if >=26.4 {
+    private static void albedo$flatten(net.minecraft.server.packs.resources.ResourceProvider manager,
                                             net.minecraft.resources.Identifier location,
-                                            //?} else {
-                                            /*net.minecraft.resources.ResourceLocation location,
-                                            *///?}
+    //?} elif >=1.21.11 {
+    /*private static void albedo$flatten(ResourceManager manager,
+                                            net.minecraft.resources.Identifier location,
+    *///?} else {
+    /*private static void albedo$flatten(ResourceManager manager,
+                                            net.minecraft.resources.ResourceLocation location,
+    *///?}
                                             CallbackInfoReturnable<net.minecraft.client.renderer.texture.TextureContents> cir) {
         ModernHooks.processTexture(location, cir.getReturnValue().image());
     }

@@ -3,8 +3,15 @@ package dev.albedo.modern;
 //? if renderpearl {
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+//? if >=26.4 {
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.ShaderSource;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
+import net.minecraft.client.renderer.RenderPassLayouts;
+//?} else {
+/*import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.ShaderSource;
+*///?}
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import dev.albedo.core.Albedo;
 import dev.albedo.core.shader.ShaderState;
@@ -20,6 +27,8 @@ import java.util.concurrent.Executor;
 
 final class PearlPipeline {
     private final RenderPipeline pipeline;
+    //? if >=26.4
+    private final RenderPassLayout.Subpass subpass;
     private final Executor executor;
     private final String steps;
     private final String name, fallback;
@@ -27,7 +36,33 @@ final class PearlPipeline {
     private CompletableFuture<CompiledRenderPipeline.Pending> pending;
     private CompiledRenderPipeline compiled;
 
+    //? if >=26.4 {
+    PearlPipeline(RenderPipeline pipeline, RenderPassLayout.Subpass subpass, Executor executor, String steps) {
+        this(pipeline, subpass, executor, steps, "sharp sky shader", "The sky draws from the baked image.");
+    }
+
+    PearlPipeline(RenderPipeline pipeline, RenderPassLayout.Subpass subpass, Executor executor, String name, String fallback) {
+        this(pipeline, subpass, executor, "", name, fallback);
+    }
+
     PearlPipeline(RenderPipeline pipeline, Executor executor, String steps) {
+        this(pipeline, RenderPassLayouts.COLOR_ONLY.subpass(0), executor, steps);
+    }
+
+    PearlPipeline(RenderPipeline pipeline, Executor executor, String name, String fallback) {
+        this(pipeline, RenderPassLayouts.COLOR_ONLY.subpass(0), executor, name, fallback);
+    }
+
+    private PearlPipeline(RenderPipeline pipeline, RenderPassLayout.Subpass subpass, Executor executor, String steps, String name, String fallback) {
+        this.pipeline = pipeline;
+        this.subpass = subpass;
+        this.executor = executor;
+        this.steps = steps;
+        this.name = name;
+        this.fallback = fallback;
+    }
+    //?} else {
+    /*PearlPipeline(RenderPipeline pipeline, Executor executor, String steps) {
         this(pipeline, executor, steps, "sharp sky shader", "The sky draws from the baked image.");
     }
 
@@ -42,6 +77,7 @@ final class PearlPipeline {
         this.name = name;
         this.fallback = fallback;
     }
+    *///?}
 
     void close() {
         if (compiled != null) compiled.close();
@@ -64,7 +100,11 @@ final class PearlPipeline {
     private void start() {
         state = state.to(ShaderState.RUNNING);
         try {
-            pending = RenderSystem.getDevice().compilePipeline(pipeline, new Source(pipeline, steps), executor);
+            //? if >=26.4 {
+            pending = RenderSystem.getPipelineBuilder().compilePipeline(pipeline, subpass, new Source(pipeline, steps), executor);
+            //?} else {
+            /*pending = RenderSystem.getDevice().compilePipeline(pipeline, new Source(pipeline, steps), executor);
+            *///?}
         } catch (IOException | RuntimeException e) {
             fail(e);
         }
@@ -111,7 +151,11 @@ final class PearlPipeline {
                 // Fabric without Fabric API loads no mod assets, so the shaders of the mod come from its jar.
                 String text = id.getNamespace().equals(Albedo.MOD_ID)
                         ? dev.albedo.core.shader.ShaderSource.read(id.getPath() + (e.getKey() == ShaderType.VERTEX ? ".vsh" : ".fsh"))
-                        : resource(e.getKey().idConverter().idToFile(id));
+                        //? if >=26.4 {
+                        : resource(id.withPrefix("shaders/").withSuffix(e.getKey().getExtension()));
+                        //?} else {
+                        /*: resource(e.getKey().idConverter().idToFile(id));
+                        *///?}
                 dev.albedo.core.shader.ShaderSource.Includes mod = SkyLayerSteps.includes(steps);
                 shaders.put(e.getKey(), dev.albedo.core.shader.ShaderSource.inline(text, include -> include(include, mod)));
             }

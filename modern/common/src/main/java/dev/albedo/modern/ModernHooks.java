@@ -164,15 +164,22 @@ public final class ModernHooks {
         return NativeImagePixels.supports(image) && Albedo.processTexture(location, new NativeImagePixels(image), upload);
     }
 
-    //? if >=1.21.4 {
-    /** A texture that TextureManager.register keeps, where only a downloaded skin, cape or elytra changes. */
+    //? if >=26.4 {
+    /** A downloaded skin, cape or elytra, processed in place before SkinTextureDownloader uploads it. */
+    public static void processSkin(Object id, NativeImage image) {
+        String name = String.valueOf(id);
+        if (!TextureClassifier.isDownloaded(name)) return;
+        processImage(name, image, TextureUploads.texture(id));
+    }
+    //?} elif >=1.21.4 {
+    /*// A texture that TextureManager.register keeps, where only a downloaded skin, cape or elytra changes.
     public static void registered(Object id, net.minecraft.client.renderer.texture.AbstractTexture texture) {
         String name = String.valueOf(id);
         if (!(texture instanceof net.minecraft.client.renderer.texture.DynamicTexture dynamic) || !TextureClassifier.isDownloaded(name)) return;
         // The texture made its GPU copy in its constructor, so a changed image goes up again.
         if (processImage(name, dynamic.getPixels(), TextureUploads.downloaded(id, dynamic))) dynamic.upload();
     }
-    //?} else {
+    *///?} else {
     /*// Gives a downloaded skin its name before it loads, because TextureManager.register loads it.
     public static void registering(Object id, net.minecraft.client.renderer.texture.AbstractTexture texture) {
         if (texture instanceof DownloadedSkin) ((DownloadedSkin) texture).albedo$setId(id);

@@ -41,7 +41,11 @@ final class TeamLooks {
         if (!(player.getTeam() instanceof PlayerTeam)) return null;
         PlayerTeam team = (PlayerTeam) player.getTeam();
         TeamColor[] prefix = {null};
-        team.getPlayerPrefix().visit((style, text) -> {
+        //? if >=26.4 {
+        team.getPlayerPrefix().visitWithoutResult((style, text) -> {
+        //?} else {
+        /*team.getPlayerPrefix().visit((style, text) -> {
+        *///?}
             TeamColor start = style.getColor() == null ? prefix[0] : TeamColor.ofRgb(style.getColor().getValue());
             prefix[0] = TeamColor.after(start, text);
             return Optional.empty();

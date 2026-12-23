@@ -27,7 +27,11 @@ final class DeviceAtlasUpload {
             IntStream.range(0, pending.size()).parallel().forEach(i -> {
                 TextureUploads.Pending p = pending.get(i);
                 p.repaint();
-                if (!p.sprite.contents().isAnimated()) padded[i] = padded(p.sprite.contents(), SpriteAccess.padding(p.sprite, p.atlas.getTexture().getWidth(0)));
+                //? if >=26.4 {
+                if (!p.sprite.contents().isAnimated()) padded[i] = padded(p.sprite.contents(), SpriteAccess.padding(p.sprite, p.atlas.getTexture().texture().getWidth(0)));
+                //?} else {
+                /*if (!p.sprite.contents().isAnimated()) padded[i] = padded(p.sprite.contents(), SpriteAccess.padding(p.sprite, p.atlas.getTexture().getWidth(0)));
+                *///?}
             });
             var encoder = RenderSystem.getDevice().createCommandEncoder();
             Map<TextureAtlas, List<TextureAtlasSprite>> animated = new LinkedHashMap<>();
@@ -40,9 +44,11 @@ final class DeviceAtlasUpload {
                 for (int level = 0; level < padded[i].length; level++) {
                     NativeImage image = padded[i][level];
                     int x = p.sprite.getX() >> level, y = p.sprite.getY() >> level;
-                    //? if >=26.2 {
-                    encoder.writeToTexture(p.atlas.getTexture(), image, level, 0, x, y);
-                    //?} else {
+                    //? if >=26.4 {
+                    image.writeToGpuTexture(encoder, p.atlas.getTexture().texture(), level, 0, x, y);
+                    //?} elif >=26.2 {
+                    /*encoder.writeToTexture(p.atlas.getTexture(), image, level, 0, x, y);
+                    *///?} else {
                     /*encoder.writeToTexture(p.atlas.getTexture(), image, level, 0, x, y, image.getWidth(), image.getHeight(), 0, 0);
                     *///?}
                 }

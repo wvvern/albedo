@@ -26,12 +26,15 @@ jobs:
       nodes: ${{ steps.matrix.outputs.nodes }}
       uploads: ${{ steps.matrix.outputs.uploads }}
       jars: ${{ steps.matrix.outputs.jars }}
+      mod_version: ${{ steps.matrix.outputs.mod_version }}
+      scoped: ${{ steps.matrix.outputs.scoped }}
+      scope_label: ${{ steps.matrix.outputs.scope_label }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - id: matrix
-        run: python3 -m tools ci-matrix >> "$GITHUB_OUTPUT"
+        run: python3 -m tools ci-matrix --tag "$TAG" >> "$GITHUB_OUTPUT"
 
   check:
     name: Check
@@ -104,8 +107,9 @@ jobs:
           TARGETS: ${{ matrix.node.targets }}
           JAVA: ${{ matrix.node.java }}
           GRADLE_JAVA: ${{ matrix.node.gradle_java }}
+          MOD_VERSION: ${{ needs.plan.outputs.mod_version }}
         run: |
-          python3 -m tools build $TARGETS --out dist ${TAG:+--mod-version "${TAG#v}"} -- \
+          python3 -m tools build $TARGETS --out dist ${MOD_VERSION:+--mod-version "$MOD_VERSION"} -- \
             -Porg.gradle.java.installations.fromEnv=JAVA_HOME_${JAVA}_X64,JAVA_HOME_${GRADLE_JAVA}_X64
       - name: Validate jars
         run: python3 -m tools check-jar dist
@@ -142,9 +146,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           NOTES: ${{ needs.check.outputs.notes }}
+          MOD_VERSION: ${{ needs.plan.outputs.mod_version }}
+          SCOPED: ${{ needs.plan.outputs.scoped }}
+          SCOPE_LABEL: ${{ needs.plan.outputs.scope_label }}
         run: |
+          shopt -s nullglob
           fabric_jars=(dist/albedo-fabric-*.jar)
-          jar="$(basename "${fabric_jars[-1]}")"
+          if [ "${#fabric_jars[@]}" -gt 0 ]; then
+            jar="$(basename "${fabric_jars[-1]}")"
+          else
+            all_jars=(dist/*.jar)
+            jar="$(basename "${all_jars[-1]}")"
+          fi
           cat > notes.md <<EOF
           $NOTES
 
@@ -154,7 +167,13 @@ jobs:
           gh attestation verify $jar -R $GITHUB_REPOSITORY
           ~~~
           EOF
-          gh release create "$TAG" dist/*.jar --repo "$GITHUB_REPOSITORY" --title "Albedo ${TAG#v}" --notes-file notes.md
+          title="Albedo $MOD_VERSION"
+          latest_flag=()
+          if [ "$SCOPED" = "true" ]; then
+            title="$title (Minecraft $SCOPE_LABEL)"
+            latest_flag=(--latest=false)
+          fi
+          gh release create "$TAG" dist/*.jar --repo "$GITHUB_REPOSITORY" --title "$title" --notes-file notes.md "${latest_flag[@]}"
 
   modrinth:
     name: Modrinth ${{ matrix.upload.loader }} ${{ matrix.upload.mc }}

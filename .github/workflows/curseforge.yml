@@ -76,7 +76,9 @@ jobs:
             echo "Invalid java version: $JAVA (expected an integer like 21)" >&2
             exit 1
           fi
+          display_tag="${TAG%%+mc*}"
           {
+            echo "display_tag=$display_tag"
             echo "loaders<<EOF_META"
             tr -s ' ' '\n' <<< "$LOADERS"
             echo "EOF_META"
@@ -92,7 +94,7 @@ jobs:
           curseforge-id: ${{ vars.CURSEFORGE_PROJECT_ID }}
           curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
           files: dist/*.jar
-          name: Albedo ${{ inputs.tag }} for ${{ inputs.loader }} ${{ inputs.mc }}
+          name: Albedo ${{ steps.meta.outputs.display_tag }} for ${{ inputs.loader }} ${{ inputs.mc }}
           loaders: ${{ steps.meta.outputs.loaders }}
           game-versions: ${{ steps.meta.outputs.versions }}
           java: ${{ inputs.java }}

@@ -28,9 +28,9 @@ Albedo starts off. Press `F9` in-game and select Albedo, or open it from Mod Men
 
 | Loader | Minecraft |
 |--------|-----------|
-| Fabric | 1.16.5, 1.17.1, 1.18.2, 1.19.x, 1.20.x, 1.21.x, 26.1 to 26.3 |
+| Fabric | 1.16.5, 1.17.1, 1.18.2, 1.19.x, 1.20.x, 1.21.x, 26.1 to 26.4 |
 | Quilt | 1.16.5 to 1.21.x (Fabric jar) |
-| NeoForge | 1.20.4, 1.20.6, 1.21.x, 26.1 to 26.3 |
+| NeoForge | 1.20.4, 1.20.6, 1.21.x, 26.1 to 26.4 |
 | Forge | 1.8.9, 1.12.2, 1.16.5, 1.17.1, 1.18.2, 1.19.x, 1.20.1, 1.20.4 |
 
 ## Source

@@ -1,6 +1,6 @@
 {
-  "version": "v0.3.0",
-  "commit": "cd4254468373d75e798e879e15c621ab809ecc59",
+  "version": "v0.3.0-1-g4d74651",
+  "commit": "4d74651381469696a9f79dbf76f540b7f5cba198",
   "files": {
     "core/src/harness/java/dev/albedo/settingsui/harness/Gallery.java": "7cd6f869e7513f3b94e7f32037e1a5b9c59f86b16f2dabd7f9b7c74ef60ee9c2",
     "core/src/harness/java/dev/albedo/settingsui/harness/MenuCommands.java": "bea527d5b361312e02ec0d7f83deff2f53e7f7ba2795545b99f0d98a71ac19ae",
@@ -99,11 +99,11 @@
     "legacy/src/main/java/dev/albedo/settingsui/harness/LegacyMenuGame.java": "fd00de1c8f5b8b12c08b2281b343f80d5dbb5c69a114947772e76d60a64003bf",
     "legacy/versions/1.12.2/src/main/java/dev/albedo/settingsui/game/Version.java": "75aaccb9002f920b1e682ec52332126625b954951aaf6971f65522d7dbf1dc90",
     "legacy/versions/1.8.9/src/main/java/dev/albedo/settingsui/game/Version.java": "7beae00b6d1e325c9266c57321df4b9cd719cd5553debcec916a05a9d238c3e6",
-    "modern/common/src/main/java/dev/albedo/settingsui/game/Behind.java": "de41a45344d60efca3debac29df80f96ce5339c692b21466de81871059fad1f4",
-    "modern/common/src/main/java/dev/albedo/settingsui/game/GameSurface.java": "8899f76661510dede38bf87f820969187c13962f4fb6caa7e408ea8e6a6170d2",
-    "modern/common/src/main/java/dev/albedo/settingsui/game/MenuScreen.java": "16e1269d97645715bf792382fc6f43846152f567907274eb7d6dc061107e4b55",
+    "modern/common/src/main/java/dev/albedo/settingsui/game/Behind.java": "5d0659fdd1c1817d51178343b25c752c862585f6293e4bc1f41b14d3a85122c8",
+    "modern/common/src/main/java/dev/albedo/settingsui/game/GameSurface.java": "5c0e2b88f70ce7c53f7b9b632e8e5a0338051b08a61702610325040a457f4c67",
+    "modern/common/src/main/java/dev/albedo/settingsui/game/MenuScreen.java": "6073642854834a2d3392bc3b5b37bd0276958efb234e124bbb7c03a1a70f1d49",
     "modern/common/src/main/java/dev/albedo/settingsui/game/MinecraftGame.java": "56a721f688ffe5586c82b676f054389310fdc1e6e3d909673a5b08ccccb19d0e",
-    "modern/common/src/main/java/dev/albedo/settingsui/game/Quads.java": "3f40c2943b4bd92c276efb335ec386af1a83e4d96c24d5ce62588f3dc7f4d638",
+    "modern/common/src/main/java/dev/albedo/settingsui/game/Quads.java": "c197ba8050e9770bfe4238ef9d802cf5fa4553ff9706548882fd4fc975b24020",
     "modern/common/src/main/java/dev/albedo/settingsui/game/SettingsMenu.java": "c469dd80b989028a6f422706f1f720d8d37b665059e8cd73e720766ceabc0a95",
     "modern/common/src/main/java/dev/albedo/settingsui/harness/ModernMenuGame.java": "33d83edbb9f631971dc6250619286fdba2253ba903f48ffabca8e9ef39f9cf02"
   }
