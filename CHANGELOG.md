@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0+mc26.4
+
+Compatibility release for Minecraft 26.4 and 26.4.1 on Fabric and NeoForge. Older Minecraft versions are unchanged from `v1.2.0`.
+
+- compat: Support Minecraft 26.4 and 26.4.1 on Fabric and NeoForge (Vulkan and OpenGL, improved fog, Sodium, and Iris)
+
 ## 1.2.0
 
 - feat: Add the Totality theme with a moving solar eclipse sky

@@ -41,9 +41,9 @@ project(':core').projectDir = file('../core')
 
 // Each node needs versions/<node>/gradle.properties; Forge/NeoForge also need <loader>/versions/<node>/gradle.properties with loom.platform.
 // Keep each list on one line (parsed by tools/project.py); common and fabric build all nodes.
-def nodes = ['1.16.5', '1.17.1', '1.18.2', '1.19.2', '1.19.4', '1.20.1', '1.20.4', '1.20.6', '1.21.1', '1.21.3', '1.21.4', '1.21.5', '1.21.8', '1.21.10', '1.21.11', '26.1', '26.2', '26.3']
+def nodes = ['1.16.5', '1.17.1', '1.18.2', '1.19.2', '1.19.4', '1.20.1', '1.20.4', '1.20.6', '1.21.1', '1.21.3', '1.21.4', '1.21.5', '1.21.8', '1.21.10', '1.21.11', '26.1', '26.2', '26.3', '26.4']
 def forgeNodes = ['1.16.5', '1.17.1', '1.18.2', '1.19.2', '1.19.4', '1.20.1', '1.20.4']
-def neoforgeNodes = ['1.20.4', '1.20.6', '1.21.1', '1.21.3', '1.21.4', '1.21.5', '1.21.8', '1.21.10', '1.21.11', '26.1', '26.2', '26.3']
+def neoforgeNodes = ['1.20.4', '1.20.6', '1.21.1', '1.21.3', '1.21.4', '1.21.5', '1.21.8', '1.21.10', '1.21.11', '26.1', '26.2', '26.3', '26.4']
 
 stonecutter {
     kotlinController = false
@@ -51,7 +51,7 @@ stonecutter {
 
     create(getRootProject()) {
         versions(nodes as String[])
-        vcsVersion = '26.3'
+        vcsVersion = '26.4'
 
         branch 'common'
         branch 'fabric'

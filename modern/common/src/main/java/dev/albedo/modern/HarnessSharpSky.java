@@ -29,7 +29,12 @@ final class HarnessSharpSky {
         try {
             res.timer = HarnessDeviceTimer.begin();
             for (int i = 0; i < d.repeat; i++) {
-                try (RenderPass pass = encoder.createRenderPass(() -> "Albedo sky compare", res.target.getColorTextureView(), Optional.empty())) {
+                //? if >=26.4 {
+                try (RenderPass pass = encoder.createRenderPass(() -> "Albedo sky compare",
+                        net.minecraft.client.renderer.RenderPassLayouts.COLOR_ONLY, res.target.getColorTextureView(), Optional.empty())) {
+                //?} else {
+                /*try (RenderPass pass = encoder.createRenderPass(() -> "Albedo sky compare", res.target.getColorTextureView(), Optional.empty())) {
+                *///?}
                     pass.setPipeline(pipeline);
                     pass.setUniform("AlbedoSky", res.uniforms);
                     res.terms.bind(pass);

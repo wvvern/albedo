@@ -42,8 +42,7 @@ public final class MenuScreen extends Screen {
     }
 
     //? if >=26.1 {
-    @Override
-    public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    private void drawState(net.minecraft.client.gui.GuiGraphicsExtractor g) {
         view.draw(surface.on(g), surface.mouseX(), surface.mouseY());
         float[] field = surface.typing;
         if (composed == null || field == null) return;
@@ -58,13 +57,26 @@ public final class MenuScreen extends Screen {
         composed = event;
         return true;
     }
+    //?}
+
+    //? if >=26.4 {
+    @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g) { drawState(g); }
 
     /** The world stays sharp behind the menu. Without one, the game has a picture for it. */
+    @Override
+    public void extractBackground(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+        if (minecraft.level == null) super.extractBackground(g);
+    }
+    //?} elif >=26.1 {
+    /*@Override
+    public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) { drawState(g); }
+
+    /^* The world stays sharp behind the menu. Without one, the game has a picture for it. ^/
     @Override
     public void extractBackground(net.minecraft.client.gui.GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         if (minecraft.level == null) super.extractBackground(g, mouseX, mouseY, partialTick);
     }
-    //?} elif >=1.21.6 {
+    *///?} elif >=1.21.6 {
     /*@Override
     public void render(net.minecraft.client.gui.GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         view.draw(surface.on(g), surface.mouseX(), surface.mouseY());

@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 
 final class ModernPlatform implements Platform {
-    static final String MINECRAFT = /*$ minecraft*/ "26.3";
+    static final String MINECRAFT = /*$ minecraft*/ "26.4.1";
     //? if >=1.18 {
     private static final Logger LOG = LoggerFactory.getLogger("albedo");
     //?} else {

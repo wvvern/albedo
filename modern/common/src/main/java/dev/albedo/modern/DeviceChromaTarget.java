@@ -79,8 +79,14 @@ final class DeviceChromaTarget implements ChromaBackend.Target {
     /** The GPU texture of an atlas, or null before its first upload. */
     static GpuTexture texture(TextureAtlas atlas) {
         try {
-            GpuTexture texture = atlas.getTexture();
+            //? if >=26.4 {
+            var res = atlas.getTexture();
+            GpuTexture texture = res == null ? null : res.texture();
+            return texture == null || texture.isClosed() ? null : texture;
+            //?} else {
+            /*GpuTexture texture = atlas.getTexture();
             return texture.isClosed() ? null : texture;
+            *///?}
         } catch (IllegalStateException e) {
             return null;
         }

@@ -5,8 +5,17 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 
-//? if >=1.21.11 {
-@Mixin(net.minecraft.client.renderer.texture.TextureManager.class)
+//? if >=26.4 {
+@Mixin(net.minecraft.client.renderer.texture.SkinTextureDownloader.class)
+public abstract class SkinTextureMixin {
+    @Inject(method = "lambda$registerTextureInManager$0", at = @At("HEAD"))
+    private void albedo$registered(com.mojang.blaze3d.platform.NativeImage image, net.minecraft.core.ClientAsset.Texture asset,
+                                   org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<net.minecraft.core.ClientAsset.Texture> cir) {
+        ModernHooks.processSkin(asset.texturePath(), image);
+    }
+}
+//?} elif >=1.21.11 {
+/*@Mixin(net.minecraft.client.renderer.texture.TextureManager.class)
 public abstract class SkinTextureMixin {
     @Inject(method = "register(Lnet/minecraft/resources/Identifier;Lnet/minecraft/client/renderer/texture/AbstractTexture;)V",
             at = @At("RETURN"))
@@ -15,7 +24,7 @@ public abstract class SkinTextureMixin {
         ModernHooks.registered(id, texture);
     }
 }
-//?} elif >=1.21.4 {
+*///?} elif >=1.21.4 {
 /*@Mixin(net.minecraft.client.renderer.texture.TextureManager.class)
 public abstract class SkinTextureMixin {
     @Inject(method = "register(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/renderer/texture/AbstractTexture;)V",

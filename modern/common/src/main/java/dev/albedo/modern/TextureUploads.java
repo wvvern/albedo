@@ -5,10 +5,23 @@ import dev.albedo.core.Colors;
 import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.texture.TextureStore;
 import dev.albedo.modern.mixin.TextureManagerAccessor;
-import dev.albedo.modern.mixin.TextureUploadInvoker;
-import net.minecraft.client.Minecraft;
+//? if >=26.4 {
+import com.mojang.blaze3d.systems.RenderSystem;
+import dev.albedo.modern.mixin.TextureManagerEntryAccessor;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.MipmapGenerator;
+import net.minecraft.client.renderer.texture.MipmapStrategy;
+import net.minecraft.client.renderer.texture.TextureHandle;
+import net.minecraft.client.renderer.texture.TextureResources;
+import net.minecraft.resources.Identifier;
+import java.util.HashMap;
+import java.util.Map;
+//?} else {
+/*import dev.albedo.modern.mixin.TextureUploadInvoker;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+*///?}
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import org.lwjgl.system.MemoryUtil;
@@ -39,14 +52,15 @@ final class TextureUploads {
     }
 
     private static final List<Pending> PENDING = new ArrayList<>();
+    //? if >=26.4
+    private static final Map<Object, TextureResources> OWNED = new HashMap<>();
 
     static TextureStore.Upload sprite(Object atlasId, SpriteAccess access) {
         return new TextureStore.Upload() {
             @Override
             public boolean upload(PixelBuffer pixels) {
-                AbstractTexture registered = registered(atlasId);
-                if (!(registered instanceof TextureAtlas)) return false;
-                TextureAtlas atlas = (TextureAtlas) registered;
+                TextureAtlas atlas = registeredAtlas(atlasId);
+                if (atlas == null) return false;
                 TextureAtlasSprite sprite = access.in(atlas);
                 if (sprite == null) return false;
                 NativeImage original = access.image();
@@ -90,8 +104,83 @@ final class TextureUploads {
         //?}
     }
 
-    //? if >=1.21.11 {
-    /** A stand-alone texture, loaded with TextureContents.load. */
+    //? if >=26.4 {
+    /** A stand-alone texture or downloaded skin managed by TextureManager. */
+    static TextureStore.Upload texture(Object location) {
+        return pixels -> {
+            if (!(registeredHandle(location) instanceof TextureResources res)) return false;
+            var gpu = res.texture();
+            if (gpu.isClosed() || gpu.getWidth(0) != pixels.width() || gpu.getHeight(0) != pixels.height()) return false;
+            try (NativeImage image = new NativeImage(pixels.width(), pixels.height(), false)) {
+                write(pixels, image);
+                var encoder = RenderSystem.getDevice().createCommandEncoder();
+                int levels = gpu.getMipLevels();
+                if (levels == 1) {
+                    image.writeToGpuTexture(encoder, gpu);
+                } else {
+                    NativeImage[] mips = MipmapGenerator.generateMipLevels((Identifier) location, new NativeImage[]{image},
+                            levels - 1, MipmapStrategy.AUTO, 0f, image.computeTransparency());
+                    try {
+                        for (int level = 0; level < mips.length; level++) mips[level].writeToGpuTexture(encoder, gpu, level, 0, 0, 0);
+                    } finally {
+                        for (int level = 1; level < mips.length; level++) mips[level].close();
+                    }
+                }
+            }
+            return true;
+        };
+    }
+
+    /** The atlas registered at {@code location} now, or null. */
+    static TextureAtlas registeredAtlas(Object location) {
+        TextureAtlas[] found = {null};
+        Minecraft.getInstance().getAtlasManager().forEach((id, atlas) -> {
+            if (atlas.location().equals(location)) found[0] = atlas;
+        });
+        return found[0];
+    }
+
+    /** The texture handle registered at {@code location} now, or null, without loading a new one. */
+    static TextureHandle registeredHandle(Object location) {
+        Object entry = ((TextureManagerAccessor) Minecraft.getInstance().getTextureManager()).albedo$byPath().get(location);
+        return entry instanceof TextureManagerEntryAccessor access ? access.albedo$current() : null;
+    }
+
+    /** Makes a texture of Albedo with these pixels, and returns its location, which {@link #close} takes. */
+    static Object register(String path, PixelBuffer.Heap pixels) {
+        Identifier id = ModIds.id(path);
+        TextureResources res;
+        try (NativeImage image = new NativeImage(pixels.width(), pixels.height(), false)) {
+            write(pixels, image);
+            res = TextureResources.from2dImage(() -> "Albedo " + path, image);
+        }
+        TextureResources old = OWNED.put(id, res);
+        Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(res));
+        if (old != null) old.close();
+        return id;
+    }
+
+    /** Updates an Albedo-owned texture in place if its dimensions match; returns false if it must be recreated. */
+    static boolean updateOwned(Object location, PixelBuffer.Heap pixels) {
+        TextureResources res = OWNED.get(location);
+        if (res == null || res.texture().isClosed() || res.texture().getWidth(0) != pixels.width()
+                || res.texture().getHeight(0) != pixels.height()) return false;
+        try (NativeImage image = new NativeImage(pixels.width(), pixels.height(), false)) {
+            write(pixels, image);
+            image.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), res.texture());
+        }
+        return true;
+    }
+
+    /** Frees a texture of Albedo from TextureManager and closes its GPU resources. */
+    static void close(Object location) {
+        if (location instanceof Identifier id) Minecraft.getInstance().getTextureManager().release(id);
+        TextureResources res = OWNED.remove(location);
+        if (res != null) res.close();
+    }
+    //?} else {
+    /*//? if >=1.21.11 {
+    /^* A stand-alone texture, loaded with TextureContents.load. ^/
     static TextureStore.Upload texture(Object location) {
         return pixels -> {
             if (!(registered(location) instanceof net.minecraft.client.renderer.texture.ReloadableTexture texture)
@@ -110,12 +199,12 @@ final class TextureUploads {
         };
     }
     //?} elif >=1.21.4 {
-    /*// A stand-alone texture, loaded again by the class of the versions up to 1.21.10.
+    /^// A stand-alone texture, loaded again by the class of the versions up to 1.21.10.
     static TextureStore.Upload texture(Object location) {
         return ReloadableTextureUpload.texture(location);
     }
-    *///?} else {
-    /*// A stand-alone texture, with the filter settings of its load.
+    ^///?} else {
+    /^// A stand-alone texture, with the filter settings of its load.
     static TextureStore.Upload texture(Object location, net.minecraft.client.renderer.texture.SimpleTexture texture,
                                        boolean blur, boolean clamp) {
         return pixels -> {
@@ -127,10 +216,10 @@ final class TextureUploads {
             return true;
         };
     }
-    *///?}
+    ^///?}
 
     //? if >=1.21.4 {
-    /** A downloaded skin, cape or elytra, which keeps its image in memory until the game releases it. */
+    /^* A downloaded skin, cape or elytra, which keeps its image in memory until the game releases it. ^/
     static TextureStore.Upload downloaded(Object id, net.minecraft.client.renderer.texture.DynamicTexture texture) {
         return pixels -> {
             NativeImage image = texture.getPixels();
@@ -141,7 +230,7 @@ final class TextureUploads {
         };
     }
     //?} else {
-    /*// A downloaded skin, cape or elytra, written with the upload step of HttpTexture.
+    /^// A downloaded skin, cape or elytra, written with the upload step of HttpTexture.
     static TextureStore.Upload downloaded(Object id, DownloadedSkin texture) {
         return pixels -> {
             if (registered(id) != texture) return false;
@@ -151,14 +240,19 @@ final class TextureUploads {
             return true;
         };
     }
-    *///?}
+    ^///?}
 
-    /** The texture registered at {@code location} now, or null, without making one as TextureManager.getTexture does. */
+    static TextureAtlas registeredAtlas(Object location) {
+        AbstractTexture texture = registered(location);
+        return texture instanceof TextureAtlas ? (TextureAtlas) texture : null;
+    }
+
+    /^* The texture registered at {@code location} now, or null, without making one as TextureManager.getTexture does. ^/
     static AbstractTexture registered(Object location) {
         return ((TextureManagerAccessor) Minecraft.getInstance().getTextureManager()).albedo$byPath().get(location);
     }
 
-    /** Makes a texture of Albedo with these pixels, and returns its location, which {@link #close} takes. */
+    /^* Makes a texture of Albedo with these pixels, and returns its location, which {@link #close} takes. ^/
     static Object register(String path, PixelBuffer.Heap pixels) {
         NativeImage image = new NativeImage(pixels.width(), pixels.height(), false);
         write(pixels, image);
@@ -166,20 +260,21 @@ final class TextureUploads {
         //? if >=1.21.5 {
         DynamicTexture texture = new DynamicTexture(() -> "Albedo " + path, image);
         //?} else {
-        /*DynamicTexture texture = new DynamicTexture(image);
-        *///?}
+        /^DynamicTexture texture = new DynamicTexture(image);
+        ^///?}
         Minecraft.getInstance().getTextureManager().register(ModIds.id(path), texture);
         return ModIds.id(path);
     }
 
-    /**
+    /^*
      * Frees a texture of Albedo without TextureManager.release, which keeps the closed texture before 1.20, whose GL name a later
      * texture can have when the manager closes it again.
-     */
+     ^/
     static void close(Object location) {
         AbstractTexture texture = ((TextureManagerAccessor) Minecraft.getInstance().getTextureManager()).albedo$byPath().remove(location);
         if (texture != null) texture.close();
     }
+    *///?}
 
     static void write(PixelBuffer pixels, NativeImage image) {
         //? if >=1.21.11 {

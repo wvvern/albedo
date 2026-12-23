@@ -9,10 +9,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(TextureManager.class)
 public abstract class TextureManagerMixin {
-    @Inject(method = "tick", at = @At("HEAD"))
+    //? if <26.4 {
+    /*@Inject(method = "tick", at = @At("HEAD"))
     private void albedo$tick(CallbackInfo ci) {
         ModernHooks.texturesTick();
     }
+    *///?}
 
     //? if >=1.21.11 {
     @Inject(method = "release", at = @At("HEAD"))

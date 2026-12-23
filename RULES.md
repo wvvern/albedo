@@ -9,7 +9,7 @@ JDK 21 and 25, Python 3.12+, and `ruff`. In-game harness runs require Linux with
 - `core/` compiles for Java 8 and uses no Minecraft, loader, Mixin, LWJGL, AWT, or ImageIO types.
 - Keep decisions in `core/`; mixin handlers only forward calls and start with `albedo$`.
 - Config types are immutable; update them through `with*` methods.
-- Stonecutter comments (`//? if`) belong only in `modern/`, with each boundary documented in [tools/versions.md](tools/versions.md). Keep Stonecutter active on `26.3`.
+- Stonecutter comments (`//? if`) belong only in `modern/`, with each boundary documented in [tools/versions.md](tools/versions.md). Keep Stonecutter active on `26.4`.
 - Never edit `settingsui/` directly; make changes in `settings-ui` and sync them.
 - Production code must never reference harness classes. Adapter harness files must be listed in `harness-sources.txt`.
 - Tracked text files are ASCII with spaces (no tabs, no trailing spaces, trailing newline). Comments explain why, not what. No `TODO`.
@@ -28,8 +28,8 @@ ruff check tools && ruff format --check tools
 Then run the in-game harness and build sample jars:
 
 ```bash
-python -m tools harness fabric-26.3 forge-1.8.9 --suite shots
-python -m tools build fabric-26.3
+python -m tools harness fabric-26.4 forge-1.8.9 --suite shots
+python -m tools build fabric-26.4
 ```
 
 When invoking Gradle directly, build one Minecraft version per run so Loom caches do not collide across versions.
@@ -43,4 +43,4 @@ When invoking Gradle directly, build one Minecraft version per run so Loom cache
 1. Verify CI is green on `master` and harness suites pass across all targets (`harness all --suite ...`).
 2. Bump `mod_version` in `modern/gradle.properties` and add the player-facing section to `CHANGELOG.md` (`python -m tools release-notes X.Y.Z` must print it).
 3. Copy `modrinth/DESCRIPTION.md` to the CurseForge page by hand, and check the content disclosures on Modrinth.
-4. Push `master`, then push tag `vX.Y.Z`. CI builds all 39 jars, publishes them to GitHub, Modrinth, and CurseForge, and syncs `modrinth/DESCRIPTION.md`.
+4. Push `master`, then push tag `vX.Y.Z` for a full release (all 41 jars) or `vX.Y.Z+mc<node>` (e.g. `v1.2.0+mc26.4`) for a compatibility-only release that builds and publishes only the named node(s) without bumping older Minecraft versions. CI publishes to GitHub, Modrinth, and CurseForge, and syncs `modrinth/DESCRIPTION.md`.

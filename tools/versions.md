@@ -21,3 +21,4 @@
 | `26.1` | Render state extraction, `CardinalLighting`, new pipeline builder states |
 | `26.2` | `Gui.screen()`, `Hud`, `GpuFormat`, `GpuQueryPool`, reversed depth buffer |
 | `26.3` | `com.mojang.renderpearl.api`, `executeSolid`, SDL window and input |
+| `26.4` | `RenderPassLayout` and `PipelineBuilder`, `TextureResources`/`TextureHandle` and `AtlasManager`, improved fog sky pass and `SkyRenderer.renderSkyOccluder` |

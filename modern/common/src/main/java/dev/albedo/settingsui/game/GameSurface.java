@@ -12,11 +12,15 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.albedo.settingsui.internal.port.Surface;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+//? if >=26.4 {
+import net.minecraft.client.renderer.texture.TextureResources;
+//?} else {
+/*import net.minecraft.client.renderer.texture.DynamicTexture;
 //? if >=1.21.11 {
 import net.minecraft.resources.Identifier;
 //?} else {
-/*import net.minecraft.resources.ResourceLocation;
+/^import net.minecraft.resources.ResourceLocation;
+^///?}
 *///?}
 
 import java.util.HashMap;
@@ -37,7 +41,11 @@ public final class GameSurface implements Surface {
     // Own textures for each mod, because each brings its own copy of this class.
     private final String namespace;
     private final Minecraft mc = Minecraft.getInstance();
-    private final Map<String, DynamicTexture> textures = new HashMap<>();
+    //? if >=26.4 {
+    private final Map<String, TextureResources> textures = new HashMap<>();
+    //?} else {
+    /*private final Map<String, DynamicTexture> textures = new HashMap<>();
+    *///?}
     private final Behind behind;
     //? if >=1.21.6 {
     /** What the last frame drew, which most often is the same again. */
@@ -79,18 +87,31 @@ public final class GameSurface implements Surface {
     // The mouse in GUI units, with the part that the game's own whole numbers lose.
     public float mouseX() {
         Window window = mc.getWindow();
-        return (float) (mc.mouseHandler.xpos() * window.getWidth() / window.getScreenWidth() / scale());
+        //? if >=26.4 {
+        return (float) (mc.mouseHandler.getScaledXPos(window) * window.getWidth() / (window.getGuiScaledWidth() * (double) scale()));
+        //?} else {
+        /*return (float) (mc.mouseHandler.xpos() * window.getWidth() / window.getScreenWidth() / scale());
+        *///?}
     }
 
     public float mouseY() {
         Window window = mc.getWindow();
-        return (float) (mc.mouseHandler.ypos() * window.getHeight() / window.getScreenHeight() / scale());
+        //? if >=26.4 {
+        return (float) (mc.mouseHandler.getScaledYPos(window) * window.getHeight() / (window.getGuiScaledHeight() * (double) scale()));
+        //?} else {
+        /*return (float) (mc.mouseHandler.ypos() * window.getHeight() / window.getScreenHeight() / scale());
+        *///?}
     }
 
     @Override
     public void upload(String texture, int width, int height, int[] argb, int left, int top, int right, int bottom) {
-        DynamicTexture known = textures.get(texture);
+        //? if >=26.4 {
+        TextureResources known = textures.get(texture);
+        if (known == null || known.texture().getWidth(0) != width || known.texture().getHeight(0) != height) known = make(texture, width, height);
+        //?} else {
+        /*DynamicTexture known = textures.get(texture);
         if (known == null || known.getPixels().getWidth() != width || known.getPixels().getHeight() != height) known = make(texture, width, height);
+        *///?}
         int w = right - left, h = bottom - top;
         try (NativeImage part = new NativeImage(w, h, false)) {
             for (int i = 0; i < w * h; i++) {
@@ -101,9 +122,11 @@ public final class GameSurface implements Surface {
                 /*part.setPixelRGBA(i % w, i / w, color & 0xFF00FF00 | color >> 16 & 0xFF | (color & 0xFF) << 16);
                 *///?}
             }
-            //? if >=26.2 {
-            RenderSystem.getDevice().createCommandEncoder().writeToTexture(known.getTexture(), part, 0, 0, left, top);
-            //?} elif >=1.21.6 {
+            //? if >=26.4 {
+            part.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), known.texture(), 0, 0, left, top);
+            //?} elif >=26.2 {
+            /*RenderSystem.getDevice().createCommandEncoder().writeToTexture(known.getTexture(), part, 0, 0, left, top);
+            *///?} elif >=1.21.6 {
             /*RenderSystem.getDevice().createCommandEncoder().writeToTexture(known.getTexture(), part, 0, 0, left, top, w, h, 0, 0);
             *///?} elif >=1.21.5 {
             /*RenderSystem.getDevice().createCommandEncoder().writeToTexture(known.getTexture(), part, 0, left, top, w, h, 0, 0);
@@ -114,18 +137,31 @@ public final class GameSurface implements Surface {
         }
     }
 
-    private DynamicTexture make(String texture, int width, int height) {
+    //? if >=26.4 {
+    private TextureResources make(String texture, int width, int height) {
+        TextureResources made;
+        try (NativeImage image = new NativeImage(width, height, true)) {
+            made = TextureResources.from2dImage(() -> namespace + " " + texture, image,
+                RenderSystem.getSamplerCache().getClampToEdge(com.mojang.renderpearl.api.textures.FilterMode.NEAREST));
+        }
+        TextureResources previous = textures.put(texture, made);
+        if (previous != null) previous.close();
+        return made;
+    }
+    //?} else {
+    /*private DynamicTexture make(String texture, int width, int height) {
         NativeImage image = new NativeImage(width, height, true);
         //? if >=1.21.5 {
         DynamicTexture made = new DynamicTexture(() -> namespace + " " + texture, image);
         //?} else {
-        /*DynamicTexture made = new DynamicTexture(image);
-        *///?}
+        /^DynamicTexture made = new DynamicTexture(image);
+        ^///?}
         textures.put(texture, made);
         // This also closes the one that had the name.
         mc.getTextureManager().register(id(texture), made);
         return made;
     }
+    *///?}
 
     @Override
     public boolean blur(float deviation, boolean isSharp) {
@@ -158,11 +194,16 @@ public final class GameSurface implements Surface {
             behind.free();
             return;
         }
-        DynamicTexture known = textures.remove(texture);
+        //? if >=26.4 {
+        TextureResources known = textures.remove(texture);
+        if (known != null) known.close();
+        //?} else {
+        /*DynamicTexture known = textures.remove(texture);
         mc.getTextureManager().release(id(texture));
         // Older versions only free it on the graphics card.
         //? if <1.20
-        /*known.close();*/
+        /^known.close();^/
+        *///?}
     }
 
     @Override
@@ -308,15 +349,15 @@ public final class GameSurface implements Surface {
 
     @Override public int textWidth(String text) { return mc.font.width(text); }
 
-    //? if >=1.21.11 {
-    private Identifier id(String texture) {
+    //? if >=1.21.11 && <26.4 {
+    /*private Identifier id(String texture) {
         return Identifier.fromNamespaceAndPath(namespace, "settingsui/" + texture);
     }
-    //?} elif >=1.21 {
+    *///?} elif >=1.21 && <1.21.11 {
     /*private ResourceLocation id(String texture) {
         return ResourceLocation.fromNamespaceAndPath(namespace, "settingsui/" + texture);
     }
-    *///?} else {
+    *///?} elif <1.21 {
     /*private ResourceLocation id(String texture) {
         return new ResourceLocation(namespace, "settingsui/" + texture);
     }

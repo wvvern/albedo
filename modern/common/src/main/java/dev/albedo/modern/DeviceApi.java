@@ -282,10 +282,14 @@ final class DeviceApi {
     }
 
     static RenderPass pass(String label, GpuTextureView color, boolean clear) {
-        //? if >=26.2 {
-        return RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> label, color,
+        //? if >=26.4 {
+        return RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> label,
+                net.minecraft.client.renderer.RenderPassLayouts.COLOR_ONLY, color,
                 clear ? Optional.of(CLEAR_BLACK) : Optional.empty());
-        //?} else {
+        //?} elif >=26.2 {
+        /*return RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> label, color,
+                clear ? Optional.of(CLEAR_BLACK) : Optional.empty());
+        *///?} else {
         /*return RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> label, color,
                 clear ? OptionalInt.of(0xFF000000) : OptionalInt.empty());
         *///?}
@@ -293,10 +297,14 @@ final class DeviceApi {
 
     // A render pass that keeps the colors and the depth of the views, or clears them to black with no alpha and to the far depth.
     static RenderPass pass(String label, GpuTextureView color, GpuTextureView depth, boolean clear) {
-        //? if >=26.2 {
-        return RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> label, color,
+        //? if >=26.4 {
+        return RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> label,
+                net.minecraft.client.renderer.RenderPassLayouts.COLOR_DEPTH, color,
                 clear ? Optional.of(CLEAR_EMPTY) : Optional.empty(), depth, clear ? OptionalDouble.of(0.0) : OptionalDouble.empty());
-        //?} else {
+        //?} elif >=26.2 {
+        /*return RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> label, color,
+                clear ? Optional.of(CLEAR_EMPTY) : Optional.empty(), depth, clear ? OptionalDouble.of(0.0) : OptionalDouble.empty());
+        *///?} else {
         /*return RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> label, color,
                 clear ? OptionalInt.of(0) : OptionalInt.empty(), depth, clear ? OptionalDouble.of(1.0) : OptionalDouble.empty());
         *///?}

@@ -5,16 +5,21 @@ package dev.albedo.settingsui.game;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
+//? if >=26.4 {
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.texture.TextureHandle;
+//?} else {
+/*import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.AbstractTexture;
+*///?}
 //? if >=26.1 {
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 //?} else {
 /*import net.minecraft.client.gui.render.state.GuiElementRenderState;
 *///?}
-//? if >=26.3 {
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-//?} else {
+//? if >=26.3 && <26.4 {
+/*import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+*///?} elif <26.3 {
 /*import com.mojang.blaze3d.pipeline.RenderPipeline;
 *///?}
 
@@ -29,13 +34,19 @@ final class Quads implements GuiElementRenderState {
     private final float unit;
     private final ScreenRectangle bounds;
 
-    static TextureSetup setup(AbstractTexture from) {
+    //? if >=26.4 {
+    static TextureSetup setup(TextureHandle from) {
+        return TextureSetup.singleTexture(from.textureView(), from.sampler());
+    }
+    //?} else {
+    /*static TextureSetup setup(AbstractTexture from) {
         //? if >=1.21.11 {
         return TextureSetup.singleTexture(from.getTextureView(), from.getSampler());
         //?} else {
-        /*return TextureSetup.singleTexture(from.getTextureView());
-        *///?}
+        /^return TextureSetup.singleTexture(from.getTextureView());
+        ^///?}
     }
+    *///?}
 
     Quads(TextureSetup texture, Behind behind, float[] at, int[] argb, int count, float unit, int guiWidth, int guiHeight) {
         this.texture = texture;
@@ -54,7 +65,11 @@ final class Quads implements GuiElementRenderState {
             && texture.equals(setup);
     }
 
-    @Override public RenderPipeline pipeline() { return RenderPipelines.GUI_TEXTURED; }
+    //? if >=26.4 {
+    @Override public GuiPipeline pipeline() { return GuiPipeline.TEXTURED; }
+    //?} else {
+    /*@Override public RenderPipeline pipeline() { return RenderPipelines.GUI_TEXTURED; }
+    *///?}
     @Override public TextureSetup textureSetup() { return texture; }
     @Override public ScreenRectangle scissorArea() { return null; }
     @Override public ScreenRectangle bounds() { return bounds; }
