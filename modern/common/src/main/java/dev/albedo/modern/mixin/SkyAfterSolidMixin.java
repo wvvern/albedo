@@ -9,9 +9,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-//? if >=26.4 {
+//? if >=26.3 {
 @Mixin(net.minecraft.client.renderer.LevelRenderer.class)
 public abstract class SkyAfterSolidMixin {
+    //? if >=26.4 {
     @org.spongepowered.asm.mixin.Shadow @org.spongepowered.asm.mixin.Final
     private net.minecraft.client.renderer.LevelTargetBundle targets;
 
@@ -30,10 +31,9 @@ public abstract class SkyAfterSolidMixin {
             + "Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;"
             + "Lcom/mojang/renderpearl/api/commands/RenderPass;Z)V", shift = At.Shift.AFTER), require = 0)
     private void albedo$splitMainPass(CallbackInfo ci, @Local com.mojang.blaze3d.pipeline.RenderTarget main,
-                                      @Local com.mojang.renderpearl.api.textures.GpuSampler nearest,
                                       @Local LocalRef<com.mojang.renderpearl.api.commands.RenderPass> pass) {
         com.mojang.blaze3d.pipeline.RenderTarget waterMask = targets.waterMask != null ? targets.waterMask.get() : null;
-        pass.set(dev.albedo.modern.PearlSky.splitPass(pass.get(), main, waterMask, nearest));
+        pass.set(dev.albedo.modern.PearlSky.splitPass(pass.get(), main, waterMask));
     }
 
     @Inject(method = "blitSky", at = @At("HEAD"), cancellable = true, require = 0)
@@ -41,11 +41,8 @@ public abstract class SkyAfterSolidMixin {
                                     CallbackInfo ci) {
         if (dev.albedo.modern.PearlSky.cancelsBlitSky()) ci.cancel();
     }
-}
-//?} elif >=26.3 {
-/*@Mixin(net.minecraft.client.renderer.LevelRenderer.class)
-public abstract class SkyAfterSolidMixin {
-    @Inject(method = "executeSolid", at = @At("TAIL"), require = 0)
+    //?} else {
+    /*@Inject(method = "executeSolid", at = @At("TAIL"), require = 0)
     private void albedo$skyAfterSolid(net.minecraft.client.renderer.chunk.ChunkSectionsToRender sections,
                                       net.minecraft.client.renderer.feature.FeatureRenderDispatcher.PreparedFrame frame,
                                       com.mojang.renderpearl.api.commands.RenderPass pass, CallbackInfo ci) {
@@ -61,8 +58,9 @@ public abstract class SkyAfterSolidMixin {
                                       @Local LocalRef<com.mojang.renderpearl.api.commands.RenderPass> pass) {
         pass.set(dev.albedo.modern.PearlSky.splitPass(pass.get(), main));
     }
+    *///?}
 }
-*///?} elif >=1.21.6 {
+//?} elif >=1.21.6 {
 /*@Mixin(com.mojang.blaze3d.platform.Lighting.class)
 public abstract class SkyAfterSolidMixin {
     // The level renderer sets the light of the level directly after the solid terrain, also when Sodium draws the terrain.

@@ -41,6 +41,6 @@ When invoking Gradle directly, build one Minecraft version per run so Loom cache
 ## Release
 
 1. Verify CI is green on `master` and harness suites pass across all targets (`harness all --suite ...`).
-2. Bump `mod_version` in `modern/gradle.properties` and add the player-facing section to `CHANGELOG.md` (`python -m tools release-notes X.Y.Z` must print it).
+2. For a full release, bump `mod_version` in `modern/gradle.properties` and add `## X.Y.Z` to `CHANGELOG.md` (`python -m tools release-notes X.Y.Z` must print it). For a compatibility-only release of new Minecraft version(s), keep `mod_version` unchanged and add `## X.Y.Z+mc<node>` to `CHANGELOG.md` (`python -m tools release-notes vX.Y.Z+mc<node>`).
 3. Copy `modrinth/DESCRIPTION.md` to the CurseForge page by hand, and check the content disclosures on Modrinth.
-4. Push `master`, then push tag `vX.Y.Z` for a full release (all 41 jars) or `vX.Y.Z+mc<node>` (e.g. `v1.2.0+mc26.4`) for a compatibility-only release that builds and publishes only the named node(s) without bumping older Minecraft versions. CI publishes to GitHub, Modrinth, and CurseForge, and syncs `modrinth/DESCRIPTION.md`.
+4. Push `master`, then push tag `vX.Y.Z` for a full release (all 41 jars) or `vX.Y.Z+mc<node>` (e.g. `v1.2.0+mc26.4`) for a compatibility-only release that builds and publishes only new Minecraft node(s) not yet published under `vX.Y.Z` (rebuilding an already-published version requires bumping `mod_version`). CI publishes to GitHub, Modrinth, and CurseForge, and syncs `modrinth/DESCRIPTION.md`.

@@ -16,7 +16,6 @@ import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 //? if >=26.4 {
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import net.minecraft.client.renderer.RenderPassLayouts;
 //?} else {
 /*import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 *///?}
@@ -81,25 +80,16 @@ final class SharpSky {
 
     // The sky on the sphere, added to a black frame only where the depth is still the far depth of the clear, with no cull.
     private static final SkyShaderCache<PearlPipeline> SHARP = new SkyShaderCache<PearlPipeline>(SkyShaderCache.SIZE,
-            //? if >=26.4 {
             steps -> new PearlPipeline(spherePipeline("pipeline/sky_sharp_" + pipelines++, "core/sky_sharp",
-                    new ColorTargetState(BlendFunction.ADDITIVE), true, true), RenderPassLayouts.COLOR_DEPTH.subpass(0), Util.backgroundExecutor(), steps),
-            //?} else {
-            /*steps -> new PearlPipeline(spherePipeline("pipeline/sky_sharp_" + pipelines++, "core/sky_sharp",
                     new ColorTargetState(BlendFunction.ADDITIVE), true, true), Util.backgroundExecutor(), steps),
-            *///?}
             PearlPipeline::close);
 
     //? if >=26.4 {
-    // Improved fog renders the sky into a color-only target before terrain, so full-resolution sharp sky uses a depthless pipeline there.
+    // Improved fog draws the sky into a color-only target before sun, moon, and stars, so it overwrites directly without a black pass.
     private static final SkyShaderCache<PearlPipeline> SHARP_COLOR_ONLY = new SkyShaderCache<PearlPipeline>(SkyShaderCache.SIZE,
             steps -> new PearlPipeline(spherePipeline("pipeline/sky_sharp_color_" + pipelines++, "core/sky_sharp",
-                    new ColorTargetState(BlendFunction.ADDITIVE), true, false), RenderPassLayouts.COLOR_ONLY.subpass(0), Util.backgroundExecutor(), steps),
+                    ColorTargetState.DEFAULT, true, false), Util.backgroundExecutor(), steps),
             PearlPipeline::close);
-
-    private static final PearlPipeline BLACK_COLOR_ONLY = new PearlPipeline(
-            spherePipeline("pipeline/sky_black_color", "core/sky_black", ColorTargetState.DEFAULT, false, false),
-            RenderPassLayouts.COLOR_ONLY.subpass(0), Runnable::run, "black sky shader", "The sky draws from the baked image.");
     //?}
 
     private static final SkyShaderCache<PearlPipeline> EQUIRECT = new SkyShaderCache<PearlPipeline>(SkyShaderCache.SIZE,
@@ -128,8 +118,6 @@ final class SharpSky {
     // level view, compiled on the render thread at its first use.
     private static final PearlPipeline BLACK = new PearlPipeline(
             spherePipeline("pipeline/sky_black", "core/sky_black", ColorTargetState.DEFAULT, false, true),
-            //? if >=26.4
-            RenderPassLayouts.COLOR_DEPTH.subpass(0),
             Runnable::run, "black sky shader", "The sky draws from the baked image.");
 
     static final DeviceSkyScale SCALE = new DeviceSkyScale(new DeviceSkyScale.Backend() {
@@ -167,10 +155,7 @@ final class SharpSky {
                 .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, writesDepth))
                 .withCull(false)
                 .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-                .build(),
-                //? if >=26.4
-                RenderPassLayouts.COLOR_DEPTH.subpass(0),
-                Runnable::run, "scaled sky shader", "The sky draws at full resolution.");
+                .build(), Runnable::run, "scaled sky shader", "The sky draws at full resolution.");
     }
 
     private static RenderPipeline spherePipeline(String location, String fragment, ColorTargetState color, boolean skyBlock, boolean depth) {
@@ -196,6 +181,8 @@ final class SharpSky {
     private static long blockSerial = -1;
     private static long termsSerial = -1;
     private static CompiledRenderPipeline ready;
+    //? if >=26.4
+    private static boolean readyColorOnly;
     private static final DeviceSkyBake BAKE = new DeviceSkyBake(new DeviceSkyBake.Backend() {
         @Override
         public ShaderState ready(SkyImage img) {
@@ -251,9 +238,9 @@ final class SharpSky {
 
     //? if >=26.4 {
     static boolean prepare(SkyImage img, boolean colorOnly) {
-        boolean useColorOnly = colorOnly && !SCALE.wanted();
-        ready = img.drawsSharp() ? (useColorOnly ? SHARP_COLOR_ONLY : SHARP).get(img.sharpSteps()).get() : null;
-        if (ready != null && (useColorOnly ? BLACK_COLOR_ONLY : BLACK).get() == null) ready = null;
+        readyColorOnly = colorOnly;
+        ready = img.drawsSharp() ? (colorOnly ? SHARP_COLOR_ONLY : SHARP).get(img.sharpSteps()).get() : null;
+        if (ready != null && !colorOnly && BLACK.get() == null) ready = null;
         if (ready == null) return false;
         return finishPrepare(img);
     }
@@ -289,18 +276,23 @@ final class SharpSky {
         termsSerial = img.bakedSerial();
     }
 
-    static boolean compiling(SkyImage img) {
-        //? if >=26.4 {
-        return img.drawsSharp() && (SHARP.get(img.sharpSteps()).compile() == ShaderState.RUNNING
-                || SHARP_COLOR_ONLY.get(img.sharpSteps()).compile() == ShaderState.RUNNING);
-        //?} else {
-        /*return img.drawsSharp() && SHARP.get(img.sharpSteps()).compile() == ShaderState.RUNNING;
-        *///?}
+    //? if >=26.4 {
+    static boolean compiling(SkyImage img, boolean colorOnly) {
+        return img.drawsSharp() && (colorOnly ? SHARP_COLOR_ONLY : SHARP).get(img.sharpSteps()).compile() == ShaderState.RUNNING;
+    }
+
+    static boolean ready(boolean colorOnly) {
+        return ready != null && readyColorOnly == colorOnly;
+    }
+    //?} else {
+    /*static boolean compiling(SkyImage img) {
+        return img.drawsSharp() && SHARP.get(img.sharpSteps()).compile() == ShaderState.RUNNING;
     }
 
     static boolean ready() {
         return ready != null;
     }
+    *///?}
 
     private static void writeFrame(GpuBuffer target, float[] values) {
         FRAME_BYTES.asFloatBuffer().put(values);
@@ -320,13 +312,8 @@ final class SharpSky {
     }
 
     static void drawBlack(RenderPass pass, GpuBufferSlice transforms, GpuBuffer sphere, int vertexCount) {
-        //? if >=26.4 {
-        CompiledRenderPipeline pipeline = PearlSky.isColorOnly(pass) ? BLACK_COLOR_ONLY.get() : BLACK.get();
-        //?} else {
-        /*CompiledRenderPipeline pipeline = BLACK.get();
-        *///?}
         pass.pushDebugGroup(() -> "Albedo black sky");
-        pass.setPipeline(pipeline);
+        pass.setPipeline(BLACK.get());
         RenderSystem.bindDefaultUniforms(pass);
         pass.setUniform("DynamicTransforms", transforms);
         pass.setVertexBuffer(0, sphere.slice());

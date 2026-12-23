@@ -12,8 +12,7 @@ public abstract class SkyLayersMixin {
     //? if >=26.4 {
     @Inject(method = "prepare", at = @At("HEAD"))
     private void albedo$upload(net.minecraft.client.renderer.state.level.SkyRenderState state, CallbackInfo ci) {
-        boolean colorOnly = net.minecraft.client.Minecraft.getInstance().options.improvedFog().get();
-        dev.albedo.modern.PearlSky.beforePass(state.skybox == net.minecraft.world.level.dimension.DimensionType.Skybox.OVERWORLD, colorOnly);
+        dev.albedo.modern.PearlSky.beforePass(state.skybox == net.minecraft.world.level.dimension.DimensionType.Skybox.OVERWORLD);
     }
     //?} else {
     /*@Inject(method = "render", at = @At("HEAD"))

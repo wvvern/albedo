@@ -44,6 +44,7 @@ permissions:
 
 jobs:
   modrinth:
+    if: vars.MODRINTH_PROJECT_ID != ''
     runs-on: ubuntu-latest
     env:
       TAG: ${{ inputs.tag }}
@@ -66,10 +67,10 @@ jobs:
           {
             echo "display_tag=$display_tag"
             echo "loaders<<EOF_META"
-            tr -s ' ' '\n' <<< "$MODRINTH_LOADERS"
+            awk '{for(i=1;i<=NF;i++) print $i}' <<< "$MODRINTH_LOADERS"
             echo "EOF_META"
             echo "versions<<EOF_META"
-            tr -s ' ' '\n' <<< "$GAME_VERSIONS"
+            awk '{for(i=1;i<=NF;i++) print $i}' <<< "$GAME_VERSIONS"
             echo "EOF_META"
             echo "notes<<EOF_META"
             python3 -m tools release-notes "$TAG"

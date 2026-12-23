@@ -62,7 +62,7 @@ jobs:
         run: python3 -m tools lint
       - name: Test and lint tools
         env:
-          RUFF: ruff==0.17.5
+          RUFF: ruff==0.17.7
         run: |
           python3 -m unittest discover -s tools/tests -t .
           pipx run "$RUFF" check tools
@@ -137,6 +137,7 @@ jobs:
         env:
           JARS: ${{ needs.plan.outputs.jars }}
         run: |
+          shopt -s nullglob
           jars=(dist/*.jar)
           test "${#jars[@]}" -eq "$JARS"
       - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3.0.0

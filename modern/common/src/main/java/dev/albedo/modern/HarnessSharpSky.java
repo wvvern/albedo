@@ -5,7 +5,6 @@ import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
-import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import dev.albedo.core.dev.Harness;
@@ -13,7 +12,6 @@ import dev.albedo.core.dev.SkyDone;
 import dev.albedo.modern.harness.HarnessShots;
 import net.minecraft.client.Screenshot;
 
-import java.util.Optional;
 import java.util.OptionalLong;
 
 final class HarnessSharpSky {
@@ -25,16 +23,10 @@ final class HarnessSharpSky {
         CompiledRenderPipeline pipeline = SharpSky.equirectPipeline(d.sky).get();
         if (pipeline == null) return false;
         Resources res = new Resources(d);
-        CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
         try {
             res.timer = HarnessDeviceTimer.begin();
             for (int i = 0; i < d.repeat; i++) {
-                //? if >=26.4 {
-                try (RenderPass pass = encoder.createRenderPass(() -> "Albedo sky compare",
-                        net.minecraft.client.renderer.RenderPassLayouts.COLOR_ONLY, res.target.getColorTextureView(), Optional.empty())) {
-                //?} else {
-                /*try (RenderPass pass = encoder.createRenderPass(() -> "Albedo sky compare", res.target.getColorTextureView(), Optional.empty())) {
-                *///?}
+                try (RenderPass pass = DeviceApi.pass("Albedo sky compare", res.target.getColorTextureView())) {
                     pass.setPipeline(pipeline);
                     pass.setUniform("AlbedoSky", res.uniforms);
                     res.terms.bind(pass);

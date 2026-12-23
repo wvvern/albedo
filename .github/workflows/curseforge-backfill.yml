@@ -90,7 +90,9 @@ jobs:
           if missing:
               print(f"Skipped targets not in release {os.environ['TAG']}: {' '.join(missing)}", file=sys.stderr)
           if not uploads:
-              sys.exit(f"No matching release jars to upload for {os.environ['TAG']}")
+              unmatched = sorted(f"{l}-{m}" for l, m in present - {(row["loader"], row["mc"]) for row in all_uploads})
+              extra = f" (unmatched release assets: {' '.join(unmatched)})" if unmatched else ""
+              sys.exit(f"No matching release jars to upload for {os.environ['TAG']}{extra}")
 
           print(f"Planned {len(uploads)} CurseForge upload(s) for {os.environ['TAG']}", file=sys.stderr)
           print(f"uploads={json.dumps(uploads, separators=(',', ':'))}")

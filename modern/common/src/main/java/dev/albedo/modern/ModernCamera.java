@@ -10,12 +10,12 @@ final class ModernCamera {
     private ModernCamera() {}
 
     static CameraFluid fluid(Camera camera) {
+        //? if >=1.17 {
         //? if >=26.4 {
         net.minecraft.world.level.material.FogType type = camera.getFogType();
-        //?} elif >=1.17 {
+        //?} else {
         /*net.minecraft.world.level.material.FogType type = camera.getFluidInCamera();
         *///?}
-        //? if >=1.17 {
         if (type == net.minecraft.world.level.material.FogType.WATER) return CameraFluid.WATER;
         if (type == net.minecraft.world.level.material.FogType.LAVA) return CameraFluid.LAVA;
         if (type == net.minecraft.world.level.material.FogType.POWDER_SNOW) return CameraFluid.POWDER_SNOW;

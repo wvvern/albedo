@@ -11,6 +11,10 @@ public final class SkyDefer<T> {
         waiting = null;
     }
 
+    public boolean canDefer() {
+        return hookRanBefore;
+    }
+
     public boolean defer(T sky) {
         waiting = hookRanBefore ? sky : null;
         return hookRanBefore;

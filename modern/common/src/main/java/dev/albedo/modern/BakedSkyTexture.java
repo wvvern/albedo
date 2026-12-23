@@ -42,9 +42,11 @@ final class BakedSkyTexture {
         return texture;
     }
     //?} else {
-    /*static DynamicTexture current() {
-        return texture;
+    /*//? if renderpearl {
+    static com.mojang.renderpearl.api.textures.GpuTextureView currentView() {
+        return texture == null ? null : texture.getTextureView();
     }
+    //?}
 
     static DynamicTexture upload(SkyImage img) {
         if (texture == null || texture.getPixels().getWidth() != img.width() || texture.getPixels().getHeight() != img.height()) {

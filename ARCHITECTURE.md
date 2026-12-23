@@ -5,7 +5,7 @@ Albedo transforms textures at load time before any renderer consumes them, keepi
 | Folder | Contents |
 |--------|----------|
 | `core/` | All core logic in plain Java 8, with no Minecraft, loader, or Mixin imports |
-| `modern/` | Fabric, Forge, and NeoForge adapters for 1.16.5 to 26.3, built with Stonecutter |
+| `modern/` | Fabric, Forge, and NeoForge adapters for 1.16.5 to 26.4, built with Stonecutter |
 | `legacy/` | Forge adapter for 1.8.9 and 1.12.2 |
 | `tools/` | Build, lint, and in-game test harness (`python -m tools`) |
 

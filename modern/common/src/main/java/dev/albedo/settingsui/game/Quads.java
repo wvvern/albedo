@@ -9,18 +9,18 @@ import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.texture.TextureHandle;
 //?} else {
-/*import net.minecraft.client.renderer.RenderPipelines;
+/*//? if >=26.3 {
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+//?} else {
+/^import com.mojang.blaze3d.pipeline.RenderPipeline;
+^///?}
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 *///?}
 //? if >=26.1 {
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 //?} else {
 /*import net.minecraft.client.gui.render.state.GuiElementRenderState;
-*///?}
-//? if >=26.3 && <26.4 {
-/*import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-*///?} elif <26.3 {
-/*import com.mojang.blaze3d.pipeline.RenderPipeline;
 *///?}
 
 /** The rectangles of one draw. The game draws them after the frame, and the same again in the next one. */

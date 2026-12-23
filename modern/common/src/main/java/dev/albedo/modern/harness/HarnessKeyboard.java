@@ -23,15 +23,15 @@ public final class HarnessKeyboard {
         int code = InputConstants.getKey(key.minecraftName).getValue();
         int action = down ? PRESS : RELEASE;
         int modifiers = ctrl ? MOD_CONTROL : 0;
-        //? if >=26.4 {
+        //? if >=26.3 {
         // The SDL event gives the scancode and the key code of the keyboard layout.
         int keycode = org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyFromScancode(code, (short) 0, false);
+        //? if >=26.4 {
         keyboard.albedo$keyPress(handle, action, new net.minecraft.client.input.KeyEvent(code, keycode, modifiers, false));
-        //?} elif >=26.3 {
-        /*// The SDL event gives the scancode and the key code of the keyboard layout.
-        int keycode = org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyFromScancode(code, (short) 0, false);
-        keyboard.albedo$keyPress(handle, action, new net.minecraft.client.input.KeyEvent(code, keycode, modifiers));
-        *///?} elif >=1.21.9 {
+        //?} else {
+        /*keyboard.albedo$keyPress(handle, action, new net.minecraft.client.input.KeyEvent(code, keycode, modifiers));
+        *///?}
+        //?} elif >=1.21.9 {
         /*int scancode = org.lwjgl.glfw.GLFW.glfwGetKeyScancode(code);
         keyboard.albedo$keyPress(handle, action, new net.minecraft.client.input.KeyEvent(code, scancode, modifiers));
         *///?} else {
