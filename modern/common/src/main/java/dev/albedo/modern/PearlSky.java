@@ -14,11 +14,11 @@ import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 //? if >=26.4 {
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.textures.GpuSampler;
+import dev.albedo.core.config.SkyDesign;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPassLayouts;
 //?} else {
 /*import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 *///?}
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import dev.albedo.core.Albedo;
@@ -40,11 +40,9 @@ public final class PearlSky {
     private static boolean deferredFromSkyPass;
     private static boolean skipBlitSky;
     private static final PearlPipeline PIPELINE_COLOR_ONLY = new PearlPipeline(bakedPipeline("pipeline/sky_layers_color", false),
-            RenderPassLayouts.COLOR_ONLY.subpass(0), Runnable::run, "sky texture shader", "The game draws its own sky.");
+            Runnable::run, "sky texture shader", "The game draws its own sky.");
     //?}
     private static final PearlPipeline PIPELINE = new PearlPipeline(bakedPipeline("pipeline/sky_layers", true),
-            //? if >=26.4
-            RenderPassLayouts.COLOR_DEPTH.subpass(0),
             Runnable::run, "sky texture shader", "The game draws its own sky.");
 
     private static RenderPipeline bakedPipeline(String location, boolean depth) {
@@ -78,7 +76,11 @@ public final class PearlSky {
             shown = null;
         } else {
             SkyImage next = Albedo.skyImage();
-            if (next == null || shown == null || !SharpSky.compiling(next)) shown = next;
+            //? if >=26.4 {
+            if (next == null || shown == null || !SharpSky.compiling(next, usesColorOnly(next))) shown = next;
+            //?} else {
+            /*if (next == null || shown == null || !SharpSky.compiling(next)) shown = next;
+            *///?}
         }
         SharpSky.releaseIfInactive(shown);
     }
@@ -94,75 +96,71 @@ public final class PearlSky {
     }
 
     //? if >=26.4 {
-    static boolean isColorOnly(RenderPass pass) {
+    private static boolean isColorOnly(RenderPass pass) {
         return pass.activeSubpass().equals(RenderPassLayouts.COLOR_ONLY.subpass(0));
     }
 
-    public static void beforePass(boolean overworldSkybox, boolean colorOnly) {
-        SkyImage img = ModernSky.image();
-        if (img == null || !overworldSkybox) return;
-        if (sphere == null) sphere = buildSphere();
-        if (!SharpSky.prepare(img, colorOnly) && SharpSky.bakeStep(img) == null) BakedSkyTexture.upload(img);
+    // Only defer from the color-only sky pass when scaling and hiding vanilla sun/moon/stars, because skipping blitSky drops what
+    // SkyRenderer draws into the sky target after the sky disc.
+    private static boolean defersFromSkyPass(SkyImage img) {
+        return SharpSky.SCALE.wanted() && img.design().celestial() == SkyDesign.Celestial.HIDE && DEFER.canDefer();
+    }
+
+    private static boolean usesColorOnly(SkyImage img) {
+        return Minecraft.getInstance().options.improvedFog().get() && !defersFromSkyPass(img);
     }
 
     public static boolean cancelsBlitSky() {
         return skipBlitSky;
+    }
+    //?}
+
+    public static void beforePass(boolean overworldSkybox) {
+        SkyImage img = ModernSky.image();
+        if (img == null || !overworldSkybox) return;
+        if (sphere == null) sphere = buildSphere();
+        //? if >=26.4 {
+        boolean prepared = SharpSky.prepare(img, usesColorOnly(img));
+        //?} else {
+        /*boolean prepared = SharpSky.prepare(img);
+        *///?}
+        if (!prepared && SharpSky.bakeStep(img) == null) BakedSkyTexture.upload(img);
     }
 
     public static void afterSolid(RenderPass pass) {
         DevMode.hookRan(ModernHooks.AFTER_SOLID);
         GpuBufferSlice waiting = DEFER.take();
         if (waiting == null) return;
+        //? if >=26.4 {
         if (deferredFromSkyPass) {
             deferredFromSkyPass = false;
             SharpSky.drawBlack(pass, waiting, sphere, vertexCount);
             skipBlitSky = true;
         }
+        //?}
         if (SharpSky.SCALE.wanted() && SPLIT.defer(waiting)) return;
         SharpSky.draw(pass, waiting, sphere, vertexCount);
     }
 
     /** Ends the main pass for a scaled sky and gives the pass that the frame goes on with, or the same pass when none waits. */
-    public static RenderPass splitPass(RenderPass pass, RenderTarget main, RenderTarget waterMask, GpuSampler nearest) {
-        GpuBufferSlice waiting = SPLIT.take();
-        if (waiting == null) return pass;
-        pass.close();
-        boolean scaled = SharpSky.SCALE.draw(main, sphere, small -> SharpSky.draw(small, waiting, sphere, vertexCount));
-        RenderPass next = DeviceApi.pass("Albedo main", main.getColorTextureView(), main.getDepthTextureView(), false);
-        RenderSystem.bindDefaultUniforms(next);
-        if (waterMask != null) next.setUniform("WaterMaskSampler", waterMask.getColorTextureView(), nearest);
-        if (scaled) SharpSky.SCALE.enlarge(next, sphere);
-        else SharpSky.draw(next, waiting, sphere, vertexCount);
-        return next;
-    }
+    //? if >=26.4 {
+    public static RenderPass splitPass(RenderPass pass, RenderTarget main, RenderTarget waterMask) {
     //?} else {
-    /*public static void beforePass(boolean overworldSkybox) {
-        SkyImage img = ModernSky.image();
-        if (img == null || !overworldSkybox) return;
-        if (sphere == null) sphere = buildSphere();
-        if (!SharpSky.prepare(img) && SharpSky.bakeStep(img) == null) BakedSkyTexture.upload(img);
-    }
-
-    public static void afterSolid(RenderPass pass) {
-        DevMode.hookRan(ModernHooks.AFTER_SOLID);
-        GpuBufferSlice waiting = DEFER.take();
-        if (waiting == null || SharpSky.SCALE.wanted() && SPLIT.defer(waiting)) return;
-        SharpSky.draw(pass, waiting, sphere, vertexCount);
-    }
-
-    /^* Ends the main pass for a scaled sky and gives the pass that the frame goes on with, or the same pass when none waits. ^/
-    public static RenderPass splitPass(RenderPass pass, RenderTarget main) {
+    /*public static RenderPass splitPass(RenderPass pass, RenderTarget main) {
+    *///?}
         GpuBufferSlice waiting = SPLIT.take();
         if (waiting == null) return pass;
         pass.close();
         boolean scaled = SharpSky.SCALE.draw(main, sphere, small -> SharpSky.draw(small, waiting, sphere, vertexCount));
         RenderPass next = DeviceApi.pass("Albedo main", main.getColorTextureView(), main.getDepthTextureView(), false);
         RenderSystem.bindDefaultUniforms(next);
+        //? if >=26.4 {
+        if (waterMask != null) next.setUniform("WaterMaskSampler", waterMask.getColorTextureView(), DeviceApi.nearest());
+        //?}
         if (scaled) SharpSky.SCALE.enlarge(next, sphere);
         else SharpSky.draw(next, waiting, sphere, vertexCount);
         return next;
     }
-    *///?}
 
     public static boolean draw(RenderPass pass) {
         boolean drawn = drawSphere(pass);
@@ -176,34 +174,31 @@ public final class PearlSky {
         float k = ModernSky.brightness(img);
         GpuBufferSlice transforms = RenderSystem.getDynamicUniforms()
                 .writeTransform(ModernSky.turned(RenderSystem.getModelViewMatrixCopy(), img), new Vector4f(k, k, k, 1f));
-        if (SharpSky.ready()) {
-            //? if >=26.4 {
-            if (isColorOnly(pass)) {
-                if (SharpSky.SCALE.wanted() && DEFER.defer(transforms)) {
-                    deferredFromSkyPass = true;
-                } else {
-                    SharpSky.drawBlack(pass, transforms, sphere, vertexCount);
-                    SharpSky.draw(pass, transforms, sphere, vertexCount);
-                }
+        //? if >=26.4 {
+        if (isColorOnly(pass)) {
+            if (defersFromSkyPass(img) && SharpSky.ready(false) && DEFER.defer(transforms)) {
+                deferredFromSkyPass = true;
                 return true;
             }
-            //?}
+            if (SharpSky.ready(true)) {
+                SharpSky.draw(pass, transforms, sphere, vertexCount);
+                return true;
+            }
+        } else if (SharpSky.ready(false)) {
             SharpSky.drawBlack(pass, transforms, sphere, vertexCount);
             if (!DEFER.defer(transforms)) SharpSky.draw(pass, transforms, sphere, vertexCount);
             return true;
         }
-        GpuTextureView baked8k = SharpSky.bakedView(img);
-        GpuTextureView skyView = baked8k;
-        if (skyView == null) {
-            //? if >=26.4 {
-            skyView = BakedSkyTexture.currentView();
-            if (skyView == null) return false;
-            //?} else {
-            /*DynamicTexture texture = BakedSkyTexture.current();
-            if (texture == null) return false;
-            skyView = texture.getTextureView();
-            *///?}
+        //?} else {
+        /*if (SharpSky.ready()) {
+            SharpSky.drawBlack(pass, transforms, sphere, vertexCount);
+            if (!DEFER.defer(transforms)) SharpSky.draw(pass, transforms, sphere, vertexCount);
+            return true;
         }
+        *///?}
+        GpuTextureView baked8k = SharpSky.bakedView(img);
+        GpuTextureView skyView = baked8k != null ? baked8k : BakedSkyTexture.currentView();
+        if (skyView == null) return false;
         //? if >=26.4 {
         CompiledRenderPipeline baked = (isColorOnly(pass) ? PIPELINE_COLOR_ONLY : PIPELINE).get();
         //?} else {

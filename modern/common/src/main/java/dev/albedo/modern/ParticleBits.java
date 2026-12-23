@@ -10,8 +10,6 @@ import dev.albedo.core.texture.ChromaFrames;
 import dev.albedo.core.texture.ParticleTints;
 import dev.albedo.core.texture.TextureKey;
 import dev.albedo.modern.mixin.TextureAtlasAccessor;
-//? if <26.4
-/*import net.minecraft.client.renderer.texture.DynamicTexture;*/
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
@@ -106,23 +104,11 @@ final class ParticleBits {
         @Override
         public void upload(Object id, int width, int height, int[] argb) {
             PixelBuffer.Heap pixels = new PixelBuffer.Heap(width, height, argb);
-            //? if >=26.4 {
             if (!TextureUploads.updateOwned(COPIES.get(id), pixels)) {
                 drop(id);
                 COPIES.put(id, TextureUploads.register(path(id), pixels));
                 TINTS.clear();
             }
-            //?} else {
-            /*DynamicTexture texture = (DynamicTexture) TextureUploads.registered(COPIES.get(id));
-            if (texture == null || texture.getPixels().getWidth() != width || texture.getPixels().getHeight() != height) {
-                drop(id);
-                COPIES.put(id, TextureUploads.register(path(id), pixels));
-                TINTS.clear();
-            } else {
-                TextureUploads.write(pixels, texture.getPixels());
-                texture.upload();
-            }
-            *///?}
         }
 
         private static String path(Object id) {

@@ -183,14 +183,24 @@ def node_files(tree: Tree) -> Iterator[Problem]:
 
 
 def modrinth_versions(tree: Tree) -> Iterator[Problem]:
-    """Ensure Modrinth game versions stay within each node's minecraft_range_fabric bounds."""
+    """Ensure Modrinth game versions stay within each node's Fabric and Forge/NeoForge bounds."""
     for file in tree.matching(NODE_PROPERTIES):
         properties = project.parse_properties(tree.text(file))
-        lower, upper = (project.version_key(bound.lstrip("<>=")) for bound in properties["minecraft_range_fabric"].split())
+        lower, upper = (project.version_key(bound.strip("<>=-")) for bound in properties["minecraft_range_fabric"].split())
         for key in ("modrinth_versions", "modrinth_versions_fabric"):
             for version in properties.get(key, "").split():
                 if not lower <= project.version_key(version) < upper:
                     yield Problem(file, f"{key} version {version} is outside minecraft_range_fabric")
+        for loader in ("neoforge", "forge"):
+            maven_range = properties.get(f"minecraft_range_{loader}")
+            if not maven_range or not properties.get("modrinth_versions"):
+                continue
+            lo_str, hi_str = maven_range.strip("[]()").split(",")
+            lo, hi = project.version_key(lo_str.strip()), project.version_key(hi_str.strip())
+            for version in properties["modrinth_versions"].split():
+                key = project.version_key(version)
+                if not (lo <= key < hi if maven_range.endswith(")") else lo <= key <= hi):
+                    yield Problem(file, f"modrinth_versions version {version} is outside minecraft_range_{loader}")
 
 
 def iris_runtime_libs(tree: Tree) -> Iterator[Problem]:

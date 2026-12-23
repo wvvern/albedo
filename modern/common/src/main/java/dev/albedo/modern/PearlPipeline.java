@@ -6,7 +6,6 @@ import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 //? if >=26.4 {
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.ShaderSource;
-import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import net.minecraft.client.renderer.RenderPassLayouts;
 //?} else {
 /*import com.mojang.renderpearl.api.pipeline.RenderPipeline;
@@ -27,8 +26,6 @@ import java.util.concurrent.Executor;
 
 final class PearlPipeline {
     private final RenderPipeline pipeline;
-    //? if >=26.4
-    private final RenderPassLayout.Subpass subpass;
     private final Executor executor;
     private final String steps;
     private final String name, fallback;
@@ -36,33 +33,7 @@ final class PearlPipeline {
     private CompletableFuture<CompiledRenderPipeline.Pending> pending;
     private CompiledRenderPipeline compiled;
 
-    //? if >=26.4 {
-    PearlPipeline(RenderPipeline pipeline, RenderPassLayout.Subpass subpass, Executor executor, String steps) {
-        this(pipeline, subpass, executor, steps, "sharp sky shader", "The sky draws from the baked image.");
-    }
-
-    PearlPipeline(RenderPipeline pipeline, RenderPassLayout.Subpass subpass, Executor executor, String name, String fallback) {
-        this(pipeline, subpass, executor, "", name, fallback);
-    }
-
     PearlPipeline(RenderPipeline pipeline, Executor executor, String steps) {
-        this(pipeline, RenderPassLayouts.COLOR_ONLY.subpass(0), executor, steps);
-    }
-
-    PearlPipeline(RenderPipeline pipeline, Executor executor, String name, String fallback) {
-        this(pipeline, RenderPassLayouts.COLOR_ONLY.subpass(0), executor, name, fallback);
-    }
-
-    private PearlPipeline(RenderPipeline pipeline, RenderPassLayout.Subpass subpass, Executor executor, String steps, String name, String fallback) {
-        this.pipeline = pipeline;
-        this.subpass = subpass;
-        this.executor = executor;
-        this.steps = steps;
-        this.name = name;
-        this.fallback = fallback;
-    }
-    //?} else {
-    /*PearlPipeline(RenderPipeline pipeline, Executor executor, String steps) {
         this(pipeline, executor, steps, "sharp sky shader", "The sky draws from the baked image.");
     }
 
@@ -77,7 +48,6 @@ final class PearlPipeline {
         this.name = name;
         this.fallback = fallback;
     }
-    *///?}
 
     void close() {
         if (compiled != null) compiled.close();
@@ -101,7 +71,8 @@ final class PearlPipeline {
         state = state.to(ShaderState.RUNNING);
         try {
             //? if >=26.4 {
-            pending = RenderSystem.getPipelineBuilder().compilePipeline(pipeline, subpass, new Source(pipeline, steps), executor);
+            var layout = pipeline.wantsDepthTexture() ? RenderPassLayouts.COLOR_DEPTH : RenderPassLayouts.COLOR_ONLY;
+            pending = RenderSystem.getPipelineBuilder().compilePipeline(pipeline, layout.subpass(0), new Source(pipeline, steps), executor);
             //?} else {
             /*pending = RenderSystem.getDevice().compilePipeline(pipeline, new Source(pipeline, steps), executor);
             *///?}

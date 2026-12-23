@@ -349,17 +349,19 @@ public final class GameSurface implements Surface {
 
     @Override public int textWidth(String text) { return mc.font.width(text); }
 
-    //? if >=1.21.11 && <26.4 {
-    /*private Identifier id(String texture) {
+    //? if <26.4 {
+    /*//? if >=1.21.11 {
+    private Identifier id(String texture) {
         return Identifier.fromNamespaceAndPath(namespace, "settingsui/" + texture);
     }
-    *///?} elif >=1.21 && <1.21.11 {
-    /*private ResourceLocation id(String texture) {
+    //?} elif >=1.21 {
+    /^private ResourceLocation id(String texture) {
         return ResourceLocation.fromNamespaceAndPath(namespace, "settingsui/" + texture);
     }
-    *///?} elif <1.21 {
-    /*private ResourceLocation id(String texture) {
+    ^///?} else {
+    /^private ResourceLocation id(String texture) {
         return new ResourceLocation(namespace, "settingsui/" + texture);
     }
+    ^///?}
     *///?}
 }

@@ -24,7 +24,7 @@ import java.util.function.Supplier;
 
 // Cross-mod contract: entry() maps use only JDK types and stable keys; foreign entries may be missing, mistyped, or throw.
 public final class Meeting {
-    static final int VERSION = 300;
+    static final int VERSION = 301;
 
     public final class Mod {
         public final String id, name;

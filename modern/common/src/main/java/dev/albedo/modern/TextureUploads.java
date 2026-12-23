@@ -140,10 +140,15 @@ final class TextureUploads {
         return found[0];
     }
 
-    /** The texture handle registered at {@code location} now, or null, without loading a new one. */
+    /** The texture handle registered at {@code location} now, or null, without loading a new one from disk. */
     static TextureHandle registeredHandle(Object location) {
         Object entry = ((TextureManagerAccessor) Minecraft.getInstance().getTextureManager()).albedo$byPath().get(location);
-        return entry instanceof TextureManagerEntryAccessor access ? access.albedo$current() : null;
+        if (!(entry instanceof TextureManagerEntryAccessor access)) return null;
+        TextureHandle current = access.albedo$current();
+        if (current == null && access.albedo$provider() instanceof ExternalTextureProvider && location instanceof Identifier id) {
+            return Minecraft.getInstance().getTextureManager().getTexture(id);
+        }
+        return current;
     }
 
     /** Makes a texture of Albedo with these pixels, and returns its location, which {@link #close} takes. */
@@ -264,6 +269,18 @@ final class TextureUploads {
         ^///?}
         Minecraft.getInstance().getTextureManager().register(ModIds.id(path), texture);
         return ModIds.id(path);
+    }
+
+    /^* Updates an Albedo-owned texture in place if its dimensions match; returns false if it must be recreated. ^/
+    static boolean updateOwned(Object location, PixelBuffer.Heap pixels) {
+        AbstractTexture registered = registered(location);
+        if (!(registered instanceof DynamicTexture)) return false;
+        DynamicTexture texture = (DynamicTexture) registered;
+        NativeImage image = texture.getPixels();
+        if (image == null || image.getWidth() != pixels.width() || image.getHeight() != pixels.height()) return false;
+        write(pixels, image);
+        texture.upload();
+        return true;
     }
 
     /^*

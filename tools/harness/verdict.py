@@ -112,6 +112,8 @@ def game_log_failures(evidence: Evidence, expected: Expectations) -> list[str]:
         failures.append("the mod table of the game log does not have the release jar of Albedo")
     if "Albedo ready" not in game:
         failures.append("the game log does not have 'Albedo ready'")
+    if "Blur backdrop unavailable" in game:
+        failures.append("the settings UI blur backdrop fell back to opaque")
     if expected.repaints and not REPAINTED.search(game):
         failures.append("the game log does not have 'Repainted N textures'")
     # Without a renderer mod, textures must repaint in place; a full reload masks upload failures in screenshots.

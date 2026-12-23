@@ -74,7 +74,7 @@ import java.nio.ByteBuffer;
 import java.util.OptionalDouble;
 //?}
 
-// The calls of the GPU device that changed from 1.21.5 to 26.3, for GL unwrapping, the sky and the Chroma pass.
+// The calls of the GPU device that changed from 1.21.5 to 26.4, for GL unwrapping, the sky and the Chroma pass.
 final class DeviceApi {
     //? if >=26.2 {
     private static final Vector4fc CLEAR_BLACK = new Vector4f(0f, 0f, 0f, 1f);

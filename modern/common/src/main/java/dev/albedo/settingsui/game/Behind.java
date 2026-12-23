@@ -128,17 +128,20 @@ final class Behind extends Blur<RenderTarget> {
         // Output opaque alpha regardless of main render target alpha.
         RenderPipeline.Builder copy = RenderPipeline.builder().withLocation("pipeline/" + name.replace(' ', '_')).withFragmentShader("core/blit_screen");
         //? if >=26.2 {
-        return copy.withVertexShader("core/screenquad").withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.IN_SAMPLER)
+        return copy.withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.IN_SAMPLER)
             //? if >=26.4 {
+            .withVertexShader("core/screentriangle")
             .withPrimitiveTopology(com.mojang.renderpearl.api.pipeline.PrimitiveTopology.TRIANGLES)
             .withColorTargetState(new com.mojang.renderpearl.api.pipeline.ColorTargetState(java.util.Optional.empty(),
                 com.mojang.renderpearl.api.pipeline.ColorTargetState.WRITE_COLOR)).build();
             //?} elif >=26.3 {
-            /*.withPrimitiveTopology(com.mojang.renderpearl.api.pipeline.PrimitiveTopology.TRIANGLES)
+            /*.withVertexShader("core/screenquad")
+            .withPrimitiveTopology(com.mojang.renderpearl.api.pipeline.PrimitiveTopology.TRIANGLES)
             .withColorTargetState(new com.mojang.renderpearl.api.pipeline.ColorTargetState(java.util.Optional.empty(),
                 com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM, com.mojang.renderpearl.api.pipeline.ColorTargetState.WRITE_COLOR)).build();
             *///?} else {
-            /*.withPrimitiveTopology(com.mojang.blaze3d.PrimitiveTopology.TRIANGLES)
+            /*.withVertexShader("core/screenquad")
+            .withPrimitiveTopology(com.mojang.blaze3d.PrimitiveTopology.TRIANGLES)
             .withColorTargetState(new com.mojang.blaze3d.pipeline.ColorTargetState(java.util.Optional.empty(), com.mojang.blaze3d.GpuFormat.RGBA8_UNORM,
                 com.mojang.blaze3d.pipeline.ColorTargetState.WRITE_COLOR)).build();
             *///?}
@@ -198,27 +201,27 @@ final class Behind extends Blur<RenderTarget> {
     @Override
     protected void copy(RenderTarget from, RenderTarget to) {
         RenderTarget source = from == null ? game() : from;
-        //? if >=26.4 {
+        //? if >=26.2 {
         try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> name,
-            net.minecraft.client.renderer.RenderPassLayouts.COLOR_ONLY, to.getColorTextureView(), java.util.Optional.empty())) {
+            //? if >=26.4
+            net.minecraft.client.renderer.RenderPassLayouts.COLOR_ONLY,
+            to.getColorTextureView(), java.util.Optional.empty())) {
             var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+            //? if >=26.4 {
             pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline, pass.activeSubpass()));
-            pass.setUniform("InSampler", source.getColorTextureView(), sampler);
-            pass.draw(3, 1, 0, 0);
-        }
-        //?} elif >=26.2 {
-        /*try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> name, to.getColorTextureView(), java.util.Optional.empty())) {
-            var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+            //?} elif >=26.3 {
+            /*pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));
+            *///?} else {
+            /*pass.setPipeline(pipeline);
+            *///?}
             //? if >=26.3 {
-            pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));
             pass.setUniform("InSampler", source.getColorTextureView(), sampler);
             //?} else {
-            /^pass.setPipeline(pipeline);
-            pass.bindTexture("InSampler", source.getColorTextureView(), sampler);
-            ^///?}
+            /*pass.bindTexture("InSampler", source.getColorTextureView(), sampler);
+            *///?}
             pass.draw(3, 1, 0, 0);
         }
-        *///?} elif >=1.21.9 {
+        //?} elif >=1.21.9 {
         /*try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> name, to.getColorTextureView(),
             java.util.OptionalInt.empty())) {
             pass.setPipeline(pipeline);

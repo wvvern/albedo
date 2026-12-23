@@ -80,10 +80,10 @@ jobs:
           {
             echo "display_tag=$display_tag"
             echo "loaders<<EOF_META"
-            tr -s ' ' '\n' <<< "$LOADERS"
+            awk '{for(i=1;i<=NF;i++) print $i}' <<< "$LOADERS"
             echo "EOF_META"
             echo "versions<<EOF_META"
-            tr -s ' ' '\n' <<< "$GAME_VERSIONS"
+            awk '{for(i=1;i<=NF;i++) print $i}' <<< "$GAME_VERSIONS"
             echo "EOF_META"
             echo "notes<<EOF_META"
             python3 -m tools release-notes "$TAG"

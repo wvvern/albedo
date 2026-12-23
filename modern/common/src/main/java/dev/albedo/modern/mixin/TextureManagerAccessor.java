@@ -10,11 +10,10 @@ import java.util.Map;
 
 @Mixin(TextureManager.class)
 public interface TextureManagerAccessor {
-    //? if >=26.4 {
     @Accessor("byPath")
+    //? if >=26.4 {
     Map<?, ?> albedo$byPath();
     //?} else {
-    /*@Accessor("byPath")
-    Map<?, AbstractTexture> albedo$byPath();
+    /*Map<?, AbstractTexture> albedo$byPath();
     *///?}
 }
