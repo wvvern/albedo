@@ -6,20 +6,20 @@ Repaint Minecraft. Give blocks, water, mobs, players, particles, and the sky any
 
 ## Usage
 
-Albedo starts off. Press `F9` in-game and select Albedo, or open it from Mod Menu or the mods list, and pick a built-in profile to turn it on; your first edit automatically duplicates it into an editable copy.
+Albedo starts off. Press `F9` in-game and select Albedo, or open it from Mod Menu or the mods list, and pick a built-in profile to turn it on. Your first edit makes an editable copy.
 
 - Each texture category has its own page, and individual textures can override it.
-- Build custom skies from layers such as stars, clouds, auroras, and a solar eclipse, in Low, High, or Shader quality.
+- Build custom skies from layers like stars, clouds, auroras, and a solar eclipse, in Low, High, or Shader quality.
 - Tint player skins, armor, and capes to match team colors.
 - Turn on Fullbright, or hide titles, boss bars, the scoreboard, name tags, and armor, from the World page.
-- Assign a dedicated profile per server, or disable Albedo on specific servers.
+- Set a profile per server, or disable Albedo on specific servers.
 
 `F6` toggles Albedo on and off, and `F7` cycles profiles. Settings are stored in `config/albedo/config.json`.
 
 ## Limits
 
-- Some multiplayer servers ban Fullbright or team coloring. Check server rules; you can disable Albedo per server. Fullbright is off by default, but some built-in profiles turn it on.
-- Solid blocks stay solid: a hidden one turns black, not see-through.
+- Some multiplayer servers ban Fullbright or team coloring. Check server rules first. You can disable Albedo per server. Fullbright is off by default, but some built-in profiles turn it on.
+- Hiding a solid block turns it black instead of see-through.
 - When using a shader pack, the shader usually overrides sky and lighting.
 - With OptiFine, turn on its Sky option to see custom skies.
 - Clouds can be hidden but not recolored.
@@ -28,12 +28,10 @@ Albedo starts off. Press `F9` in-game and select Albedo, or open it from Mod Men
 
 | Loader | Minecraft |
 |--------|-----------|
-| Fabric | 1.16.5, 1.17.1, 1.18.2, 1.19 to 1.20.1, 1.20.3 to 1.21.11, 26.1 to 26.4.1 |
-| Quilt | Fabric jar, 1.16.5 to 1.21.11 |
-| NeoForge | 1.20.4, 1.20.6, 1.21, 1.21.1, 1.21.3 to 1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1.2, 26.2 to 26.4.1 |
-| Forge | 1.8.9, 1.12.2, 1.16.5, 1.17.1, 1.18.2, 1.19.2, 1.19.4, 1.20.1, 1.20.4 |
-
-Fabric API is not required.
+| Fabric | 1.16.5, 1.17.1, 1.18.2, 1.19.x, 1.20.x, 1.21.x, 26.1 to 26.4 |
+| Quilt | 1.16.5 to 1.21.x (Fabric jar) |
+| NeoForge | 1.20.4, 1.20.6, 1.21.x, 26.1 to 26.4 |
+| Forge | 1.8.9, 1.12.2, 1.16.5, 1.17.1, 1.18.2, 1.19.x, 1.20.1, 1.20.4 |
 
 ## Source
 
