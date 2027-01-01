@@ -8,12 +8,11 @@ hud off
 run time set 6000
 run weather clear
 # The answers to commands repeat names in their colors, and the color checks would find those in the chat. 1.21.11 renames the rule.
-run gamerule sendCommandFeedback false
-run gamerule send_command_feedback false
-# Lava next to wool and TNT must not start fires, so that every run gives the same shots. 1.21.1 has doFireTick; 1.21.11
-# and 26.x replace it with fire_spread_radius_around_player, where 0 stops fire. Each version rejects the other name.
-run gamerule doFireTick false
-run gamerule fire_spread_radius_around_player 0
+<1.21.11: run gamerule sendCommandFeedback false
+>=1.21.11: run gamerule send_command_feedback false
+# Lava next to wool and TNT must not start fires, so that every run gives the same shots. 1.21.11 replaces doFireTick.
+<1.21.11: run gamerule doFireTick false
+>=1.21.11: run gamerule fire_spread_radius_around_player 0
 run kill @e[type=!player]
 run fill -9 -60 -12 9 -50 3 air
 run fill -9 -61 -12 9 -61 3 grass_block
