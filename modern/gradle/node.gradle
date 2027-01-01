@@ -40,6 +40,16 @@ base {
     archivesName = "$rootProject.archives_name-$loader"
 }
 
+repositories {
+    exclusiveContent {
+        forRepositories(
+                mavenLocal(),
+                maven { name = 'wvvern'; url = 'https://wvvern.github.io/maven/' }
+        )
+        filter { includeGroup 'dev.settingsui' }
+    }
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:$project.minecraft_version"
     if (!unobfuscated) {

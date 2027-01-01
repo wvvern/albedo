@@ -4,7 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import dev.albedo.core.LogText;
 import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.Platform;
-import dev.albedo.settingsui.game.SettingsMenu;
+import dev.settingsui.game.SettingsMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.server.packs.resources.Resource;

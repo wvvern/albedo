@@ -44,7 +44,7 @@ loom.runs {
 }
 
 ext.runTaskName = 'runClient'
-if (project.hasProperty('harnessLaunch')) apply from: rootProject.file('../tools/harness/launch-spec.gradle')
+if (project.hasProperty('harnessLaunchScript')) apply from: file(project.property('harnessLaunchScript'))
 
 if (project.hasProperty('compat')) apply from: rootProject.file('gradle/compat.gradle')
 
@@ -58,9 +58,20 @@ configurations {
 configurations.matching { it.name == "development${project.platformName}" }.configureEach { extendsFrom configurations.common }
 
 def commonNode = ":common:${project.node}"
+def settingsUiVersion = rootProject.settings_ui_version
 dependencies {
     common(project.unobfuscated ? project(commonNode) : project(path: commonNode, configuration: 'namedElements')) { transitive false }
     shadowBundle project(path: commonNode, configuration: "transformProduction${project.platformName}")
+    common("dev.settingsui:settings-ui-core:${settingsUiVersion}") { transitive = false }
+    common("dev.settingsui:settings-ui-mc-${project.node}:${settingsUiVersion}") { transitive = false }
+    shadowBundle("dev.settingsui:settings-ui-core:${settingsUiVersion}") { transitive = false }
+    shadowBundle("dev.settingsui:settings-ui-mc-${project.node}:${settingsUiVersion}") { transitive = false }
+    if (project.includeHarness) {
+        common("dev.settingsui:settings-ui-harness:${settingsUiVersion}") { transitive = false }
+        common("dev.settingsui:settings-ui-mc-${project.node}:${settingsUiVersion}:harness") { transitive = false }
+        shadowBundle("dev.settingsui:settings-ui-harness:${settingsUiVersion}") { transitive = false }
+        shadowBundle("dev.settingsui:settings-ui-mc-${project.node}:${settingsUiVersion}:harness") { transitive = false }
+    }
 }
 
 processResources { from(rootProject.file('../LICENSE')) }
@@ -70,6 +81,7 @@ jar { archiveClassifier = 'raw' }
 tasks.named('shadowJar') {
     configurations = [project.configurations.shadowBundle]
     mergeServiceFiles()
+    relocate 'dev.settingsui', "dev.${rootProject.mod_id}.settingsui"
     // A class of the Architectury plugin that nothing here uses; its name has a hash of the build folder.
     exclude 'architectury_inject_*/**'
     archiveClassifier = project.unobfuscated ? '' : 'dev-shadow'

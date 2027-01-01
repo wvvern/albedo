@@ -31,7 +31,7 @@ class TextsTest {
 
     private final Map<String, Object> texts = texts();
 
-    private void has(String key) { assertTrue(texts.containsKey(key) || key.startsWith("albedo.ui."), key); }
+    private void has(String key) { assertTrue(texts.containsKey(key) || key.startsWith("settingsui."), key); }
 
     private static boolean isSwitch(Object v) { return v instanceof SkyDesign.Celestial || v instanceof SkyDesign.Light; }
 

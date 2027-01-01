@@ -15,9 +15,9 @@ import dev.albedo.modern.mixin.HudAccessor;
 //? if >=1.21.6 {
 import dev.albedo.modern.mixin.GuiGraphicsAccessor;
 import dev.albedo.modern.mixin.ItemLayerAccessor;
-import dev.albedo.settingsui.game.GameSurface;
+import dev.settingsui.game.GameSurface;
 //?}
-import dev.albedo.settingsui.game.SettingsMenu;
+import dev.settingsui.game.SettingsMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;

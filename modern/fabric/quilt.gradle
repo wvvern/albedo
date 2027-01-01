@@ -17,7 +17,9 @@ def commonBuild = rootProject.file("common/versions/${project.node}").toPath().r
 if (project.hasProperty('quiltJar')) {
     // -PquiltJar runs the built release jar from mods/ instead of raw class directories on the classpath.
     def jarRun = sourceSets.create('quiltJar')
-    jarRun.runtimeClasspath = sourceSets.main.runtimeClasspath.filter { !it.toPath().startsWith(ownBuild) && !it.toPath().startsWith(commonBuild) }
+    jarRun.runtimeClasspath = sourceSets.main.runtimeClasspath.filter {
+        !it.toPath().startsWith(ownBuild) && !it.toPath().startsWith(commonBuild) && !it.name.startsWith('settings-ui-')
+    }
     loom.runs.named('client') { source(jarRun) }
     tasks.matching { it.name == 'runClient' }.configureEach { dependsOn project.releaseJarTask }
 } else {

@@ -9,7 +9,7 @@ import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.Rule;
 import dev.albedo.core.config.ServerRule;
 import dev.albedo.core.config.SkyRender;
-import dev.albedo.settingsui.testing.TestMenu;
+import dev.settingsui.testing.TestMenu;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;

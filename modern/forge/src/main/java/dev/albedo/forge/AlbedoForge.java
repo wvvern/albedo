@@ -2,7 +2,7 @@ package dev.albedo.forge;
 
 import dev.albedo.core.Albedo;
 import dev.albedo.modern.ModernHooks;
-import dev.albedo.settingsui.game.SettingsMenu;
+import dev.settingsui.game.SettingsMenu;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.ModLoadingContext;

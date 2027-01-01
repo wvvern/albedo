@@ -3,11 +3,11 @@ package dev.albedo.core.menu;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.SkyDesign;
 import dev.albedo.core.config.SkyTurning;
-import dev.albedo.settingsui.api.Block;
-import dev.albedo.settingsui.api.Control;
-import dev.albedo.settingsui.api.Row;
-import dev.albedo.settingsui.api.Text;
-import dev.albedo.settingsui.api.Value;
+import dev.settingsui.api.Block;
+import dev.settingsui.api.Control;
+import dev.settingsui.api.Row;
+import dev.settingsui.api.Text;
+import dev.settingsui.api.Value;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;

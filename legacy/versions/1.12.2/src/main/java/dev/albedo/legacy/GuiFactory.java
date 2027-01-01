@@ -1,6 +1,6 @@
 package dev.albedo.legacy;
 
-import dev.albedo.settingsui.game.SettingsMenu;
+import dev.settingsui.game.SettingsMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraftforge.fml.client.IModGuiFactory;

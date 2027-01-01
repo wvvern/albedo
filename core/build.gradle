@@ -3,7 +3,16 @@ plugins {
     id 'checkstyle'
 }
 
-repositories { mavenCentral() }
+repositories {
+    exclusiveContent {
+        forRepositories(
+                mavenLocal(),
+                maven { name = 'wvvern'; url = 'https://wvvern.github.io/maven/' }
+        )
+        filter { includeGroup 'dev.settingsui' }
+    }
+    mavenCentral()
+}
 
 java {
     toolchain { languageVersion = JavaLanguageVersion.of(21) }
@@ -21,7 +30,12 @@ tasks.withType(JavaCompile).configureEach {
     options.compilerArgs += ['-Xlint:-options']
 }
 
+def settingsUiVersion = rootProject.property('settings_ui_version')
+
 dependencies {
+    api "dev.settingsui:settings-ui-core:${settingsUiVersion}"
+    implementation "dev.settingsui:settings-ui-harness:${settingsUiVersion}"
+    testImplementation "dev.settingsui:settings-ui-testing:${settingsUiVersion}"
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

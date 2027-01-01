@@ -1,7 +1,7 @@
 package dev.albedo.core.menu;
 
 import dev.albedo.core.config.Config;
-import dev.albedo.settingsui.api.Text;
+import dev.settingsui.api.Text;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;

@@ -1,19 +1,19 @@
 package dev.albedo.core.menu;
 
 import dev.albedo.core.Albedo;
-import dev.albedo.settingsui.api.Button;
-import dev.albedo.settingsui.api.Control;
-import dev.albedo.settingsui.api.Menu;
-import dev.albedo.settingsui.api.Pages;
-import dev.albedo.settingsui.api.Popup;
-import dev.albedo.settingsui.api.Text;
-import dev.albedo.settingsui.api.Tile;
-import dev.albedo.settingsui.internal.page.BlockData;
-import dev.albedo.settingsui.internal.page.ControlData;
-import dev.albedo.settingsui.internal.page.History;
-import dev.albedo.settingsui.internal.page.PageData;
-import dev.albedo.settingsui.internal.page.RowData;
-import dev.albedo.settingsui.internal.text.Words;
+import dev.settingsui.api.Button;
+import dev.settingsui.api.Control;
+import dev.settingsui.api.Menu;
+import dev.settingsui.api.Pages;
+import dev.settingsui.api.Popup;
+import dev.settingsui.api.Text;
+import dev.settingsui.api.Tile;
+import dev.settingsui.internal.page.BlockData;
+import dev.settingsui.internal.page.ControlData;
+import dev.settingsui.internal.page.History;
+import dev.settingsui.internal.page.PageData;
+import dev.settingsui.internal.page.RowData;
+import dev.settingsui.internal.text.Words;
 
 import java.util.ArrayList;
 import java.util.Arrays;

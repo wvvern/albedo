@@ -12,7 +12,7 @@ import dev.albedo.core.sky.SkyBaker;
 import dev.albedo.core.sky.SkyPresets;
 import dev.albedo.core.texture.TextureStore;
 import dev.albedo.core.texture.Thumbnails;
-import dev.albedo.settingsui.testing.TestMenu;
+import dev.settingsui.testing.TestMenu;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

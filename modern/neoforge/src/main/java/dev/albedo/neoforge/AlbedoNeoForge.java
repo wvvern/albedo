@@ -2,7 +2,7 @@ package dev.albedo.neoforge;
 
 import dev.albedo.core.Albedo;
 import dev.albedo.modern.ModernHooks;
-import dev.albedo.settingsui.game.SettingsMenu;
+import dev.settingsui.game.SettingsMenu;
 import net.neoforged.api.distmarker.Dist;
 //? if >=1.20.5 {
 import net.neoforged.fml.ModContainer;

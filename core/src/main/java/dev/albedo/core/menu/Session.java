@@ -4,9 +4,9 @@ import dev.albedo.core.Albedo;
 import dev.albedo.core.config.Config;
 import dev.albedo.core.config.Presets;
 import dev.albedo.core.config.Profile;
-import dev.albedo.settingsui.api.Menu;
-import dev.albedo.settingsui.api.Store;
-import dev.albedo.settingsui.api.Value;
+import dev.settingsui.api.Menu;
+import dev.settingsui.api.Store;
+import dev.settingsui.api.Value;
 
 import java.util.function.UnaryOperator;
 

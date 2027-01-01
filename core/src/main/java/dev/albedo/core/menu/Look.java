@@ -5,8 +5,8 @@ import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.CategorySettings;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.Rule;
-import dev.albedo.settingsui.api.Text;
-import dev.albedo.settingsui.api.Value;
+import dev.settingsui.api.Text;
+import dev.settingsui.api.Value;
 
 import java.util.ArrayList;
 import java.util.List;

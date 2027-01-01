@@ -9,10 +9,10 @@ import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.SkyDesign;
 import dev.albedo.core.sky.SkyClock;
 import dev.albedo.core.texture.Thumbnails;
-import dev.albedo.settingsui.api.Block;
-import dev.albedo.settingsui.api.Canvas;
-import dev.albedo.settingsui.api.Drawing;
-import dev.albedo.settingsui.api.Image;
+import dev.settingsui.api.Block;
+import dev.settingsui.api.Canvas;
+import dev.settingsui.api.Drawing;
+import dev.settingsui.api.Image;
 
 import java.util.ArrayList;
 import java.util.List;

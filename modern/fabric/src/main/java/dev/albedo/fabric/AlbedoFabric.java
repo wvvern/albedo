@@ -1,7 +1,7 @@
 package dev.albedo.fabric;
 
 import dev.albedo.modern.ModernHooks;
-import dev.albedo.settingsui.game.SettingsMenu;
+import dev.settingsui.game.SettingsMenu;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ObjectShare;

@@ -5,10 +5,10 @@ import dev.albedo.core.config.Chroma;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.sky.SkyClock;
 import dev.albedo.core.texture.Thumbnail;
-import dev.albedo.settingsui.api.Block;
-import dev.albedo.settingsui.api.Canvas;
-import dev.albedo.settingsui.api.Drawing;
-import dev.albedo.settingsui.api.Image;
+import dev.settingsui.api.Block;
+import dev.settingsui.api.Canvas;
+import dev.settingsui.api.Drawing;
+import dev.settingsui.api.Image;
 
 import java.util.ArrayList;
 import java.util.Collections;

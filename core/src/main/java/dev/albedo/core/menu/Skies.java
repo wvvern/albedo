@@ -8,7 +8,7 @@ import dev.albedo.core.config.Presets;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.SkyDesign;
 import dev.albedo.core.sky.SkyPresets;
-import dev.albedo.settingsui.api.Text;
+import dev.settingsui.api.Text;
 
 import java.util.ArrayList;
 import java.util.HashSet;

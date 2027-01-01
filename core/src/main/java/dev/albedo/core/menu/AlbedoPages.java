@@ -2,15 +2,15 @@ package dev.albedo.core.menu;
 
 import dev.albedo.core.Category;
 import dev.albedo.core.config.Config;
-import dev.albedo.settingsui.api.Block;
-import dev.albedo.settingsui.api.Control;
-import dev.albedo.settingsui.api.Icon;
-import dev.albedo.settingsui.api.Page;
-import dev.albedo.settingsui.api.Pages;
-import dev.albedo.settingsui.api.Place;
-import dev.albedo.settingsui.api.Row;
-import dev.albedo.settingsui.api.Store;
-import dev.albedo.settingsui.api.Text;
+import dev.settingsui.api.Block;
+import dev.settingsui.api.Control;
+import dev.settingsui.api.Icon;
+import dev.settingsui.api.Page;
+import dev.settingsui.api.Pages;
+import dev.settingsui.api.Place;
+import dev.settingsui.api.Row;
+import dev.settingsui.api.Store;
+import dev.settingsui.api.Text;
 
 import java.util.Arrays;
 import java.util.List;

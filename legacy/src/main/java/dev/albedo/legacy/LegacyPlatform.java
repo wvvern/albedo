@@ -3,7 +3,7 @@ package dev.albedo.legacy;
 import dev.albedo.core.LogText;
 import dev.albedo.core.PixelBuffer;
 import dev.albedo.core.Platform;
-import dev.albedo.settingsui.game.SettingsMenu;
+import dev.settingsui.game.SettingsMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.texture.TextureUtil;

@@ -1,6 +1,0 @@
-# Ruff configuration for Python tools.
-line-length = 150
-target-version = "py312"
-
-[lint]
-select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "PTH", "RET", "RUF"]

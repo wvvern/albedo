@@ -9,7 +9,7 @@ import dev.albedo.core.config.Profile;
 import dev.albedo.core.texture.TextureKey;
 import dev.albedo.core.texture.Thumbnail;
 import dev.albedo.core.texture.Thumbnails;
-import dev.albedo.settingsui.api.Image;
+import dev.settingsui.api.Image;
 
 import java.util.ArrayList;
 import java.util.Collections;

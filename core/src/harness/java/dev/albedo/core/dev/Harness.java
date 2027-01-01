@@ -17,7 +17,7 @@ import dev.albedo.core.dev.HarnessQueue.Outcome;
 import dev.albedo.core.sky.SkyImage;
 import dev.albedo.core.sky.SkyMesh;
 import dev.albedo.core.texture.ChromaFrames;
-import dev.albedo.settingsui.harness.MenuCommands;
+import dev.settingsui.harness.MenuCommands;
 
 import java.io.File;
 import java.io.IOException;

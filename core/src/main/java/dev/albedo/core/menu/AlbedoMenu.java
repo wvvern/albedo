@@ -4,12 +4,12 @@ import dev.albedo.core.Albedo;
 import dev.albedo.core.Category;
 import dev.albedo.core.Keys;
 import dev.albedo.core.config.Config;
-import dev.albedo.settingsui.api.Icon;
-import dev.albedo.settingsui.api.InstalledMod;
-import dev.albedo.settingsui.api.Menu;
-import dev.albedo.settingsui.api.Pages;
-import dev.albedo.settingsui.api.Text;
-import dev.albedo.settingsui.api.Value;
+import dev.settingsui.api.Icon;
+import dev.settingsui.api.InstalledMod;
+import dev.settingsui.api.Menu;
+import dev.settingsui.api.Pages;
+import dev.settingsui.api.Text;
+import dev.settingsui.api.Value;
 
 import java.util.LinkedHashMap;
 import java.util.Map;

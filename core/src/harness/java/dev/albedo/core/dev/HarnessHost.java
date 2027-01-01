@@ -1,7 +1,7 @@
 package dev.albedo.core.dev;
 
 import dev.albedo.core.Keys;
-import dev.albedo.settingsui.harness.MenuGame;
+import dev.settingsui.harness.MenuGame;
 
 import java.util.List;
 import java.util.UUID;

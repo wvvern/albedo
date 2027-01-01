@@ -13,10 +13,10 @@ import dev.albedo.core.sky.SkyPresets;
 import dev.albedo.core.texture.Layout;
 import dev.albedo.core.texture.TextureStore;
 import dev.albedo.core.texture.Thumbnails;
-import dev.albedo.settingsui.api.Block;
-import dev.albedo.settingsui.api.Canvas;
-import dev.albedo.settingsui.api.Image;
-import dev.albedo.settingsui.internal.page.BlockData;
+import dev.settingsui.api.Block;
+import dev.settingsui.api.Canvas;
+import dev.settingsui.api.Image;
+import dev.settingsui.internal.page.BlockData;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayDeque;

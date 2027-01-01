@@ -37,7 +37,14 @@ processResources {
 configurations.named('compileClasspath') { resolutionStrategy.force 'net.fabricmc:sponge-mixin:0.13.4+mixin.0.8.5' }
 
 def mixinExtras = 'io.github.llamalad7:mixinextras-common:0.4.1'
+def settingsUiVersion = rootProject.settings_ui_version
 dependencies {
+    implementation "dev.settingsui:settings-ui-core:${settingsUiVersion}"
+    implementation "dev.settingsui:settings-ui-mc-${project.node}:${settingsUiVersion}"
+    if (project.includeHarness) {
+        implementation "dev.settingsui:settings-ui-harness:${settingsUiVersion}"
+        implementation "dev.settingsui:settings-ui-mc-${project.node}:${settingsUiVersion}:harness"
+    }
     // Gives the common code the Mixin classes; it uses no Fabric Loader classes.
     add(project.modImplementation, "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version")
     // MixinExtras ships inside both Fabric Loader and NeoForge; compile against it only.

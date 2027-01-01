@@ -4,12 +4,12 @@ import dev.albedo.core.Category;
 import dev.albedo.core.config.Appearance;
 import dev.albedo.core.config.Profile;
 import dev.albedo.core.config.TeamColor;
-import dev.albedo.settingsui.api.Block;
-import dev.albedo.settingsui.api.Control;
-import dev.albedo.settingsui.api.Page;
-import dev.albedo.settingsui.api.Row;
-import dev.albedo.settingsui.api.Text;
-import dev.albedo.settingsui.api.Value;
+import dev.settingsui.api.Block;
+import dev.settingsui.api.Control;
+import dev.settingsui.api.Page;
+import dev.settingsui.api.Row;
+import dev.settingsui.api.Text;
+import dev.settingsui.api.Value;
 
 import java.util.ArrayList;
 import java.util.Arrays;

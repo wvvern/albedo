@@ -8,14 +8,15 @@ import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from tools import gradle, project
-from tools.harness import protocol, rundir
-from tools.harness.launch import Launch
-from tools.report import ToolError
+from mod_tools import gradle
+from mod_tools.harness import protocol, rundir
+from mod_tools.harness.launch import Launch
+from mod_tools.report import ToolError
+
+from tools import shaders
 
 MINECRAFT = "1.8.9"
-WORK = project.LEGACY / "build" / "optifine"
-GAME_OPTIONS = rundir.QUIET_OPTIONS | {"guiScale": "0", "fancyGraphics": "true", "ao": "2"}
+GAME_OPTIONS = rundir.quiet_options() | {"guiScale": "0", "fancyGraphics": "true", "ao": "2"}
 QUAKE_OPTIFINE_OPTIONS = {
     "ofFastRender": "true",
     "ofCustomColors": "true",
@@ -52,7 +53,6 @@ JAVA_8_FOLDER = (
     "corretto-8.",
 )
 JAVA_8_VERSION = re.compile(r"(?<![\d.])1\.8(?!\d)")
-# Gradle resolves these libraries under alternate Maven coordinates from Forge's version.json.
 LIBRARY_ALIASES = {
     ("org.ow2.asm", "asm-all"): ("org.ow2.asm", "asm-debug-all"),
 }
@@ -166,6 +166,7 @@ def variant_options(variant: str) -> tuple[dict[str, str], dict[str, str]]:
 
 
 def prepare_game_dir(
+    work: Path,
     game: Path,
     release: Path,
     variant: str,
@@ -180,23 +181,23 @@ def prepare_game_dir(
         jar.unlink()
     shutil.copy2(release, mod_dir)
     if variant != "none":
-        optifine = min(WORK.glob(f"*OptiFine*{mc}*.jar"), default=None)
+        optifine = min(work.glob(f"*OptiFine*{mc}*.jar"), default=None)
         if optifine is None:
-            raise ToolError(f"put an OptiFine {mc} jar in {WORK}")
+            raise ToolError(f"put an OptiFine {mc} jar in {work}")
         shutil.copy2(optifine, mod_dir)
     for jar in mods.glob("*.jar") if mods else []:
         shutil.copy2(jar, mod_dir)
     game_options, optifine_options = variant_options(variant)
     if shader_pack and optifine_options:
-        # OptiFine disables Fast Render whenever shaders are enabled.
         optifine_options = optifine_options | {"ofFastRender": "false"}
     options_file = game / "options.txt"
     rundir.write_options(options_file, rundir.read_options(options_file) | game_options | rundir.parse_option_lines(list(option_lines)))
     (game / "optionsof.txt").unlink(missing_ok=True)
     if optifine_options:
         rundir.write_options(game / "optionsof.txt", optifine_options)
-    rundir.write_optifine_shaders(game, shader_pack)
-    rundir.reset_mod_state(game)
+    shaders.write_optifine_shaders(game, shader_pack)
+    rundir.reset_mod_state(game, "albedo")
+    rundir.delete_test_world(game, "AlbedoTest")
 
 
 def production_client(java: Path, installation: Installation, forge_jar: Path, game: Path, harness: Path, dump_classes: bool) -> Launch:
@@ -206,7 +207,7 @@ def production_client(java: Path, installation: Installation, forge_jar: Path, g
         str(java),
         "-Xmx2G",
         f"-Djava.library.path={installation.natives()}",
-        f"{protocol.JVM_PROPERTY}{harness}",
+        f"{protocol.jvm_property('albedo')}{harness}",
         *(DUMP_CLASSES if dump_classes else ()),
         "net.minecraft.launchwrapper.Launch",
         "--username",
@@ -234,6 +235,5 @@ def production_client(java: Path, installation: Installation, forge_jar: Path, g
         "--height",
         str(height),
     )
-    # Pass classpath via CLASSPATH because Java 8 does not support @argfiles.
     environment = (("CLASSPATH", installation.class_path(forge_jar)),)
     return Launch(command, game, harness / "game.log", environment)

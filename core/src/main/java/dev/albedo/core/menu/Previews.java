@@ -7,7 +7,7 @@ import dev.albedo.core.config.TeamColor;
 import dev.albedo.core.config.Teams;
 import dev.albedo.core.texture.Thumbnail;
 import dev.albedo.core.texture.Thumbnails;
-import dev.albedo.settingsui.api.Block;
+import dev.settingsui.api.Block;
 
 import java.util.ArrayList;
 import java.util.Collections;

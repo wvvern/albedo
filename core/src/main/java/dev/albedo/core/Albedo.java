@@ -16,8 +16,8 @@ import dev.albedo.core.texture.Layout;
 import dev.albedo.core.texture.TeamTextures;
 import dev.albedo.core.texture.TextureStore;
 import dev.albedo.core.texture.Thumbnails;
-import dev.albedo.settingsui.api.Settings;
-import dev.albedo.settingsui.api.Store;
+import dev.settingsui.api.Settings;
+import dev.settingsui.api.Store;
 
 import java.io.File;
 import java.io.IOException;
